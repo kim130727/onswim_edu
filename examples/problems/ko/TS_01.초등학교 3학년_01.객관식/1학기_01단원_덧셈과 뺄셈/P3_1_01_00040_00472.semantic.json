@@ -80,21 +80,36 @@
     "confidence": 1.0
   },
   "answer": {
-    "value": 1124,
+    "value": "1124",
     "unit": "명",
-    "blanks": [
-      {
-        "id": "konva_1785110879232_paste_740217_0",
-        "slot_id": "konva_1785110879232_paste_740217_0",
-        "expected": 1124
-      }
-    ],
+    "blanks": [],
     "answer_key": [
       {
-        "slot_id": "konva_1785110879232_paste_740217_0",
-        "value": 1124
+        "value": "1124",
+        "unit": "명",
+        "slot_id": "konva_1785110879232_paste_740217_0"
       }
     ],
-    "expression": "648 + 476 = 1124"
+    "expression": "648 + 476 = 1124",
+    "presentation": {
+      "mode": "panel_input",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "panel_input",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "1124",
+            "ref": "konva_1785110879232_paste_740217_0",
+            "unit": "명"
+          }
+        ],
+        "choices": []
+      }
+    },
+    "choices": []
   }
 }

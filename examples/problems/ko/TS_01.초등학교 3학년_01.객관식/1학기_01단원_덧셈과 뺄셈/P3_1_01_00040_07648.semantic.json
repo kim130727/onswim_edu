@@ -97,23 +97,34 @@
   },
   "answer": {
     "type": "numeric",
-    "value": 490,
+    "value": "490",
     "unit": "",
     "target_ref": "number.larger",
-    "blanks": [
-      {
-        "id": "konva_1785217709470_rect_5615662",
-        "slot_id": "konva_1785217709470_rect_5615662",
-        "expected": 490,
-        "unit": ""
+    "presentation": {
+      "mode": "panel_input",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "panel_input",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "490",
+            "ref": "slot.answer"
+          }
+        ],
+        "choices": []
       }
-    ],
+    },
+    "choices": [],
     "answer_key": [
       {
-        "slot_id": "konva_1785217709470_rect_5615662",
-        "value": 490,
-        "unit": ""
+        "value": "490",
+        "slot_id": "slot.answer"
       }
-    ]
+    ],
+    "blanks": []
   }
 }

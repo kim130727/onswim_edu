@@ -358,3 +358,9 @@ SOLVABLE = {
 
 
 SEMANTIC_ANSWER = SOLVABLE["answer"]
+EDITOR_ANSWER_REVIEW = {'mode': 'panel_input',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '490', 'ref': 'konva_1785217709470_rect_5615662'}],
+ 'choices': []}

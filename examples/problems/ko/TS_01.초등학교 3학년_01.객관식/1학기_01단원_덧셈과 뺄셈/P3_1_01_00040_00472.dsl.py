@@ -200,3 +200,9 @@ SOLVABLE = {'schema': 'modu.solvable.v1.2',
                                              'answer_index': 2}]}}
 
 SEMANTIC_ANSWER = SOLVABLE["answer"]
+EDITOR_ANSWER_REVIEW = {'mode': 'panel_input',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '1124', 'ref': 'konva_1785110879232_paste_740217_0', 'unit': '명'}],
+ 'choices': []}
