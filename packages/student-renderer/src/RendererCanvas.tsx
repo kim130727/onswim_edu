@@ -300,6 +300,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     if (slot.digitsOnly) {
       filtered = filtered.replace(/[^0-9]/g, "");
     }
+    if (isSingleDigitSlot(slot) && filtered) setActiveIndex(null);
 
     const nextTexts = [...slotTexts];
     while (nextTexts.length < slots.length) nextTexts.push("");
@@ -770,7 +771,8 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               value: val,
               placeholder: slot.placeholder ?? "",
               onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
-                setActiveIndex(kind === "text" ? null : index);
+                // Focus also moves during typing and paste. Only a direct click opens the keypad.
+                setActiveIndex((current) => current === index ? current : null);
                 selectDigit(e.currentTarget);
               },
               onClick: (e: React.MouseEvent<HTMLInputElement>) => {
@@ -868,7 +870,11 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               emitSlotTexts(nextTexts, true);
               closeKeypad();
             } else {
-              handleSlotInput(activeIndex, next, next.length > (slotTexts[activeIndex] ?? "").length || activeSlot.maxLength === 1);
+              const singleDigit = isSingleDigitSlot(activeSlot);
+              if (singleDigit && next) inputRefs.current[activeIndex]?.focus({ preventScroll: true });
+              const advance = !singleDigit &&
+                (next.length > (slotTexts[activeIndex] ?? "").length || activeSlot.maxLength === 1);
+              handleSlotInput(activeIndex, next, advance);
             }
           }}
         />

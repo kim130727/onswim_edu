@@ -147,7 +147,10 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 520 });
   await firstSlot.fill('334');
-  await preview.getByTestId('renderer-input-slot-1').fill('415');
+  const secondSlot = preview.getByTestId('renderer-input-slot-1');
+  await secondSlot.fill('415');
+  await secondSlot.click();
+  await preview.locator('.modu-math-keypad').waitFor();
   const submit = preview.getByTestId('preview-submit-btn');
   const reset = preview.getByRole('button', { name: '초기화', exact: true });
   const scroll = preview.locator('.student-preview-scroll');
