@@ -4,6 +4,7 @@ import {
   isAnswerComplete,
   normalizeProblemContent,
   normalizeSubmissionAnswer,
+  StudentFeedbackPill,
   StudentProblemView,
   translateStudent,
   type GradingResultModel,
@@ -248,7 +249,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       {loading || !item ? (
         <ProblemSkeleton label={translateStudent(locale, "loading")} />
       ) : (
-        <form className="student-problem-card student-has-sticky-bar"
+        <form className="modu-solve-card student-problem-card student-has-sticky-bar"
           onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}>
           <StudentProblemView
             item={item}
@@ -264,29 +265,27 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
             assetBaseUrl={api.apiBaseUrl}
           />
 
-          {grading && (
-            <div
-              className={`student-feedback ${grading.status}`}
-              data-testid="practice-grading-feedback"
-              role="status"
-            >
-              {grading.message}
-            </div>
-          )}
-
           <div className="student-action-row student-sticky-action-bar">
-            <button
-              type="submit"
-              className="student-btn primary"
-              data-testid="practice-submit-btn"
-              disabled={!canSubmit}
-            >
-              {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
-            </button>
+            <div className="student-submit-group">
+              {grading && (
+                <StudentFeedbackPill
+                  grading={grading}
+                  testId="practice-grading-feedback"
+                />
+              )}
+              <button
+                type="submit"
+                className="modu-action-btn primary"
+                data-testid="practice-submit-btn"
+                disabled={!canSubmit}
+              >
+                {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
+              </button>
+            </div>
             <div className="student-nav-pair">
               <button
                 type="button"
-                className="student-btn"
+                className="modu-action-btn"
                 disabled={submitting || absolutePos <= 1}
                 onClick={() => void goStep(-1)}
               >
@@ -294,7 +293,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
               </button>
               <button
                 type="button"
-                className="student-btn"
+                className="modu-action-btn"
                 disabled={submitting || absolutePos >= totalCount}
                 onClick={() => void goStep(1)}
               >

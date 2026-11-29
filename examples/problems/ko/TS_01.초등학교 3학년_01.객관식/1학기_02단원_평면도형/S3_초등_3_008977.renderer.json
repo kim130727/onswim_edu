@@ -71,8 +71,8 @@
       "id": "slot.choice.option_0.text",
       "type": "text",
       "attributes": {
-        "x": 42.0,
-        "y": 192.0,
+        "x": 462.96,
+        "y": 208.14,
         "fill": "#2563eb",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 18.0,
@@ -97,8 +97,8 @@
       "id": "slot.choice.option_1.text",
       "type": "text",
       "attributes": {
-        "x": 515.0,
-        "y": 192.0,
+        "x": 509.94,
+        "y": 207.77,
         "fill": "#2563eb",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 18.0,

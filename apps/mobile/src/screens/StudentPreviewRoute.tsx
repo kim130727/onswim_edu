@@ -4,6 +4,7 @@ import {
   isAnswerComplete,
   normalizeProblemContent,
   normalizeSubmissionAnswer,
+  StudentFeedbackPill,
   StudentProblemView,
   translateStudent,
   type GradingResultModel,
@@ -73,8 +74,8 @@ export const StudentPreviewRoute: React.FC<{ locale: StudentLocale }> = ({ local
   };
 
   return (
-    <div className="student-preview-standalone">
-      <form className="student-problem-card" onSubmit={(event) => { event.preventDefault(); submitAnswer(); }}>
+    <div className="student-preview-standalone" data-mm-surface="student">
+      <form className="modu-solve-card student-problem-card" onSubmit={(event) => { event.preventDefault(); submitAnswer(); }}>
         <StudentProblemView
           item={item}
           value={answer}
@@ -87,19 +88,17 @@ export const StudentPreviewRoute: React.FC<{ locale: StudentLocale }> = ({ local
             submitAnswer(nextValue);
           }}
         />
-        {grading && (
-          <div className={`student-feedback ${grading.status}`} role="status">
-            {grading.message}
-          </div>
-        )}
         <div className="student-action-row">
-          <button
-            type="submit"
-            className="student-btn primary"
-            disabled={!canSubmit}
-          >
-            {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
-          </button>
+          <div className="student-submit-group">
+            {grading && <StudentFeedbackPill grading={grading} />}
+            <button
+              type="submit"
+              className="modu-action-btn primary"
+              disabled={!canSubmit}
+            >
+              {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
+            </button>
+          </div>
         </div>
       </form>
     </div>

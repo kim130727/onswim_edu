@@ -208,10 +208,10 @@ def validate_answer_slot_contract(
     surviving in semantic/solvable after the visual layout has moved on.
     """
     deleted_slots = deleted_slots or set()
+    if not _uses_canvas_answer_slots(semantic, solvable):
+        return
     layout_slot_ids = _layout_slot_ids(layout)
     submit_slot_ids = _submitted_answer_slot_ids(layout)
-    if not _uses_canvas_answer_slots(semantic, solvable):
-        submit_slot_ids = set()
     semantic_answer_ids = _answer_slot_ids(semantic.get("answer"))
 
     _assert_answer_ids_exist(

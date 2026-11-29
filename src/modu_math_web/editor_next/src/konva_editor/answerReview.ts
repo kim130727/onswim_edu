@@ -138,6 +138,21 @@ export function resolveAnswerBinding(
   return { option: null, status: "unlinked" };
 }
 
+export function isOxChoiceSet(choices: unknown[] | null): boolean {
+  if (!choices || choices.length !== 2) return false;
+  const tokens = new Set<string>();
+  for (const entry of choices) {
+    const choice = recordValue(entry);
+    if (!choice) return false;
+    const token = normalizedAnswer(
+      scalarText(choice.value ?? choice.text ?? choice.label ?? ""),
+    );
+    if (token !== "o" && token !== "x") return false;
+    tokens.add(token);
+  }
+  return tokens.size === 2 && tokens.has("o") && tokens.has("x");
+}
+
 export function inferAnswerPresentationMode(
   shapes: EditorShape[],
   semantic: Record<string, unknown> | null,
@@ -145,6 +160,7 @@ export function inferAnswerPresentationMode(
 ): AnswerPresentationMode {
   const explicit = explicitPresentationMode(semantic) ?? explicitPresentationMode(solvable);
   if (explicit) return explicit;
+  if (isOxChoiceSet(answerChoices(semantic ?? solvable))) return "choice";
   if (hasInteractiveCanvasChoices(shapes, semantic ?? solvable)) return "canvas_select";
   if (shapes.some((shape) => shape.interaction && isCanvasAnswer(shape.interaction))) return "canvas_slots";
   if (shapes.some((shape) => shape.interaction?.role === "choice") || hasChoices(semantic) || hasChoices(solvable)) return "choice";

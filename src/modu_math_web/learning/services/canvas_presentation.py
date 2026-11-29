@@ -183,7 +183,7 @@ def project_canvas(elements, layout, view_box, presentation, schema, prompt):
         else:
             kept.append(element)
             if (panel_choices and not protected and not interaction
-                    and element.get("type") == "rect"
+                    and element.get("type") in {"rect", "circle"}
                     and (choice_region or any(re.search(r"(?:choice|option)", ref, re.I) for ref in refs))):
                 choice_frames.append(element)
     for frame in choice_frames:

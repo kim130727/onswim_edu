@@ -1499,10 +1499,35 @@ export function EditorKonva() {
             answerReviewMode={answerReviewMode}
             highlightedAnswerIndex={highlightedAnswerIndex}
             answerOptions={answerBindingOptions}
-            answerChoices={activeReview.mode === "canvas_select" ? activeReview.choices : answerChoiceReviews}
+            answerChoices={
+              activeReview.mode === "canvas_select"
+                ? activeReview.choices
+                : activeReview.mode === "ox" && answerChoiceReviews.length === 0
+                  ? [
+                      {
+                        id: "ox.option.o",
+                        label: "1",
+                        text: "○",
+                        correct: activeReview.answers.some((a) => a.value.toUpperCase() === "O"),
+                      },
+                      {
+                        id: "ox.option.x",
+                        label: "2",
+                        text: "×",
+                        correct: activeReview.answers.some((a) => a.value.toUpperCase() === "X"),
+                      },
+                    ]
+                  : answerChoiceReviews
+            }
             canvasPresentation={!draftReview && builtDocumentRef.current === document ? previewArtifacts.canvas_presentation : null}
             diagramRegionIds={diagramRegionIds}
-            answerPresentationMode={activeReview.mode === "canvas_select" ? "canvas_select" : answerPresentationMode}
+            answerPresentationMode={
+              activeReview.mode === "canvas_select"
+                ? "canvas_select"
+                : activeReview.mode === "ox" || activeReview.mode === "choice"
+                  ? "choice"
+                  : answerPresentationMode
+            }
             showAnswerCanvas={activeReview.show_canvas !== false}
             editorPanel={inspectorOpen ? editorPanel : undefined}
             reviewPanel={<AnswerReviewPanel settings={activeReview}

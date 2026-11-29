@@ -69,7 +69,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
 
   if (isStandalonePreview) {
     return (
-      <div className="student-app-shell">
+      <div className="student-app-shell" data-mm-surface="student">
         <div className="student-topbar">
           <span className="student-brand">{translateStudent(locale, "appName")}</span>
           <LanguageToggleButton locale={locale} onChange={handleLocaleChange} />
@@ -80,11 +80,18 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
   }
 
   return (
-    <div className="student-app-shell">
+    <div className="student-app-shell" data-mm-surface="student">
       {!dismissedPortraitGate && (
         <div className="student-portrait-gate" role="dialog" aria-modal="true" aria-label="가로 화면 안내">
           <div className="student-portrait-gate-card">
-            <div className="student-portrait-gate-icon" aria-hidden="true">📱↻</div>
+            <div className="student-portrait-gate-icon" aria-hidden="true">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+                <rect x="6" y="3" width="12" height="18" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M10 17.5H14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M19.5 6.5A8.5 8.5 0 0 1 20.5 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M21 11.5L20.5 14.2L18 13.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
             <strong>가로 화면으로 돌려 주세요</strong>
             <p>수학 문제와 도형을 선명하게 볼 수 있도록 가로 화면에 최적화되어 있습니다.</p>
             <button

@@ -87,26 +87,16 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const headingText = item.prompt || item.title;
   const alignedWidthStyle: React.CSSProperties | undefined =
     item.showCanvas && hasRendererElements && canvasWidth
-      ? { width: Math.max(canvasWidth, 320), maxWidth: "100%", margin: "0 auto" }
+      ? { width: Math.max(canvasWidth, 420), maxWidth: "100%", margin: "0 auto" }
       : undefined;
 
   return (
-    <div className="modu-student-problem-view" style={{ display: "flex", flexDirection: "column", gap: compact ? 8 : 16 }}>
+    <div className={`modu-student-problem-view${compact ? " is-compact" : ""}`}>
       {headingText && (
-        <div
-          className="modu-student-prompt"
-          style={{
-            ...alignedWidthStyle,
-            fontSize: compact ? "15px" : "var(--mm-problem-font-size)",
-            lineHeight: compact ? 1.38 : 1.5,
-            fontWeight: 700,
-            color: "var(--mm-color-text-primary)",
-            wordBreak: "keep-all",
-            letterSpacing: "-0.01em",
-            textAlign: "left",
-          }}
-        >
-          {headingText}
+        <div className="modu-student-prompt-wrap">
+          <div className="modu-student-prompt">
+            {headingText}
+          </div>
         </div>
       )}
 
@@ -145,18 +135,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
       )}
 
       {(item.ownerName || item.sourceCredit || item.rightsNote) && (
-        <div
-          className="modu-student-credits"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "flex-end",
-            gap: 12,
-            fontSize: 12,
-            color: "var(--mm-color-text-muted)",
-            marginTop: 4,
-          }}
-        >
+        <div className="modu-student-credits">
           {item.ownerName && (
             <span>
               {translateStudent(locale, "author")}: {item.ownerName}

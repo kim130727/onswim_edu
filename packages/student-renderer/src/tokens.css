@@ -1,35 +1,42 @@
 /* ==========================================================================
-   ModuMath 3-Tier Design Tokens (Primitive -> Semantic -> Component)
-   Shared by: Student Web (/student/), Capacitor App, and Konva Web Editor
+   ModuMath / Onswim Edu — 3-Tier Design System Tokens & Shared Solver Styles
+   Tactile Modern Paper & Ink (EdTech Scholarly Clarity)
+   Shared by: Student Web (/student/), Capacitor App, and Konva Editor Preview
    ========================================================================== */
 
 :root {
   /* Tier 1: Primitives */
   --mm-p-white: #ffffff;
-  --mm-p-paper-50: #faf9f6;
-  --mm-p-paper-100: #f3f1ec;
-  --mm-p-slate-50: #f7f8fa;
-  --mm-p-slate-100: #edf0f5;
-  --mm-p-slate-200: #dce2ec;
-  --mm-p-slate-300: #c2ccdc;
-  --mm-p-slate-400: #8c98ab;
-  --mm-p-slate-500: #5b677b;
+  --mm-p-paper-50: #f7f8fc;
+  --mm-p-paper-100: #eef2f8;
+  --mm-p-warm-50: #f8fafd;
+  --mm-p-slate-50: #f8fafc;
+  --mm-p-slate-100: #f1f5f9;
+  --mm-p-slate-200: #e2e8f0;
+  --mm-p-slate-300: #cbd5e1;
+  --mm-p-slate-400: #94a3b8;
+  --mm-p-slate-500: #64748b;
+  --mm-p-slate-600: #475569;
   --mm-p-slate-700: #334155;
-  --mm-p-slate-900: #162032;
+  --mm-p-slate-900: #0f172a;
 
-  --mm-p-cobalt-50: #edf4ff;
-  --mm-p-cobalt-100: #d8e7ff;
-  --mm-p-cobalt-500: #2563eb;
-  --mm-p-cobalt-600: #1d4ed8;
-  --mm-p-cobalt-700: #1e40af;
+  --mm-p-cobalt-50: #eff6ff;
+  --mm-p-cobalt-100: #dbeafe;
+  --mm-p-cobalt-200: #bfdbfe;
+  --mm-p-cobalt-400: #60a5fa;
+  --mm-p-cobalt-500: #3b82f6;
+  --mm-p-cobalt-600: #2563eb;
+  --mm-p-cobalt-700: #1d4ed8;
+  --mm-p-cobalt-800: #1e40af;
 
-  --mm-p-teal-50: #ecfeff;
+  --mm-p-teal-50: #f0fdfa;
   --mm-p-teal-100: #ccfbf1;
-  --mm-p-teal-600: #0f766e;
-  --mm-p-teal-700: #115e59;
+  --mm-p-teal-600: #0d9488;
+  --mm-p-teal-700: #0f766e;
 
   --mm-p-emerald-50: #ecfdf5;
   --mm-p-emerald-200: #a7f3d0;
+  --mm-p-emerald-500: #10b981;
   --mm-p-emerald-600: #059669;
   --mm-p-emerald-800: #065f46;
 
@@ -40,10 +47,11 @@
 
   --mm-p-red-50: #fef2f2;
   --mm-p-red-200: #fecaca;
+  --mm-p-red-500: #ef4444;
   --mm-p-red-600: #dc2626;
   --mm-p-red-800: #991b1b;
 
-  --mm-p-font-sans: "Noto Sans KR", "Noto Sans", "Pretendard", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mm-p-font-sans: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Noto Sans", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --mm-p-font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
 
   --mm-p-space-1: 4px;
@@ -54,20 +62,23 @@
   --mm-p-space-6: 24px;
   --mm-p-space-8: 32px;
 
-  --mm-p-radius-xs: 6px;
-  --mm-p-radius-sm: 10px;
-  --mm-p-radius-md: 14px;
-  --mm-p-radius-lg: 18px;
+  --mm-p-radius-xs: 8px;
+  --mm-p-radius-sm: 12px;
+  --mm-p-radius-md: 16px;
+  --mm-p-radius-lg: 20px;
   --mm-p-radius-pill: 9999px;
 
-  --mm-p-shadow-sm: 0 1px 2px rgba(22, 32, 50, 0.06);
-  --mm-p-shadow-md: 0 4px 14px rgba(22, 32, 50, 0.08);
+  --mm-p-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --mm-p-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --mm-p-shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+  --mm-p-shadow-key: 0 2px 0 rgba(15, 23, 42, 0.08);
   --mm-p-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Tier 2: Semantic Tokens (default = Student App: warm paper & scholarly clarity) */
+  /* Tier 2: Semantic Tokens (Student Surface: Clean Paper & Tactile Cobalt) */
   --mm-color-bg-app: var(--mm-p-paper-50);
   --mm-color-bg-surface: var(--mm-p-white);
   --mm-color-bg-subtle: var(--mm-p-paper-100);
+  --mm-color-bg-prompt: var(--mm-p-warm-50);
   --mm-color-bg-canvas-surround: var(--mm-p-slate-100);
 
   --mm-color-text-primary: var(--mm-p-slate-900);
@@ -81,8 +92,9 @@
 
   --mm-color-primary: var(--mm-p-cobalt-600);
   --mm-color-primary-hover: var(--mm-p-cobalt-700);
+  --mm-color-primary-depth: var(--mm-p-cobalt-800);
   --mm-color-primary-soft: var(--mm-p-cobalt-50);
-  --mm-color-primary-border: var(--mm-p-cobalt-100);
+  --mm-color-primary-border: var(--mm-p-cobalt-200);
 
   --mm-color-accent: var(--mm-p-teal-600);
   --mm-color-accent-hover: var(--mm-p-teal-700);
@@ -104,18 +116,18 @@
   --mm-color-danger-text: var(--mm-p-red-800);
 
   --mm-color-disabled-bg: var(--mm-p-slate-100);
-  --mm-color-disabled-text: var(--mm-p-slate-400);
+  --mm-color-disabled-text: var(--mm-p-slate-500);
 
-  --mm-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.28);
-  --mm-motion-fast: 120ms;
-  --mm-motion-base: 180ms;
+  --mm-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.22);
+  --mm-motion-fast: 130ms;
+  --mm-motion-base: 200ms;
 
   /* Tier 3: Component Tokens */
   --mm-touch-min: 48px;
   --mm-card-bg: var(--mm-color-bg-surface);
   --mm-card-border: var(--mm-color-border-subtle);
-  --mm-card-radius: var(--mm-p-radius-md);
-  --mm-card-shadow: var(--mm-p-shadow-sm);
+  --mm-card-radius: var(--mm-p-radius-lg);
+  --mm-card-shadow: var(--mm-p-shadow-md);
 
   --mm-btn-radius: var(--mm-p-radius-sm);
   --mm-btn-primary-bg: var(--mm-color-primary);
@@ -126,19 +138,218 @@
   --mm-input-border: var(--mm-color-border-strong);
   --mm-input-radius: var(--mm-p-radius-sm);
 
-  --mm-problem-font-size: clamp(1.125rem, 2.4vw, 1.45rem);
-  --mm-choice-bg: var(--mm-color-primary-soft);
+  --mm-problem-font-size: clamp(1.0625rem, 2.2vw, 1.325rem);
+  --mm-choice-bg: var(--mm-p-white);
+  --mm-choice-bg-hover: var(--mm-p-cobalt-50);
   --mm-choice-bg-selected: var(--mm-color-primary);
-  --mm-choice-border: var(--mm-color-primary-border);
+  --mm-choice-border: var(--mm-p-slate-200);
+  --mm-choice-border-hover: var(--mm-p-cobalt-400);
   --mm-choice-border-selected: var(--mm-color-primary);
   --mm-choice-text: var(--mm-color-text-primary);
   --mm-choice-text-selected: var(--mm-color-text-on-primary);
 
-  --mm-canvas-choice-border: rgba(37, 99, 235, 0.38);
+  --mm-canvas-choice-border: rgba(37, 99, 235, 0.34);
+  --mm-canvas-choice-border-hover: rgba(37, 99, 235, 0.72);
   --mm-canvas-choice-border-selected: var(--mm-color-primary);
-  --mm-canvas-choice-bg: rgba(37, 99, 235, 0.03);
-  --mm-canvas-choice-bg-selected: rgba(29, 78, 216, 0.12);
+  --mm-canvas-choice-bg: rgba(37, 99, 235, 0.025);
+  --mm-canvas-choice-bg-hover: rgba(37, 99, 235, 0.075);
+  --mm-canvas-choice-bg-selected: rgba(37, 99, 235, 0.12);
 }
+
+/* ==========================================================================
+   Shared Student Problem View (Identical across App & Editor Preview)
+   ========================================================================== */
+
+.modu-student-problem-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--mm-p-font-sans);
+  color: var(--mm-color-text-primary);
+}
+
+.modu-student-problem-view.is-compact {
+  gap: 10px;
+}
+
+.modu-student-prompt-wrap {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  background: var(--mm-color-bg-prompt);
+  border: 1px solid var(--mm-color-border-subtle);
+  border-left: 4px solid var(--mm-color-primary);
+  border-radius: 14px;
+}
+
+.modu-student-problem-view.is-compact .modu-student-prompt-wrap {
+  padding: 10px 14px;
+  border-left-width: 3px;
+  border-radius: 10px;
+}
+
+.modu-student-prompt {
+  font-size: var(--mm-problem-font-size);
+  line-height: 1.65;
+  font-weight: 600;
+  color: var(--mm-color-text-primary);
+  word-break: keep-all;
+  letter-spacing: -0.015em;
+  text-align: left;
+  margin: 0;
+}
+
+.modu-student-problem-view.is-compact .modu-student-prompt {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* Canvas Frame & Interactive Elements */
+.modu-student-canvas-frame {
+  border-radius: 16px;
+  border: 1.5px solid var(--mm-color-border-subtle);
+  box-shadow: var(--mm-p-shadow-sm);
+  transition: border-color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease);
+}
+
+.modu-canvas-choice {
+  position: absolute;
+  border-radius: 12px;
+  border: 2px solid var(--mm-canvas-choice-border);
+  background: var(--mm-canvas-choice-bg);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--mm-motion-fast) var(--mm-p-ease),
+    background-color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
+    transform var(--mm-motion-fast) var(--mm-p-ease);
+}
+
+.modu-canvas-choice:hover:not(:disabled) {
+  border-color: var(--mm-canvas-choice-border-hover);
+  background: var(--mm-canvas-choice-bg-hover);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+.modu-canvas-choice:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.modu-canvas-choice[aria-pressed="true"] {
+  border: 2.5px solid var(--mm-canvas-choice-border-selected);
+  background: var(--mm-canvas-choice-bg-selected);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 4px 12px rgba(37, 99, 235, 0.16);
+}
+
+.modu-canvas-choice:disabled {
+  cursor: default;
+}
+
+.modu-canvas-choice-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--mm-color-primary);
+  color: var(--mm-color-text-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+  animation: mm-pop-in 180ms var(--mm-p-ease) both;
+}
+
+/* Canvas Input Slots */
+.modu-canvas-input {
+  border: none;
+  border-radius: 8px;
+  background: rgba(37, 99, 235, 0.03);
+  transition:
+    background-color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease);
+}
+
+.modu-canvas-input:hover:not(:disabled) {
+  background: rgba(37, 99, 235, 0.07);
+}
+
+.modu-canvas-input:focus:not(:disabled),
+.modu-canvas-input[data-keypad-open="true"] {
+  background: rgba(37, 99, 235, 0.09);
+  box-shadow: inset 0 0 0 2px var(--mm-color-border-focus), 0 0 0 3px rgba(37, 99, 235, 0.16);
+  outline: none;
+}
+
+.modu-canvas-input:disabled {
+  background: transparent;
+}
+
+.modu-canvas-symbol {
+  border: 1.5px solid var(--mm-color-primary-border);
+  border-radius: var(--mm-p-radius-pill);
+  background: var(--mm-color-primary-soft);
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
+  transition:
+    background-color var(--mm-motion-fast) var(--mm-p-ease),
+    border-color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
+    transform var(--mm-motion-fast) var(--mm-p-ease);
+}
+
+.modu-canvas-symbol:hover:not(:disabled) {
+  background: var(--mm-p-cobalt-100);
+  border-color: var(--mm-color-primary);
+}
+
+.modu-canvas-symbol:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.modu-canvas-symbol::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  content: "";
+}
+
+.modu-canvas-symbol:disabled {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.modu-canvas-symbol[aria-expanded="true"] {
+  border-color: var(--mm-color-primary);
+  box-shadow: inset 0 0 0 2px var(--mm-color-border-focus), 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* Credits Footer */
+.modu-student-credits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mm-color-text-muted);
+  padding-top: 10px;
+  border-top: 1px solid var(--mm-color-border-subtle);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Answer Input Panel & Panel Choices
+   ========================================================================== */
 
 .modu-answer-panel,
 .modu-answer-field {
@@ -152,8 +363,10 @@
 }
 
 .modu-answer-field > label {
+  font-size: 0.9rem;
   font-weight: 700;
-  color: var(--mm-color-text-primary);
+  color: var(--mm-color-text-secondary);
+  letter-spacing: -0.01em;
 }
 
 .modu-answer-input-row,
@@ -162,7 +375,7 @@
 .modu-keypad-symbols {
   display: flex;
   align-items: center;
-  gap: var(--mm-p-space-2);
+  gap: 10px;
 }
 
 .modu-panel-choices,
@@ -178,42 +391,119 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.modu-keypad-key,
-.modu-keypad-action {
+.modu-answer-input {
   box-sizing: border-box;
-  min-height: max(44px, var(--mm-touch-min));
-  border: 1px solid var(--mm-input-border);
+  min-width: 0;
+  min-height: max(48px, var(--mm-touch-min));
+  flex: 1;
+  padding: 10px 16px;
+  border: 2px solid var(--mm-input-border);
   border-radius: var(--mm-input-radius);
   background: var(--mm-input-bg);
   color: var(--mm-color-text-primary);
-  font: inherit;
-  font-weight: 650;
+  font-family: var(--mm-p-font-sans);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition:
+    border-color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
+    background-color var(--mm-motion-fast) var(--mm-p-ease);
 }
 
-.modu-answer-input {
-  min-width: 0;
-  flex: 1;
-  padding: var(--mm-p-space-2) var(--mm-p-space-3);
-  font-size: 1.25rem;
+.modu-answer-input::placeholder {
+  color: var(--mm-p-slate-400);
+  font-weight: 500;
 }
 
+.modu-answer-input:hover:not(:disabled) {
+  border-color: var(--mm-p-cobalt-400);
+}
+
+.modu-answer-input:focus:not(:disabled),
+.modu-answer-input[aria-expanded="true"] {
+  border-color: var(--mm-color-primary);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  outline: none;
+}
+
+.modu-answer-input:disabled {
+  background: var(--mm-color-disabled-bg);
+  color: var(--mm-color-text-muted);
+  border-color: var(--mm-color-border-subtle);
+}
+
+.modu-answer-unit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--mm-color-bg-subtle);
+  color: var(--mm-color-text-secondary);
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Tactile Panel Choice Pills */
 .modu-panel-choice {
   box-sizing: border-box;
-  min-width: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 72px;
   max-width: 100%;
-  min-height: max(44px, var(--mm-touch-min));
-  padding: var(--mm-p-space-2) var(--mm-p-space-4);
-  border-radius: var(--mm-p-radius-pill);
-  border: 1px solid var(--mm-choice-border);
+  min-height: max(48px, var(--mm-touch-min));
+  padding: 10px 20px;
+  border-radius: 14px;
+  border: 2px solid var(--mm-choice-border);
   background: var(--mm-choice-bg);
   color: var(--mm-choice-text);
   font-family: inherit;
   font-size: var(--mm-problem-font-size);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
   overflow-wrap: anywhere;
   cursor: pointer;
+  box-shadow: 0 2px 0 var(--mm-p-slate-200);
+  transition:
+    background-color var(--mm-motion-fast) var(--mm-p-ease),
+    border-color var(--mm-motion-fast) var(--mm-p-ease),
+    color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
+    transform var(--mm-motion-fast) var(--mm-p-ease);
 }
+
+.modu-panel-choice:hover:not(:disabled) {
+  background: var(--mm-choice-bg-hover);
+  border-color: var(--mm-choice-border-hover);
+  box-shadow: 0 3px 0 var(--mm-p-cobalt-200);
+  transform: translateY(-1px);
+}
+
+.modu-panel-choice:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--mm-p-cobalt-200);
+}
+
+.modu-panel-choice[aria-pressed="true"] {
+  border-color: var(--mm-choice-border-selected);
+  background: var(--mm-choice-bg-selected);
+  color: var(--mm-choice-text-selected);
+  box-shadow: 0 2px 0 var(--mm-color-primary-depth), 0 6px 14px rgba(37, 99, 235, 0.22);
+}
+
+.modu-panel-choice[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--mm-color-primary-hover);
+  border-color: var(--mm-color-primary-hover);
+}
+
+/* ==========================================================================
+   Math Keypad (Tactile Calculator Surface)
+   ========================================================================== */
 
 .modu-keypad-layout {
   container-type: inline-size;
@@ -221,7 +511,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--mm-p-space-3);
+  gap: var(--mm-p-space-4);
   width: 100%;
   min-width: 0;
 }
@@ -245,104 +535,258 @@
 .modu-math-keypad {
   box-sizing: border-box;
   width: min(100%, 24rem);
-  padding: var(--mm-p-space-3);
+  padding: 14px;
   display: grid;
-  gap: var(--mm-p-space-2);
-  border: 1px solid var(--mm-color-border-subtle);
-  border-radius: var(--mm-card-radius);
+  gap: 10px;
+  border: 1.5px solid var(--mm-color-border-subtle);
+  border-radius: 18px;
   background: var(--mm-color-bg-subtle);
+  box-shadow: var(--mm-p-shadow-md);
+  animation: mm-pop-in 160ms var(--mm-p-ease) both;
+}
+
+.modu-keypad-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modu-keypad-key,
+.modu-keypad-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: max(46px, var(--mm-touch-min));
+  border: 1.5px solid var(--mm-color-border-subtle);
+  border-radius: 12px;
+  background: var(--mm-p-white);
+  color: var(--mm-color-text-primary);
+  font-family: var(--mm-p-font-sans);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--mm-p-shadow-key);
+  transition:
+    background-color var(--mm-motion-fast) var(--mm-p-ease),
+    border-color var(--mm-motion-fast) var(--mm-p-ease),
+    transform var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease);
+}
+
+.modu-keypad-key:hover:not(:disabled),
+.modu-keypad-action:hover:not(:disabled) {
+  background: var(--mm-p-cobalt-50);
+  border-color: var(--mm-p-cobalt-300, var(--mm-p-cobalt-200));
+  color: var(--mm-color-primary-hover);
+}
+
+.modu-keypad-key:active:not(:disabled),
+.modu-keypad-action:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .modu-keypad-close {
   justify-self: end;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--mm-color-text-secondary);
+  background: var(--mm-p-white);
 }
 
 .modu-keypad-keys {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--mm-p-space-2);
-}
-
-.modu-keypad-key,
-.modu-keypad-action {
-  min-width: 44px;
-  color: var(--mm-color-text-primary);
-  cursor: pointer;
+  gap: 8px;
 }
 
 .modu-keypad-key {
-  font-size: 1.125rem;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.modu-keypad-key.is-symbol {
+  background: var(--mm-p-cobalt-50);
+  border-color: var(--mm-p-cobalt-200);
+  color: var(--mm-color-primary-hover);
 }
 
 .modu-keypad-action {
-  padding-inline: var(--mm-p-space-3);
+  flex: 1;
+  padding-inline: 12px;
+  font-size: 0.9rem;
+  background: var(--mm-p-slate-50);
+}
+
+.modu-keypad-close.modu-keypad-action {
+  flex: 0 0 auto;
 }
 
 .modu-keypad-fraction-row {
   display: flex;
   align-items: center;
   justify-self: center;
-  gap: var(--mm-p-space-2);
-  font-size: 1.25rem;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--mm-p-white);
+  border: 1px solid var(--mm-color-border-subtle);
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
 .modu-keypad-fraction {
   display: grid;
-  gap: 4px;
-  min-width: 6rem;
-  background: linear-gradient(var(--mm-color-text-primary), var(--mm-color-text-primary)) center / 100% 1px no-repeat;
+  gap: 6px;
+  min-width: 6.5rem;
+  background: linear-gradient(var(--mm-color-text-primary), var(--mm-color-text-primary)) center / 100% 2px no-repeat;
 }
 
 .modu-keypad-error {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--mm-color-danger-bg);
   color: var(--mm-color-danger-text);
-  font-size: 0.875rem;
+  font-size: 0.84rem;
+  font-weight: 600;
 }
 
-.modu-canvas-symbol {
-  border: 1px solid var(--mm-color-primary-border);
-  border-radius: var(--mm-p-radius-pill);
-  background: var(--mm-color-primary-soft);
-}
-
-.modu-canvas-symbol::after {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
-  transform: translate(-50%, -50%);
-  content: "";
-}
-
-.modu-canvas-symbol:disabled {
-  border-color: transparent;
-  background: transparent;
-}
-
-.modu-canvas-input[data-keypad-open="true"],
-.modu-canvas-symbol[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 2px var(--mm-color-border-focus);
-}
-
-.modu-panel-choice[aria-pressed="true"],
 .modu-keypad-key[aria-pressed="true"] {
   border-color: var(--mm-choice-border-selected);
   background: var(--mm-choice-bg-selected);
   color: var(--mm-choice-text-selected);
+  box-shadow: 0 2px 0 var(--mm-color-primary-depth);
 }
 
 .modu-math-keypad button:disabled,
 .modu-answer-panel button:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: 0.55;
+  box-shadow: none;
 }
 
 .modu-math-keypad button:focus-visible,
 .modu-answer-panel :is(button, input):focus-visible,
 .modu-canvas-symbol:focus-visible,
-.modu-canvas-input:focus-visible {
-  outline: 2px solid var(--mm-color-border-focus);
+.modu-canvas-choice:focus-visible {
+  outline: 2.5px solid var(--mm-color-border-focus);
   outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Shared Unified Solver Chrome (Buttons, Feedback Pill, Card)
+   Used by BOTH Student App and Konva Editor "앱처럼 풀어보기"
+   ========================================================================== */
+
+.modu-solve-card {
+  background: var(--mm-card-bg);
+  border: 1px solid var(--mm-card-border);
+  border-radius: var(--mm-card-radius);
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: var(--mm-card-shadow);
+}
+
+.modu-action-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--mm-touch-min);
+  min-height: var(--mm-touch-min);
+  padding: 10px 20px;
+  border-radius: 13px;
+  border: 1.5px solid var(--mm-color-border-strong);
+  background: var(--mm-p-white);
+  color: var(--mm-color-text-primary);
+  font-family: var(--mm-p-font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--mm-p-slate-200);
+  transition:
+    background-color var(--mm-motion-fast) var(--mm-p-ease),
+    border-color var(--mm-motion-fast) var(--mm-p-ease),
+    color var(--mm-motion-fast) var(--mm-p-ease),
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
+    transform var(--mm-motion-fast) var(--mm-p-ease);
+}
+
+.modu-action-btn:hover:not(:disabled) {
+  background: var(--mm-p-slate-50);
+  border-color: var(--mm-p-slate-400);
+  transform: translateY(-1px);
+}
+
+.modu-action-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.modu-action-btn.primary {
+  background: var(--mm-btn-primary-bg);
+  border-color: var(--mm-btn-primary-bg);
+  color: var(--mm-btn-primary-text);
+  box-shadow: 0 3px 0 var(--mm-color-primary-depth), 0 6px 14px rgba(37, 99, 235, 0.22);
+}
+
+.modu-action-btn.primary:hover:not(:disabled) {
+  background: var(--mm-btn-primary-bg-hover);
+  border-color: var(--mm-btn-primary-bg-hover);
+}
+
+.modu-action-btn:disabled {
+  background: var(--mm-color-disabled-bg);
+  border-color: var(--mm-color-border-subtle);
+  color: var(--mm-color-disabled-text);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.modu-action-btn.primary:disabled {
+  background: #dbe6f8;
+  border-color: #c5d6f3;
+  color: #5a749e;
+  box-shadow: none;
+}
+
+.modu-feedback-pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  animation: mm-pop-in 180ms var(--mm-p-ease) both;
+}
+
+.modu-feedback-pill.correct {
+  background: var(--mm-color-success-bg);
+  color: var(--mm-color-success-text);
+  border: 1.5px solid var(--mm-color-success-border);
+}
+
+.modu-feedback-pill.incorrect,
+.modu-feedback-pill.error {
+  background: var(--mm-color-danger-bg);
+  color: var(--mm-color-danger-text);
+  border: 1.5px solid var(--mm-color-danger-border);
+}
+
+.modu-feedback-pill.saved {
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+  border: 1.5px solid var(--mm-color-primary-border);
 }
 
 /* Editor surface overrides: VISUAL_DENSITY=8, MOTION_INTENSITY=2, low-fatigue precision */
@@ -354,11 +798,40 @@
   --mm-motion-base: 130ms;
 }
 
+/* Explicit student surface inside editor preview restores student touch & spacing tokens */
+[data-mm-surface="student"] {
+  --mm-color-bg-app: var(--mm-p-paper-50);
+  --mm-color-bg-surface: var(--mm-p-white);
+  --mm-color-bg-subtle: var(--mm-p-paper-100);
+  --mm-color-bg-prompt: var(--mm-p-warm-50);
+  --mm-touch-min: 48px;
+  --mm-motion-fast: 130ms;
+  --mm-motion-base: 200ms;
+}
+
+@keyframes mm-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root,
-  [data-mm-surface="editor"] {
+  [data-mm-surface="editor"],
+  [data-mm-surface="student"] {
     --mm-motion-fast: 0ms;
     --mm-motion-base: 0ms;
+  }
+
+  .modu-canvas-choice-badge,
+  .modu-math-keypad,
+  .modu-feedback-pill {
+    animation: none;
   }
 }
 
@@ -372,12 +845,12 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-
 /* Dark Mode Semantic Token Overrides (Editor Studio & Optional Student Dark) */
 [data-theme="dark"] {
   --mm-color-bg-app: #0f172a;
   --mm-color-bg-surface: #1e293b;
   --mm-color-bg-subtle: #162033;
+  --mm-color-bg-prompt: #182338;
   --mm-color-bg-canvas-surround: #0b1120;
 
   --mm-color-text-primary: #f1f5f9;
@@ -391,6 +864,7 @@ a:focus-visible {
 
   --mm-color-primary: #3b82f6;
   --mm-color-primary-hover: #60a5fa;
+  --mm-color-primary-depth: #1d4ed8;
   --mm-color-primary-soft: rgba(59, 130, 246, 0.16);
   --mm-color-primary-border: rgba(96, 165, 250, 0.35);
 

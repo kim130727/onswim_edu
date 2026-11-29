@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 
 const result = await build({ entryPoints: [fileURLToPath(new URL('../src/konva_editor/answerReview.ts', import.meta.url))], bundle: true, write: false, format: 'esm' });
-const { answerChoicesFromArtifacts, reviewSettings, normalizedAnswer } = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString('base64')}`);
+const { answerChoicesFromArtifacts, inferAnswerPresentationMode, reviewSettings, normalizedAnswer } = await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString('base64')}`);
 
 test('numbered choice answers use displayed numbers, not slot order', () => {
   const semantic = { answer: { target: { type: 'choice_number' }, choices: [
@@ -53,4 +53,22 @@ test('blank-slot answers can populate review settings', () => {
 test('answer units survive review hydration', () => {
   const settings = reviewSettings(null, [{value:'12',ref:'slot.length',unit:'cm'}], [], 'canvas_slots');
   assert.deepEqual(settings.answers, [{value:'12',ref:'slot.length',unit:'cm'}]);
+});
+
+test('OX problems always use unified panel choice mode instead of canvas_select', () => {
+  const shapes = [
+    { id: 'slot.choice.option_0', type: 'text', text: '○', interaction: { type: 'choice', role: 'answer', value: '○' } },
+    { id: 'slot.choice.option_1', type: 'text', text: '×', interaction: { type: 'choice', role: 'answer', value: '×' } },
+  ];
+  const semantic = {
+    answer: {
+      type: 'choice',
+      value: '×',
+      choices: [
+        { id: 'slot.choice.option_0', slot_id: 'slot.choice.option_0', text: '○', value: '○' },
+        { id: 'slot.choice.option_1', slot_id: 'slot.choice.option_1', text: '×', value: '×' },
+      ],
+    },
+  };
+  assert.equal(inferAnswerPresentationMode(shapes, semantic, null), 'choice');
 });

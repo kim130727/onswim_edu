@@ -102,27 +102,27 @@ export function MathKeypad({
             ))}
             {kind === "fraction" && (
               <>
-                <button type="button" className="modu-keypad-key" onClick={startFraction}>{t("keypadFraction")}</button>
+                <button type="button" className="modu-keypad-key is-symbol" onClick={startFraction}>{t("keypadFraction")}</button>
                 {!fraction && (
-                  <button type="button" className="modu-keypad-key" disabled={!/^-?\d+$/.test(value)}
+                  <button type="button" className="modu-keypad-key is-symbol" disabled={!/^-?\d+$/.test(value)}
                     onClick={() => { change(`${value} /`); setPart(0); }}>{t("keypadMixedFraction")}</button>
                 )}
               </>
             )}
             {kind === "fraction" && !fraction && (
-              <button type="button" className="modu-keypad-key" disabled={value !== ""} onClick={() => change("-")}>−</button>
+              <button type="button" className="modu-keypad-key is-symbol" disabled={value !== ""} onClick={() => change("-")}>−</button>
             )}
             {(kind === "number" || kind === "decimal" || kind === "integer") && (
               <>
                 {kind !== "integer" && (
-                  <button type="button" className="modu-keypad-key" disabled={value.includes(".")}
+                  <button type="button" className="modu-keypad-key is-symbol" disabled={value.includes(".")}
                     onClick={() => change(value + ".")}>.</button>
                 )}
-                <button type="button" className="modu-keypad-key" disabled={value !== ""} onClick={() => change("-")}>−</button>
+                <button type="button" className="modu-keypad-key is-symbol" disabled={value !== ""} onClick={() => change("-")}>−</button>
               </>
             )}
             {(kind === "text" || kind === "expression") && [".", "/", ...OPERATORS, ...COMPARISONS, "(", ")", "%"].map((symbol) => (
-              <button key={symbol} type="button" className="modu-keypad-key"
+              <button key={symbol} type="button" className="modu-keypad-key is-symbol"
                 onClick={() => change(value + symbol)}>{symbol}</button>
             ))}
           </div>

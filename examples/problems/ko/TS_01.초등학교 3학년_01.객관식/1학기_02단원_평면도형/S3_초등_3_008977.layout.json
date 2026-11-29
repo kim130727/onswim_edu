@@ -91,8 +91,8 @@
       "content": {
         "text": "○",
         "style_role": "body",
-        "x": 42.0,
-        "y": 192.0,
+        "x": 462.96,
+        "y": 208.14,
         "font_size": 18,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -116,8 +116,8 @@
       "content": {
         "text": "×",
         "style_role": "body",
-        "x": 515.0,
-        "y": 192.0,
+        "x": 509.94,
+        "y": 207.77,
         "font_size": 18,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",

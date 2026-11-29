@@ -474,8 +474,6 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           position: "relative",
           overflow: "hidden",
           background: metrics.background,
-          border: "1px solid var(--mm-color-border-subtle)",
-          borderRadius: "var(--mm-card-radius, 14px)",
         }}
       >
         <div
@@ -759,8 +757,6 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                   top,
                   width,
                   height,
-                  border: "none",
-                  background: "transparent",
                   padding: 0,
                   margin: 0,
                   textAlign: hAlign === "left" ? "left" : hAlign === "right" ? "right" : "center",
@@ -782,53 +778,32 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             <button
               key={`choice-overlay-${c.choiceValue}-${idx}`}
               type="button"
+              className="modu-canvas-choice"
               data-testid={`canvas-choice-${c.choiceValue}`}
               aria-pressed={c.selected}
               aria-label={c.label}
               disabled={!inputsEnabled}
               onClick={() => inputsEnabled && onChoiceTap?.(c.choiceValue)}
-                style={{
-                  position: "absolute",
-                  left: c.left,
-                  top: c.top,
-                  width: c.width,
-                  height: c.height,
-                  borderRadius: 10,
-                  border: c.selected
-                    ? "3px solid var(--mm-canvas-choice-border-selected)"
-                    : "1.5px solid var(--mm-canvas-choice-border)",
-                  background: c.selected
-                    ? "var(--mm-canvas-choice-bg-selected)"
-                    : "var(--mm-canvas-choice-bg)",
-                  boxSizing: "border-box",
-                  margin: 0,
-                  cursor: inputsEnabled ? "pointer" : "default",
-                  padding: 0,
-                  transition: "border-color var(--mm-motion-fast, 120ms) var(--mm-p-ease, ease), background-color var(--mm-motion-fast, 120ms) var(--mm-p-ease, ease)",
-                }}
-              >
-                {c.selected && (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      position: "absolute",
-                      top: 4,
-                      right: 4,
-                      width: 24,
-                      height: 24,
-                      borderRadius: "9999px",
-                      background: "var(--mm-color-primary)",
-                      color: "var(--mm-color-text-on-primary)",
-                      fontSize: 14,
-                      fontWeight: 700,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    ✓
-                  </span>
-                )}
+              style={{
+                left: c.left,
+                top: c.top,
+                width: c.width,
+                height: c.height,
+              }}
+            >
+              {c.selected && (
+                <span className="modu-canvas-choice-badge" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M3.5 8.2L6.6 11.3L12.7 4.9"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              )}
             </button>
           ))}
         </div>

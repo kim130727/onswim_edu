@@ -94,6 +94,17 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                           updateField(index, choice.value, true);
                         }
                       }}>
+                      {selected && (
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+                          <path
+                            d="M4 9.2L7.3 12.5L14 5.6"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
                       {choice.label}
                     </button>
                   );
@@ -137,11 +148,17 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                       }}
                     />
                   )}
-                  {fieldUnit && <span>{fieldUnit}</span>}
+                  {fieldUnit && <span className="modu-answer-unit">{fieldUnit}</span>}
                   {!math && !symbol && (
                     <button type="button" className="modu-keypad-action"
                       aria-label={translateStudent(locale, "keypad")} aria-expanded={open} disabled={!enabled}
-                      onClick={() => setActiveIndex(open ? null : index)}>⌨</button>
+                      style={{ flex: "0 0 auto" }}
+                      onClick={() => setActiveIndex(open ? null : index)}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+                        <path d="M7 9H7.01M11 9H11.01M15 9H15.01M7 12.5H7.01M11 12.5H11.01M15 12.5H15.01M8.5 16H15.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                    </button>
                   )}
                 </div>
               </>

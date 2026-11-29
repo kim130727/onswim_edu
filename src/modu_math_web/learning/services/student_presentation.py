@@ -2,9 +2,36 @@
 
 from collections import Counter
 import re
+import unicodedata
 
 from ..math_answers import is_multi_choice_set
 from .assignment_content import answer_field_values
+
+
+def _normalize_ox_token(value):
+    text = unicodedata.normalize("NFKC", str(value or "")).strip().lower()
+    if re.fullmatch(r"[o○◯〇]", text):
+        return "o"
+    if re.fullmatch(r"[x×✕✖]", text):
+        return "x"
+    return ""
+
+
+def is_ox_choice_set(raw_choices):
+    """Return True when choices are a binary O/X (참/거짓) selection set."""
+    if not isinstance(raw_choices, list) or len(raw_choices) != 2:
+        return False
+    tokens = set()
+    for choice in raw_choices:
+        if not isinstance(choice, dict):
+            return False
+        token = _normalize_ox_token(
+            choice.get("value") or choice.get("text") or choice.get("label") or ""
+        )
+        if not token:
+            return False
+        tokens.add(token)
+    return tokens == {"o", "x"}
 
 
 def normalize_answer_capacity(elements, presentation, answer, schema):
@@ -124,8 +151,12 @@ def presentation_contract(problem, schema):
             bindings[str(element["id"])] = index
     canvas_choices = []
     raw_choices = answer.get("choices") or []
+    ox_choices = is_ox_choice_set(raw_choices)
+    if mode == "ox" or (not mode and ox_choices):
+        mode = "choice"
     auto_canvas_select = (
         not mode
+        and not ox_choices
         and review.get("show_canvas") is not False
         and len(fields) == 1
         and fields[0]["type"] in {"choice", "multi_choice"}

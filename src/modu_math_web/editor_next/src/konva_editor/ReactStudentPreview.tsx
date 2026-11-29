@@ -4,6 +4,7 @@ import {
   isAnswerComplete,
   normalizeProblemContent,
   normalizeSubmissionAnswer,
+  StudentFeedbackPill,
   StudentProblemView,
   translateStudent,
   type GradingResultModel,
@@ -144,17 +145,15 @@ export function ReactStudentPreview({
                 <div className="student-preview-toolbar-inner">
                   <div className="student-preview-submit-row">
                     {grading && (
-                      <div
-                        className={`student-preview-feedback ${grading.status}`}
-                        data-testid="preview-grading-feedback"
-                        role="status"
-                      >
-                        {grading.message}
-                      </div>
+                      <StudentFeedbackPill
+                        grading={grading}
+                        className="student-preview-feedback"
+                        testId="preview-grading-feedback"
+                      />
                     )}
                     <button
                       type="submit"
-                      className="student-preview-submit-btn"
+                      className="modu-action-btn primary student-preview-submit-btn"
                       data-testid="preview-submit-btn"
                       disabled={!canSubmit}
                     >
@@ -162,7 +161,7 @@ export function ReactStudentPreview({
                     </button>
                     <button
                       type="button"
-                      className="student-preview-reset-btn"
+                      className="modu-action-btn student-preview-reset-btn"
                       disabled={submitting}
                       onClick={() => {
                         setAnswer(null);
@@ -176,7 +175,7 @@ export function ReactStudentPreview({
               </div>
               <div className="student-preview-scroll">
                 <div
-                  className="student-preview-body"
+                  className="modu-solve-card student-preview-body"
                   data-testid="react-student-preview-body"
                   data-mm-surface="student"
                 >

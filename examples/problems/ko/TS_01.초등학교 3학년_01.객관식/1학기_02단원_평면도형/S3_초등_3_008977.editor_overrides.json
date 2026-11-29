@@ -6,6 +6,14 @@
       "height": 36,
       "semantic_role": "question",
       "semantic_role_source": "explicit"
+    },
+    "slot.choice.option_0": {
+      "x": 462.96,
+      "y": 208.14
+    },
+    "slot.choice.option_1": {
+      "x": 509.94,
+      "y": 207.77
     }
   },
   "version": 1,

@@ -7,6 +7,7 @@ import {
   isAnswerComplete,
   normalizeProblemContent,
   normalizeSubmissionAnswer,
+  StudentFeedbackPill,
   StudentProblemView,
   translateStudent,
   type AssignmentItemData,
@@ -426,7 +427,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
           event.preventDefault();
           if (canSendItem) void handleSubmitItem();
         }}>
-          <div className="student-problem-card">
+          <div className="modu-solve-card student-problem-card">
             <div className="student-question-num">
               {translateStudent(locale, "question", { number: currentItem.position + 1 })}
             </div>
@@ -441,7 +442,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
             />
           </div>
 
-          <div className="student-controls-card">
+          <div className="modu-solve-card student-controls-card">
             <div className="student-muted">
               {translateStudent(locale, "attempts", {
                 count: itemCount,
@@ -464,15 +465,13 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
             )}
 
             {itemFeedback && (
-              <div className={`student-feedback ${itemFeedback.status}`} role="status">
-                {itemFeedback.message}
-              </div>
+              <StudentFeedbackPill grading={itemFeedback} />
             )}
 
             <div className="student-controls-actions student-sticky-action-bar">
               <button
                 type="submit"
-                className="student-btn primary"
+                className="modu-action-btn primary"
                 data-testid="assignment-send-btn"
                 disabled={!canSendItem}
               >
@@ -486,7 +485,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
               {itemCount > 0 && !isItemRetrying && itemCount < assignment.max_attempts && assignment.can_work && (
                 <button
                   type="button"
-                  className="student-btn"
+                  className="modu-action-btn"
                   onClick={() => setRetrying((prev) => ({ ...prev, [currentItem.id]: true }))}
                 >
                   {translateStudent(locale, "again")}

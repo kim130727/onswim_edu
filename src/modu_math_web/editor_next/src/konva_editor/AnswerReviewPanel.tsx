@@ -208,7 +208,15 @@ export function AnswerReviewPanel({
               value={settings.mode}
               onChange={(event) => {
                 const mode = event.target.value as AnswerReviewSettings["mode"];
-                update({ mode, ...(mode === "canvas_slots" || mode === "canvas_select" ? { show_canvas: true } : {}) });
+                const cleanedAnswers = mode !== "canvas_slots"
+                  ? settings.answers.map(({ ref: _ref, ...rest }) => rest)
+                  : settings.answers;
+                update({
+                  mode,
+                  answers: cleanedAnswers,
+                  ...(mode !== "canvas_slots" ? { accept_any_order: false } : {}),
+                  ...(mode === "canvas_slots" || mode === "canvas_select" ? { show_canvas: true } : {}),
+                });
               }}
             >
               <optgroup label="직접 입력 (주관식 / 빈칸 채우기)">
