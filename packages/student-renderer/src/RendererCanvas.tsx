@@ -752,7 +752,6 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             };
 
             const kind = kindForSlot(slot);
-            const inputMode = kind === "text" ? "text" : "none";
             const key = `input-slot-${slot.id || index}`;
             const selectDigit = (element: HTMLInputElement) => {
               if (slot.maxLength === 1 && element.value) element.select();
@@ -760,7 +759,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             const inputProps = {
               ref: (el: HTMLInputElement | null) => { inputRefs.current[index] = el; },
               type: "text",
-              inputMode,
+              inputMode: kind === "text" ? ("text" as const) : ("none" as const),
               autoComplete: "off",
               spellCheck: false,
               "data-testid": `renderer-input-slot-${index}`,

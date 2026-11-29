@@ -16,9 +16,11 @@ import { PreviewViewportTabs, type PreviewViewport } from "./PreviewViewportTabs
 
 export function ReactStudentPreview({
   problemId,
+  theme,
   onClose,
 }: {
   problemId: string;
+  theme: "light" | "dark";
   onClose: () => void;
 }) {
   const [problem, setProblem] = useState<StudentProblemContent | null>(null);
@@ -144,6 +146,7 @@ export function ReactStudentPreview({
             ref={frame}
             className={`student-preview-surface viewport-${viewport}${viewport === "mobile" ? ` is-${orientation}` : ""}`}
             data-mm-surface="student"
+            data-theme={theme}
             aria-label="학생 앱 문제풀이 화면"
             onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}
           >

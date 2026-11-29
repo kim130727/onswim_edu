@@ -1,5 +1,5 @@
 .u406.u406-b {
-  --ux-line-2: var(--mm-color-border-strong);
+  --ux-line-2: color-mix(in srgb, var(--ux-ink-3) 82%, var(--ux-surface));
   --ux-accent-soft: color-mix(in srgb, var(--ux-accent) 15%, transparent);
   --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
   border-radius: min(12px, 24%);

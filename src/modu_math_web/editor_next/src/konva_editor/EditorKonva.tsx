@@ -1511,7 +1511,7 @@ export function EditorKonva() {
         />
         <div className="konva-main-panel">
           {studentPreviewOpen ? (
-            <ReactStudentPreview problemId={selectedProblemId} onClose={() => setStudentPreviewOpen(false)} />
+            <ReactStudentPreview problemId={selectedProblemId} theme={editorTheme} onClose={() => setStudentPreviewOpen(false)} />
           ) : (
           <KonvaStage
             key={selectedProblemId}

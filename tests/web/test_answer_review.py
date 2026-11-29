@@ -9,6 +9,7 @@ import pytest
 
 from modu_math.dsl import BlankSlot, Canvas, ProblemTemplate
 from modu_math_web.editor.services.answer_review import (
+    apply_answer_review,
     normalize_review,
     review_with_slot_answer_keys,
 )
@@ -16,6 +17,30 @@ from modu_math_web.editor.services.presentation import structure_presentation
 from test_editor_api import _setup_django
 
 pytestmark = pytest.mark.django_db
+
+
+def test_canvas_review_keeps_only_the_answers_for_remaining_slots():
+    review = {
+        "mode": "canvas_slots",
+        "status": "verified",
+        "accept_any_order": True,
+        "answers": [
+            {"ref": "slot.first", "value": "7"},
+            {"ref": "slot.second", "value": "12"},
+        ],
+    }
+
+    semantic, solvable = apply_answer_review(
+        {}, {}, review,
+        deleted_slot_ids={"slot.second"},
+        submitted_slot_ids={"slot.first"},
+    )
+
+    for artifact in (semantic, solvable):
+        answer = artifact["answer"]
+        assert answer["answer_key"] == [{"slot_id": "slot.first", "value": "7"}]
+        assert answer["presentation"]["mode"] == "canvas_slots"
+        assert "accept_any_order" not in answer["presentation"]["review"]
 
 
 def test_circle_problem_grades_the_choice_values_sent_by_student_preview(tmp_path):

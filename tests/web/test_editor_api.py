@@ -772,8 +772,9 @@ def test_failed_build_returns_the_error_without_stale_artifacts(
     assert len(response.content) < 1_000
 
 
+@pytest.mark.parametrize("review_mode", [None, "panel_input", "canvas_slots"])
 def test_build_endpoint_preserves_deleted_blank_answer_slot_override(
-    tmp_path: Path,
+    tmp_path: Path, review_mode: str | None,
 ) -> None:
     client = _setup_django(tmp_path)
     dsl_text = """
@@ -802,10 +803,18 @@ PROBLEM_TEMPLATE = ProblemTemplate(
 SEMANTIC_OVERRIDE = {
     "problem_id": "p_deleted_answer",
     "problem_type": "numeric",
+    "metadata": {"required_layout_ids": ["slot.answer"]},
     "domain": {"objects": [], "relations": []},
     "answer": ANSWER,
 }
 """.lstrip()
+    if review_mode:
+        review = {
+            "mode": review_mode,
+            "status": "verified",
+            "answers": [{"ref": "slot.answer", "value": "7", "unit": "명"}],
+        }
+        dsl_text += f"\nEDITOR_ANSWER_REVIEW = {review!r}\n"
     problem_dir = _write_problem(tmp_path, "0001", dsl_text)
     overrides_path = problem_dir / "problem.editor_overrides.json"
     overrides_path.write_text(
@@ -820,10 +829,16 @@ SEMANTIC_OVERRIDE = {
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
+    assert body["artifacts"]["semantic"]["metadata"]["required_layout_ids"] == []
     layout = json.loads((problem_dir / "problem.layout.json").read_text())
     assert all(slot.get("id") != "slot.answer" for slot in layout["slots"])
     overrides = json.loads(overrides_path.read_text(encoding="utf-8"))
     assert overrides["deleted_slots"] == ["slot.answer"]
+    if review_mode:
+        answer = body["artifacts"]["semantic"]["answer"]
+        assert answer["presentation"]["mode"] == "panel_input"
+        assert answer["presentation"]["review"]["answers"] == [{"value": "7", "unit": "명"}]
+        assert answer["answer_key"] == [{"value": "7", "unit": "명"}]
 
 
 def test_build_endpoint_normalizes_solvable_plan_string(tmp_path: Path) -> None:

@@ -6,9 +6,7 @@
     "tags": [],
     "instruction": "명",
     "question": "도서관에서 어른 648명, 어린이 476명이 책을 읽고 있습니다. 책 읽는 사람은 모두 몇 명입니까?",
-    "required_layout_ids": [
-      "konva_1785110879232_paste_740217_0"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -86,8 +84,7 @@
     "answer_key": [
       {
         "value": "1124",
-        "unit": "명",
-        "slot_id": "konva_1785110879232_paste_740217_0"
+        "unit": "명"
       }
     ],
     "expression": "648 + 476 = 1124",
@@ -103,7 +100,6 @@
         "answers": [
           {
             "value": "1124",
-            "ref": "konva_1785110879232_paste_740217_0",
             "unit": "명"
           }
         ],

@@ -109,8 +109,7 @@
     "answer_key": [
       {
         "value": "1124",
-        "unit": "명",
-        "slot_id": "konva_1785110879232_paste_740217_0"
+        "unit": "명"
       }
     ],
     "expression": "648 + 476 = 1124",
@@ -126,7 +125,6 @@
         "answers": [
           {
             "value": "1124",
-            "ref": "konva_1785110879232_paste_740217_0",
             "unit": "명"
           }
         ],

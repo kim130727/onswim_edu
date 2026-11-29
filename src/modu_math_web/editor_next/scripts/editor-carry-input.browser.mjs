@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 // Uses isolated preview grading, never writes problem files or student attempts.
 const base = process.env.MODU_PARITY_EDITOR_URL ?? 'http://localhost:8000';
 const source = 'ko/TS_01.초등학교 3학년_01.객관식/1학기_01단원_덧셈과 뺄셈/P3_1_01_00040_02135.dsl.py';
+const sixSlotSource = source.replace('02135', '02154_2');
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const browser = await chromium.launch(existsSync(chrome) ? { executablePath: chrome } : {});
 let page;
@@ -46,6 +47,38 @@ try {
   const output = resolve('../../../.tmp/carry-input');
   mkdirSync(output, { recursive: true });
   await page.screenshot({ path: resolve(output, 'carry-digits-correct.png'), fullPage: true });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${base}/editor-konva/?problem=${encodeURIComponent(sixSlotSource)}`);
+  await page.getByTitle(sixSlotSource, { exact: true }).waitFor();
+  await page.getByRole('button', { name: '앱처럼 풀어보기', exact: true }).click();
+  await preview.getByRole('tab', { name: '모바일', exact: true }).click();
+  await page.setViewportSize({ width: 375, height: 667 });
+  const digits = preview.locator('.u406-in');
+  await digits.first().waitFor();
+  assert.equal(await digits.count(), 6);
+  await digits.first().focus();
+  await digits.first().press('ArrowRight');
+  assert.ok(await digits.nth(1).evaluate(input => input === document.activeElement));
+  await digits.nth(1).press('ArrowLeft');
+  assert.ok(await digits.first().evaluate(input => input === document.activeElement));
+  await digits.first().evaluate((input) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', '11 1026');
+    input.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+  });
+  assert.deepEqual(await digits.evaluateAll(inputs => inputs.map(input => input.value)), ['1', '1', '1', '0', '2', '6']);
+  assert.deepEqual(await preview.locator('.u406-g').allTextContents(), ['1', '1', '1', '0', '2', '6']);
+  assert.equal(await preview.locator('.u406-g').first().evaluate(glyph => getComputedStyle(glyph).animationName), 'none');
+  await digits.last().press('Backspace');
+  await digits.last().press('Backspace');
+  assert.equal(await digits.nth(4).inputValue(), '');
+  assert.ok(await digits.nth(4).evaluate(input => input === document.activeElement));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
+  const firstBox = preview.locator('.u406-b').first();
+  const light = await firstBox.evaluate(box => getComputedStyle(box).backgroundColor);
+  await page.getByTestId('editor-theme-toggle').click();
+  assert.notEqual(await firstBox.evaluate(box => getComputedStyle(box).backgroundColor), light);
   assert.deepEqual(errors, []);
   console.log(`Carry digits, automatic focus, replacement, schema ordering, and wrong/correct grading passed. Screenshot: ${output}`);
 } catch (error) {

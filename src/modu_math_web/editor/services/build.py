@@ -404,6 +404,20 @@ def compile_problem_artifacts(problem_paths, *, include_svg: bool = True) -> dic
     semantic, _semantic_normalized = normalize_semantic_for_schema(semantic)
 
     layout, semantic, solvable = structure_presentation(layout, semantic, solvable)
+    if deleted_answer_slots:
+        layout_slot_ids = {
+            slot["id"] for slot in layout.get("slots", [])
+            if isinstance(slot, dict) and isinstance(slot.get("id"), str)
+        }
+        removed_slot_ids = deleted_answer_slots - layout_slot_ids
+        for artifact in (semantic, solvable):
+            metadata = artifact.get("metadata") if isinstance(artifact, dict) else None
+            required = metadata.get("required_layout_ids") if isinstance(metadata, dict) else None
+            if isinstance(required, list):
+                metadata["required_layout_ids"] = [
+                    slot_id for slot_id in required
+                    if not isinstance(slot_id, str) or slot_id not in removed_slot_ids
+                ]
     if fit_shared_text:
         layout = fit_prompt_text(layout)
     renderer = compile_renderer_json(layout)
@@ -414,7 +428,11 @@ def compile_problem_artifacts(problem_paths, *, include_svg: bool = True) -> dic
             module.EDITOR_ANSWER_REVIEW, problem, deleted_slot_ids=deleted_answer_slots
         )
         semantic, solvable = apply_answer_review(
-            semantic, solvable, effective_review
+            semantic,
+            solvable,
+            effective_review,
+            deleted_slot_ids=deleted_answer_slots,
+            submitted_slot_ids=set(_submitted_answer_slot_ids(layout)),
         )
     if hasattr(module, "TUTOR_RENDERER_FLOW"):
         renderer = attach_tutor_renderer_flow(renderer, module.TUTOR_RENDERER_FLOW)

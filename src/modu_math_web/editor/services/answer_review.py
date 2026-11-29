@@ -222,8 +222,44 @@ def review_with_slot_answer_keys(value, problem, *, deleted_slot_ids=()):
     return normalize_review(review)
 
 
-def apply_answer_review(semantic, solvable, value):
+def _review_after_slot_deletion(review, deleted_slot_ids, submitted_slot_ids):
+    if not deleted_slot_ids or review["mode"] not in {"panel_input", "canvas_slots", "ox"}:
+        return review
+
+    def was_deleted(answer):
+        ref = answer.get("ref", "")
+        # A deletion of a parent can leave an explicitly authored child alive.
+        return ref not in submitted_slot_ids and (
+            ref in deleted_slot_ids
+            or any(ref.startswith(f"{slot_id}.") for slot_id in deleted_slot_ids)
+        )
+
+    if not any(was_deleted(answer) for answer in review["answers"]):
+        return review
+
+    review = dict(review)
+    if review["mode"] == "canvas_slots" and submitted_slot_ids:
+        review["answers"] = [
+            answer for answer in review["answers"] if not was_deleted(answer)
+        ]
+    else:
+        if review["mode"] == "canvas_slots":
+            review["mode"] = "panel_input"
+        review["answers"] = [
+            {key: value for key, value in answer.items() if key != "ref"}
+            if was_deleted(answer) else answer
+            for answer in review["answers"]
+        ]
+    if review["mode"] != "canvas_slots" or len(review["answers"]) < 2:
+        review.pop("accept_any_order", None)
+    return normalize_review(review)
+
+
+def apply_answer_review(
+    semantic, solvable, value, *, deleted_slot_ids=(), submitted_slot_ids=()
+):
     review = normalize_review(value)
+    review = _review_after_slot_deletion(review, deleted_slot_ids, submitted_slot_ids)
     semantic, solvable = deepcopy((semantic, solvable))
     for artifact in (semantic, solvable):
         if not isinstance(artifact, dict):
