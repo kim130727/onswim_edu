@@ -4,6 +4,7 @@ import { Preferences } from "@capacitor/preferences";
 export const AUTH_TOKEN_KEY = "modu_math_auth_token_v1";
 export const AUTH_USER_KEY = "modu_math_auth_user_v1";
 export const LOCALE_KEY = "modu_math_locale_v1";
+export const PORTRAIT_PREFERENCE_KEY = "modu_math_portrait_preference_v1";
 
 export async function getStorageItem(key: string): Promise<string | null> {
   if (Capacitor.isNativePlatform()) {

@@ -21,6 +21,7 @@ import {
   type StudentAssignment,
 } from "../services/api";
 import { ProblemSkeleton } from "../components/LoadingSkeleton";
+import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { StepProgressBar } from "../components/StepProgressBar";
 
 export interface AssignmentSolveScreenProps {
@@ -422,6 +423,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
         </div>
       )}
 
+      {normalizedItem && <ProblemOrientationHint item={normalizedItem} locale={locale} />}
       {currentItem && normalizedItem && (
         <form className="student-solve-grid" onSubmit={(event) => {
           event.preventDefault();

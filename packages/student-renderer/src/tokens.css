@@ -548,8 +548,145 @@
 .modu-keypad-header {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
+}
+
+/* Lucian base and theme aliases used by the editor and student app. */
+.ux {
+  --ux-surface: var(--mm-color-bg-surface);
+  --ux-surface-2: var(--mm-color-bg-subtle);
+  --ux-line: var(--mm-color-border-subtle);
+  --ux-ink: var(--mm-color-text-primary);
+  --ux-ink-2: var(--mm-color-text-secondary);
+  --ux-ink-3: var(--mm-color-text-muted);
+  --ux-accent: var(--mm-color-primary);
+  --ux-accent-ink: var(--mm-color-bg-surface);
+  --ux-mint: var(--mm-color-success-text);
+  --ux-danger: var(--mm-color-danger-text);
+  --ux-shadow: var(--mm-color-border-subtle);
+  --ux-shadow-strong: var(--mm-color-border-strong);
+  --ux-ease: var(--mm-p-ease);
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.ux *, .ux *::before, .ux *::after { box-sizing: border-box; }
+.ux :focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+
+.u072 .u072-a {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 14px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--c) 10%, var(--ux-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent);
+  color: var(--ux-ink);
+}
+
+.u072 .u072-a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c);
+}
+
+.u072 .u072-ic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  color: var(--ux-accent-ink);
+  font-weight: 800;
+}
+
+.modu-keypad-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: var(--mm-color-text-muted);
+  font-size: 0.85rem;
+}
+
+.modu-keypad-entry strong {
+  flex: none;
+  color: var(--mm-color-text-primary);
+}
+
+.modu-keypad-entry span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lucian #336 sheet surface, sized to its answer controls. */
+.u336 {
+  --mm-keypad-sheet-radius: 26px;
+  --mm-keypad-sheet-shadow: 0 -8px 30px -10px var(--mm-color-border-strong);
+}
+
+.viewport-mobile .modu-math-keypad.u336 {
+  position: fixed;
+  inset: auto 0 var(--preview-action-height, 0px);
+  z-index: 16;
+  width: min(100%, 36rem);
+  max-height: min(calc(75% - var(--preview-action-height, 0px)), 25rem);
+  margin-inline: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--mm-keypad-sheet-radius) var(--mm-keypad-sheet-radius) 0 0;
+  background: var(--mm-color-bg-surface);
+  box-shadow: var(--mm-keypad-sheet-shadow);
+  animation: u336-keypad-rise .35s cubic-bezier(.3,1.6,.5,1) both;
+}
+
+@media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
+  .student-app-shell:has(.modu-math-keypad.u336) {
+    padding-bottom: max(var(--mm-sheet-height, 0px), env(safe-area-inset-bottom));
+  }
+
+  .student-app-shell .modu-math-keypad.u336 {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 16;
+    width: min(100%, 36rem);
+    max-height: min(66dvh, 25rem);
+    margin-inline: auto;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--mm-keypad-sheet-radius) var(--mm-keypad-sheet-radius) 0 0;
+    background: var(--mm-color-bg-surface);
+    box-shadow: var(--mm-keypad-sheet-shadow);
+    animation: u336-keypad-rise .35s cubic-bezier(.3,1.6,.5,1) both;
+  }
+}
+
+.viewport-mobile.is-landscape .modu-math-keypad .modu-keypad-keys {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr));
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .student-app-shell .modu-math-keypad .modu-keypad-keys {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr));
+  }
+}
+
+@keyframes u336-keypad-rise {
+  from { translate: 0 100%; }
+  to { translate: 0 0; }
 }
 
 .modu-keypad-key,
@@ -831,6 +968,11 @@
   .modu-canvas-choice-badge,
   .modu-math-keypad,
   .modu-feedback-pill {
+    animation: none;
+  }
+
+  .viewport-mobile .modu-math-keypad.u336,
+  .student-app-shell .modu-math-keypad.u336 {
     animation: none;
   }
 }

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+// Lucian UX/UI Prompt #336 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#336
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { translateStudent } from "./strings";
 import type { ChoiceOption, StudentLocale } from "./types";
 
@@ -33,6 +34,21 @@ export function MathKeypad({
   const symbols = kind === "comparison_operator" ? COMPARISONS : OPERATORS;
   const options = choices?.length ? choices : symbols.map((symbol) => ({ label: symbol, value: symbol }));
   const t = (key: string) => translateStudent(locale, key);
+  const keypadRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const keypad = keypadRef.current;
+    const surface = keypad?.closest<HTMLElement>(".student-preview-surface, .student-app-shell");
+    if (!keypad || !surface || typeof ResizeObserver === "undefined") return;
+    const measure = () => surface.style.setProperty("--mm-sheet-height", `${keypad.offsetHeight}px`);
+    const observer = new ResizeObserver(measure);
+    observer.observe(keypad);
+    measure();
+    return () => {
+      observer.disconnect();
+      surface.style.removeProperty("--mm-sheet-height");
+    };
+  }, []);
 
   const change = (next: string) => {
     if (maxLength == null || next.length <= maxLength) onChange(next);
@@ -54,7 +70,7 @@ export function MathKeypad({
   };
 
   return (
-    <div className="modu-math-keypad" role="group" aria-label={`${label} · ${t("keypad")}`}
+    <div ref={keypadRef} className="modu-math-keypad u336" role="group" aria-label={`${label} · ${t("keypad")}`}
       onMouseDown={(event) => {
         // Pointer taps on typing keys leave the input focused for keyboard entry and Enter.
         if (!singleSymbol && event.button === 0 && document.activeElement instanceof HTMLInputElement &&
@@ -63,7 +79,13 @@ export function MathKeypad({
         }
       }}
       onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
-      <button type="button" className="modu-keypad-action modu-keypad-close" onClick={onClose}>{t("keypadClose")}</button>
+      <div className="modu-keypad-header u336-hd">
+        <div className="modu-keypad-entry">
+          <strong>{label}</strong>
+          <span>{value || "—"}</span>
+        </div>
+        <button type="button" className="modu-keypad-action modu-keypad-close" onClick={onClose}>{t("keypadClose")}</button>
+      </div>
       {singleSymbol ? (
         <div className="modu-keypad-symbols">
           {options.map((option) => (

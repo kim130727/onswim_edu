@@ -1061,60 +1061,43 @@ body,
   }
 }
 
-/* Portrait phone rotate prompt for mobile web browsers */
-.student-portrait-gate {
+.student-orientation-hint {
   display: none;
+  --c: var(--ux-accent);
 }
 
 @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
-  .student-portrait-gate {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: rgba(15, 23, 42, 0.88);
-    backdrop-filter: blur(6px);
-  }
-
-  .student-portrait-gate-card {
-    max-width: 320px;
-    width: 100%;
-    padding: 24px 20px;
-    border-radius: 16px;
-    background: #ffffff;
-    color: #0f172a;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-  }
-
-  .student-portrait-gate-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: var(--mm-color-primary-soft);
-    color: var(--mm-color-primary);
-  }
-
-  .student-portrait-gate-card strong {
-    font-size: 18px;
-    font-weight: 800;
-  }
-
-  .student-portrait-gate-card p {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.5;
-    color: #475569;
-    word-break: keep-all;
-  }
+  .student-orientation-hint { display: block; }
 }
+
+.student-orientation-hint .u072-a > span:nth-child(2) {
+  flex: 1 1 11rem;
+  font-size: 0.875rem;
+}
+
+.student-orientation-hint .student-btn {
+  min-height: 44px;
+  margin-inline-start: auto;
+}
+
+.student-problem-load-error {
+  width: min(100%, 340px);
+  margin-inline: auto;
+  padding: 18px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border-radius: 30px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), var(--mm-p-shadow-md);
+  text-align: center;
+}
+
+.u090 .u090-plug { width: min(100%, 220px); height: 70px; overflow: hidden; }
+.u090 .u090-cord { fill: none; stroke: var(--ux-ink-3); stroke-width: 4; stroke-linecap: round; }
+.u090 .u090-pr { stroke: var(--ux-ink-2); stroke-width: 4.5; stroke-linecap: round; }
+.u090 .u090-bd { fill: var(--ux-ink); }
+.u090 .u090-hole { stroke: var(--ux-surface); stroke-width: 3; stroke-linecap: round; }
+.u090 .u090-led { fill: var(--ux-danger); }
+.u090 .u090-L { transform: translateX(-10px); }
+.u090 .u090-R { transform: translateX(8px); }

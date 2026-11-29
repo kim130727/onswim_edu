@@ -83,6 +83,7 @@ interface KonvaToolbarProps {
   hasAnswerSlotCandidate: boolean;
   answerReviewMode: boolean;
   studentPreviewMode: boolean;
+  studentPreviewLabel: string;
   studentPreviewDisabled?: boolean;
   onAnswerReviewModeChange: (enabled: boolean) => void;
   onStudentPreviewModeChange: (enabled: boolean) => void;
@@ -497,7 +498,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           disabled={props.studentPreviewDisabled}
           onClick={() => props.onStudentPreviewModeChange(true)}
         >
-          앱처럼 풀어보기
+          {props.studentPreviewLabel}
         </button>
       </div>
       <span className="toolbar-spacer" />

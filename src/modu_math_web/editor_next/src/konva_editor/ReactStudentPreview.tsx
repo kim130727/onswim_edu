@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   buildGradingResult,
   isAnswerComplete,
@@ -12,8 +12,7 @@ import {
   type StudentProblemContent,
 } from "@modu/student-renderer";
 import { checkStudentPreview, loadStudentPreview } from "../api/editorApi";
-
-type PreviewViewport = "full" | "tablet" | "mobile";
+import { PreviewViewportTabs, type PreviewViewport } from "./PreviewViewportTabs";
 
 export function ReactStudentPreview({
   problemId,
@@ -27,10 +26,30 @@ export function ReactStudentPreview({
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [viewport, setViewport] = useState<PreviewViewport>("full");
+  const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
+  const [frameSize, setFrameSize] = useState("");
+  const panelId = useId();
+  const frame = useRef<HTMLFormElement>(null);
+  const actionBar = useRef<HTMLDivElement>(null);
   const [answer, setAnswer] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
   const [grading, setGrading] = useState<GradingResultModel | null>(null);
   const submissionInProgress = useRef(false);
+
+  useEffect(() => {
+    const surface = frame.current;
+    if (!surface) return;
+    const actions = actionBar.current;
+    const measure = () => {
+      setFrameSize(`${surface.offsetWidth} × ${surface.offsetHeight} px`);
+      if (actions) surface.style.setProperty("--preview-action-height", `${actions.offsetHeight}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(surface);
+    if (actions) observer.observe(actions);
+    measure();
+    return () => observer.disconnect();
+  }, [error, loadingProblem]);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,24 +115,14 @@ export function ReactStudentPreview({
           <p>마지막으로 저장하고 화면 반영한 문제입니다. 풀이 기록은 저장하지 않습니다.</p>
         </div>
         <div className="student-preview-actions">
-          <div className="student-preview-viewport" role="group" aria-label="미리보기 화면 크기">
-            {(
-              [
-                ["full", "전체"],
-                ["tablet", "태블릿"],
-                ["mobile", "모바일"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={viewport === key}
-                onClick={() => setViewport(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <PreviewViewportTabs value={viewport} onChange={setViewport} panelId={panelId} />
+          {viewport === "mobile" && (
+            <div className="student-preview-orientation" role="group" aria-label="모바일 화면 방향">
+              <button type="button" aria-pressed={orientation === "portrait"} onClick={() => setOrientation("portrait")}>세로</button>
+              <button type="button" aria-pressed={orientation === "landscape"} onClick={() => setOrientation("landscape")}>가로</button>
+            </div>
+          )}
+          {!error && <span className="student-preview-size" aria-label="현재 미리보기 크기">{frameSize}</span>}
           <button type="button" disabled={submitting} onClick={() => setAttempt((value) => value + 1)}>
             새로고침
           </button>
@@ -122,82 +131,84 @@ export function ReactStudentPreview({
           </button>
         </div>
       </header>
-      {error ? (
-        <div className="student-preview-message" role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-            다시 시도
-          </button>
-        </div>
-      ) : (
-        <form
-          className={`student-preview-surface viewport-${viewport}`}
-          aria-label="학생 앱 문제풀이 화면"
-          onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}
-        >
-          {loadingProblem || !item ? (
-            <div className="student-preview-loading" role="status">
-              저장된 문제를 불러오는 중…
-            </div>
-          ) : (
-            <>
-              <div className="student-preview-toolbar" data-mm-surface="student">
-                <div className="student-preview-toolbar-inner">
-                  <div className="student-preview-submit-row">
-                    {grading && (
-                      <StudentFeedbackPill
-                        grading={grading}
-                        className="student-preview-feedback"
-                        testId="preview-grading-feedback"
-                      />
-                    )}
-                    <button
-                      type="submit"
-                      className="modu-action-btn primary student-preview-submit-btn"
-                      data-testid="preview-submit-btn"
-                      disabled={!canSubmit}
-                    >
-                      {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
-                    </button>
-                    <button
-                      type="button"
-                      className="modu-action-btn student-preview-reset-btn"
-                      disabled={submitting}
-                      onClick={() => {
-                        setAnswer(null);
-                        setGrading(null);
+      <div className="student-preview-panel" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${viewport}`}>
+        {error ? (
+          <div className="student-preview-message" role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+              다시 시도
+            </button>
+          </div>
+        ) : (
+          <form
+            ref={frame}
+            className={`student-preview-surface viewport-${viewport}${viewport === "mobile" ? ` is-${orientation}` : ""}`}
+            data-mm-surface="student"
+            aria-label="학생 앱 문제풀이 화면"
+            onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}
+          >
+            {loadingProblem || !item ? (
+              <div className="student-preview-loading" role="status">
+                저장된 문제를 불러오는 중…
+              </div>
+            ) : (
+              <>
+                <div className="student-preview-scroll">
+                  <div
+                    className="modu-solve-card student-preview-body"
+                    data-testid="react-student-preview-body"
+                  >
+                    <StudentProblemView
+                      item={item}
+                      value={answer}
+                      enabled={!isLocked}
+                      locale={locale}
+                      onChange={changeAnswer}
+                      onAnswerSelected={(nextValue) => {
+                        if (grading && nextValue === answer) return;
+                        changeAnswer(nextValue);
+                        void handleSubmit(nextValue);
                       }}
-                    >
-                      초기화
-                    </button>
+                    />
                   </div>
                 </div>
-              </div>
-              <div className="student-preview-scroll">
-                <div
-                  className="modu-solve-card student-preview-body"
-                  data-testid="react-student-preview-body"
-                  data-mm-surface="student"
-                >
-                  <StudentProblemView
-                    item={item}
-                    value={answer}
-                    enabled={!isLocked}
-                    locale={locale}
-                    compact={viewport === "mobile"}
-                    onChange={changeAnswer}
-                    onAnswerSelected={(nextValue) => {
-                      if (grading && nextValue === answer) return;
-                      changeAnswer(nextValue);
-                      void handleSubmit(nextValue);
-                    }}
-                  />
+                <div className="student-preview-toolbar" ref={actionBar}>
+                  <div className="student-preview-toolbar-inner">
+                    <div className="student-preview-submit-row">
+                      {grading && (
+                        <StudentFeedbackPill
+                          grading={grading}
+                          className="student-preview-feedback"
+                          testId="preview-grading-feedback"
+                        />
+                      )}
+                      <button
+                        type="submit"
+                        className="modu-action-btn primary student-preview-submit-btn"
+                        data-testid="preview-submit-btn"
+                        disabled={!canSubmit}
+                      >
+                        {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
+                      </button>
+                      <button
+                        type="button"
+                        className="modu-action-btn student-preview-reset-btn"
+                        disabled={submitting}
+                        onClick={() => {
+                          setAnswer(null);
+                          setGrading(null);
+                        }}
+                      >
+                        초기화
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
-        </form>
-      )}
+              </>
+            )}
+          </form>
+        )}
+      </div>
     </section>
   );
 }

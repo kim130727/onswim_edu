@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CanvasDigitInput } from "./CanvasDigitInput";
 import { MathKeypad } from "./MathKeypad";
 import { translateStudent } from "./strings";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
@@ -22,6 +23,10 @@ import type { AssignmentField, CanvasChoiceSpec, InputSlot, RendererData, Render
 
 const FONT_STACK =
   '"Noto Sans KR", "Noto Sans", "Pretendard", "Segoe UI Symbol", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+function isSingleDigitSlot(slot: InputSlot | undefined): boolean {
+  return Boolean(slot?.digitsOnly && slot.maxLength === 1 && !slot.operatorOnly);
+}
 
 function sanitizeFontFamily(raw: unknown): string {
   if (!raw) return FONT_STACK;
@@ -234,6 +239,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     [renderer, fieldValues],
   );
   const hasOperatorSlots = useMemo(() => slots.some((s) => s.operatorOnly), [slots]);
+  const digitSlotIds = new Set(slots.filter(isSingleDigitSlot).map((slot) => slot.id).filter(Boolean));
 
   const effectiveMaxHeight = useMemo(() => {
     if (typeof maxCanvasHeight === "number" && Number.isFinite(maxCanvasHeight)) {
@@ -329,6 +335,18 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     const slot = slots[index];
     if (!slot) return;
     if (e.key === "Escape") setActiveIndex(null);
+    if (isSingleDigitSlot(slot) && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      const direction = e.key === "ArrowLeft" || (e.key === "Backspace" && !slotTexts[index]) ? -1
+        : e.key === "ArrowRight" ? 1 : 0;
+      const adjacentIndex = index + direction;
+      const adjacentInput = inputRefs.current[adjacentIndex];
+      if (direction && adjacentInput && isSingleDigitSlot(slots[adjacentIndex])) {
+        e.preventDefault();
+        if (e.key === "Backspace") handleSlotInput(adjacentIndex, "", false);
+        adjacentInput.focus();
+        return;
+      }
+    }
     if (e.key === "Backspace" && !slotTexts[index] && index > 0 && slot.maxLength === 1) {
       inputRefs.current[index - 1]?.focus();
     }
@@ -522,6 +540,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               }
 
               if (el.type === "rect") {
+                if (el.id && digitSlotIds.has(el.id)) return null;
                 return (
                   <rect
                     key={key}
@@ -667,7 +686,8 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             const label = translateStudent(locale, "answer", { number: index + 1 });
             const shownValue = fieldForSlot(slot)?.choices.find((choice) => choice.value === val)?.label ?? val;
             const fontSize = computeSlotFontSize(slot, metrics.scale, [...shownValue].length);
-            const inset = boundedInputPadding(slot) * metrics.scale;
+            const isDigit = isSingleDigitSlot(slot);
+            const inset = isDigit ? 0 : boundedInputPadding(slot) * metrics.scale;
             const left = slot.rect.left * metrics.scale + inset;
             const top = slot.rect.top * metrics.scale + inset;
             const width = Math.max(8, slot.rect.width * metrics.scale - inset * 2);
@@ -718,56 +738,73 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                 ? slot.inputStyle.text_color
                 : "#1E1B4B";
             const fontWeight = readNumber(slot.inputStyle.font_weight) ?? 800;
+            const position: React.CSSProperties = {
+              position: "absolute",
+              left,
+              top,
+              width,
+              height,
+              fontSize,
+              lineHeight: 1,
+              fontFamily: FONT_STACK,
+              transform: cssTransform,
+              transformOrigin: "top left",
+            };
+
+            const kind = kindForSlot(slot);
+            const inputMode = kind === "text" ? "text" : "none";
+            const key = `input-slot-${slot.id || index}`;
+            const selectDigit = (element: HTMLInputElement) => {
+              if (slot.maxLength === 1 && element.value) element.select();
+            };
+            const inputProps = {
+              ref: (el: HTMLInputElement | null) => { inputRefs.current[index] = el; },
+              type: "text",
+              inputMode,
+              autoComplete: "off",
+              spellCheck: false,
+              "data-testid": `renderer-input-slot-${index}`,
+              "data-slot-id": slot.id,
+              "aria-label": label,
+              "data-keypad-open": activeIndex === index && inputsEnabled,
+              disabled: !inputsEnabled,
+              value: val,
+              placeholder: slot.placeholder ?? "",
+              onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
+                setActiveIndex(kind === "text" ? null : index);
+                selectDigit(e.currentTarget);
+              },
+              onClick: (e: React.MouseEvent<HTMLInputElement>) => {
+                if (kind !== "text") setActiveIndex(index);
+                selectDigit(e.currentTarget);
+              },
+              onChange: (e: React.ChangeEvent<HTMLInputElement>) => handleSlotInput(index, e.target.value),
+              onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => handleSlotKeyDown(index, e),
+            };
+
+            if (isDigit) {
+              return (
+                <CanvasDigitInput key={key} {...inputProps} position={position} onPaste={(e) => {
+                  e.preventDefault();
+                  const digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+                  if (digits) handleSlotInput(index, digits);
+                }} />
+              );
+            }
 
             return (
               <input
-                key={`input-slot-${slot.id || index}`}
-                ref={(el) => {
-                  inputRefs.current[index] = el;
-                }}
-                type="text"
+                key={key}
+                {...inputProps}
                 className="modu-canvas-input"
-                inputMode={kindForSlot(slot) === "text" ? "text" : "none"}
-                autoComplete="off"
-                spellCheck={false}
-                data-testid={`renderer-input-slot-${index}`}
-                data-slot-id={slot.id}
-                aria-label={label}
-                data-keypad-open={activeIndex === index && inputsEnabled}
-                disabled={!inputsEnabled}
-                value={val}
-                placeholder={slot.placeholder ?? ""}
-                onFocus={(e) => {
-                  setActiveIndex(kindForSlot(slot) === "text" ? null : index);
-                  if (slot.maxLength === 1 && e.currentTarget.value.length > 0) {
-                    e.currentTarget.select();
-                  }
-                }}
-                onClick={(e) => {
-                  if (kindForSlot(slot) !== "text") setActiveIndex(index);
-                  if (slot.maxLength === 1 && e.currentTarget.value.length > 0) {
-                    e.currentTarget.select();
-                  }
-                }}
-                onChange={(e) => handleSlotInput(index, e.target.value)}
-                onKeyDown={(e) => handleSlotKeyDown(index, e)}
                 style={{
-                  position: "absolute",
-                  left,
-                  top,
-                  width,
-                  height,
+                  ...position,
                   padding: 0,
                   margin: 0,
                   textAlign: hAlign === "left" ? "left" : hAlign === "right" ? "right" : "center",
-                  fontSize,
                   fontWeight,
-                  lineHeight: 1,
                   color: textColor,
-                  fontFamily: FONT_STACK,
                   boxSizing: "border-box",
-                  transform: cssTransform,
-                  transformOrigin: "top left",
                 }}
               />
             );

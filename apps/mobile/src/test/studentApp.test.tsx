@@ -1,7 +1,9 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { normalizeProblemContent } from "@modu/student-renderer";
 import { App } from "../App";
+import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { PracticeLearningScreen } from "../screens/PracticeLearningScreen";
 import { StudentApiClient } from "../services/api";
 
@@ -12,6 +14,47 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("replaces a failed practice load with an error and retries the same problem", async () => {
+    const api = new StudentApiClient("");
+    const load = vi.spyOn(api, "getStudentProblem")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ id: 7, prompt: "넓이를 구하세요." });
+
+    render(<PracticeLearningScreen api={api} locale="ko" onBack={() => {}}
+      initialContext={{
+        problemId: 7, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
+        classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 5,
+      }} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("문제를 불러오지 못했어요.");
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(document.querySelector(".student-skeleton-problem")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("넓이를 구하세요.")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(load.mock.calls).toEqual([[7], [7]]);
+  });
+
+  it("remembers the portrait preference between problems", async () => {
+    const problem = normalizeProblemContent({
+      id: 7,
+      presentation: { show_canvas: true },
+      renderer_data: {
+        view_box: { width: 720, height: 300 },
+        elements: [{ type: "circle", attributes: { cx: 100, cy: 100, r: 30 } }],
+      },
+    }, 7);
+    const first = render(<ProblemOrientationHint item={problem} locale="ko" />);
+    fireEvent.click(await screen.findByRole("button", { name: "세로로 계속 보기" }));
+    expect(screen.queryByRole("button", { name: "세로로 계속 보기" })).toBeNull();
+    first.unmount();
+
+    const read = vi.spyOn(Storage.prototype, "getItem");
+    render(<ProblemOrientationHint item={problem} locale="ko" />);
+    await waitFor(() => expect(read.mock.results).toContainEqual({ type: "return", value: "keep" }));
+    expect(screen.queryByRole("button", { name: "세로로 계속 보기" })).toBeNull();
   });
 
   it("grades a practice choice immediately without regrading the same selection", async () => {

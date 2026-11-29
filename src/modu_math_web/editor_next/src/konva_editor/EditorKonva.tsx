@@ -41,10 +41,10 @@ import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
+import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 
 const initialProblem = sampleProblem as ProblemJson;
 type SidePanelTab = "properties" | "answers" | "flow" | "json";
-type SaveStatus = "saved" | "saving" | "unsaved" | "building" | "built" | "error";
 type CachedProblemRequest = { expiresAt: number; promise: Promise<ProblemDetailResponse> };
 
 export function EditorKonva() {
@@ -66,6 +66,8 @@ export function EditorKonva() {
   const [activeProblemLanguage, setActiveProblemLanguage] = useState<ProblemLanguage>("ko");
   const [message, setMessage] = useState("Loaded sample problem in Konva editor.");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [buildFailed, setBuildFailed] = useState(false);
+  const saveRetry = useRef<{ mode: "save" | "build" | "preview"; review?: AnswerReviewSettings } | null>(null);
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
@@ -222,6 +224,8 @@ export function EditorKonva() {
     setActiveTutorOverlayIndex(null);
     setDraftTutorFlow(null);
     setDraftReview(null);
+    saveRetry.current = null;
+    setBuildFailed(false);
     setMessage(nextMessage);
     setSaveStatus("saved");
   }, [previewArtifacts]);
@@ -245,6 +249,7 @@ export function EditorKonva() {
 
   const openProblem = useCallback(
     async (problemId: string) => {
+      if (saveStatus === "saving" || saveStatus === "building") return;
       if (draftReview && saveStatus === "unsaved" && !window.confirm("저장하지 않은 검수 수정이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?")) return;
       if (problemId === selectedProblemId && openingProblemId === null) return;
       const requestSequence = ++problemRequestSequenceRef.current;
@@ -913,6 +918,7 @@ export function EditorKonva() {
   }, []);
 
   const saveJson = useCallback(async (reviewOverride?: AnswerReviewSettings) => {
+    setBuildFailed(false);
     const nextProblem = editorDocumentToProblemJson(document, baseProblemJson);
     if (selectedProblemId === initialProblem.id) {
       setMessage("Sample problem is local only. Open a real problem before saving to DSL.");
@@ -964,6 +970,8 @@ export function EditorKonva() {
 
   const saveCurrentTutorFlow = useCallback(
     async (tutorFlow: TutorRendererStep[]) => {
+      saveRetry.current = null;
+      setBuildFailed(false);
       if (selectedProblemId === initialProblem.id) {
         setMessage("실제 문제를 열어 힌트를 저장해 주세요.");
         setSaveStatus("error");
@@ -980,7 +988,10 @@ export function EditorKonva() {
           setBaseProblemJson(nextProblem);
         }
         const response = await saveTutorFlow(selectedProblemId, tutorFlow, { format: false, build: true });
-        if (!response.built) throw new Error("힌트는 저장됐지만 빌드에 실패했습니다.");
+        if (!response.built) {
+          setBuildFailed(true);
+          throw new Error("힌트는 저장됐지만 빌드에 실패했습니다.");
+        }
         setPreviewArtifacts((current) => ({
           semantic: response.artifacts.semantic ?? current.semantic,
           solvable: response.artifacts.solvable ?? current.solvable,
@@ -1048,12 +1059,6 @@ export function EditorKonva() {
     setSaveStatus("building");
     setMessage(`Building ${selectedProblemId}...`);
     try {
-      if (draftTutorFlow) {
-        setSaveStatus("saving");
-        setMessage(`Saving tutor flow for ${selectedProblemId} before build...`);
-        await saveTutorFlow(selectedProblemId, draftTutorFlow, { format: false, build: false });
-        setSaveStatus("building");
-      }
       const response = await buildProblem(selectedProblemId);
       if (!response.ok) throw new Error(response.stderr || "Build에 실패했습니다. 저장된 내용과 오류를 확인하세요.");
       const detail = [response.stdout, response.stderr].filter(Boolean).join("\n").trim();
@@ -1085,16 +1090,20 @@ export function EditorKonva() {
       setMessage(detail ? `Build complete for ${selectedProblemId}.\n${detail}` : `Build complete for ${selectedProblemId}.`);
       return true;
     } catch (error) {
+      setBuildFailed(true);
       setSaveStatus("error");
       setMessage(`Could not build ${selectedProblemId}: ${String(error)}`);
       return false;
     }
-  }, [draftTutorFlow, selectedProblemId]);
+  }, [selectedProblemId]);
 
-  const buildCurrentProblem = useCallback(async (reviewOverride?: AnswerReviewSettings) => {
+  const buildCurrentProblem = useCallback(async (reviewOverride?: AnswerReviewSettings, openPreview = false) => {
+    saveRetry.current = { mode: openPreview ? "preview" : "build", review: reviewOverride };
     const saved = await saveJson(reviewOverride);
     if (!saved) return false;
-    return buildSavedProblem();
+    const built = await buildSavedProblem();
+    if (built && openPreview) setStudentPreviewOpen(true);
+    return built;
   }, [buildSavedProblem, saveJson]);
 
   const saveAndBuildCurrentProblem = useCallback(async () => {
@@ -1256,6 +1265,26 @@ export function EditorKonva() {
     </div>
   );
 
+  const needsPreviewBuild = selectedProblemId !== initialProblem.id &&
+    (saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow) || builtDocumentRef.current !== document);
+  const canRetryBuildOnly = saveStatus === "error" && buildFailed && saveRetry.current !== null;
+  let previewLabel = "앱처럼 풀어보기";
+  if (!studentPreviewOpen && needsPreviewBuild) {
+    previewLabel = saveStatus === "saved" || canRetryBuildOnly ? "화면 반영하고 풀어보기" : "저장하고 풀어보기";
+  }
+  const retrySave = async () => {
+    const retry = saveRetry.current;
+    if (!retry) return;
+    if (canRetryBuildOnly) {
+      const built = await buildSavedProblem();
+      if (built && retry.mode === "preview") setStudentPreviewOpen(true);
+    } else if (retry.mode === "save") {
+      await saveJson();
+    } else {
+      await buildCurrentProblem(retry.review, retry.mode === "preview");
+    }
+  };
+
   return (
     <div
       className={`math-problem-editor konva-editor${explorerOpen ? "" : " explorer-collapsed"}`}
@@ -1265,14 +1294,15 @@ export function EditorKonva() {
       <KonvaToolbar
         workspaceHeader={<>
           <a className="editor-workspace-brand" href="/teacher/" title="교사 학습관리로 돌아가기"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>문제 스튜디오</strong></a>
-          <div className="editor-layout-controls" aria-label="작업 영역 배치">
+          <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
             <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
           </div>
           <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? "문제를 여는 중…" : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
           <EditorPublication sourceId={selectedProblemId} busy={saveStatus === "saving" || saveStatus === "building" || saveStatus === "unsaved"} />
         </>}
         headerStatus={
-          <span className={`editor-save-indicator ${saveStatus}`} role="status">{{ saved: "저장됨", saving: "저장 중…", unsaved: "저장하지 않은 변경", building: "화면 생성 중…", built: "화면 반영 완료", error: "저장 상태 확인 필요" }[saveStatus]}</span>
+          <EditorSaveFeedback status={saveStatus} buildFailed={buildFailed} detail={message}
+            onRetry={saveRetry.current && selectedProblemId !== initialProblem.id ? () => void retrySave() : undefined} />
         }
         inspectorControl={
           <div className="editor-layout-controls" aria-label="속성 패널 및 테마 표시">
@@ -1295,6 +1325,7 @@ export function EditorKonva() {
         hasAnswerSlotCandidate={selectedAnswerSlotShapeIds.length > 0}
         answerReviewMode={answerReviewMode}
         studentPreviewMode={studentPreviewOpen}
+        studentPreviewLabel={previewLabel}
         studentPreviewDisabled={!!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
         onAnswerReviewModeChange={changeAnswerReviewMode}
         onStudentPreviewModeChange={(enabled) => {
@@ -1303,16 +1334,11 @@ export function EditorKonva() {
             return;
           }
           setDrawingPreset(null);
-          const needsSaveAndBuild =
-            selectedProblemId !== initialProblem.id &&
-            (saveStatus === "unsaved" ||
-              Boolean(draftReview) ||
-              Boolean(draftTutorFlow) ||
-              builtDocumentRef.current !== document);
-          if (needsSaveAndBuild) {
-            void buildCurrentProblem().then((ok) => {
-              if (ok) setStudentPreviewOpen(true);
-            });
+          if (canRetryBuildOnly) {
+            saveRetry.current = { mode: "preview" };
+            void retrySave();
+          } else if (needsPreviewBuild) {
+            void buildCurrentProblem(undefined, true);
           } else {
             setStudentPreviewOpen(true);
           }
@@ -1338,7 +1364,7 @@ export function EditorKonva() {
         onMarkSelectedAsAnswerSlot={markSelectedAsAnswerSlot}
         onDeleteSelected={deleteSelected}
         onRefreshJson={refreshJson}
-        onSave={() => { void saveJson(); }}
+        onSave={() => { saveRetry.current = { mode: "save" }; void saveJson(); }}
         onSaveAndBuild={saveAndBuildCurrentProblem}
         onBuild={buildCurrentProblem}
         onNewFile={openNewFileModal}

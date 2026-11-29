@@ -3,6 +3,9 @@ import type { StudentLocale } from "./types";
 const KO_STRINGS: Record<string, string> = {
   // Assignment / Practice / Preview strings
   problemUpdated: "선생님이 문제를 수정했어요. 새 내용을 적용하면 현재 입력한 답은 지워집니다.",
+  problemLoadFailed: "문제를 불러오지 못했어요.",
+  landscapeHint: "가로로 돌리면 문제를 더 넓게 볼 수 있어요.",
+  keepPortrait: "세로로 계속 보기",
   applyProblemUpdate: "새 내용 적용",
   learningPathHelp: "학년을 고르고, 배우고 싶은 분류를 선택해 한 문제씩 도전해요.",
   chooseLevel: "학년 · 레벨 선택",
@@ -132,6 +135,9 @@ const KO_STRINGS: Record<string, string> = {
 
 const UK_STRINGS: Record<string, string> = {
   problemUpdated: "Учитель змінив задачу. Після оновлення введену відповідь буде очищено.",
+  problemLoadFailed: "Не вдалося завантажити задачу.",
+  landscapeHint: "Поверніть пристрій горизонтально, щоб краще бачити задачу.",
+  keepPortrait: "Залишитися в портретному режимі",
   applyProblemUpdate: "Застосувати оновлення",
   learningPathHelp: "Оберіть клас і тему та розв’язуйте задачі крок за кроком.",
   chooseLevel: "Оберіть клас · рівень",

@@ -13,6 +13,8 @@ import {
 } from "@modu/student-renderer";
 import { PracticeGoalCard } from "../components/PracticeGoalCard";
 import { ProblemSkeleton } from "../components/LoadingSkeleton";
+import { ProblemLoadError } from "../components/ProblemLoadError";
+import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { StepProgressBar } from "../components/StepProgressBar";
 import { ApiError, type ProblemListItem, type StudentApiClient } from "../services/api";
 
@@ -37,6 +39,10 @@ export interface PracticeLearningScreenProps {
   onBack: () => void;
 }
 
+type ProblemLoad =
+  | { id: number; state: "error" }
+  | { id: number; state: "loaded"; content: StudentProblemContent };
+
 export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   api,
   locale,
@@ -50,9 +56,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   const [goalDone, setGoalDone] = useState(initialContext.goalDone);
   const [goalTarget, setGoalTarget] = useState(initialContext.goalTarget);
 
-  const [rawContent, setRawContent] = useState<StudentProblemContent | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [problemLoad, setProblemLoad] = useState<ProblemLoad | null>(null);
   const [answer, setAnswer] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
   const [grading, setGrading] = useState<GradingResultModel | null>(null);
@@ -64,27 +68,29 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   const answerRef = useRef<unknown>(null);
   answerRef.current = answer;
   const revisionRef = useRef<string>("");
+  const loadSequence = useRef(0);
 
+  const currentLoad = problemLoad?.id === currentProblemId ? problemLoad : null;
   const item = useMemo(
-    () => (rawContent ? normalizeProblemContent(rawContent, currentProblemId) : null),
-    [rawContent, currentProblemId],
+    () => currentLoad?.state === "loaded" ? normalizeProblemContent(currentLoad.content, currentProblemId) : null,
+    [currentLoad, currentProblemId],
   );
 
   const loadProblem = useCallback(
     async (problemId: number) => {
-      setLoading(true);
-      setError("");
+      const sequence = ++loadSequence.current;
+      revisionRef.current = "";
+      setProblemLoad(null);
       setUpdateAvailable(false);
       setAnswer(null);
       setGrading(null);
       try {
         const content = await api.getStudentProblem(problemId);
+        if (loadSequence.current !== sequence) return;
         revisionRef.current = String(content.revision ?? "");
-        setRawContent(content);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoading(false);
+        setProblemLoad({ id: problemId, state: "loaded", content });
+      } catch {
+        if (loadSequence.current === sequence) setProblemLoad({ id: problemId, state: "error" });
       }
     },
     [api],
@@ -92,14 +98,18 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
 
   useEffect(() => {
     void loadProblem(currentProblemId);
+    return () => { loadSequence.current += 1; };
   }, [currentProblemId, loadProblem]);
 
   // Poll problem version every 5 seconds for live editor updates
   useEffect(() => {
+    let active = true;
     const timer = window.setInterval(async () => {
-      if (document.visibilityState !== "visible" || !revisionRef.current) return;
+      if (document.visibilityState !== "visible" || !revisionRef.current || submissionInProgress.current) return;
       try {
+        const sequence = loadSequence.current;
         const { revision } = await api.getProblemVersion(currentProblemId);
+        if (!active || loadSequence.current !== sequence || submissionInProgress.current) return;
         if (revision && revision !== revisionRef.current) {
           const hasDraft =
             answerRef.current !== null &&
@@ -115,14 +125,16 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         // Ignore transient polling failures.
       }
     }, 5000);
-    return () => window.clearInterval(timer);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [api, currentProblemId, loadProblem]);
 
   const handleSubmit = async (value = answer) => {
     if (!item || submissionInProgress.current || grading?.correct === true || !isAnswerComplete(value, item.fields)) return;
     submissionInProgress.current = true;
     setSubmitting(true);
-    setError("");
     setGrading(null);
     try {
       const normalized = normalizeSubmissionAnswer(value, item.fields.length);
@@ -240,13 +252,10 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         </div>
       )}
 
-      {error && (
-        <div className="student-alert error" role="alert">
-          {error}
-        </div>
-      )}
-
-      {loading || !item ? (
+      {item && <ProblemOrientationHint item={item} locale={locale} />}
+      {currentLoad?.state === "error" ? (
+        <ProblemLoadError locale={locale} onRetry={() => void loadProblem(currentProblemId)} />
+      ) : !item ? (
         <ProblemSkeleton label={translateStudent(locale, "loading")} />
       ) : (
         <form className="modu-solve-card student-problem-card student-has-sticky-bar"
