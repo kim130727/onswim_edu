@@ -18,6 +18,7 @@
   --mm-p-slate-500: #64748b;
   --mm-p-slate-600: #475569;
   --mm-p-slate-700: #334155;
+  --mm-p-slate-800: #1e293b;
   --mm-p-slate-900: #0f172a;
 
   --mm-p-cobalt-50: #eff6ff;
@@ -51,7 +52,7 @@
   --mm-p-red-600: #dc2626;
   --mm-p-red-800: #991b1b;
 
-  --mm-p-font-sans: "Pretendard Variable", "Pretendard", "Noto Sans KR", "Noto Sans", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mm-p-font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans", "Segoe UI", "Malgun Gothic", sans-serif;
   --mm-p-font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
 
   --mm-p-space-1: 4px;
@@ -66,24 +67,28 @@
   --mm-p-radius-sm: 12px;
   --mm-p-radius-md: 16px;
   --mm-p-radius-lg: 20px;
+  --mm-p-radius-xl: 24px;
   --mm-p-radius-pill: 9999px;
 
-  --mm-p-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --mm-p-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --mm-p-shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
-  --mm-p-shadow-key: 0 2px 0 rgba(15, 23, 42, 0.08);
+  --mm-p-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --mm-p-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --mm-p-shadow-md: 0 10px 25px -5px rgba(59, 130, 246, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+  --mm-p-shadow-key: 0 2px 0 rgba(15, 23, 42, 0.06);
   --mm-p-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Tier 2: Semantic Tokens (Student Surface: Clean Paper & Tactile Cobalt) */
-  --mm-color-bg-app: var(--mm-p-paper-50);
+  /* Tier 2: Semantic Tokens (Student Surface: Soft Pastel & Clean Paper) */
+  --mm-color-bg-app: #f8fafc;
+  --mm-bg-app-gradient: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
   --mm-color-bg-surface: var(--mm-p-white);
   --mm-color-bg-subtle: var(--mm-p-paper-100);
-  --mm-color-bg-prompt: var(--mm-p-warm-50);
+  --mm-color-bg-prompt: var(--mm-p-white);
   --mm-color-bg-canvas-surround: var(--mm-p-slate-100);
 
   --mm-color-text-primary: var(--mm-p-slate-900);
+  --mm-color-text-formula: var(--mm-p-slate-800);
   --mm-color-text-secondary: var(--mm-p-slate-700);
   --mm-color-text-muted: var(--mm-p-slate-500);
+  --mm-color-text-credit: var(--mm-p-slate-400);
   --mm-color-text-on-primary: var(--mm-p-white);
 
   --mm-color-border-subtle: var(--mm-p-slate-200);
@@ -124,21 +129,33 @@
 
   /* Tier 3: Component Tokens */
   --mm-touch-min: 48px;
-  --mm-card-bg: var(--mm-color-bg-surface);
-  --mm-card-border: var(--mm-color-border-subtle);
-  --mm-card-radius: var(--mm-p-radius-lg);
+  --mm-card-bg: linear-gradient(180deg, #ffffff 0%, #ffffff 74%, rgba(239, 246, 255, 0.25) 100%);
+  --mm-card-border: rgba(219, 234, 254, 0.85);
+  --mm-card-radius: var(--mm-p-radius-xl);
   --mm-card-shadow: var(--mm-p-shadow-md);
+
+  --mm-prompt-card-bg: var(--mm-p-white);
+  --mm-prompt-card-border: var(--mm-p-slate-200);
+  --mm-prompt-card-radius: var(--mm-p-radius-md);
+  --mm-prompt-card-shadow: var(--mm-p-shadow-sm);
 
   --mm-btn-radius: var(--mm-p-radius-sm);
   --mm-btn-primary-bg: var(--mm-color-primary);
   --mm-btn-primary-bg-hover: var(--mm-color-primary-hover);
   --mm-btn-primary-text: var(--mm-color-text-on-primary);
+  --mm-btn-soft-bg: var(--mm-p-cobalt-100);
+  --mm-btn-soft-bg-hover: var(--mm-p-cobalt-200);
+  --mm-btn-soft-border: rgba(191, 219, 254, 0.8);
+  --mm-btn-soft-text: var(--mm-p-cobalt-800);
+  --mm-btn-soft-disabled-bg: var(--mm-p-cobalt-50);
+  --mm-btn-soft-disabled-border: var(--mm-p-cobalt-100);
+  --mm-btn-soft-disabled-text: #93c5fd;
 
   --mm-input-bg: var(--mm-color-bg-surface);
   --mm-input-border: var(--mm-color-border-strong);
   --mm-input-radius: var(--mm-p-radius-sm);
 
-  --mm-problem-font-size: clamp(1.0625rem, 2.2vw, 1.325rem);
+  --mm-problem-font-size: clamp(1.0625rem, 2.2vw, 1.125rem);
   --mm-choice-bg: var(--mm-p-white);
   --mm-choice-bg-hover: var(--mm-p-cobalt-50);
   --mm-choice-bg-selected: var(--mm-color-primary);
@@ -163,7 +180,7 @@
 .modu-student-problem-view {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   font-family: var(--mm-p-font-sans);
   color: var(--mm-color-text-primary);
 }
@@ -172,25 +189,25 @@
   gap: 10px;
 }
 
+/* 4.1 상단 문제 안내 카드 (Instruction Card) */
 .modu-student-prompt-wrap {
   width: 100%;
   box-sizing: border-box;
   padding: 16px 20px;
-  background: var(--mm-color-bg-prompt);
-  border: 1px solid var(--mm-color-border-subtle);
-  border-left: 4px solid var(--mm-color-primary);
-  border-radius: 14px;
+  background: var(--mm-prompt-card-bg);
+  border: 1px solid var(--mm-prompt-card-border);
+  border-radius: var(--mm-prompt-card-radius);
+  box-shadow: var(--mm-prompt-card-shadow);
 }
 
 .modu-student-problem-view.is-compact .modu-student-prompt-wrap {
   padding: 10px 14px;
-  border-left-width: 3px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .modu-student-prompt {
   font-size: var(--mm-problem-font-size);
-  line-height: 1.65;
+  line-height: 1.4;
   font-weight: 600;
   color: var(--mm-color-text-primary);
   word-break: keep-all;
@@ -201,14 +218,34 @@
 
 .modu-student-problem-view.is-compact .modu-student-prompt {
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.4;
+}
+
+/* 4.2 메인 연산 카드 (Math Problem Workspace) */
+.modu-student-workspace-card {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(18px, 3.5vw, 24px);
+  background: var(--mm-card-bg);
+  border: 1px solid var(--mm-card-border);
+  border-radius: var(--mm-card-radius);
+  box-shadow: var(--mm-card-shadow);
+}
+
+.modu-student-problem-view.is-compact .modu-student-workspace-card {
+  padding: 12px 14px;
+  border-radius: 18px;
+  gap: 10px;
 }
 
 /* Canvas Frame & Interactive Elements */
 .modu-student-canvas-frame {
-  border-radius: 16px;
-  border: 1.5px solid var(--mm-color-border-subtle);
-  box-shadow: var(--mm-p-shadow-sm);
+  border-radius: 14px;
+  border: none;
+  box-shadow: none;
   transition: border-color var(--mm-motion-fast) var(--mm-p-ease),
     box-shadow var(--mm-motion-fast) var(--mm-p-ease);
 }
@@ -338,13 +375,12 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px 14px;
+  gap: 6px 12px;
   font-size: 12px;
-  font-weight: 500;
-  color: var(--mm-color-text-muted);
-  padding-top: 10px;
-  border-top: 1px solid var(--mm-color-border-subtle);
-  margin-top: 2px;
+  font-weight: 400;
+  color: var(--mm-color-text-credit);
+  padding-top: 4px;
+  margin-top: 0;
 }
 
 /* ==========================================================================
@@ -837,15 +873,15 @@
   min-width: var(--mm-touch-min);
   min-height: var(--mm-touch-min);
   padding: 10px 20px;
-  border-radius: 13px;
-  border: 1.5px solid var(--mm-color-border-strong);
-  background: var(--mm-p-white);
-  color: var(--mm-color-text-primary);
+  border-radius: 12px;
+  border: 1px solid var(--mm-color-border-strong);
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-secondary);
   font-family: var(--mm-p-font-sans);
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--mm-p-slate-200);
+  box-shadow: var(--mm-p-shadow-xs);
   transition:
     background-color var(--mm-motion-fast) var(--mm-p-ease),
     border-color var(--mm-motion-fast) var(--mm-p-ease),
@@ -857,24 +893,24 @@
 .modu-action-btn:hover:not(:disabled) {
   background: var(--mm-p-slate-50);
   border-color: var(--mm-p-slate-400);
-  transform: translateY(-1px);
+  color: var(--mm-color-text-primary);
 }
 
 .modu-action-btn:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: none;
+  transform: scale(0.985);
 }
 
 .modu-action-btn.primary {
-  background: var(--mm-btn-primary-bg);
-  border-color: var(--mm-btn-primary-bg);
-  color: var(--mm-btn-primary-text);
-  box-shadow: 0 3px 0 var(--mm-color-primary-depth), 0 6px 14px rgba(37, 99, 235, 0.22);
+  background: var(--mm-btn-soft-bg);
+  border-color: var(--mm-btn-soft-border);
+  color: var(--mm-btn-soft-text);
+  font-weight: 600;
+  box-shadow: var(--mm-p-shadow-xs);
 }
 
 .modu-action-btn.primary:hover:not(:disabled) {
-  background: var(--mm-btn-primary-bg-hover);
-  border-color: var(--mm-btn-primary-bg-hover);
+  background: var(--mm-btn-soft-bg-hover);
+  border-color: var(--mm-p-cobalt-400);
 }
 
 .modu-action-btn:disabled {
@@ -887,9 +923,9 @@
 }
 
 .modu-action-btn.primary:disabled {
-  background: #dbe6f8;
-  border-color: #c5d6f3;
-  color: #5a749e;
+  background: var(--mm-btn-soft-disabled-bg);
+  border-color: var(--mm-btn-soft-disabled-border);
+  color: var(--mm-btn-soft-disabled-text);
   box-shadow: none;
 }
 
@@ -937,10 +973,11 @@
 
 /* Explicit student surface inside editor preview restores student touch & spacing tokens */
 [data-mm-surface="student"] {
-  --mm-color-bg-app: var(--mm-p-paper-50);
+  --mm-color-bg-app: #f8fafc;
+  --mm-bg-app-gradient: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
   --mm-color-bg-surface: var(--mm-p-white);
   --mm-color-bg-subtle: var(--mm-p-paper-100);
-  --mm-color-bg-prompt: var(--mm-p-warm-50);
+  --mm-color-bg-prompt: var(--mm-p-white);
   --mm-touch-min: 48px;
   --mm-motion-fast: 130ms;
   --mm-motion-base: 200ms;
@@ -990,15 +1027,31 @@ a:focus-visible {
 /* Dark Mode Semantic Token Overrides (Editor Studio & Optional Student Dark) */
 [data-theme="dark"] {
   --mm-color-bg-app: #0f172a;
+  --mm-bg-app-gradient: linear-gradient(180deg, #0f172a 0%, #131c31 100%);
   --mm-color-bg-surface: #1e293b;
   --mm-color-bg-subtle: #162033;
   --mm-color-bg-prompt: #182338;
   --mm-color-bg-canvas-surround: #0b1120;
 
+  --mm-card-bg: #1e293b;
+  --mm-card-border: #2b384e;
+  --mm-prompt-card-bg: #182338;
+  --mm-prompt-card-border: #2b384e;
+
   --mm-color-text-primary: #f1f5f9;
+  --mm-color-text-formula: #f1f5f9;
   --mm-color-text-secondary: #cbd5e1;
   --mm-color-text-muted: #94a3b8;
+  --mm-color-text-credit: #64748b;
   --mm-color-text-on-primary: #ffffff;
+
+  --mm-btn-soft-bg: rgba(59, 130, 246, 0.24);
+  --mm-btn-soft-bg-hover: rgba(59, 130, 246, 0.36);
+  --mm-btn-soft-border: rgba(96, 165, 250, 0.4);
+  --mm-btn-soft-text: #bfdbfe;
+  --mm-btn-soft-disabled-bg: rgba(59, 130, 246, 0.1);
+  --mm-btn-soft-disabled-border: rgba(59, 130, 246, 0.18);
+  --mm-btn-soft-disabled-text: #64748b;
 
   --mm-color-border-subtle: #2b384e;
   --mm-color-border-strong: #3f506b;

@@ -1,21 +1,35 @@
 .u406.u406-b {
-  --ux-line-2: color-mix(in srgb, var(--ux-ink-3) 82%, var(--ux-surface));
-  --ux-accent-soft: color-mix(in srgb, var(--ux-accent) 15%, transparent);
+  --ux-box-border: var(--mm-p-slate-300, #cbd5e1);
+  --ux-box-border-active: var(--mm-p-cobalt-500, #3b82f6);
+  --ux-accent-soft: rgba(59, 130, 246, 0.16);
   --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
-  border-radius: min(12px, 24%);
-  background: var(--ux-surface);
-  box-shadow: inset 0 0 0 1px var(--ux-line-2);
-  transition: box-shadow .2s, background .3s;
+  border-radius: min(12px, 26%);
+  background: var(--ux-surface, #ffffff);
+  box-shadow: inset 0 0 0 1.5px var(--ux-box-border);
+  transition: box-shadow .18s ease, background-color .18s ease;
+}
+
+.u406.u406-b.is-carry {
+  --ux-box-border: var(--mm-p-cobalt-200, #bfdbfe);
+  border-radius: min(12px, 28%);
+  background: rgba(239, 246, 255, 0.55);
+  box-shadow: inset 0 0 0 1.5px var(--ux-box-border);
 }
 
 .u406.u406-b.is-fill,
 .u406.u406-b:hover:has(.u406-in:enabled) {
-  box-shadow: inset 0 0 0 1px var(--ux-ink-3);
+  box-shadow: inset 0 0 0 1.5px var(--mm-p-slate-400, #94a3b8);
+}
+
+.u406.u406-b.is-carry.is-fill,
+.u406.u406-b.is-carry:hover:has(.u406-in:enabled) {
+  box-shadow: inset 0 0 0 1.5px var(--mm-p-cobalt-400, #60a5fa);
 }
 
 .u406.u406-b:has(.u406-in:focus, .u406-in:enabled[data-keypad-open="true"]) {
   z-index: 1;
-  box-shadow: inset 0 0 0 1.5px var(--ux-accent), 0 0 0 4px var(--ux-accent-soft);
+  background: var(--ux-surface, #ffffff);
+  box-shadow: inset 0 0 0 2px var(--ux-box-border-active), 0 0 0 4px var(--ux-accent-soft);
 }
 
 .u406 .u406-in {
@@ -30,7 +44,7 @@
   text-align: center;
   font: inherit;
   color: transparent;
-  caret-color: var(--ux-accent);
+  caret-color: var(--ux-box-border-active);
   outline: none;
 }
 
@@ -48,10 +62,25 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--ux-ink);
+  color: var(--mm-color-text-formula, #1e293b);
   pointer-events: none;
+}
+
+.u406.u406-b.is-carry .u406-g {
+  font-weight: 600;
+  color: var(--mm-color-primary, #2563eb);
+}
+
+[data-theme="dark"] .u406.u406-b {
+  --ux-box-border: var(--mm-color-border-strong, #3f506b);
+  background: var(--mm-color-bg-surface, #1e293b);
+}
+
+[data-theme="dark"] .u406.u406-b.is-carry {
+  --ux-box-border: rgba(96, 165, 250, 0.42);
+  background: rgba(59, 130, 246, 0.14);
 }
 
 .u406 .u406-g.is-pop {

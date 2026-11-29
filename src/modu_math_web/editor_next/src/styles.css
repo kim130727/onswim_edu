@@ -730,7 +730,7 @@ input {
   overflow: hidden;
   border: 1px solid var(--mm-color-border-strong);
   border-radius: 18px;
-  background: var(--mm-color-bg-app);
+  background: var(--mm-bg-app-gradient, var(--mm-color-bg-app));
   box-shadow: var(--mm-p-shadow-md);
 }
 .student-preview-surface.viewport-tablet { width: min(960px, calc(100% - 24px)); }
@@ -741,17 +741,28 @@ input {
   transform: translateZ(0);
 }
 .student-preview-surface.viewport-mobile.is-portrait {
-  --preview-phone-width: 375px;
-  --preview-phone-height: 667px;
+  --preview-phone-width: 390px;
+  --preview-phone-height: 700px;
 }
 .student-preview-surface.viewport-mobile.is-landscape {
   --preview-phone-width: 667px;
   --preview-phone-height: 375px;
 }
-.student-preview-surface.viewport-mobile .student-preview-toolbar-inner { padding: 6px 12px; }
+.student-preview-surface.viewport-mobile .student-preview-toolbar-inner {
+  max-width: 400px;
+  padding: 10px 16px;
+}
 .student-preview-surface.viewport-mobile .student-preview-submit-btn,
-.student-preview-surface.viewport-mobile .student-preview-reset-btn { min-height: 44px; padding: 6px 14px; font-size: 13px; }
-.student-preview-surface.viewport-mobile .student-preview-body { margin: 10px auto; padding: 14px; }
+.student-preview-surface.viewport-mobile .student-preview-reset-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+.student-preview-surface.viewport-mobile .student-preview-body {
+  max-width: 400px;
+  margin: 18px auto 20px;
+  padding: 0;
+}
 .student-preview-surface.viewport-mobile.is-landscape .modu-student-credits { display: none; }
 
 .student-preview-loading {
@@ -778,18 +789,23 @@ input {
   flex: none;
   background: var(--mm-color-bg-surface);
   border-top: 1px solid var(--mm-color-border-subtle);
-  box-shadow: 0 -1px 4px var(--mm-p-shadow-soft-color, transparent);
+  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.03);
 }
 
 .student-preview-toolbar-inner {
-  max-width: 960px;
+  max-width: 720px;
   margin-inline: auto;
-  padding: 10px clamp(12px, 3vw, 24px);
+  padding: 12px 16px;
 }
 
 .student-preview-body {
-  max-width: 960px;
-  margin: 20px auto 28px;
+  max-width: 720px;
+  margin: 24px auto 28px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
 .student-preview-feedback {
@@ -801,8 +817,9 @@ input {
 .student-preview-submit-row {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .student-preview-submit-row > button {
@@ -810,25 +827,27 @@ input {
 }
 
 .viewport-mobile .student-preview-submit-row {
-  justify-content: flex-start;
+  justify-content: space-between;
   flex-wrap: wrap;
+  gap: 12px;
 }
 
 .viewport-mobile .student-preview-reset-btn {
-  margin-inline-start: auto;
+  margin-inline-start: 0;
 }
 
 .viewport-mobile .student-preview-submit-row > button {
   min-width: 0;
-  padding-inline: var(--mm-p-space-3);
+  flex: 1 1 0;
+  padding-inline: var(--mm-p-space-4);
 }
 
 .student-preview-submit-btn {
-  min-width: 120px;
+  min-width: 132px;
 }
 
 .student-preview-reset-btn {
-  min-width: 80px;
+  min-width: 96px;
 }
 
 .konva-tutor-panel {

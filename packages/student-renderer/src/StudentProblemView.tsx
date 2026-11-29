@@ -90,6 +90,11 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
       ? { width: Math.max(canvasWidth, 420), maxWidth: "100%", margin: "0 auto" }
       : undefined;
 
+  const showCanvas = item.showCanvas && hasRendererElements;
+  const showPanelInputs = !hidePanelInputs && !item.canvasInputs && !item.canvasSelect;
+  const showCredits = Boolean(item.ownerName || item.sourceCredit || item.rightsNote);
+  const showWorkspaceCard = showCanvas || showPanelInputs || showCredits;
+
   return (
     <div className={`modu-student-problem-view${compact ? " is-compact" : ""}`}>
       {headingText && (
@@ -100,53 +105,57 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
         </div>
       )}
 
-      {item.showCanvas && hasRendererElements && (
-        <RendererCanvas
-          key={`${item.id}:${item.revision}`}
-          renderer={preparedRenderer}
-          fieldValues={fieldValues}
-          fields={item.fields}
-          locale={locale}
-          inputsEnabled={enabled}
-          onFieldsChanged={(nextValues, selected) => {
-            const update = selected ? onAnswerSelected ?? onChange : onChange;
-            update(nextValues.length === 1 ? nextValues[0] : nextValues);
-          }}
-          canvasChoices={item.canvasSelect ? item.canvasChoices : []}
-          selectedChoices={selectedChoices}
-          onChoiceTap={item.canvasSelect ? handleCanvasChoiceTap : undefined}
-          assetBaseUrl={assetBaseUrl}
-          maxCanvasHeight={compact ? 210 : undefined}
-          onCanvasWidthChange={setCanvasWidth}
-        />
-      )}
-
-      {!hidePanelInputs && !item.canvasInputs && !item.canvasSelect && (
-        <div style={alignedWidthStyle}>
-          <AnswerInputPanel
-            item={item}
-            value={value}
-            enabled={enabled}
-            locale={locale}
-            onChange={onChange}
-            onAnswerSelected={onAnswerSelected}
-          />
-        </div>
-      )}
-
-      {(item.ownerName || item.sourceCredit || item.rightsNote) && (
-        <div className="modu-student-credits">
-          {item.ownerName && (
-            <span>
-              {translateStudent(locale, "author")}: {item.ownerName}
-            </span>
+      {showWorkspaceCard && (
+        <div className="modu-student-workspace-card">
+          {showCanvas && (
+            <RendererCanvas
+              key={`${item.id}:${item.revision}`}
+              renderer={preparedRenderer}
+              fieldValues={fieldValues}
+              fields={item.fields}
+              locale={locale}
+              inputsEnabled={enabled}
+              onFieldsChanged={(nextValues, selected) => {
+                const update = selected ? onAnswerSelected ?? onChange : onChange;
+                update(nextValues.length === 1 ? nextValues[0] : nextValues);
+              }}
+              canvasChoices={item.canvasSelect ? item.canvasChoices : []}
+              selectedChoices={selectedChoices}
+              onChoiceTap={item.canvasSelect ? handleCanvasChoiceTap : undefined}
+              assetBaseUrl={assetBaseUrl}
+              maxCanvasHeight={compact ? 210 : undefined}
+              onCanvasWidthChange={setCanvasWidth}
+            />
           )}
-          {item.sourceCredit && (
-            <span>
-              {translateStudent(locale, "source")}: {item.sourceCredit}
-            </span>
+
+          {showPanelInputs && (
+            <div style={alignedWidthStyle}>
+              <AnswerInputPanel
+                item={item}
+                value={value}
+                enabled={enabled}
+                locale={locale}
+                onChange={onChange}
+                onAnswerSelected={onAnswerSelected}
+              />
+            </div>
           )}
-          {item.rightsNote && <span>{item.rightsNote}</span>}
+
+          {showCredits && (
+            <div className="modu-student-credits">
+              {item.ownerName && (
+                <span>
+                  {translateStudent(locale, "author")}: {item.ownerName}
+                </span>
+              )}
+              {item.sourceCredit && (
+                <span>
+                  {translateStudent(locale, "source")}: {item.sourceCredit}
+                </span>
+              )}
+              {item.rightsNote && <span>{item.rightsNote}</span>}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -22,10 +22,15 @@ import {
 import type { AssignmentField, CanvasChoiceSpec, InputSlot, RendererData, RendererElement, StudentLocale } from "./types";
 
 const FONT_STACK =
-  '"Noto Sans KR", "Noto Sans", "Pretendard", "Segoe UI Symbol", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  '"Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans", "Segoe UI Symbol", "Segoe UI", "Malgun Gothic", sans-serif';
 
 function isSingleDigitSlot(slot: InputSlot | undefined): boolean {
   return Boolean(slot?.digitsOnly && slot.maxLength === 1 && !slot.operatorOnly);
+}
+
+function isCarrySlot(slot: InputSlot | undefined): boolean {
+  if (!slot) return false;
+  return !slot.contributesToAnswer || slot.id.toLowerCase().includes("carry");
 }
 
 function sanitizeFontFamily(raw: unknown): string {
@@ -157,10 +162,11 @@ function CanvasTextBox({ element, scale }: { element: RendererElement; scale: nu
           flexShrink: 0,
           width: "max-content",
           maxWidth: wrap ? width : undefined,
-          color: String(attributes.fill ?? "#000000"),
+          color: String(attributes.fill ?? "#1e293b"),
           fontSize,
           fontWeight,
           fontFamily,
+          fontVariantNumeric: "tabular-nums",
           lineHeight,
           textAlign: hAlign,
           whiteSpace: wrap ? "break-spaces" : "pre",
@@ -577,7 +583,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               }
 
               if (el.type === "line") {
-                const stroke = String(a.stroke ?? "#000000");
+                const stroke = String(a.stroke ?? "#1e293b");
                 if (stroke.toLowerCase() === "none") return null;
                 return (
                   <line
@@ -636,7 +642,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                 const x = readNumber(a.x) ?? 0;
                 const y = readNumber(a.y) ?? 0;
                 const fontSize = readNumber(a["font-size"]) ?? 18;
-                const fill = String(a.fill ?? "#000000");
+                const fill = String(a.fill ?? "#1e293b");
                 const anchor = String(a["text-anchor"] ?? "start");
                 const fontWeight = a["font-weight"] ? String(a["font-weight"]) : undefined;
                 const lines = text.split("\n");
@@ -649,6 +655,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                     fontSize={fontSize}
                     fontWeight={fontWeight}
                     fontFamily={sanitizeFontFamily(a["font-family"])}
+                    style={{ fontVariantNumeric: "tabular-nums" }}
                     textAnchor={anchor === "middle" || anchor === "end" ? anchor : "start"}
                     transform={transform}
                   >
@@ -785,11 +792,17 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
 
             if (isDigit) {
               return (
-                <CanvasDigitInput key={key} {...inputProps} position={position} onPaste={(e) => {
-                  e.preventDefault();
-                  const digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
-                  if (digits) handleSlotInput(index, digits);
-                }} />
+                <CanvasDigitInput
+                  key={key}
+                  {...inputProps}
+                  variant={isCarrySlot(slot) ? "carry" : "answer"}
+                  position={position}
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    const digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+                    if (digits) handleSlotInput(index, digits);
+                  }}
+                />
               );
             }
 
