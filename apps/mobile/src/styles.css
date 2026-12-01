@@ -1,6 +1,5 @@
 /* ==========================================================================
    ModuMath Student App Styles (Mobile-first, 3-Tier Semantic Tokens)
-   Dials: DESIGN_VARIANCE=6 | MOTION_INTENSITY=4 | VISUAL_DENSITY=4
    ========================================================================== */
 
 * {
@@ -38,10 +37,8 @@ body,
     calc(var(--mm-p-space-4) + env(safe-area-inset-right, 0px))
     var(--mm-p-space-3)
     calc(var(--mm-p-space-4) + env(safe-area-inset-left, 0px));
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
+  background: var(--mm-color-bg-surface);
   border-bottom: 1px solid var(--mm-color-border-subtle);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
 }
 
 .student-topbar-left {
@@ -92,7 +89,7 @@ body,
   background: var(--mm-color-primary);
   border-color: var(--mm-color-primary);
   color: var(--mm-color-text-on-primary);
-  box-shadow: var(--mm-p-shadow-sm);
+  box-shadow: none;
 }
 
 .student-main {
@@ -188,7 +185,7 @@ body,
   width: 100%;
   height: 10px;
   border-radius: var(--mm-p-radius-pill);
-  background: var(--mm-color-primary-soft);
+  background: var(--mm-color-bg-subtle);
   overflow: hidden;
 }
 
@@ -271,14 +268,12 @@ body,
   cursor: pointer;
   text-align: left;
   transition: border-color var(--mm-motion-fast) var(--mm-p-ease),
-    transform var(--mm-motion-fast) var(--mm-p-ease),
     box-shadow var(--mm-motion-fast) var(--mm-p-ease);
 }
 
 .student-path-card:hover {
   border-color: var(--mm-color-primary);
-  transform: translateY(-2px);
-  box-shadow: var(--mm-p-shadow-md);
+  background: var(--mm-color-primary-soft);
 }
 
 .student-path-card span {
@@ -349,28 +344,25 @@ body,
   min-width: var(--mm-touch-min);
   min-height: var(--mm-touch-min);
   padding: var(--mm-p-space-2) var(--mm-p-space-4);
-  border-radius: 13px;
+  border-radius: var(--mm-btn-radius);
   border: 1.5px solid var(--mm-color-border-strong);
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-primary);
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 0 var(--mm-p-slate-200);
   transition: background var(--mm-motion-fast) var(--mm-p-ease),
     border-color var(--mm-motion-fast) var(--mm-p-ease),
-    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
-    transform var(--mm-motion-fast) var(--mm-p-ease);
+    box-shadow var(--mm-motion-fast) var(--mm-p-ease);
 }
 
 .student-btn:hover:not(:disabled) {
-  background: var(--mm-p-slate-50);
-  border-color: var(--mm-p-slate-400);
-  transform: translateY(-1px);
+  background: var(--mm-color-bg-subtle);
+  border-color: var(--mm-color-border-focus);
 }
 
 .student-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  border-color: var(--mm-color-border-focus);
   box-shadow: none;
 }
 
@@ -378,12 +370,16 @@ body,
   background: var(--mm-btn-primary-bg);
   border-color: var(--mm-btn-primary-bg);
   color: var(--mm-btn-primary-text);
-  box-shadow: 0 3px 0 var(--mm-color-primary-depth), 0 6px 14px rgba(37, 99, 235, 0.22);
 }
 
 .student-btn.primary:hover:not(:disabled) {
   background: var(--mm-btn-primary-bg-hover);
   border-color: var(--mm-btn-primary-bg-hover);
+}
+
+.student-btn.primary:active:not(:disabled) {
+  background: var(--mm-p-green-800);
+  border-color: var(--mm-p-green-800);
 }
 
 .student-btn.small {
@@ -403,9 +399,9 @@ body,
 }
 
 .student-btn.primary:disabled {
-  background: #dbe6f8;
-  border-color: #c5d6f3;
-  color: #5a749e;
+  background: var(--mm-btn-soft-disabled-bg);
+  border-color: var(--mm-btn-soft-disabled-border);
+  color: var(--mm-btn-soft-disabled-text);
   box-shadow: none;
 }
 
@@ -633,6 +629,7 @@ body,
   font-size: 0.95rem;
   background: var(--mm-input-bg);
   color: var(--mm-color-text-primary);
+  border-color: var(--mm-color-border-strong);
 }
 
 .student-solve-grid {
@@ -837,6 +834,7 @@ body,
   font-size: 1rem;
   background: var(--mm-input-bg);
   color: var(--mm-color-text-primary);
+  border-color: var(--mm-color-border-strong);
 }
 
 .student-preview-standalone {
@@ -1027,11 +1025,10 @@ body,
     z-index: 15;
     margin: var(--mm-p-space-4) calc(var(--mm-p-space-4) * -1) 0;
     padding: var(--mm-p-space-3) var(--mm-p-space-4) calc(var(--mm-p-space-3) + env(safe-area-inset-bottom, 0px));
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(10px);
+    background: var(--mm-color-bg-surface);
     border-top: 1px solid var(--mm-color-border-subtle);
     border-radius: 16px 16px 0 0;
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+    box-shadow: var(--mm-p-shadow-sm);
   }
 }
 
@@ -1121,3 +1118,10 @@ body,
 .u090 .u090-led { fill: var(--ux-danger); }
 .u090 .u090-L { transform: translateX(-10px); }
 .u090 .u090-R { transform: translateX(8px); }
+
+.student-tab:hover:not(.active),
+.student-chip:hover:not(.active),
+.student-lang-toggle:hover {
+  background: var(--mm-color-primary-soft);
+  border-color: var(--mm-color-border-focus);
+}
