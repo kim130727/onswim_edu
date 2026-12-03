@@ -131,6 +131,10 @@ const KO_STRINGS: Record<string, string> = {
   languageLabel: "언어",
   languageKorean: "한국어",
   languageUkrainian: "Українська",
+  focusReadingOn: "한 문장씩 읽기",
+  focusReadingOff: "전체 보기",
+  focusReadingLabel: "문장 읽기 초점",
+  focusReadingHint: "문장을 누르거나 ↑/↓ 키로 이동해요",
 };
 
 const UK_STRINGS: Record<string, string> = {
@@ -262,6 +266,10 @@ const UK_STRINGS: Record<string, string> = {
   languageLabel: "Мова",
   languageKorean: "한국어",
   languageUkrainian: "Українська",
+  focusReadingOn: "Читати по реченню",
+  focusReadingOff: "Показати все",
+  focusReadingLabel: "Фокус читання",
+  focusReadingHint: "Натисніть речення або стрілки ↑/↓",
 };
 
 export function translateStudent(

@@ -1,0 +1,247 @@
+/* Lucian UX/UI Prompt #281 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#281 */
+/* Lucian UX/UI Prompt #368 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#368 */
+
+@property --u281-m {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2c94c;
+}
+
+.modu-student-prompt-wrap.u281 {
+  --u281-m: #f2c94c;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: --u281-m 0.7s var(--ux-ease);
+}
+
+[data-theme="dark"] .modu-student-prompt-wrap.u281 {
+  --u281-m: #d5aa60;
+}
+
+/* Optional #368 focus-reading toolbar (only rendered for 3+ sentence prompts) */
+.u368-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.u368-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ux-ink-3);
+}
+
+.u368-n {
+  display: inline-flex;
+  height: 16px;
+  overflow: hidden;
+  font: 700 12px/16px var(--mm-p-font-mono);
+  color: var(--ux-accent);
+}
+
+.u368-n i {
+  display: block;
+  font-style: normal;
+  transition: transform 0.5s var(--ux-spring);
+}
+
+.u368-n b {
+  display: block;
+  font-weight: inherit;
+}
+
+.u368-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.u368-step {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ux-ease), color 0.2s var(--ux-ease);
+}
+
+.u368-step:hover:not(:disabled) {
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
+}
+
+.u368-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.u368-off {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--ux-line);
+  transition:
+    background-color 0.25s var(--ux-ease),
+    color 0.25s var(--ux-ease),
+    box-shadow 0.25s var(--ux-ease);
+}
+
+.u368-off:hover {
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ux-accent) 40%, transparent);
+}
+
+.u368-off[aria-pressed="true"] {
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
+  box-shadow: inset 0 0 0 1.5px var(--ux-accent);
+}
+
+/* Prompt text body with Lucian #281 highlighter + #368 sentence focus */
+.modu-student-prompt.u368-p {
+  position: relative;
+  margin: 0;
+  max-inline-size: 62ch;
+  outline: none;
+  border-radius: 8px;
+  transition: padding-left 0.3s var(--ux-ease);
+}
+
+.modu-student-prompt.u368-p.is-multi-sentence {
+  line-height: 1.66;
+}
+
+.u368.is-f .modu-student-prompt.u368-p {
+  padding-left: 14px;
+}
+
+.modu-student-prompt.u368-p:focus-visible {
+  box-shadow: 0 0 0 2px var(--ux-accent);
+}
+
+/* Sentence chunks: context sentences vs final question sentence */
+.u368-s {
+  display: inline;
+  transition: opacity 0.45s var(--ux-ease), filter 0.45s var(--ux-ease), color 0.35s var(--ux-ease);
+}
+
+.modu-student-prompt.is-multi-sentence .u368-s.is-context {
+  display: block;
+  font-weight: 500;
+  color: var(--ux-ink-2);
+  margin-bottom: 4px;
+}
+
+.modu-student-prompt.is-multi-sentence .u368-s.is-question {
+  display: block;
+  font-weight: 700;
+  color: var(--ux-ink);
+  margin-top: 8px;
+}
+
+.u368.is-f .u368-s {
+  cursor: pointer;
+  opacity: 0.28;
+  filter: blur(0.6px);
+}
+
+.u368.is-f .u368-s.on {
+  opacity: 1;
+  filter: none;
+  color: var(--ux-ink);
+}
+
+/* Lucian #368 sliding vertical focus bar */
+.u368-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 0;
+  border-radius: 4px;
+  background: var(--ux-accent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.55s var(--ux-spring),
+    height 0.55s var(--ux-spring),
+    opacity 0.3s var(--ux-ease);
+}
+
+.u368.is-f .u368-bar {
+  opacity: 1;
+}
+
+/* Lucian #281 soft highlighter sweep (wraps cleanly across line breaks) */
+.u281-p mark.u281-mk {
+  color: inherit;
+  font-weight: 700;
+  border-radius: 3px;
+  padding: 0 0.08em;
+  background-color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.1em,
+    color-mix(in srgb, var(--u281-m) 50%, transparent) 0.25em,
+    color-mix(in srgb, var(--u281-m) 44%, transparent) calc(100% - 0.25em),
+    transparent calc(100% - 0.08em)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 74%;
+  background-size: 0% 58%;
+  transition: background-size var(--d, 0.55s) cubic-bezier(0.55, 0.1, 0.3, 1) var(--w, 0s);
+}
+
+[data-theme="dark"] .u281-p mark.u281-mk {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.1em,
+    color-mix(in srgb, var(--u281-m) 34%, transparent) 0.25em,
+    color-mix(in srgb, var(--u281-m) 28%, transparent) calc(100% - 0.25em),
+    transparent calc(100% - 0.08em)
+  );
+}
+
+.u281.is-on .u281-p mark.u281-mk {
+  background-size: 100% 58%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u281 .u281-p mark.u281-mk {
+    transition: none;
+    background-size: 100% 58%;
+  }
+
+  .u368-bar,
+  .u368-s,
+  .u368-n i {
+    transition: none;
+  }
+
+  .u368.is-f .u368-s {
+    filter: none;
+  }
+}

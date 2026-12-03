@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnswerInputPanel } from "./AnswerInputPanel";
+import { ProblemPromptCard } from "./ProblemPromptCard";
 import { prepareCanvasRenderer } from "./presentation";
 import { RendererCanvas } from "./RendererCanvas";
 import { translateStudent } from "./strings";
@@ -109,11 +110,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   return (
     <div className={`modu-student-problem-view${compact ? " is-compact" : ""}`} style={rootStyle}>
       {headingText && (
-        <div className="modu-student-prompt-wrap">
-          <div className="modu-student-prompt">
-            {headingText}
-          </div>
-        </div>
+        <ProblemPromptCard text={headingText} locale={locale} compact={compact} />
       )}
 
       {showWorkspaceCard && (

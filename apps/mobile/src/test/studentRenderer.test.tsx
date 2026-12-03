@@ -513,4 +513,45 @@ describe("shared student-renderer", () => {
     rerender(<StudentProblemView item={ox} value={null} enabled locale="ko" onChange={vi.fn()} />);
     expect(container.querySelectorAll(".u015-num").length).toBe(0);
   });
+
+  it("splits multi-sentence prompts, highlights key conditions (#281), and toggles sentence focus (#368) for 3+ sentences", () => {
+    const shortItem = normalizeProblemContent({
+      id: 50,
+      prompt: "계산 결과가 더 작은 것을 선택하세요.",
+      presentation: { mode: "panel_input", show_canvas: false },
+      input_schema: { fields: [{ id: "answer", type: "choice", choices: [{ label: "32 × 3", value: "1" }, { label: "20 × 4", value: "2" }] }] },
+    });
+    const { container, rerender } = render(
+      <StudentProblemView item={shortItem} value={null} enabled locale="ko" onChange={vi.fn()} />,
+    );
+    expect(container.querySelectorAll("mark.u281-mk").length).toBe(1);
+    expect(container.querySelector("mark.u281-mk")?.textContent).toBe("더 작은");
+    expect(screen.queryByTestId("prompt-focus-toggle")).not.toBeInTheDocument();
+
+    const longItem = normalizeProblemContent({
+      id: 51,
+      prompt: "민수는 색종이 3.5장을 가지고 있습니다. 동생에게 1.2장을 주었습니다. 남은 색종이는 몇 장인가요?",
+      presentation: { mode: "panel_input", show_canvas: false },
+      input_schema: { fields: [{ id: "answer", type: "number" }] },
+    });
+    rerender(<StudentProblemView item={longItem} value="" enabled locale="ko" onChange={vi.fn()} />);
+    const sentences = container.querySelectorAll(".u368-s");
+    expect(sentences.length).toBe(3);
+    expect(sentences[0]).toHaveClass("is-context");
+    expect(sentences[1]).toHaveClass("is-context");
+    expect(sentences[2]).toHaveClass("is-question");
+    expect(container.querySelector("mark.u281-mk")?.textContent).toBe("남은");
+
+    const toggle = screen.getByTestId("prompt-focus-toggle");
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(sentences[0]).toHaveClass("on");
+
+    const promptBody = container.querySelector(".modu-student-prompt") as HTMLElement;
+    fireEvent.keyDown(promptBody, { key: "ArrowDown" });
+    expect(sentences[1]).toHaveClass("on");
+    fireEvent.click(sentences[2]);
+    expect(sentences[2]).toHaveClass("on");
+  });
 });
