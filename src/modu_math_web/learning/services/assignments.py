@@ -44,7 +44,7 @@ def student_problem(problem):
     # Authored renderer attributes are visual-only; interaction/input defaults
     # and arbitrary extension data must not carry server answer contracts.
     attr_keys = set(
-        "x y width height max_width x1 x2 y1 y2 cx cy r rx ry d points fill stroke stroke-width stroke-dasharray opacity transform font-size font-family font-weight text-anchor href data-slot-kind data-box-x data-box-y data-box-width data-box-height data-text-align data-vertical-align data-line-height data-semantic-role".split()
+        "x y width height max_width x1 x2 y1 y2 cx cy r rx ry d points fill stroke stroke-width stroke-dasharray opacity transform font-size font-family font-weight text-anchor href data-slot-kind data-box-x data-box-y data-box-width data-box-height data-text-align data-vertical-align data-line-height data-semantic-role data-flow-block".split()
     )
     for raw in renderer.get("elements", []):
         attrs = raw.get("attributes", {})

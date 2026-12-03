@@ -554,4 +554,33 @@ describe("shared student-renderer", () => {
     fireEvent.click(sentences[2]);
     expect(sentences[2]).toHaveClass("on");
   });
+
+  it("reflows data-flow-block diagram groups on narrow viewports with a shared scale", () => {
+    const item = normalizeProblemContent({
+      id: 60,
+      prompt: "262+271을 수 모형으로 알아보시오. 낱개 모형끼리 더하면 몇 개입니까?",
+      presentation: { mode: "panel_input", show_canvas: true },
+      input_schema: { fields: [{ id: "answer", type: "number" }] },
+      renderer_data: {
+        view_box: { width: 920, height: 260 },
+        elements: [
+          { id: "box_262", type: "rect", attributes: { x: 20, y: 20, width: 410, height: 150, stroke: "#e11d48", fill: "none", "data-flow-block": "block_1" } },
+          { id: "lbl_262", type: "text", text: "262", attributes: { x: 225, y: 210, "font-size": 24, "text-anchor": "middle", "data-flow-block": "block_1" } },
+          { id: "box_271", type: "rect", attributes: { x: 470, y: 20, width: 410, height: 150, stroke: "#e11d48", fill: "none", "data-flow-block": "block_2" } },
+          { id: "lbl_271", type: "text", text: "271", attributes: { x: 675, y: 210, "font-size": 24, "text-anchor": "middle", "data-flow-block": "block_2" } },
+        ],
+      },
+    });
+    const { container } = render(
+      <StudentProblemView item={item} value="" enabled locale="ko" onChange={vi.fn()} />,
+    );
+    const grid = container.querySelector('[data-testid="canvas-flow-grid"]');
+    expect(grid).toBeInTheDocument();
+    const blocks = Array.from(container.querySelectorAll(".modu-canvas-flow-block")) as HTMLElement[];
+    expect(blocks.length).toBe(2);
+    expect(blocks[0].dataset.flowBlock).toBe("block_1");
+    expect(blocks[1].dataset.flowBlock).toBe("block_2");
+    // Equal logical widths must produce identical rendered widths (shared scale preserved).
+    expect(blocks[0].style.width).toBe(blocks[1].style.width);
+  });
 });

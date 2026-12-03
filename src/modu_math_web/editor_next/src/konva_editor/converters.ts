@@ -298,12 +298,14 @@ function pointProp(value: unknown): { x: number; y: number } | undefined {
     : undefined;
 }
 
-function answerSlotProps(props: Record<string, unknown>): { interaction?: InputInteraction; input_style?: InputStyle } {
+function answerSlotProps(props: Record<string, unknown>): { interaction?: InputInteraction; input_style?: InputStyle; flowBlock?: string } {
   const interaction = recordProp(props.interaction);
   const inputStyle = recordProp(props.input_style);
+  const flowBlock = stringProp(props.flow_block);
   return {
     ...(interaction ? { interaction: interaction as unknown as InputInteraction } : {}),
     ...(inputStyle ? { input_style: inputStyle as unknown as InputStyle } : {}),
+    ...(flowBlock ? { flowBlock } : {}),
   };
 }
 
@@ -323,10 +325,11 @@ function semanticRoleProps(props: Record<string, unknown>): { semanticRole?: str
   };
 }
 
-function answerShapeProps(shape: EditorShape): { interaction?: InputInteraction; input_style?: InputStyle } {
+function answerShapeProps(shape: EditorShape): { interaction?: InputInteraction; input_style?: InputStyle; flow_block?: string } {
   return {
     ...(shape.interaction ? { interaction: shape.interaction } : {}),
     ...(shape.input_style ? { input_style: shape.input_style } : {}),
+    ...(shape.flowBlock?.trim() ? { flow_block: shape.flowBlock.trim() } : {}),
   };
 }
 

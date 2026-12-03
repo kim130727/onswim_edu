@@ -383,6 +383,7 @@ function pathFields(object: PathObject): Record<string, unknown> {
 function appendAnswerSlotFields(fields: Record<string, unknown>, props: Record<string, unknown>): void {
   fields.interaction = isRecord(props.interaction) ? props.interaction : null;
   fields.input_style = isRecord(props.input_style) ? props.input_style : null;
+  fields.flow_block = typeof props.flow_block === "string" && props.flow_block.trim() ? props.flow_block.trim() : null;
 }
 
 function changedFields(base: Record<string, unknown>, next: Record<string, unknown>): Record<string, unknown> {

@@ -341,15 +341,23 @@
   background: var(--mm-canvas-choice-bg-selected);
 }
 
-.modu-canvas-choice-grid {
+.modu-canvas-choice-grid,
+.modu-canvas-flow-grid {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   padding: 4px 0;
   box-sizing: border-box;
+}
+
+.modu-canvas-flow-block {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .modu-canvas-choice.is-wrapped-card {

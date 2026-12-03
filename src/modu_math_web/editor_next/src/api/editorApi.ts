@@ -279,9 +279,14 @@ function answerElementProps(
       : semanticRole
         ? fallbackRole?.source
         : undefined;
+  const flowBlock =
+    typeof element.attributes["data-flow-block"] === "string" && element.attributes["data-flow-block"].trim()
+      ? element.attributes["data-flow-block"].trim()
+      : undefined;
   return {
     ...(semanticRole ? { semantic_role: semanticRole } : {}),
     ...(semanticRoleSource ? { semantic_role_source: semanticRoleSource } : {}),
+    ...(flowBlock ? { flow_block: flowBlock } : {}),
     ...(isRecord(element.interaction) ? { interaction: element.interaction } : {}),
     ...(isRecord(element.input_style) ? { input_style: element.input_style } : {}),
   };
@@ -299,9 +304,14 @@ function answerContentProps(content: Record<string, unknown>): Record<string, un
       : semanticRole
         ? "explicit"
         : undefined;
+  const flowBlock =
+    typeof content.flow_block === "string" && content.flow_block.trim()
+      ? content.flow_block.trim()
+      : undefined;
   return {
     ...(semanticRole ? { semantic_role: semanticRole } : {}),
     ...(semanticRoleSource ? { semantic_role_source: semanticRoleSource } : {}),
+    ...(flowBlock ? { flow_block: flowBlock } : {}),
     ...(isRecord(content.interaction) ? { interaction: content.interaction } : {}),
     ...(isRecord(content.input_style) ? { input_style: content.input_style } : {}),
   };

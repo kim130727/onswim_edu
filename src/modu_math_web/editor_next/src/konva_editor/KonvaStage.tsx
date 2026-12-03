@@ -7,6 +7,7 @@ import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape } from ".
 import { scalePathData } from "../utils/pathData";
 import { connectorArrowForPreset, connectorBounds, connectorControl, connectorEnd, connectorKindForPreset, connectorPathData, connectorStart } from "./connectorGeometry";
 import { estimateTextWidth, fittedTextHeight, normalizedTextBoxHeight, normalizedTextBoxWidth } from "./converters";
+import { detectAutoFlowBlocks } from "./flowBlockAutoDetect";
 import { KONVA_PREVIEW_FONT_FAMILY, KONVA_PREVIEW_FONT_LOAD_SPEC } from "./fonts";
 import { ShapeRenderer } from "./ShapeRenderer";
 import { adjustableShapePoint } from "./shapeGeometry";
@@ -559,6 +560,75 @@ export function KonvaStage({
   const showEmptyCanvasNotice = !answerReviewMode && !hasCanvasContent && !drawingPreset && (promptShapes.length > 0 || answerChoices.length > 0);
   const hideReviewCanvas = answerReviewMode && (!showAnswerCanvas || !hasCanvasContent);
 
+  const flowBlockGroups = useMemo(() => {
+    const map = new Map<string, EditorShape[]>();
+    for (const shape of renderedShapes) {
+      const blockId = shape.flowBlock?.trim();
+      if (!blockId) continue;
+      const list = map.get(blockId) ?? [];
+      list.push(shape);
+      map.set(blockId, list);
+    }
+    return Array.from(map.entries())
+      .map(([id, items]) => {
+        const boxes = items.map(shapeBounds);
+        const minX = Math.min(...boxes.map((b) => b.x)) - 4;
+        const minY = Math.min(...boxes.map((b) => b.y)) - 4;
+        const maxX = Math.max(...boxes.map((b) => b.x + b.width)) + 4;
+        const maxY = Math.max(...boxes.map((b) => b.y + b.height)) + 4;
+        return { id, minX, minY, maxX, maxY, count: items.length };
+      })
+      .sort((a, b) => {
+        const rowDiff = Math.round(a.minY / 40) - Math.round(b.minY / 40);
+        return rowDiff !== 0 ? rowDiff : a.minX - b.minX;
+      });
+  }, [renderedShapes]);
+
+  const selectedCanvasShapes = useMemo(
+    () => renderedShapes.filter((shape) => selectedIdSet.has(shape.id)),
+    [renderedShapes, selectedIdSet],
+  );
+  const selectedHasFlowBlock = selectedCanvasShapes.some((shape) => Boolean(shape.flowBlock?.trim()));
+
+  const handleGroupFlowBlock = () => {
+    if (!selectedCanvasShapes.length) return;
+    const usedIds = new Set(renderedShapes.map((shape) => shape.flowBlock?.trim()).filter(Boolean));
+    let nextNum = 1;
+    while (usedIds.has(`block_${nextNum}`)) nextNum += 1;
+    const nextBlockId = `block_${nextNum}`;
+    onChangeShapes(selectedCanvasShapes.map((shape) => ({ ...shape, flowBlock: nextBlockId })));
+  };
+
+  const handleUngroupFlowBlock = () => {
+    if (!selectedCanvasShapes.length) return;
+    onChangeShapes(selectedCanvasShapes.map((shape) => ({ ...shape, flowBlock: undefined })));
+  };
+
+  const autoFlowSuggestion = useMemo(
+    () => (!isCanvasSelect && !answerReviewMode ? detectAutoFlowBlocks(renderedShapes, shapeBounds) : null),
+    [isCanvasSelect, answerReviewMode, renderedShapes],
+  );
+
+  const handleApplyAutoFlowBlocks = () => {
+    if (!autoFlowSuggestion?.length) return;
+    const blockByShapeId = new Map<string, string>();
+    for (const block of autoFlowSuggestion) {
+      for (const shapeId of block.shapeIds) {
+        blockByShapeId.set(shapeId, block.id);
+      }
+    }
+    const updated = renderedShapes
+      .filter((shape) => blockByShapeId.has(shape.id))
+      .map((shape) => ({ ...shape, flowBlock: blockByShapeId.get(shape.id) }));
+    if (updated.length) onChangeShapes(updated);
+  };
+
+  const handleClearAllFlowBlocks = () => {
+    const grouped = renderedShapes.filter((shape) => Boolean(shape.flowBlock?.trim()));
+    if (!grouped.length) return;
+    onChangeShapes(grouped.map((shape) => ({ ...shape, flowBlock: undefined })));
+  };
+
   return (
     <div className={`konva-stage-wrap presentation-layout${drawingPreset ? " drawing" : ""}${presentationPanel ? " presentation-with-panel" : ""}${answerReviewMode ? " presentation-review" : ""}${hideReviewCanvas ? " presentation-canvas-hidden" : ""}`} ref={wrapRef}>
       {promptShapes.length > 0 ? <div className="konva-question-preview" role="region" aria-label="문제 지문">
@@ -585,8 +655,54 @@ export function KonvaStage({
             모바일 축소 주의 · 가로 {contentWidth}px
           </span>
         ) : null}
+        {!isCanvasSelect && !answerReviewMode && flowBlockGroups.length >= 2 ? (
+          <div className="flow-block-actions" role="group" aria-label="적용된 반응형 블록">
+            <span className="flow-block-status-badge" title="모바일 세로 화면에서 블록 단위로 자동 행 전환됩니다.">
+              반응형 {flowBlockGroups.length}블록
+            </span>
+            <button
+              type="button"
+              className="flow-block-btn is-secondary"
+              title="캔버스의 모든 반응형 블록 지정을 해제합니다."
+              onClick={handleClearAllFlowBlocks}
+            >
+              전체 해제
+            </button>
+          </div>
+        ) : !isCanvasSelect && !answerReviewMode && autoFlowSuggestion && autoFlowSuggestion.length >= 2 ? (
+          <button
+            type="button"
+            className="flow-block-btn"
+            title="좌우로 분리된 독립 도형 군집을 자동으로 반응형 블록으로 묶어 모바일에서 행 전환되게 합니다."
+            onClick={handleApplyAutoFlowBlocks}
+          >
+            자동 행 전환 묶기 ({autoFlowSuggestion.length}블록)
+          </button>
+        ) : null}
         <label className="review-fit-toggle"><input type="checkbox" checked={fitContent} onChange={(event) => { setFitContent(event.target.checked); setZoom(null); }} />내용에 맞춰 보기</label>
         <label className="review-mobile-guide-toggle"><input type="checkbox" checked={showMobileGuide} onChange={(event) => setShowMobileGuide(event.target.checked)} />모바일 가로 가이드 (720px)</label>
+        {!answerReviewMode && selectedCanvasShapes.length >= 1 ? (
+          <div className="flow-block-actions" role="group" aria-label="반응형 블록">
+            <button
+              type="button"
+              className="flow-block-btn"
+              title="선택한 도형들을 모바일에서 함께 행 전환되는 반응형 블록으로 묶습니다."
+              onClick={handleGroupFlowBlock}
+            >
+              반응형 블록 묶기 ({selectedCanvasShapes.length})
+            </button>
+            {selectedHasFlowBlock ? (
+              <button
+                type="button"
+                className="flow-block-btn is-secondary"
+                title="선택한 도형의 반응형 블록 지정을 해제합니다."
+                onClick={handleUngroupFlowBlock}
+              >
+                블록 해제
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="canvas-zoom-controls" aria-label="캔버스 확대 및 축소">
           <button type="button" aria-label="캔버스 축소" disabled={scale <= 0.1} onClick={() => setZoom(Math.max(0.1, scale - 0.25))}>−</button>
           <span aria-live="polite">{Math.round(scale * 100)}%</span>
@@ -840,6 +956,46 @@ export function KonvaStage({
               onContextMenu={(event) => openShapeContextMenu(shape, event)}
             />
           ))}
+          {!isCanvasSelect && !answerReviewMode
+            ? flowBlockGroups.map((group, index) => {
+                const badgeText = `블록 ${index + 1}`;
+                const badgeWidth = Math.max(46, badgeText.length * 9 + 14);
+                const strokeScale = Math.max(0.25, scale);
+                return (
+                  <Group key={`flow-block-${group.id}`} listening={false}>
+                    <Rect
+                      x={group.minX}
+                      y={group.minY}
+                      width={Math.max(16, group.maxX - group.minX)}
+                      height={Math.max(16, group.maxY - group.minY)}
+                      stroke="#34785c"
+                      strokeWidth={1.6 / strokeScale}
+                      dash={[6 / strokeScale, 4 / strokeScale]}
+                      cornerRadius={6}
+                      fill="rgba(52, 120, 92, 0.04)"
+                    />
+                    <Rect
+                      x={group.minX}
+                      y={Math.max(crop.y, group.minY - 20)}
+                      width={badgeWidth}
+                      height={18}
+                      cornerRadius={9}
+                      fill="#34785c"
+                    />
+                    <Text
+                      x={group.minX}
+                      y={Math.max(crop.y, group.minY - 20) + 3}
+                      width={badgeWidth}
+                      align="center"
+                      text={badgeText}
+                      fontSize={11}
+                      fontStyle="bold"
+                      fill="#ffffff"
+                    />
+                  </Group>
+                );
+              })
+            : null}
           {isCanvasSelect
             ? answerChoices.map((choice, index) => {
                 const refs = choice.sourceRefs?.length ? choice.sourceRefs : [choice.id];

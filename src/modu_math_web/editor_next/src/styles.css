@@ -3468,3 +3468,54 @@ input {
   opacity: 0.5;
   cursor: default;
 }
+
+/* Responsive canvas flow block actions in editor toolbar */
+.review-canvas-toolbar .flow-block-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.review-canvas-toolbar .flow-block-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #34785c;
+  background: #e4efe7;
+  color: #20533e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.review-canvas-toolbar .flow-block-btn:hover {
+  background: #34785c;
+  color: #ffffff;
+}
+
+.review-canvas-toolbar .flow-block-btn.is-secondary {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+}
+
+.review-canvas-toolbar .flow-block-btn.is-secondary:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.review-canvas-toolbar .flow-block-status-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #e4efe7;
+  border: 1px solid #afc8b8;
+  color: #20533e;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}

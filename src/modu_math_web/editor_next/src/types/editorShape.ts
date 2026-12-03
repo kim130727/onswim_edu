@@ -72,6 +72,7 @@ export type BaseShape = {
   sourceRegionId?: string;
   semanticRole?: string;
   semanticRoleSource?: "explicit" | "inferred";
+  flowBlock?: string;
   interaction?: InputInteraction;
   input_style?: InputStyle;
 };

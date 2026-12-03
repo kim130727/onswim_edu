@@ -856,6 +856,13 @@ def _compile_slots(
                 )
             )
 
+    flow_block = content.get("flow_block")
+    if isinstance(flow_block, str) and flow_block.strip():
+        clean_block = flow_block.strip()
+        for el in elements:
+            if isinstance(el.attributes, dict):
+                el.attributes["data-flow-block"] = clean_block
+
     return elements, y
 
 def _answer_element_kwargs(content: dict[str, Any]) -> dict[str, dict[str, Any]]:

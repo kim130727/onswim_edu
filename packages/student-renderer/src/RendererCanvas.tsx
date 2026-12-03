@@ -595,6 +595,119 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     containerWidth,
   ]);
 
+  const wrappedFlowBlocks = useMemo(() => {
+    if (
+      wrappedChoiceCards ||
+      canvasChoices.length > 0 ||
+      slots.length > 0 ||
+      widgetElements.length > 0 ||
+      metrics.scale >= 0.72
+    ) {
+      return null;
+    }
+
+    const blockMap = new Map<
+      string,
+      {
+        id: string;
+        minX: number;
+        minY: number;
+        maxX: number;
+        maxY: number;
+        svgElements: RendererElement[];
+        textBoxes: RendererElement[];
+      }
+    >();
+
+    const register = (el: RendererElement, isTextBox: boolean): boolean => {
+      const bounds = elementVisualBounds(el);
+      if (!bounds) return true;
+      const attrs = asRecord(el.attributes);
+      const blockId = typeof attrs["data-flow-block"] === "string" ? attrs["data-flow-block"].trim() : "";
+      if (!blockId) return false;
+
+      const existing = blockMap.get(blockId);
+      if (existing) {
+        existing.minX = Math.min(existing.minX, bounds[0]);
+        existing.minY = Math.min(existing.minY, bounds[1]);
+        existing.maxX = Math.max(existing.maxX, bounds[2]);
+        existing.maxY = Math.max(existing.maxY, bounds[3]);
+        if (isTextBox) existing.textBoxes.push(el);
+        else existing.svgElements.push(el);
+      } else {
+        blockMap.set(blockId, {
+          id: blockId,
+          minX: bounds[0],
+          minY: bounds[1],
+          maxX: bounds[2],
+          maxY: bounds[3],
+          svgElements: isTextBox ? [] : [el],
+          textBoxes: isTextBox ? [el] : [],
+        });
+      }
+      return true;
+    };
+
+    for (const el of visibleElements) {
+      if (!register(el, false)) return null;
+    }
+    for (const tb of textBoxElements) {
+      if (!register(tb, true)) return null;
+    }
+
+    if (blockMap.size < 2) return null;
+
+    const pad = 6;
+    const rawBlocks = Array.from(blockMap.values())
+      .map((block) => ({
+        ...block,
+        minX: block.minX - pad,
+        minY: block.minY - pad,
+        maxX: block.maxX + pad,
+        maxY: block.maxY + pad,
+      }))
+      .sort((a, b) => {
+        const rowDiff = Math.round(a.minY / 40) - Math.round(b.minY / 40);
+        return rowDiff !== 0 ? rowDiff : a.minX - b.minX;
+      });
+
+    const maxLogicalW = Math.max(...rawBlocks.map((b) => Math.max(1, b.maxX - b.minX)));
+    const availW = Math.max(180, containerWidth);
+    const gap = 12;
+    const twoColW = Math.floor((availW - gap) / 2);
+    // Use one shared scale across all blocks so relative model sizes stay identical.
+    const targetScale =
+      twoColW / maxLogicalW >= 0.72
+        ? Math.min(1, twoColW / maxLogicalW)
+        : Math.min(1, (availW - 4) / maxLogicalW);
+
+    return rawBlocks.map((block) => {
+      const viewBoxW = Math.max(1, block.maxX - block.minX);
+      const viewBoxH = Math.max(1, block.maxY - block.minY);
+      return {
+        id: block.id,
+        viewBoxX: block.minX,
+        viewBoxY: block.minY,
+        viewBoxW,
+        viewBoxH,
+        scale: targetScale,
+        displayWidth: Math.round(viewBoxW * targetScale),
+        displayHeight: Math.round(viewBoxH * targetScale),
+        svgElements: block.svgElements,
+        textBoxes: block.textBoxes,
+      };
+    });
+  }, [
+    wrappedChoiceCards,
+    canvasChoices.length,
+    slots.length,
+    widgetElements.length,
+    metrics.scale,
+    visibleElements,
+    textBoxElements,
+    containerWidth,
+  ]);
+
   const renderSvgElement = (el: RendererElement, idx: number) => {
     const a = asRecord(el.attributes);
     const key = `${el.id ?? el.type ?? "el"}-${idx}`;
@@ -810,6 +923,47 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                 </span>
               )}
             </button>
+          ))}
+        </div>
+      ) : wrappedFlowBlocks ? (
+        <div
+          className="modu-student-canvas-frame modu-canvas-flow-grid"
+          data-testid="canvas-flow-grid"
+          style={{ background: metrics.background }}
+        >
+          {wrappedFlowBlocks.map((block) => (
+            <div
+              key={block.id}
+              className="modu-canvas-flow-block"
+              data-flow-block={block.id}
+              style={{
+                width: block.displayWidth,
+                height: block.displayHeight,
+              }}
+            >
+              <svg
+                width={block.displayWidth}
+                height={block.displayHeight}
+                viewBox={`${block.viewBoxX} ${block.viewBoxY} ${block.viewBoxW} ${block.viewBoxH}`}
+                style={{ display: "block", width: "100%", height: "100%", pointerEvents: "none" }}
+              >
+                {block.svgElements.map((el, elIdx) => renderSvgElement(el, elIdx))}
+              </svg>
+              {block.textBoxes.length > 0 && (
+                <div
+                  style={{
+                    position: "absolute",
+                    left: -block.viewBoxX * block.scale,
+                    top: -block.viewBoxY * block.scale,
+                    pointerEvents: "none",
+                  }}
+                >
+                  {block.textBoxes.map((tb, tbIdx) => (
+                    <CanvasTextBox key={tb.id ?? tbIdx} element={tb} scale={block.scale} />
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
         </div>
       ) : (

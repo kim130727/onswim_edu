@@ -25,11 +25,17 @@ export interface CanvasChoiceSpec {
   element_ids?: string[];
 }
 
+export interface FlowBlockSpec {
+  id: string;
+  element_ids: string[];
+}
+
 export interface PresentationSpec {
   mode?: "canvas_slots" | "canvas_select" | "panel_input" | string;
   show_canvas?: boolean;
   canvas_bindings?: Record<string, number>;
   canvas_choices?: CanvasChoiceSpec[];
+  flow_blocks?: FlowBlockSpec[];
   multi?: boolean;
   [key: string]: unknown;
 }
