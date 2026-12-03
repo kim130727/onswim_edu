@@ -687,6 +687,13 @@ function baseTenBlockToProblemObjects(shape: Extract<EditorShape, { type: "baseT
     objects.push(pathObject(`${shape.id}_grid`, shape.x, shape.y, shape.width + depth, shape.height + depth, segments.join(" "), "none", stroke, 0.38));
   }
 
+  const flowBlock = shape.flowBlock?.trim();
+  if (flowBlock) {
+    for (const obj of objects) {
+      obj.props = { ...obj.props, flow_block: flowBlock } as typeof obj.props;
+    }
+  }
+
   return objects;
 }
 

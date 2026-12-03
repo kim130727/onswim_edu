@@ -856,12 +856,15 @@ def _compile_slots(
                 )
             )
 
-    flow_block = content.get("flow_block")
-    if isinstance(flow_block, str) and flow_block.strip():
-        clean_block = flow_block.strip()
-        for el in elements:
-            if isinstance(el.attributes, dict):
-                el.attributes["data-flow-block"] = clean_block
+    for el in elements:
+        slot_key = el.source_ref or (el.refs.layout_slot_id if el.refs else "") or ""
+        slot = slot_by_id.get(slot_key)
+        if slot is None:
+            continue
+        slot_content = slot.get("content")
+        flow_block = slot_content.get("flow_block") if isinstance(slot_content, dict) else None
+        if isinstance(flow_block, str) and flow_block.strip() and isinstance(el.attributes, dict):
+            el.attributes["data-flow-block"] = flow_block.strip()
 
     return elements, y
 
