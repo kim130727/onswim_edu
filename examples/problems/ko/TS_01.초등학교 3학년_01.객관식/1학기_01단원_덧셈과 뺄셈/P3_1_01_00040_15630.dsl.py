@@ -451,11 +451,11 @@ SOLVABLE = {
 
 
 SEMANTIC_ANSWER = SOLVABLE["answer"]
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '4', 'ref': 'answer.value'}],
+ 'answers': [{'value': '4'}],
  'choices': [{'id': 'slot.choice1',
               'text': '① 647, 341',
               'correct': False,

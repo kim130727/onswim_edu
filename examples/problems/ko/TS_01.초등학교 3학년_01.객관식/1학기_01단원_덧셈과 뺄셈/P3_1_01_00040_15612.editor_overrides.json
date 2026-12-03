@@ -16,7 +16,12 @@
     "slot.choice_4.number",
     "slot.choice_4",
     "slot.choice_5.number",
-    "slot.choice_5"
+    "slot.choice_5",
+    "slot.choice_1.expression",
+    "slot.choice_2.expression",
+    "slot.choice_3.expression",
+    "slot.choice_4.expression",
+    "slot.choice_5.expression"
   ],
   "slots": {
     "slot.question": {
@@ -28,70 +33,6 @@
       "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
       "semantic_role": "question",
       "semantic_role_source": "explicit"
-    },
-    "slot.choice_1.expression": {
-      "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "semantic_role": "canvas",
-      "semantic_role_source": "explicit",
-      "text": "① 320+145",
-      "x": 27,
-      "y": 40,
-      "width": 114,
-      "height": 27,
-      "align": "left",
-      "valign": "middle",
-      "line_height": 1.2,
-      "kind": "text_box"
-    },
-    "slot.choice_2.expression": {
-      "y": 79.217,
-      "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "x": 27,
-      "semantic_role": "canvas",
-      "semantic_role_source": "explicit",
-      "text": "② 300+200",
-      "width": 114,
-      "height": 27,
-      "align": "left",
-      "valign": "middle",
-      "line_height": 1.2,
-      "kind": "text_box"
-    },
-    "slot.choice_3.expression": {
-      "y": 117.824,
-      "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "x": 27,
-      "semantic_role": "canvas",
-      "semantic_role_source": "explicit",
-      "text": "③ 163+326",
-      "width": 114,
-      "height": 27,
-      "align": "left",
-      "valign": "middle",
-      "line_height": 1.2,
-      "kind": "text_box"
-    },
-    "slot.choice_4.expression": {
-      "height": 28,
-      "kind": "text_box",
-      "x": 182.07,
-      "y": 41.62,
-      "width": 114,
-      "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "semantic_role": "canvas",
-      "semantic_role_source": "explicit",
-      "text": "④ 236+362"
-    },
-    "slot.choice_5.expression": {
-      "height": 28,
-      "kind": "text_box",
-      "x": 182.99,
-      "y": 75.52,
-      "width": 114,
-      "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "semantic_role": "canvas",
-      "semantic_role_source": "explicit",
-      "text": "⑤ 405+104"
     }
   }
 }

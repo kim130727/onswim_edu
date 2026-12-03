@@ -1,7 +1,7 @@
 {
   "problem_id": "P3_1_01_00040_15608_4",
   "view_box": {
-    "width": 432.0,
+    "width": 420.0,
     "height": 130.0,
     "background": "#FFFFFF"
   },
@@ -23,93 +23,6 @@
         "layout_slot_id": "slot.question"
       },
       "text": "다음 중 합이 가장 큰 것은 어느 것입니까?"
-    },
-    {
-      "id": "slot.choice_1.expression.text",
-      "type": "text_box",
-      "attributes": {
-        "x": 48.0,
-        "y": 59.0,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 21.0,
-        "width": 109.0,
-        "height": 26.0,
-        "max_width": 109.0,
-        "data-slot-kind": "text_box",
-        "data-box-x": 48.0,
-        "data-box-y": 59.0,
-        "data-box-width": 109.0,
-        "data-box-height": 26.0,
-        "data-text-align": "left",
-        "data-vertical-align": "middle",
-        "data-line-height": 1.2,
-        "data-semantic-role": "canvas",
-        "data-semantic-role-source": "explicit"
-      },
-      "source_ref": "slot.choice_1.expression",
-      "refs": {
-        "layout_slot_id": "slot.choice_1.expression"
-      },
-      "text": "① 530+140"
-    },
-    {
-      "id": "slot.choice_2.expression.text",
-      "type": "text_box",
-      "attributes": {
-        "x": 177.0,
-        "y": 59.0,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 21.0,
-        "width": 109.0,
-        "height": 26.0,
-        "max_width": 109.0,
-        "data-slot-kind": "text_box",
-        "data-box-x": 177.0,
-        "data-box-y": 59.0,
-        "data-box-width": 109.0,
-        "data-box-height": 26.0,
-        "data-text-align": "left",
-        "data-vertical-align": "middle",
-        "data-line-height": 1.2,
-        "data-semantic-role": "canvas",
-        "data-semantic-role-source": "explicit"
-      },
-      "source_ref": "slot.choice_2.expression",
-      "refs": {
-        "layout_slot_id": "slot.choice_2.expression"
-      },
-      "text": "② 610+100"
-    },
-    {
-      "id": "slot.choice_3.expression.text",
-      "type": "text_box",
-      "attributes": {
-        "x": 307.0,
-        "y": 59.0,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 21.0,
-        "width": 109.0,
-        "height": 26.0,
-        "max_width": 109.0,
-        "data-slot-kind": "text_box",
-        "data-box-x": 307.0,
-        "data-box-y": 59.0,
-        "data-box-width": 109.0,
-        "data-box-height": 26.0,
-        "data-text-align": "left",
-        "data-vertical-align": "middle",
-        "data-line-height": 1.2,
-        "data-semantic-role": "canvas",
-        "data-semantic-role-source": "explicit"
-      },
-      "source_ref": "slot.choice_3.expression",
-      "refs": {
-        "layout_slot_id": "slot.choice_3.expression"
-      },
-      "text": "③ 545+235"
     }
   ],
   "contract_version": "modu_math.renderer.v2"

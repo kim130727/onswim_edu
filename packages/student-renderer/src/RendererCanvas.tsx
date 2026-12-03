@@ -194,6 +194,7 @@ export interface RendererCanvasProps {
   assetBaseUrl?: string;
   maxCanvasHeight?: number;
   onCanvasWidthChange?: (width: number) => void;
+  onRenderedFontSizeChange?: (fontSize: number | null) => void;
 }
 
 export const RendererCanvas: React.FC<RendererCanvasProps> = ({
@@ -209,6 +210,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
   assetBaseUrl,
   maxCanvasHeight,
   onCanvasWidthChange,
+  onRenderedFontSizeChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(640);
@@ -245,7 +247,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     [renderer, fieldValues],
   );
   const hasOperatorSlots = useMemo(() => slots.some((s) => s.operatorOnly), [slots]);
-  const digitSlotIds = new Set(slots.filter(isSingleDigitSlot).map((slot) => slot.id).filter(Boolean));
+  const u406SlotIds = new Set(slots.filter((slot) => !slot.operatorOnly).map((slot) => slot.id).filter(Boolean));
 
   const effectiveMaxHeight = useMemo(() => {
     if (typeof maxCanvasHeight === "number" && Number.isFinite(maxCanvasHeight)) {
@@ -267,6 +269,16 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       onCanvasWidthChange(Math.round(metrics.canvasWidth));
     }
   }, [metrics.canvasWidth, onCanvasWidthChange]);
+
+  useEffect(() => {
+    if (onRenderedFontSizeChange) {
+      onRenderedFontSizeChange(
+        metrics.renderedFontSize && Number.isFinite(metrics.renderedFontSize)
+          ? metrics.renderedFontSize
+          : null,
+      );
+    }
+  }, [metrics.renderedFontSize, onRenderedFontSizeChange]);
 
   const bindings = renderer.field_bindings;
   const externalSlotTexts = useMemo(() => {
@@ -547,7 +559,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               }
 
               if (el.type === "rect") {
-                if (el.id && digitSlotIds.has(el.id)) return null;
+                if (el.id && u406SlotIds.has(el.id)) return null;
                 return (
                   <rect
                     key={key}
@@ -695,7 +707,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             const shownValue = fieldForSlot(slot)?.choices.find((choice) => choice.value === val)?.label ?? val;
             const fontSize = computeSlotFontSize(slot, metrics.scale, [...shownValue].length);
             const isDigit = isSingleDigitSlot(slot);
-            const inset = isDigit ? 0 : boundedInputPadding(slot) * metrics.scale;
+            const inset = slot.operatorOnly ? boundedInputPadding(slot) * metrics.scale : 0;
             const left = slot.rect.left * metrics.scale + inset;
             const top = slot.rect.top * metrics.scale + inset;
             const width = Math.max(8, slot.rect.width * metrics.scale - inset * 2);
@@ -741,11 +753,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             }
 
             const hAlign = String(slot.inputStyle.horizontal_align ?? "center");
-            const textColor =
-              typeof slot.inputStyle.text_color === "string" && slot.inputStyle.text_color
-                ? slot.inputStyle.text_color
-                : "#1E1B4B";
-            const fontWeight = readNumber(slot.inputStyle.font_weight) ?? 800;
+            const fontWeight = readNumber(slot.inputStyle.font_weight) ?? 700;
             const position: React.CSSProperties = {
               position: "absolute",
               left,
@@ -790,36 +798,24 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => handleSlotKeyDown(index, e),
             };
 
-            if (isDigit) {
-              return (
-                <CanvasDigitInput
-                  key={key}
-                  {...inputProps}
-                  variant={isCarrySlot(slot) ? "carry" : "answer"}
-                  position={position}
-                  onPaste={(e) => {
-                    e.preventDefault();
-                    const digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
-                    if (digits) handleSlotInput(index, digits);
-                  }}
-                />
-              );
-            }
-
             return (
-              <input
+              <CanvasDigitInput
                 key={key}
                 {...inputProps}
-                className="modu-canvas-input"
-                style={{
-                  ...position,
-                  padding: 0,
-                  margin: 0,
-                  textAlign: hAlign === "left" ? "left" : hAlign === "right" ? "right" : "center",
-                  fontWeight,
-                  color: textColor,
-                  boxSizing: "border-box",
-                }}
+                variant={isCarrySlot(slot) ? "carry" : "answer"}
+                multiChar={!isDigit}
+                textAlign={hAlign === "left" ? "left" : hAlign === "right" ? "right" : "center"}
+                fontWeight={fontWeight}
+                position={position}
+                onPaste={
+                  isDigit
+                    ? (e) => {
+                        e.preventDefault();
+                        const digits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+                        if (digits) handleSlotInput(index, digits);
+                      }
+                    : undefined
+                }
               />
             );
           })}

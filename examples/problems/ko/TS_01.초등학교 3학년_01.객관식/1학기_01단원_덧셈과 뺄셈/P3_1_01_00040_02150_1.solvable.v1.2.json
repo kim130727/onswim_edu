@@ -29,6 +29,13 @@
         "first_addend": 326,
         "second_addend": 297
       }
+    },
+    {
+      "ref": "addition.problem_2",
+      "value": {
+        "first_addend": 458,
+        "second_addend": 356
+      }
     }
   ],
   "target": {
@@ -66,6 +73,30 @@
       "expr": "326 + 297",
       "value": 623,
       "explanation": "첫 번째 세로셈의 결과는 623입니다."
+    },
+    {
+      "id": "step.problem_2.add_ones",
+      "expr": "8 + 6",
+      "value": 14,
+      "explanation": "두 번째 세로셈의 일의 자리에서 8과 6을 더하면 14이므로 4를 쓰고 1을 받아올림합니다."
+    },
+    {
+      "id": "step.problem_2.add_tens",
+      "expr": "5 + 5 + 1",
+      "value": 11,
+      "explanation": "십의 자리에서 5와 5에 받아올림한 1을 더하면 11이므로 1을 쓰고 1을 받아올림합니다."
+    },
+    {
+      "id": "step.problem_2.add_hundreds",
+      "expr": "4 + 3 + 1",
+      "value": 8,
+      "explanation": "백의 자리에서 4와 3에 받아올림한 1을 더하면 8입니다."
+    },
+    {
+      "id": "step.problem_2.compose_sum",
+      "expr": "458 + 356",
+      "value": 814,
+      "explanation": "두 번째 세로셈의 결과는 814입니다."
     }
   ],
   "checks": [
@@ -91,10 +122,38 @@
       "pass": true
     },
     {
+      "id": "check.problem_2.ones",
+      "expr": "8 + 6",
+      "expected": 14,
+      "actual": 14,
+      "pass": true
+    },
+    {
+      "id": "check.problem_2.tens",
+      "expr": "5 + 5 + 1",
+      "expected": 11,
+      "actual": 11,
+      "pass": true
+    },
+    {
+      "id": "check.problem_2.total",
+      "expr": "458 + 356",
+      "expected": 814,
+      "actual": 814,
+      "pass": true
+    },
+    {
       "id": "check.problem_1.inverse",
       "expr": "623 - 297",
       "expected": 326,
       "actual": 326,
+      "pass": true
+    },
+    {
+      "id": "check.problem_2.inverse",
+      "expr": "814 - 356",
+      "expected": 458,
+      "actual": 458,
       "pass": true
     }
   ],
@@ -173,6 +232,16 @@
         "value": {
           "first_addend": 326,
           "second_addend": 297
+        },
+        "unit": "",
+        "source": "explicit"
+      },
+      {
+        "ref": "addition.problem_2",
+        "label": "problem 2",
+        "value": {
+          "first_addend": 458,
+          "second_addend": 356
         },
         "unit": "",
         "source": "explicit"

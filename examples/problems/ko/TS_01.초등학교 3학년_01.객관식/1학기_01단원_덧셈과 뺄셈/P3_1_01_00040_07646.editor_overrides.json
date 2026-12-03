@@ -18,41 +18,10 @@
       "font_family": "\"Noto Sans KR\", sans-serif",
       "semantic_role": "question",
       "semantic_role_source": "explicit"
-    },
-    "konva_1792368892203_text_422073": {
-      "text": "소방서",
-      "x": 352.4,
-      "y": 171.4,
-      "font_size": 30,
-      "fill": "#111827",
-      "width": 84,
-      "height": 38,
-      "align": "left",
-      "valign": "middle",
-      "line_height": 1.25,
-      "kind": "text_box",
-      "font_family": "\"Noto Sans KR\", \"Pretendard\", \"Segoe UI\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "semantic_role_source": "explicit"
-    },
-    "konva_1795337647636_paste_22161_0": {
-      "text": "주민센터",
-      "x": 447.21,
-      "y": 170.75,
-      "font_size": 30,
-      "fill": "#111827",
-      "width": 112,
-      "height": 38,
-      "align": "left",
-      "valign": "middle",
-      "line_height": 1.25,
-      "kind": "text_box",
-      "font_family": "\"Noto Sans KR\", \"Pretendard\", \"Segoe UI\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-      "semantic_role": "canvas",
-      "semantic_role_source": "explicit"
     }
   },
-  "slot_regions": {
-    "konva_1792368892203_text_422073": "region.stem",
-    "konva_1795337647636_paste_22161_0": "region.stem"
-  }
+  "deleted_slots": [
+    "konva_1792368892203_text_422073",
+    "konva_1795337647636_paste_22161_0"
+  ]
 }

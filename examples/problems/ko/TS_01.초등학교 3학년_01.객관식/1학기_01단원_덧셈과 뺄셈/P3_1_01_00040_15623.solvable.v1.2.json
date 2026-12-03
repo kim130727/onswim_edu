@@ -196,24 +196,35 @@
   ],
   "answer": {
     "type": "numeric",
-    "value": 860,
+    "value": "860",
     "unit": "원",
     "target_ref": "quantity.initial_allowance",
     "derived_from": "step.find_initial_allowance",
-    "blanks": [
+    "presentation": {
+      "mode": "panel_input",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "panel_input",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "860",
+            "unit": "원"
+          }
+        ],
+        "choices": []
+      }
+    },
+    "choices": [],
+    "answer_key": [
       {
-        "id": "konva_1786962334798_rect_193618",
-        "slot_id": "konva_1786962334798_rect_193618",
-        "expected": 860,
+        "value": "860",
         "unit": "원"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "konva_1786962334798_rect_193618",
-        "value": 860,
-        "unit": "원"
-      }
-    ]
+    "blanks": []
   }
 }

@@ -151,18 +151,17 @@
     "unit": "",
     "target_ref": "place.fire_station",
     "presentation": {
-      "mode": "canvas_select",
+      "mode": "choice",
       "show_canvas": true,
       "editor_managed": true,
       "review": {
-        "mode": "canvas_select",
+        "mode": "choice",
         "show_canvas": true,
         "status": "pending",
         "note": "",
         "answers": [
           {
-            "value": "소방서",
-            "ref": "answer.value"
+            "value": "소방서"
           }
         ],
         "choices": [

@@ -713,8 +713,144 @@ input {
 .student-preview-panel {
   display: flex;
   flex: 1;
-  flex-direction: column;
+  flex-direction: row;
   min-height: 0;
+  min-width: 0;
+}
+.student-preview-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.student-preview-answer-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 248px;
+  flex-shrink: 0;
+  padding: 14px;
+  overflow: auto;
+  border-left: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-surface);
+}
+.student-preview-answer-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.student-preview-answer-guide-head strong {
+  font-size: 13px;
+  color: var(--mm-color-text-primary);
+}
+.student-preview-answer-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+  font-size: 11px;
+  font-weight: 600;
+}
+.student-preview-answer-guide-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mm-color-text-muted);
+}
+.student-preview-answer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.student-preview-answer-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.student-preview-answer-item:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.student-preview-answer-label {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mm-color-text-muted);
+}
+.student-preview-answer-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mm-color-text-primary);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+  text-align: right;
+}
+.student-preview-answer-unit {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mm-color-text-secondary);
+}
+.student-preview-answer-empty {
+  margin: 0;
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: var(--mm-color-bg-subtle);
+  color: var(--mm-color-text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+.student-preview-answer-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.student-preview-fill-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--mm-color-primary);
+  border-radius: 10px;
+  background: var(--mm-color-primary);
+  color: var(--mm-color-bg-surface);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.student-preview-fill-btn:hover:not(:disabled) {
+  background: var(--mm-color-primary-hover);
+  border-color: var(--mm-color-primary-hover);
+}
+.student-preview-fill-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 900px) {
+  .student-preview-panel {
+    flex-direction: column;
+  }
+  .student-preview-answer-guide {
+    width: 100%;
+    max-height: 168px;
+    border-left: 0;
+    border-top: 1px solid var(--mm-color-border-subtle);
+  }
+}
+@media (max-width: 520px) {
+  .student-preview-answer-guide {
+    display: none;
+  }
 }
 .student-preview-message { padding: 24px; }
 
@@ -3181,4 +3317,154 @@ input {
 .problem-search-input::placeholder {
   color: var(--mm-color-text-muted);
   opacity: 1;
+}
+
+/* Vertical Arithmetic Math Tool Modal */
+.vertical-arith-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.35);
+}
+.vertical-arith-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(400px, 100%);
+  padding: 18px 20px;
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 16px;
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-primary);
+  box-shadow: var(--mm-p-shadow-lg, 0 18px 40px -12px rgba(15, 23, 42, 0.25));
+}
+.vertical-arith-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vertical-arith-head strong {
+  font-size: 15px;
+}
+.vertical-arith-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-color-border-subtle);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.vertical-arith-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mm-color-text-muted);
+}
+.vertical-arith-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.vertical-arith-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mm-color-text-secondary);
+}
+.vertical-arith-field input[type="text"] {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.vertical-arith-seg {
+  display: flex;
+  gap: 4px;
+}
+.vertical-arith-seg button {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-mm-surface="editor"] .vertical-arith-seg button[aria-pressed="true"] {
+  background: var(--mm-color-primary-soft);
+  border-color: var(--mm-color-primary);
+  color: var(--mm-color-primary-hover);
+}
+.vertical-arith-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mm-color-text-primary);
+}
+.vertical-arith-checks label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.vertical-arith-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--mm-color-bg-subtle);
+  font-size: 12px;
+}
+.vertical-arith-summary strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mm-color-text-primary);
+}
+.vertical-arith-summary span {
+  color: var(--mm-color-text-muted);
+}
+.vertical-arith-error {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--mm-color-danger-bg);
+  color: var(--mm-color-danger-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.vertical-arith-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.vertical-arith-actions button {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vertical-arith-actions button.primary {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary);
+  color: var(--mm-color-bg-surface);
+}
+.vertical-arith-actions button.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

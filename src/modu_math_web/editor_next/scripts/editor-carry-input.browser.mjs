@@ -59,13 +59,14 @@ try {
   await digits.first().waitFor();
   assert.equal(await digits.count(), 6);
   await digits.first().click();
-  assert.equal(await keypad.locator('.modu-keypad-entry strong').textContent(), '답 1');
+  assert.equal(await keypad.getAttribute('aria-label'), '답 1 · 수학 키패드');
+  assert.equal(await keypad.locator('.modu-keypad-entry').count(), 0);
   await keypad.getByRole('button', { name: '1', exact: true }).click();
   assert.equal(await digits.first().inputValue(), '1');
   await keypad.waitFor({ state: 'detached' });
   assert.ok(await digits.first().evaluate(input => input === document.activeElement));
   await digits.nth(1).click();
-  assert.equal(await keypad.locator('.modu-keypad-entry strong').textContent(), '답 2');
+  assert.equal(await keypad.getAttribute('aria-label'), '답 2 · 수학 키패드');
   await digits.nth(1).press('1');
   assert.equal(await digits.nth(1).inputValue(), '1');
   assert.ok(await digits.nth(2).evaluate(input => input === document.activeElement));

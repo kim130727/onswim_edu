@@ -229,7 +229,7 @@ SOLVABLE = {
         },
     },
 }
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',

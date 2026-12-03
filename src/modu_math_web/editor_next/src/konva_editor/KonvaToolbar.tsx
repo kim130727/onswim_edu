@@ -52,6 +52,7 @@ type ToolName =
   | "shapes"
   | "avatar"
   | "math"
+  | "verticalArithmetic"
   | "properFraction"
   | "mixedFraction"
   | "text"
@@ -90,6 +91,7 @@ interface KonvaToolbarProps {
   onInsertShape: (preset: ShapePreset) => void;
   onOpenAvatarMaker: () => void;
   onAddMath: () => void;
+  onAddVerticalArithmetic: () => void;
   onAddProperFraction: () => void;
   onAddMixedFraction: () => void;
   onAddText: () => void;
@@ -261,6 +263,18 @@ function ToolbarIcon({ name }: { name: ToolName }) {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 7h14M12 7v10M8 17h8" />
           <path d="M16.5 15.5 19 18m0-2.5L16.5 18" />
+        </svg>
+      );
+    case "verticalArithmetic":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="3" width="4" height="4" rx="0.8" />
+          <rect x="14.5" y="3" width="4" height="4" rx="0.8" />
+          <path d="M5 11.5h4M7 9.5v4" />
+          <path d="M10.5 9.5h7.5M10.5 12.5h7.5" />
+          <path d="M4.5 15.5h15" />
+          <rect x="9" y="17.5" width="4" height="4" rx="0.8" />
+          <rect x="14.5" y="17.5" width="4" height="4" rx="0.8" />
         </svg>
       );
     case "properFraction":
@@ -562,6 +576,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <IconButton label="캐릭터" icon="avatar" onClick={props.onOpenAvatarMaker} />
       </> : null}
       {toolGroup === "math" ? <>
+      <IconButton label="세로셈" icon="verticalArithmetic" onClick={props.onAddVerticalArithmetic} />
       <IconButton label="진분수" icon="properFraction" onClick={props.onAddProperFraction} />
       <IconButton label="대분수" icon="mixedFraction" onClick={props.onAddMixedFraction} />
       <IconButton label="모눈종이" icon="graphPaper" onClick={props.onAddGraphPaper} />

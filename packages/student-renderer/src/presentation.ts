@@ -511,10 +511,12 @@ export function projectVisualRenderer(
   const visualElements = filteredKept.filter(hasVisualPresence);
   const bounds = visualElements.map(elementVisualBounds);
   if (bounds.length > 0 && bounds.every((b): b is BoundsTuple => b !== null)) {
-    const left = Math.min(...bounds.map((b) => b[0])) - 24;
-    const top = Math.min(...bounds.map((b) => b[1])) - 24;
-    const right = Math.max(...bounds.map((b) => b[2])) + 24;
-    const bottom = Math.max(...bounds.map((b) => b[3])) + 24;
+    const padX = 8;
+    const padY = 12;
+    const left = Math.min(...bounds.map((b) => b[0])) - padX;
+    const top = Math.min(...bounds.map((b) => b[1])) - padY;
+    const right = Math.max(...bounds.map((b) => b[2])) + padX;
+    const bottom = Math.max(...bounds.map((b) => b[3])) + padY;
     result.presentation_viewport = {
       x: left,
       y: top,
@@ -651,6 +653,29 @@ export interface CanvasMetrics {
   canvasHeight: number;
   scale: number;
   background: string;
+  typicalFontSize: number | null;
+  renderedFontSize: number | null;
+}
+
+const MAX_RENDERED_CANVAS_FONT = 24;
+const MAX_CANVAS_UPSCALE = 1.35;
+
+export function estimateCanvasTextFontSize(renderer: RendererData): number | null {
+  const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
+  const sizes: number[] = [];
+  for (const element of elements) {
+    if (!element || typeof element !== "object") continue;
+    if (element.type !== "text" && element.type !== "text_box") continue;
+    const text = String(element.text ?? "").trim();
+    if (!text) continue;
+    const attrs = asRecord(element.attributes);
+    const size = readNumber(attrs["font-size"]) ?? readNumber(attrs.fontSize) ?? 18;
+    if (size > 0) sizes.push(size);
+  }
+  if (sizes.length === 0) return null;
+  sizes.sort((a, b) => a - b);
+  const mid = Math.floor(sizes.length / 2);
+  return sizes.length % 2 === 1 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2;
 }
 
 export function computeCanvasMetrics(
@@ -671,8 +696,14 @@ export function computeCanvasMetrics(
       ? viewBox.background
       : "#FFFFFF";
 
+  const typicalFontSize = estimateCanvasTextFontSize(renderer);
+  const maxScale =
+    typicalFontSize && typicalFontSize > 0
+      ? Math.max(1.0, Math.min(MAX_CANVAS_UPSCALE, MAX_RENDERED_CANVAS_FONT / typicalFontSize))
+      : MAX_CANVAS_UPSCALE;
+
   const clampedAvail = Math.max(1, Math.min(960, availableWidth));
-  const preferredWidth = Math.min(clampedAvail, Math.max(320, logicalWidth * 1.5));
+  const preferredWidth = Math.min(clampedAvail, Math.max(320, logicalWidth * maxScale));
   let canvasWidth = preferredWidth;
   let canvasHeight = canvasWidth * (logicalHeight / logicalWidth);
   if (canvasHeight > maxCanvasHeight) {
@@ -683,6 +714,7 @@ export function computeCanvasMetrics(
     canvasHeight = 96;
   }
   const scale = canvasWidth / logicalWidth;
+  const renderedFontSize = typicalFontSize ? typicalFontSize * scale : null;
 
   return {
     originX,
@@ -695,5 +727,7 @@ export function computeCanvasMetrics(
     canvasHeight,
     scale,
     background,
+    typicalFontSize,
+    renderedFontSize,
   };
 }

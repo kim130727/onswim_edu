@@ -57,6 +57,49 @@
   outline-offset: 0;
 }
 
+.u406 .u406-in.is-multi {
+  padding: 0 8px;
+  color: var(--mm-color-text-formula, #1e293b);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.u406.u406-b.u406-panel {
+  position: relative;
+  min-height: max(48px, var(--mm-touch-min));
+  border-radius: 12px;
+}
+
+.u406.u406-b.u406-panel .u406-in.modu-answer-input {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: inherit;
+  padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.2rem;
+}
+
+.u406.u406-b.u406-panel .u406-in.modu-answer-input:focus:not(:disabled),
+.u406.u406-b.u406-panel .u406-in.modu-answer-input[aria-expanded="true"] {
+  border: 0;
+  box-shadow: none;
+}
+
+.u406.u406-b.u406-panel:has(.u406-in[aria-expanded="true"]) {
+  z-index: 1;
+  background: var(--ux-surface, #ffffff);
+  box-shadow: inset 0 0 0 2px var(--ux-box-border-active), 0 0 0 4px var(--ux-accent-soft);
+}
+
+[data-theme="dark"] .u406 .u406-in.is-multi {
+  color: var(--mm-color-text-primary, #f1f5f9);
+}
+
 .u406 .u406-g {
   position: absolute;
   inset: 0;

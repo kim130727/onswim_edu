@@ -8,18 +8,6 @@
       "height": 33,
       "semantic_role": "question",
       "semantic_role_source": "explicit"
-    },
-    "slot.diagram.item_ga": {
-      "x": 121.06,
-      "y": 132.05
-    },
-    "slot.diagram.item_na": {
-      "x": 281.27,
-      "y": 133.26
-    },
-    "slot.diagram.item_da": {
-      "x": 438.44,
-      "y": 135.08
     }
   },
   "version": 1,
@@ -32,6 +20,9 @@
     "slot.choice.option_1",
     "slot.choice.comma_2",
     "slot.choice.option_2",
-    "slot.choice.paren_r"
+    "slot.choice.paren_r",
+    "slot.diagram.item_ga",
+    "slot.diagram.item_na",
+    "slot.diagram.item_da"
   ]
 }

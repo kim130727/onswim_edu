@@ -21,13 +21,7 @@
       "id": "region.choices",
       "role": "choices",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice_1.expression",
-        "slot.choice_2.expression",
-        "slot.choice_3.expression",
-        "slot.choice_4.expression",
-        "slot.choice_5.expression"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -49,110 +43,6 @@
         "width": 362.392,
         "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
       }
-    },
-    {
-      "id": "slot.choice_1.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "① 320+145",
-        "style_role": "choice",
-        "x": 27,
-        "y": 40,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "width": 114,
-        "height": 27,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
-    },
-    {
-      "id": "slot.choice_2.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "② 300+200",
-        "style_role": "choice",
-        "x": 27,
-        "y": 79.217,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "width": 114,
-        "height": 27,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
-    },
-    {
-      "id": "slot.choice_3.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "③ 163+326",
-        "style_role": "choice",
-        "x": 27,
-        "y": 117.824,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "width": 114,
-        "height": 27,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
-    },
-    {
-      "id": "slot.choice_4.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "④ 236+362",
-        "style_role": "choice",
-        "x": 182.07,
-        "y": 41.62,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "height": 28,
-        "kind": "text_box",
-        "width": 114,
-        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
-      }
-    },
-    {
-      "id": "slot.choice_5.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "⑤ 405+104",
-        "style_role": "choice",
-        "x": 182.99,
-        "y": 75.52,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "height": 28,
-        "kind": "text_box",
-        "width": 114,
-        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
-      }
     }
   ],
   "groups": [],
@@ -161,11 +51,6 @@
   "reading_order": [
     "region.stem",
     "slot.question",
-    "region.choices",
-    "slot.choice_1.expression",
-    "slot.choice_2.expression",
-    "slot.choice_3.expression",
-    "slot.choice_4.expression",
-    "slot.choice_5.expression"
+    "region.choices"
   ]
 }

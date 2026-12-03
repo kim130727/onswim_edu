@@ -3,7 +3,7 @@
   "problem_id": "P3_1_01_00040_15608_4",
   "title": "합이 가장 큰 덧셈식 (4)",
   "canvas": {
-    "width": 432.0,
+    "width": 420,
     "height": 130,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
@@ -21,11 +21,7 @@
       "id": "region.choices",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice_1.expression",
-        "slot.choice_2.expression",
-        "slot.choice_3.expression"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -43,69 +39,6 @@
         "semantic_role": "question",
         "semantic_role_source": "inferred"
       }
-    },
-    {
-      "id": "slot.choice_1.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "① 530+140",
-        "style_role": "diagram_label",
-        "x": 48.0,
-        "y": 59,
-        "font_size": 21,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "width": 109,
-        "height": 26,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
-    },
-    {
-      "id": "slot.choice_2.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "② 610+100",
-        "style_role": "diagram_label",
-        "x": 177,
-        "y": 59,
-        "font_size": 21,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "width": 109,
-        "height": 26,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
-    },
-    {
-      "id": "slot.choice_3.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "③ 545+235",
-        "style_role": "diagram_label",
-        "x": 307,
-        "y": 59,
-        "font_size": 21,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "width": 109,
-        "height": 26,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
     }
   ],
   "groups": [],
@@ -114,9 +47,6 @@
   "reading_order": [
     "region.stem",
     "slot.question",
-    "region.choices",
-    "slot.choice_1.expression",
-    "slot.choice_2.expression",
-    "slot.choice_3.expression"
+    "region.choices"
   ]
 }

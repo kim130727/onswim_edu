@@ -268,18 +268,17 @@
       }
     ],
     "presentation": {
-      "mode": "canvas_select",
+      "mode": "choice",
       "show_canvas": true,
       "editor_managed": true,
       "review": {
-        "mode": "canvas_select",
+        "mode": "choice",
         "show_canvas": true,
         "status": "pending",
         "note": "",
         "answers": [
           {
-            "value": "5",
-            "ref": "answer.value"
+            "value": "5"
           }
         ],
         "choices": [

@@ -214,11 +214,11 @@ SOLVABLE = {
         },
     },
 }
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '24 ÷ 3 = 8', 'ref': 'slot.choice.option_1'}],
+ 'answers': [{'value': '24 ÷ 3 = 8'}],
  'choices': [{'id': 'slot.choice.option_0',
               'text': '16 ÷ 8 = 2',
               'correct': False,

@@ -36,9 +36,11 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
 }) => {
   const preparedRenderer = useMemo(() => prepareCanvasRenderer(item), [item]);
   const [canvasWidth, setCanvasWidth] = useState<number | null>(null);
+  const [renderedCanvasFontSize, setRenderedCanvasFontSize] = useState<number | null>(null);
 
   useEffect(() => {
     setCanvasWidth(null);
+    setRenderedCanvasFontSize(null);
   }, [item.id, item.revision]);
 
   const fieldValues = useMemo(() => {
@@ -94,9 +96,18 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const showPanelInputs = !hidePanelInputs && !item.canvasInputs && !item.canvasSelect;
   const showCredits = Boolean(item.ownerName || item.sourceCredit || item.rightsNote);
   const showWorkspaceCard = showCanvas || showPanelInputs || showCredits;
+  const syncedPromptSize = useMemo(() => {
+    if (compact || !showCanvas || !renderedCanvasFontSize) return null;
+    // Semi-bold (600) prompt reads optically larger than regular (400) canvas text,
+    // so scale to ~0.8x within a comfortable [13.5px, 20px] range.
+    return Math.round(Math.max(13.5, Math.min(20, renderedCanvasFontSize * 0.8)) * 10) / 10;
+  }, [compact, showCanvas, renderedCanvasFontSize]);
+  const rootStyle = syncedPromptSize
+    ? ({ "--mm-synced-prompt-size": `${syncedPromptSize}px` } as React.CSSProperties)
+    : undefined;
 
   return (
-    <div className={`modu-student-problem-view${compact ? " is-compact" : ""}`}>
+    <div className={`modu-student-problem-view${compact ? " is-compact" : ""}`} style={rootStyle}>
       {headingText && (
         <div className="modu-student-prompt-wrap">
           <div className="modu-student-prompt">
@@ -125,6 +136,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
               assetBaseUrl={assetBaseUrl}
               maxCanvasHeight={compact ? 210 : undefined}
               onCanvasWidthChange={setCanvasWidth}
+              onRenderedFontSizeChange={setRenderedCanvasFontSize}
             />
           )}
 

@@ -6,9 +6,7 @@
     "tags": [],
     "instruction": "자루",
     "question": "경진이네 학교 3학년 학생은 남학생이 87명, 여학생이 66명입니다. 3학년 학생 모두에게 연필을 2자루씩 나누어 주려고 합니다. 학생들에게 나누어 주기 위해 필요한 연필은 모두 몇 자루입니까?",
-    "required_layout_ids": [
-      "konva_1785217709470_rect_5648815"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -119,23 +117,34 @@
   },
   "answer": {
     "type": "numeric",
-    "value": 306,
+    "value": "306",
     "unit": "자루",
     "target_ref": "quantity.total_pencil_count",
-    "blanks": [
+    "presentation": {
+      "mode": "panel_input",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "panel_input",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "306",
+            "unit": "자루"
+          }
+        ],
+        "choices": []
+      }
+    },
+    "choices": [],
+    "answer_key": [
       {
-        "id": "konva_1785217709470_rect_5648815",
-        "slot_id": "konva_1785217709470_rect_5648815",
-        "expected": 306,
+        "value": "306",
         "unit": "자루"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "konva_1785217709470_rect_5648815",
-        "value": 306,
-        "unit": "자루"
-      }
-    ]
+    "blanks": []
   }
 }

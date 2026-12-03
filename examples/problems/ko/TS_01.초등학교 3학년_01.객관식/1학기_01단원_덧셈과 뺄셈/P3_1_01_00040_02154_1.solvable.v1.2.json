@@ -29,6 +29,13 @@
         "first_addend": 529,
         "second_addend": 775
       }
+    },
+    {
+      "ref": "addition.problem_2",
+      "value": {
+        "first_addend": 257,
+        "second_addend": 769
+      }
     }
   ],
   "target": {
@@ -66,6 +73,30 @@
       "expr": "529 + 775",
       "value": 1304,
       "explanation": "첫 번째 세로셈의 결과는 1304입니다."
+    },
+    {
+      "id": "step.problem_2.add_ones",
+      "expr": "7 + 9",
+      "value": 16,
+      "explanation": "일의 자리에서 7과 9를 더하면 16이므로 6을 쓰고 1을 받아올림합니다."
+    },
+    {
+      "id": "step.problem_2.add_tens",
+      "expr": "5 + 6 + 1",
+      "value": 12,
+      "explanation": "십의 자리에서 5와 6에 받아올림한 1을 더하면 12이므로 2를 쓰고 1을 받아올림합니다."
+    },
+    {
+      "id": "step.problem_2.add_hundreds",
+      "expr": "2 + 7 + 1",
+      "value": 10,
+      "explanation": "백의 자리에서 2와 7에 받아올림한 1을 더하면 10이므로 천의 자리와 백의 자리에 10을 씁니다."
+    },
+    {
+      "id": "step.problem_2.compose_sum",
+      "expr": "257 + 769",
+      "value": 1026,
+      "explanation": "두 번째 세로셈의 결과는 1026입니다."
     }
   ],
   "checks": [
@@ -81,6 +112,20 @@
       "expr": "1304 - 775",
       "expected": 529,
       "actual": 529,
+      "pass": true
+    },
+    {
+      "id": "check.problem_2.total",
+      "expr": "257 + 769",
+      "expected": 1026,
+      "actual": 1026,
+      "pass": true
+    },
+    {
+      "id": "check.problem_2.inverse",
+      "expr": "1026 - 769",
+      "expected": 257,
+      "actual": 257,
       "pass": true
     }
   ],
@@ -118,64 +163,100 @@
       {
         "id": "answer.problem_1.ones",
         "value": 4
+      },
+      {
+        "id": "answer.problem_2.carry_hundreds",
+        "value": 1
+      },
+      {
+        "id": "answer.problem_2.carry_tens",
+        "value": 1
+      },
+      {
+        "id": "answer.problem_2.thousands",
+        "value": 1
+      },
+      {
+        "id": "answer.problem_2.hundreds",
+        "value": 0
+      },
+      {
+        "id": "answer.problem_2.tens",
+        "value": 2
+      },
+      {
+        "id": "answer.problem_2.ones",
+        "value": 6
       }
     ],
     "blanks": [
       {
         "id": "konva_1786191666134_paste_271306_1",
         "slot_id": "konva_1786191666134_paste_271306_1",
-        "expected": 1
+        "expected": 1,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_271306_0",
         "slot_id": "konva_1786191666134_paste_271306_0",
-        "expected": 1
+        "expected": 1,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_245858_0",
         "slot_id": "konva_1786191666134_paste_245858_0",
-        "expected": 1
+        "expected": 1,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_241138_0",
         "slot_id": "konva_1786191666134_paste_241138_0",
-        "expected": 3
+        "expected": 3,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_235314_0",
         "slot_id": "konva_1786191666134_paste_235314_0",
-        "expected": 0
+        "expected": 0,
+        "unit": ""
       },
       {
         "id": "konva_1785114682783_paste_104870_0",
         "slot_id": "konva_1785114682783_paste_104870_0",
-        "expected": 4
+        "expected": 4,
+        "unit": ""
       }
     ],
     "answer_key": [
       {
         "slot_id": "konva_1786191666134_paste_271306_1",
-        "value": 1
+        "value": 1,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_271306_0",
-        "value": 1
+        "value": 1,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_245858_0",
-        "value": 1
+        "value": 1,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_241138_0",
-        "value": 3
+        "value": 3,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_235314_0",
-        "value": 0
+        "value": 0,
+        "unit": ""
       },
       {
         "slot_id": "konva_1785114682783_paste_104870_0",
-        "value": 4
+        "value": 4,
+        "unit": ""
       }
     ]
   },
@@ -188,6 +269,16 @@
         "value": {
           "first_addend": 529,
           "second_addend": 775
+        },
+        "unit": "",
+        "source": "explicit"
+      },
+      {
+        "ref": "addition.problem_2",
+        "label": "두 번째 세로셈",
+        "value": {
+          "first_addend": 257,
+          "second_addend": 769
         },
         "unit": "",
         "source": "explicit"

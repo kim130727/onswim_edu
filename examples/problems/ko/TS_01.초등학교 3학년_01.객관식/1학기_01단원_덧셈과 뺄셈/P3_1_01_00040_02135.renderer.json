@@ -1,60 +1,47 @@
 {
   "problem_id": "P3_1_01_00040_02135",
   "view_box": {
-    "width": 380.0,
+    "width": 400.0,
     "height": 260.0,
     "background": "#FFFFFF"
   },
   "elements": [
     {
-      "id": "konva_1785065387111_rect_91826.rect",
-      "type": "rect",
+      "id": "slot.instruction.text",
+      "type": "text_box",
       "attributes": {
-        "x": 180.036,
-        "y": 102.208,
-        "width": 19.147,
-        "height": 19.699,
-        "fill": "#ffffff",
-        "stroke": "#111827",
-        "stroke-width": 1.2
+        "x": 20.0,
+        "y": 14.0,
+        "fill": "#202124",
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 23.0,
+        "width": 360.0,
+        "height": 38.0,
+        "max_width": 360.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 20.0,
+        "data-box-y": 14.0,
+        "data-box-width": 360.0,
+        "data-box-height": 38.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
       },
-      "source_ref": "konva_1785065387111_rect_91826",
+      "source_ref": "slot.instruction",
       "refs": {
-        "layout_slot_id": "konva_1785065387111_rect_91826"
+        "layout_slot_id": "slot.instruction"
       },
-      "interaction": {
-        "type": "input",
-        "role": "answer",
-        "value_type": "digit",
-        "max_length": 1,
-        "include_in_submission": true,
-        "order": 1,
-        "group_id": "final_answer",
-        "auto_advance": true,
-        "keyboard": "number"
-      },
-      "input_style": {
-        "font_size_mode": "auto",
-        "font_size_adjust": 0,
-        "min_font_size": 14,
-        "max_font_size": 52,
-        "font_weight": 700,
-        "horizontal_align": "center",
-        "vertical_align": "middle",
-        "padding": 6,
-        "text_color": "#222222",
-        "width": 19.147,
-        "height": 19.699
-      }
+      "text": "□ 안에 알맞은 수를 써넣으시오."
     },
     {
       "id": "konva_1785065387111_paste_117760_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 157.836,
-        "y": 102.408,
-        "width": 19.147,
-        "height": 19.699,
+        "x": 170.0,
+        "y": 74.0,
+        "width": 26.0,
+        "height": 26.0,
         "fill": "#ffffff",
         "stroke": "#111827",
         "stroke-width": 1.2
@@ -84,25 +71,25 @@
         "vertical_align": "middle",
         "padding": 6,
         "text_color": "#222222",
-        "width": 19.147,
-        "height": 19.699
+        "width": 26.0,
+        "height": 26.0
       }
     },
     {
-      "id": "konva_1785065387111_paste_146425_0.rect",
+      "id": "konva_1785065387111_rect_91826.rect",
       "type": "rect",
       "attributes": {
-        "x": 177.236,
-        "y": 216.008,
-        "width": 19.147,
-        "height": 19.699,
+        "x": 204.0,
+        "y": 74.0,
+        "width": 26.0,
+        "height": 26.0,
         "fill": "#ffffff",
         "stroke": "#111827",
         "stroke-width": 1.2
       },
-      "source_ref": "konva_1785065387111_paste_146425_0",
+      "source_ref": "konva_1785065387111_rect_91826",
       "refs": {
-        "layout_slot_id": "konva_1785065387111_paste_146425_0"
+        "layout_slot_id": "konva_1785065387111_rect_91826"
       },
       "interaction": {
         "type": "input",
@@ -110,7 +97,7 @@
         "value_type": "digit",
         "max_length": 1,
         "include_in_submission": true,
-        "order": 3,
+        "order": 1,
         "group_id": "final_answer",
         "auto_advance": true,
         "keyboard": "number"
@@ -125,18 +112,18 @@
         "vertical_align": "middle",
         "padding": 6,
         "text_color": "#222222",
-        "width": 19.147,
-        "height": 19.699
+        "width": 26.0,
+        "height": 26.0
       }
     },
     {
       "id": "konva_1785065387111_paste_146425_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 154.436,
-        "y": 215.808,
-        "width": 19.147,
-        "height": 19.699,
+        "x": 170.0,
+        "y": 202.0,
+        "width": 26.0,
+        "height": 26.0,
         "fill": "#ffffff",
         "stroke": "#111827",
         "stroke-width": 1.2
@@ -166,18 +153,59 @@
         "vertical_align": "middle",
         "padding": 6,
         "text_color": "#222222",
-        "width": 19.147,
-        "height": 19.699
+        "width": 26.0,
+        "height": 26.0
+      }
+    },
+    {
+      "id": "konva_1785065387111_paste_146425_0.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 204.0,
+        "y": 202.0,
+        "width": 26.0,
+        "height": 26.0,
+        "fill": "#ffffff",
+        "stroke": "#111827",
+        "stroke-width": 1.2
+      },
+      "source_ref": "konva_1785065387111_paste_146425_0",
+      "refs": {
+        "layout_slot_id": "konva_1785065387111_paste_146425_0"
+      },
+      "interaction": {
+        "type": "input",
+        "role": "answer",
+        "value_type": "digit",
+        "max_length": 1,
+        "include_in_submission": true,
+        "order": 3,
+        "group_id": "final_answer",
+        "auto_advance": true,
+        "keyboard": "number"
+      },
+      "input_style": {
+        "font_size_mode": "auto",
+        "font_size_adjust": 0,
+        "min_font_size": 14,
+        "max_font_size": 52,
+        "font_weight": 700,
+        "horizontal_align": "center",
+        "vertical_align": "middle",
+        "padding": 6,
+        "text_color": "#222222",
+        "width": 26.0,
+        "height": 26.0
       }
     },
     {
       "id": "konva_1785065387111_paste_166216_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 200.036,
-        "y": 215.608,
-        "width": 19.147,
-        "height": 19.699,
+        "x": 238.0,
+        "y": 202.0,
+        "width": 26.0,
+        "height": 26.0,
         "fill": "#ffffff",
         "stroke": "#111827",
         "stroke-width": 1.2
@@ -207,20 +235,21 @@
         "vertical_align": "middle",
         "padding": 6,
         "text_color": "#222222",
-        "width": 19.147,
-        "height": 19.699
+        "width": 26.0,
+        "height": 26.0
       }
     },
     {
       "id": "slot.horizontal_line.line",
       "type": "line",
       "attributes": {
-        "x1": 124.036,
-        "y1": 203.481,
-        "x2": 239.606,
-        "y2": 203.081,
-        "stroke": "#111111",
-        "stroke-width": 1.6
+        "x1": 132.0,
+        "y1": 190.0,
+        "x2": 268.0,
+        "y2": 190.0,
+        "stroke": "#111827",
+        "stroke-width": 2.0,
+        "data-semantic-role": "canvas"
       },
       "source_ref": "slot.horizontal_line",
       "refs": {
@@ -228,82 +257,110 @@
       }
     },
     {
-      "id": "slot.instruction.text",
+      "id": "slot.top_digit_0.text",
       "type": "text_box",
       "attributes": {
-        "x": 21.182,
-        "y": 19.546,
-        "fill": "#202124",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
-        "width": 315.818,
-        "height": 68.0,
-        "max_width": 315.818,
-        "data-slot-kind": "text_box",
-        "data-box-x": 21.182,
-        "data-box-y": 19.546,
-        "data-box-width": 315.818,
-        "data-box-height": 68.0,
-        "data-text-align": "left",
-        "data-vertical-align": "middle",
-        "data-line-height": 1.25,
-        "data-semantic-role": "instruction"
-      },
-      "source_ref": "slot.instruction",
-      "refs": {
-        "layout_slot_id": "slot.instruction"
-      },
-      "text": "□ 안에 알맞은 수를 써넣으시오."
-    },
-    {
-      "id": "slot.first_number.text",
-      "type": "text_box",
-      "attributes": {
-        "x": 161.636,
-        "y": 124.808,
+        "x": 166.0,
+        "y": 108.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 28.0,
-        "width": 64.0,
-        "height": 35.0,
-        "max_width": 64.0,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 161.636,
-        "data-box-y": 124.808,
-        "data-box-width": 64.0,
-        "data-box-height": 35.0,
-        "data-text-align": "left",
-        "data-vertical-align": "top",
-        "data-line-height": 1.25,
-        "data-semantic-role": "canvas"
+        "data-box-x": 166.0,
+        "data-box-y": 108.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.first_number",
+      "source_ref": "slot.top_digit_0",
       "refs": {
-        "layout_slot_id": "slot.first_number"
+        "layout_slot_id": "slot.top_digit_0"
       },
-      "text": "6 6 4"
+      "text": "6"
+    },
+    {
+      "id": "slot.top_digit_1.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 200.0,
+        "y": 108.0,
+        "fill": "#202124",
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 200.0,
+        "data-box-y": 108.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
+      },
+      "source_ref": "slot.top_digit_1",
+      "refs": {
+        "layout_slot_id": "slot.top_digit_1"
+      },
+      "text": "6"
+    },
+    {
+      "id": "slot.top_digit_2.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 234.0,
+        "y": 108.0,
+        "fill": "#202124",
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 234.0,
+        "data-box-y": 108.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
+      },
+      "source_ref": "slot.top_digit_2",
+      "refs": {
+        "layout_slot_id": "slot.top_digit_2"
+      },
+      "text": "4"
     },
     {
       "id": "slot.plus_sign.text",
       "type": "text_box",
       "attributes": {
-        "x": 121.636,
-        "y": 162.808,
+        "x": 132.0,
+        "y": 148.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 28.0,
-        "width": 32.0,
-        "height": 43.0,
-        "max_width": 32.0,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 121.636,
-        "data-box-y": 162.808,
-        "data-box-width": 32.0,
-        "data-box-height": 43.0,
+        "data-box-x": 132.0,
+        "data-box-y": 148.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
         "data-text-align": "center",
-        "data-vertical-align": "top",
-        "data-line-height": 1.25,
-        "data-semantic-role": "canvas"
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.plus_sign",
       "refs": {
@@ -312,32 +369,88 @@
       "text": "+"
     },
     {
-      "id": "slot.second_number.text",
+      "id": "slot.bot_digit_0.text",
       "type": "text_box",
       "attributes": {
-        "x": 160.836,
-        "y": 162.408,
+        "x": 166.0,
+        "y": 148.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 28.0,
-        "width": 66.8,
-        "height": 35.0,
-        "max_width": 66.8,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 160.836,
-        "data-box-y": 162.408,
-        "data-box-width": 66.8,
-        "data-box-height": 35.0,
-        "data-text-align": "left",
-        "data-vertical-align": "top",
-        "data-line-height": 1.25,
-        "data-semantic-role": "canvas"
+        "data-box-x": 166.0,
+        "data-box-y": 148.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.second_number",
+      "source_ref": "slot.bot_digit_0",
       "refs": {
-        "layout_slot_id": "slot.second_number"
+        "layout_slot_id": "slot.bot_digit_0"
       },
-      "text": "2 5 7"
+      "text": "2"
+    },
+    {
+      "id": "slot.bot_digit_1.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 200.0,
+        "y": 148.0,
+        "fill": "#202124",
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 200.0,
+        "data-box-y": 148.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
+      },
+      "source_ref": "slot.bot_digit_1",
+      "refs": {
+        "layout_slot_id": "slot.bot_digit_1"
+      },
+      "text": "5"
+    },
+    {
+      "id": "slot.bot_digit_2.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 234.0,
+        "y": 148.0,
+        "fill": "#202124",
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 34.0,
+        "height": 36.0,
+        "max_width": 34.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 234.0,
+        "data-box-y": 148.0,
+        "data-box-width": 34.0,
+        "data-box-height": 36.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
+      },
+      "source_ref": "slot.bot_digit_2",
+      "refs": {
+        "layout_slot_id": "slot.bot_digit_2"
+      },
+      "text": "7"
     }
   ],
   "contract_version": "modu_math.renderer.v2"

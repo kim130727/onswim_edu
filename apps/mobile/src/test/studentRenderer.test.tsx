@@ -36,7 +36,9 @@ describe("shared student-renderer", () => {
     expect(screen.queryByRole("button", { name: "=" })).not.toBeInTheDocument();
     fireEvent.click(circle);
     expect(circle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("group", { name: "답 1 · 수학 키패드" })).toHaveTextContent("답 1");
+    const keypad = screen.getByRole("group", { name: "답 1 · 수학 키패드" });
+    expect(keypad).not.toHaveTextContent("답 1");
+    expect(keypad.querySelector(".modu-keypad-symbols .modu-keypad-close")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "=" }));
     expect(onChange).toHaveBeenLastCalledWith("equal");
     expect(circle).toHaveTextContent("=");
@@ -341,5 +343,68 @@ describe("shared student-renderer", () => {
     );
     expect(screen.getByText("답 1")).toBeInTheDocument();
     expect(screen.getByText("답 2")).toBeInTheDocument();
+  });
+
+  it("caps excessive canvas text upscaling on wide viewports and syncs prompt font size", () => {
+    const renderer = {
+      view_box: { x: 0, y: 0, width: 520, height: 180 },
+      elements: [
+        { id: "t1", type: "text", text: "<보기> 325, 532, 334, 985, 415", attributes: { x: 20, y: 40, "font-size": 24 } },
+        { id: "t2", type: "text", text: "+ = 749", attributes: { x: 80, y: 120, "font-size": 24 } },
+      ],
+    };
+    const desktopMetrics = computeCanvasMetrics(renderer, 900);
+    expect(desktopMetrics.scale).toBeCloseTo(1, 2);
+    expect(desktopMetrics.renderedFontSize).toBeCloseTo(24, 1);
+
+    const mobileMetrics = computeCanvasMetrics(renderer, 310);
+    expect(mobileMetrics.scale).toBeLessThan(1);
+    expect(mobileMetrics.renderedFontSize).toBeLessThan(16);
+  });
+
+  it("applies Lucian #406 (u406) styling to multi-digit canvas blanks and panel inputs", () => {
+    const canvasProblem = normalizeProblemContent({
+      presentation: {
+        mode: "canvas_slots",
+        show_canvas: true,
+        canvas_bindings: { "slot.ones": 0, "slot.tens": 1 },
+      },
+      input_schema: {
+        fields: [
+          { id: "ones", type: "digit", max_length: 1 },
+          { id: "tens", type: "number", max_length: 3 },
+        ],
+      },
+      renderer_data: {
+        view_box: { x: 0, y: 0, width: 300, height: 200 },
+        elements: [
+          {
+            id: "slot.ones",
+            type: "rect",
+            attributes: { x: 100, y: 40, width: 30, height: 30 },
+            interaction: { type: "input", role: "answer", value_type: "digit", max_length: 1, order: 0, include_in_submission: true },
+          },
+          {
+            id: "slot.tens",
+            type: "rect",
+            attributes: { x: 80, y: 90, width: 70, height: 32 },
+            interaction: { type: "input", role: "answer", value_type: "integer", max_length: 3, order: 1, include_in_submission: true },
+          },
+        ],
+      },
+    });
+    const { container } = render(
+      <StudentProblemView item={canvasProblem} value={["9", "50"]} enabled locale="ko" onChange={() => undefined} />,
+    );
+    expect(container.querySelectorAll(".u406.u406-b:not(.u406-panel)").length).toBe(2);
+    expect(container.querySelectorAll("svg rect").length).toBe(0);
+
+    const panelProblem = normalizeProblemContent({
+      input_schema: { fields: [{ id: "answer", type: "number" }] },
+    });
+    const panelView = render(
+      <StudentProblemView item={panelProblem} value="490" enabled locale="ko" onChange={() => undefined} />,
+    );
+    expect(panelView.container.querySelector(".u406.u406-b.u406-panel")).toBeInTheDocument();
   });
 });

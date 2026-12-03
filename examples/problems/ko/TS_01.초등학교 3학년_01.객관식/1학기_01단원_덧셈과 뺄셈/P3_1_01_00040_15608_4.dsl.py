@@ -307,11 +307,11 @@ def build_problem_template() -> ProblemTemplate:
 
 
 PROBLEM_TEMPLATE = build_problem_template()
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '3', 'ref': 'answer.value'}],
+ 'answers': [{'value': '3'}],
  'choices': [{'id': 'choice.canvas.konva_1795742592379_select_824939',
               'text': '① 530+140',
               'correct': False,

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import "./CanvasDigitInput.css";
 import { MathKeypad } from "./MathKeypad";
 import { translateStudent } from "./strings";
 import type { NormalizedStudentItem, StudentLocale } from "./types";
@@ -114,39 +115,47 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
               <>
                 <div className="modu-answer-input-row">
                   {symbol ? (
-                    <button type="button" className="modu-answer-input"
-                      id={`modu-panel-input-${item.id}-${index}`}
-                      aria-label={showFieldLabel ? undefined : label}
-                      disabled={!enabled} aria-expanded={open}
-                      style={{ flex: "0 1 auto", width: inputWidth, textAlign: "center" }}
-                      onClick={() => setActiveIndex(open ? null : index)}>
-                      {current || placeholderText}
-                    </button>
+                    <div
+                      className={`ux u406 u406-b u406-panel${current ? " is-fill" : ""}`}
+                      style={{ flex: "0 1 auto", width: inputWidth }}
+                    >
+                      <button type="button" className="modu-answer-input u406-in is-multi"
+                        id={`modu-panel-input-${item.id}-${index}`}
+                        aria-label={showFieldLabel ? undefined : label}
+                        disabled={!enabled} aria-expanded={open}
+                        style={{ textAlign: "center" }}
+                        onClick={() => setActiveIndex(open ? null : index)}>
+                        {current || placeholderText}
+                      </button>
+                    </div>
                   ) : (
-                    <input
-                      id={`modu-panel-input-${item.id}-${index}`}
-                      className="modu-answer-input"
-                      data-testid={`assignment-answer-${index}`}
-                      aria-label={showFieldLabel ? undefined : label}
-                      type="text"
-                      inputMode={math ? "none" : "text"}
-                      disabled={!enabled}
-                      value={current}
-                      placeholder={placeholderText}
-                      style={{
-                        flex: "0 1 auto",
-                        width: "100%",
-                        maxWidth: inputWidth,
-                        textAlign: math && inputWidth <= 180 ? "center" : "left",
-                      }}
-                      onFocus={() => setActiveIndex(math ? index : null)}
-                      onClick={() => { if (math) setActiveIndex(index); }}
-                      onKeyDown={(event) => { if (event.key === "Escape") setActiveIndex(null); }}
-                      onChange={(event) => {
-                        const next = event.target.value;
-                        updateField(index, field.maxLength === null ? next : next.replace(/[^0-9]/g, "").slice(0, field.maxLength));
-                      }}
-                    />
+                    <div
+                      className={`ux u406 u406-b u406-panel${current ? " is-fill" : ""}`}
+                      style={{ flex: "0 1 auto", width: "100%", maxWidth: inputWidth }}
+                    >
+                      <input
+                        id={`modu-panel-input-${item.id}-${index}`}
+                        className="modu-answer-input u406-in is-multi"
+                        data-testid={`assignment-answer-${index}`}
+                        data-keypad-open={open && enabled}
+                        aria-label={showFieldLabel ? undefined : label}
+                        type="text"
+                        inputMode={math ? "none" : "text"}
+                        disabled={!enabled}
+                        value={current}
+                        placeholder={placeholderText}
+                        style={{
+                          textAlign: math && inputWidth <= 180 ? "center" : "left",
+                        }}
+                        onFocus={() => setActiveIndex(math ? index : null)}
+                        onClick={() => { if (math) setActiveIndex(index); }}
+                        onKeyDown={(event) => { if (event.key === "Escape") setActiveIndex(null); }}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          updateField(index, field.maxLength === null ? next : next.replace(/[^0-9]/g, "").slice(0, field.maxLength));
+                        }}
+                      />
+                    </div>
                   )}
                   {fieldUnit && <span className="modu-answer-unit">{fieldUnit}</span>}
                   {!math && !symbol && (

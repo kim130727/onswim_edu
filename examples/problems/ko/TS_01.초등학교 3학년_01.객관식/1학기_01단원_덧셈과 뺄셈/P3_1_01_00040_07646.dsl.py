@@ -452,11 +452,11 @@ SOLVABLE = {
 
 
 SEMANTIC_ANSWER = SOLVABLE["answer"]
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '소방서', 'ref': 'answer.value'}],
+ 'answers': [{'value': '소방서'}],
  'choices': [{'id': 'choice.canvas.konva_1795742592379_select_140394',
               'text': '소방서',
               'correct': True,

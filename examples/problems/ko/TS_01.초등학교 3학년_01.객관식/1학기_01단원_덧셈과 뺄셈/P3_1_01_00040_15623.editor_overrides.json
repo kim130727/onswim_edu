@@ -9,18 +9,11 @@
       "font_family": "\"Noto Sans KR\", sans-serif",
       "semantic_role": "question",
       "semantic_role_source": "explicit"
-    },
-    "konva_1786962334798_text_200387": {
-      "width": 29,
-      "font_family": "\"Noto Sans KR\", sans-serif",
-      "height": 38,
-      "semantic_role_source": "explicit"
-    },
-    "konva_1786962334798_rect_193618": {
-      "x": 439.01,
-      "y": 143.344,
-      "width": 86.89,
-      "height": 39.98
     }
-  }
+  },
+  "deleted_slots": [
+    "konva_1786962334798_rect_193618",
+    "konva_1786962334798_text_200387",
+    "slot.answer"
+  ]
 }

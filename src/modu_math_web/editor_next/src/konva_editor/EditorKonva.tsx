@@ -42,6 +42,8 @@ import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
+import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
+import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
 
 const initialProblem = sampleProblem as ProblemJson;
 type SidePanelTab = "properties" | "answers" | "flow" | "json";
@@ -71,6 +73,7 @@ export function EditorKonva() {
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
+  const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [explorerWidth, setExplorerWidth] = useState<number>(() => {
     try {
       const saved = Number(window.localStorage.getItem("modu_math_explorer_width_v1"));
@@ -506,6 +509,39 @@ export function EditorKonva() {
   const addMixedFraction = useCallback(() => {
     addMathShape("1\\frac{1}{2}");
   }, [addMathShape]);
+
+  const handleInsertVerticalArithmetic = useCallback(
+    (config: VerticalArithmeticConfig, syncAnswers: boolean) => {
+      const existingInputs = document.shapes.filter(
+        (shape) => shape.interaction?.include_in_submission !== false && shape.interaction?.role === "answer",
+      );
+      const startOrder = existingInputs.length;
+      const estimatedCols = Math.max(config.topNumber.length, config.bottomNumber.length) + 1;
+      const box = fitInsertBox(estimatedCols * 34, 154, 120, 120);
+      const baseId = nextId("vertical_arith");
+      const result = buildVerticalArithmeticShapes(config, baseId, Math.round(box.x), Math.round(box.y), startOrder);
+      if (!result) return;
+      addShapes(result.shapes);
+      if (syncAnswers && result.answers.length > 0) {
+        const nextAnswers = [...activeReview.answers];
+        result.answers.forEach((entry, idx) => {
+          nextAnswers[startOrder + idx] = entry;
+        });
+        setDraftReview({
+          ...activeReview,
+          mode: "canvas_slots",
+          show_canvas: true,
+          status: "pending",
+          answers: nextAnswers,
+        });
+      }
+      setVerticalArithModalOpen(false);
+      setMessage(
+        `세로셈(${config.topNumber} ${config.operator === "-" ? "−" : "+"} ${config.bottomNumber} = ${result.resultNumber})을 고정 격자로 삽입했습니다.`,
+      );
+    },
+    [activeReview, addShapes, document.shapes, fitInsertBox, nextId],
+  );
 
   const addImage = useCallback(() => {
     imageFileInputRef.current?.click();
@@ -1350,6 +1386,7 @@ export function EditorKonva() {
           setAvatarModalOpen(true);
         }}
         onAddMath={addMath}
+        onAddVerticalArithmetic={() => setVerticalArithModalOpen(true)}
         onAddProperFraction={addProperFraction}
         onAddMixedFraction={addMixedFraction}
         onAddText={addText}
@@ -1368,6 +1405,11 @@ export function EditorKonva() {
         onSaveAndBuild={saveAndBuildCurrentProblem}
         onBuild={buildCurrentProblem}
         onNewFile={openNewFileModal}
+      />
+      <VerticalArithmeticModal
+        open={verticalArithModalOpen}
+        onClose={() => setVerticalArithModalOpen(false)}
+        onInsert={handleInsertVerticalArithmetic}
       />
       {isNewFileModalOpen ? (
         <div
@@ -1511,7 +1553,12 @@ export function EditorKonva() {
         />
         <div className="konva-main-panel">
           {studentPreviewOpen ? (
-            <ReactStudentPreview problemId={selectedProblemId} theme={editorTheme} onClose={() => setStudentPreviewOpen(false)} />
+            <ReactStudentPreview
+              problemId={selectedProblemId}
+              theme={editorTheme}
+              review={activeReview}
+              onClose={() => setStudentPreviewOpen(false)}
+            />
           ) : (
           <KonvaStage
             key={selectedProblemId}

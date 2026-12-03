@@ -21,11 +21,7 @@
       "id": "region.diagram",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.diagram.item_ga",
-        "slot.diagram.item_na",
-        "slot.diagram.item_da"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.choices",
@@ -55,51 +51,6 @@
         "semantic_role": "question",
         "semantic_role_source": "explicit"
       }
-    },
-    {
-      "id": "slot.diagram.item_ga",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉠ 3 × 4 = 12",
-        "style_role": "body",
-        "x": 121.06,
-        "y": 132.05,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.diagram.item_na",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉡ 3 × 5 = 15",
-        "style_role": "body",
-        "x": 281.27,
-        "y": 133.26,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.diagram.item_da",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉢ 3 × 6 = 18",
-        "style_role": "body",
-        "x": 438.44,
-        "y": 135.08,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
     }
   ],
   "groups": [],
@@ -109,9 +60,6 @@
     "region.stem",
     "slot.stem.question",
     "region.diagram",
-    "slot.diagram.item_ga",
-    "slot.diagram.item_na",
-    "slot.diagram.item_da",
     "region.choices"
   ]
 }

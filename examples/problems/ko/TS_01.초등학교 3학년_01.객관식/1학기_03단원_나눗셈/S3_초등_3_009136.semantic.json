@@ -5,9 +5,7 @@
     "title": "18 ÷ 3의 몫을 구하는 데 필요한 곱셈식 선택하기",
     "tags": [],
     "question": "18 ÷ 3의 몫을 구하려고 합니다. 필요한 곱셈식을 찾아 기호를 선택하세요.",
-    "required_layout_ids": [
-      "slot.diagram.box"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -101,11 +99,11 @@
     "unit": "",
     "answer_index": 2,
     "presentation": {
-      "mode": "canvas_select",
+      "mode": "choice",
       "show_canvas": true,
       "editor_managed": true,
       "review": {
-        "mode": "canvas_select",
+        "mode": "choice",
         "show_canvas": true,
         "status": "pending",
         "note": "",

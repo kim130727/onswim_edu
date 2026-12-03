@@ -21,10 +21,7 @@
       "id": "region.choices",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice_1.expression",
-        "slot.choice_2.expression"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -42,48 +39,6 @@
         "semantic_role": "question",
         "semantic_role_source": "inferred"
       }
-    },
-    {
-      "id": "slot.choice_1.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "① 610+100",
-        "style_role": "diagram_label",
-        "x": 70.0,
-        "y": 58,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "width": 114,
-        "height": 27,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
-    },
-    {
-      "id": "slot.choice_2.expression",
-      "kind": "text_box",
-      "prompt": "",
-      "content": {
-        "text": "② 140+550",
-        "style_role": "diagram_label",
-        "x": 203,
-        "y": 58,
-        "font_size": 22,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "width": 114,
-        "height": 27,
-        "align": "left",
-        "valign": "middle",
-        "line_height": 1.2,
-        "kind": "text_box"
-      }
     }
   ],
   "groups": [],
@@ -92,8 +47,6 @@
   "reading_order": [
     "region.stem",
     "slot.question",
-    "region.choices",
-    "slot.choice_1.expression",
-    "slot.choice_2.expression"
+    "region.choices"
   ]
 }

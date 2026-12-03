@@ -137,8 +137,8 @@ try {
   await checkTextFits(options, expectedOptions);
   await preview.locator('.modu-math-keypad').getByRole('button', { name: '3', exact: true }).click();
   assert.equal(await firstSlot.inputValue(), '3');
-  assert.equal(await preview.locator('.modu-keypad-entry strong').textContent(), '답 1');
-  assert.equal(await preview.locator('.modu-keypad-entry span').textContent(), '3');
+  assert.equal(await preview.locator('.modu-math-keypad').getAttribute('aria-label'), '답 1 · 수학 키패드');
+  assert.equal(await preview.locator('.modu-keypad-entry').count(), 0);
   assert.equal(await preview.locator('[data-slot-id]').count(), 2);
   await preview.getByRole('button', { name: '가로', exact: true }).click();
   assert.equal(await preview.locator('.student-preview-surface').evaluate(surface => surface.offsetWidth), 667);

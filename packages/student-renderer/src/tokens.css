@@ -165,7 +165,7 @@
   --mm-input-border: var(--mm-color-border-strong);
   --mm-input-radius: var(--mm-p-radius-sm);
 
-  --mm-problem-font-size: clamp(1.0625rem, 2.2vw, 1.125rem);
+  --mm-problem-font-size: clamp(1rem, 3.6cqi, 1.25rem);
   --mm-choice-bg: var(--mm-color-bg-surface);
   --mm-choice-bg-hover: var(--mm-color-primary-soft);
   --mm-choice-bg-selected: var(--mm-color-primary-soft);
@@ -188,6 +188,7 @@
    ========================================================================== */
 
 .modu-student-problem-view {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -216,7 +217,7 @@
 }
 
 .modu-student-prompt {
-  font-size: var(--mm-problem-font-size);
+  font-size: var(--mm-synced-prompt-size, var(--mm-problem-font-size));
   line-height: 1.4;
   font-weight: 600;
   color: var(--mm-p-slate-900);
@@ -253,6 +254,16 @@
   padding: 12px 14px;
   border-radius: 18px;
   gap: 10px;
+}
+
+@container (max-width: 440px) {
+  .modu-student-prompt-wrap {
+    padding: 12px 14px;
+  }
+
+  .modu-student-workspace-card {
+    padding: 14px 10px;
+  }
 }
 
 /* Keep the authored canvas overlays on their existing palette. */
@@ -453,6 +464,7 @@
 }
 
 .modu-panel-choices,
+.modu-keypad-actions,
 .modu-keypad-symbols {
   flex-wrap: wrap;
 }
@@ -609,21 +621,14 @@
 .modu-math-keypad {
   box-sizing: border-box;
   width: min(100%, 24rem);
-  padding: 14px;
+  padding: 10px;
   display: grid;
-  gap: 10px;
+  gap: 6px;
   border: 1.5px solid var(--mm-color-border-subtle);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--mm-color-bg-subtle);
   box-shadow: var(--mm-p-shadow-md);
   animation: mm-pop-in 160ms var(--mm-p-ease) both;
-}
-
-.modu-keypad-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 /* Lucian base and theme aliases used by the editor and student app. */
@@ -684,31 +689,10 @@
   font-weight: 800;
 }
 
-.modu-keypad-entry {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  color: var(--mm-color-text-muted);
-  font-size: 0.85rem;
-}
-
-.modu-keypad-entry strong {
-  flex: none;
-  color: var(--mm-color-text-primary);
-}
-
-.modu-keypad-entry span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Lucian #336 sheet surface, sized to its answer controls. */
 .u336 {
-  --mm-keypad-sheet-radius: 26px;
-  --mm-keypad-sheet-shadow: 0 -8px 30px -10px var(--mm-color-border-strong);
+  --mm-keypad-sheet-radius: 18px;
+  --mm-keypad-sheet-shadow: 0 -8px 24px -10px var(--mm-color-border-strong);
 }
 
 .viewport-mobile .modu-math-keypad.u336 {
@@ -716,8 +700,9 @@
   inset: auto 0 var(--preview-action-height, 0px);
   z-index: 16;
   width: min(100%, 36rem);
-  max-height: min(calc(75% - var(--preview-action-height, 0px)), 25rem);
+  max-height: min(calc(50% - var(--preview-action-height, 0px)), 16rem);
   margin-inline: auto;
+  padding: 10px 12px;
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: var(--mm-keypad-sheet-radius) var(--mm-keypad-sheet-radius) 0 0;
@@ -736,9 +721,9 @@
     inset: auto 0 0;
     z-index: 16;
     width: min(100%, 36rem);
-    max-height: min(66dvh, 25rem);
+    max-height: min(46dvh, 16rem);
     margin-inline: auto;
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
     overflow: auto;
     overscroll-behavior: contain;
     border-radius: var(--mm-keypad-sheet-radius) var(--mm-keypad-sheet-radius) 0 0;
@@ -749,12 +734,12 @@
 }
 
 .viewport-mobile.is-landscape .modu-math-keypad .modu-keypad-keys {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .student-app-shell .modu-math-keypad .modu-keypad-keys {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 }
 
@@ -769,11 +754,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: max(46px, var(--mm-touch-min));
+  gap: 5px;
+  min-width: 38px;
+  min-height: 38px;
   border: 1.5px solid var(--mm-color-border-subtle);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-primary);
   font-family: var(--mm-p-font-sans);
@@ -800,24 +785,26 @@
   border-color: var(--mm-color-border-focus);
 }
 
-.modu-keypad-close {
-  justify-self: end;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  color: var(--mm-color-text-secondary);
-  background: var(--mm-color-bg-surface);
-}
-
 .modu-keypad-keys {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.modu-keypad-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.modu-keypad-extra .modu-keypad-key {
+  flex: 1 0 auto;
+  padding-inline: 10px;
+  font-size: 0.9rem;
 }
 
 .modu-keypad-key {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -827,15 +814,34 @@
   color: var(--mm-color-primary-hover);
 }
 
+.modu-keypad-key.is-inline-symbol {
+  flex: 0 0 auto;
+  min-width: 38px;
+  min-height: 36px;
+  padding-inline: 10px;
+  font-size: 1rem;
+}
+
+.modu-keypad-actions {
+  gap: 6px;
+}
+
 .modu-keypad-action {
   flex: 1;
-  padding-inline: 12px;
-  font-size: 0.9rem;
+  min-height: 36px;
+  padding-inline: 10px;
+  font-size: 0.84rem;
   background: var(--mm-p-slate-50);
 }
 
 .modu-keypad-close.modu-keypad-action {
   flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  color: var(--mm-color-text-secondary);
+  background: var(--mm-color-bg-surface);
 }
 
 .modu-keypad-fraction-row {

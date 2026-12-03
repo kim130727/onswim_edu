@@ -6,12 +6,13 @@
     "tags": [],
     "question": "□ 안에 알맞은 수를 써넣으시오.",
     "required_layout_ids": [
-      "konva_1786191666134_paste_255258_0",
-      "konva_1786191666134_paste_255258_1",
-      "konva_1786191666134_paste_255258_2",
-      "konva_1786191666134_paste_255258_3",
+      "slot.horizontal_line",
+      "konva_1786191666134_paste_274730_1",
       "konva_1786191666134_paste_274730_0",
-      "konva_1786191666134_paste_274730_1"
+      "konva_1786191666134_paste_255258_3",
+      "konva_1786191666134_paste_255258_2",
+      "konva_1786191666134_paste_255258_1",
+      "konva_1786191666134_paste_255258_0"
     ],
     "extraction_confidence": 1.0,
     "grade": 3,
@@ -19,7 +20,6 @@
     "subject": "수학",
     "topic": "받아올림이 있는 세 자리 수의 덧셈",
     "language": "ko-KR",
-    "instruction": "",
     "presentation_sources": {
       "question": [
         "slot.instruction"
@@ -33,6 +33,14 @@
   "domain": {
     "objects": [
       {
+        "id": "addition.problem_1",
+        "type": "vertical_addition",
+        "label": "첫 번째 세로셈",
+        "first_addend": 529,
+        "second_addend": 775,
+        "sum": 1304
+      },
+      {
         "id": "addition.problem_2",
         "type": "vertical_addition",
         "label": "두 번째 세로셈",
@@ -42,6 +50,15 @@
       }
     ],
     "relations": [
+      {
+        "id": "relation.problem_1_sum",
+        "type": "sum_of",
+        "subject": "addition.problem_1",
+        "values": [
+          529,
+          775
+        ]
+      },
       {
         "id": "relation.problem_2_sum",
         "type": "sum_of",
@@ -65,6 +82,30 @@
     ],
     "unit": "",
     "items": [
+      {
+        "id": "answer.problem_1.carry_hundreds",
+        "value": 1
+      },
+      {
+        "id": "answer.problem_1.carry_tens",
+        "value": 1
+      },
+      {
+        "id": "answer.problem_1.thousands",
+        "value": 1
+      },
+      {
+        "id": "answer.problem_1.hundreds",
+        "value": 3
+      },
+      {
+        "id": "answer.problem_1.tens",
+        "value": 0
+      },
+      {
+        "id": "answer.problem_1.ones",
+        "value": 4
+      },
       {
         "id": "answer.problem_2.carry_hundreds",
         "value": 1
@@ -94,58 +135,70 @@
       {
         "id": "konva_1786191666134_paste_274730_1",
         "slot_id": "konva_1786191666134_paste_274730_1",
-        "expected": 1
+        "expected": 1,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_274730_0",
         "slot_id": "konva_1786191666134_paste_274730_0",
-        "expected": 1
+        "expected": 1,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_255258_3",
         "slot_id": "konva_1786191666134_paste_255258_3",
-        "expected": 1
+        "expected": 1,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_255258_2",
         "slot_id": "konva_1786191666134_paste_255258_2",
-        "expected": 0
+        "expected": 0,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_255258_1",
         "slot_id": "konva_1786191666134_paste_255258_1",
-        "expected": 2
+        "expected": 2,
+        "unit": ""
       },
       {
         "id": "konva_1786191666134_paste_255258_0",
         "slot_id": "konva_1786191666134_paste_255258_0",
-        "expected": 6
+        "expected": 6,
+        "unit": ""
       }
     ],
     "answer_key": [
       {
         "slot_id": "konva_1786191666134_paste_274730_1",
-        "value": 1
+        "value": 1,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_274730_0",
-        "value": 1
+        "value": 1,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_255258_3",
-        "value": 1
+        "value": 1,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_255258_2",
-        "value": 0
+        "value": 0,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_255258_1",
-        "value": 2
+        "value": 2,
+        "unit": ""
       },
       {
         "slot_id": "konva_1786191666134_paste_255258_0",
-        "value": 6
+        "value": 6,
+        "unit": ""
       }
     ]
   }

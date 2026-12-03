@@ -3,7 +3,7 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { translateStudent } from "./strings";
 import type { ChoiceOption, StudentLocale } from "./types";
 
-const DIGITS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0"];
+const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 const COMPARISONS = [">", "=", "<", "≥", "≤", "≠"];
 const OPERATORS = ["+", "−", "×", "÷"];
 const FRACTION_DRAFT = /^(-?(?:\d+ )?\d*)\/(\d*)$/;
@@ -79,13 +79,6 @@ export function MathKeypad({
         }
       }}
       onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
-      <div className="modu-keypad-header u336-hd">
-        <div className="modu-keypad-entry">
-          <strong>{label}</strong>
-          <span>{value || "—"}</span>
-        </div>
-        <button type="button" className="modu-keypad-action modu-keypad-close" onClick={onClose}>{t("keypadClose")}</button>
-      </div>
       {singleSymbol ? (
         <div className="modu-keypad-symbols">
           {options.map((option) => (
@@ -94,6 +87,7 @@ export function MathKeypad({
               {option.label}
             </button>
           ))}
+          <button type="button" className="modu-keypad-action modu-keypad-close" onClick={onClose}>{t("keypadClose")}</button>
         </div>
       ) : (
         <>
@@ -122,37 +116,43 @@ export function MathKeypad({
               <button key={digit} type="button" className="modu-keypad-key"
                 onClick={() => editPart((text) => kind === "digit" && maxLength === 1 ? digit : text + digit)}>{digit}</button>
             ))}
-            {kind === "fraction" && (
-              <>
-                <button type="button" className="modu-keypad-key is-symbol" onClick={startFraction}>{t("keypadFraction")}</button>
-                {!fraction && (
-                  <button type="button" className="modu-keypad-key is-symbol" disabled={!/^-?\d+$/.test(value)}
-                    onClick={() => { change(`${value} /`); setPart(0); }}>{t("keypadMixedFraction")}</button>
-                )}
-              </>
-            )}
-            {kind === "fraction" && !fraction && (
-              <button type="button" className="modu-keypad-key is-symbol" disabled={value !== ""} onClick={() => change("-")}>−</button>
-            )}
+          </div>
+          {(kind === "fraction" || kind === "text" || kind === "expression") && (
+            <div className="modu-keypad-extra">
+              {kind === "fraction" && (
+                <>
+                  <button type="button" className="modu-keypad-key is-symbol" onClick={startFraction}>{t("keypadFraction")}</button>
+                  {!fraction && (
+                    <button type="button" className="modu-keypad-key is-symbol" disabled={!/^-?\d+$/.test(value)}
+                      onClick={() => { change(`${value} /`); setPart(0); }}>{t("keypadMixedFraction")}</button>
+                  )}
+                  {!fraction && (
+                    <button type="button" className="modu-keypad-key is-symbol" disabled={value !== ""} onClick={() => change("-")}>−</button>
+                  )}
+                </>
+              )}
+              {(kind === "text" || kind === "expression") && [".", "/", ...OPERATORS, ...COMPARISONS, "(", ")", "%"].map((symbol) => (
+                <button key={symbol} type="button" className="modu-keypad-key is-symbol"
+                  onClick={() => change(value + symbol)}>{symbol}</button>
+              ))}
+            </div>
+          )}
+          <div className="modu-keypad-actions">
             {(kind === "number" || kind === "decimal" || kind === "integer") && (
               <>
                 {kind !== "integer" && (
-                  <button type="button" className="modu-keypad-key is-symbol" disabled={value.includes(".")}
+                  <button type="button" className="modu-keypad-key is-symbol is-inline-symbol" disabled={value.includes(".")}
                     onClick={() => change(value + ".")}>.</button>
                 )}
-                <button type="button" className="modu-keypad-key is-symbol" disabled={value !== ""} onClick={() => change("-")}>−</button>
+                <button type="button" className="modu-keypad-key is-symbol is-inline-symbol" disabled={value !== ""}
+                  onClick={() => change("-")}>−</button>
               </>
             )}
-            {(kind === "text" || kind === "expression") && [".", "/", ...OPERATORS, ...COMPARISONS, "(", ")", "%"].map((symbol) => (
-              <button key={symbol} type="button" className="modu-keypad-key is-symbol"
-                onClick={() => change(value + symbol)}>{symbol}</button>
-            ))}
-          </div>
-          <div className="modu-keypad-actions">
             <button type="button" className="modu-keypad-action" disabled={!value}
               onClick={() => { onChange(""); setPart(0); }}>{t("keypadClear")}</button>
             <button type="button" className="modu-keypad-action" disabled={!value}
               onClick={() => editPart((text) => text.slice(0, -1))}>⌫ {t("keypadBackspace")}</button>
+            <button type="button" className="modu-keypad-action modu-keypad-close" onClick={onClose}>{t("keypadClose")}</button>
           </div>
         </>
       )}
