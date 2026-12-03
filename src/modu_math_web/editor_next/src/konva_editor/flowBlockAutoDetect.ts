@@ -31,7 +31,7 @@ export function detectAutoFlowBlocks(
   for (const shape of shapes) {
     if (
       shape.type === "interactiveWidget" ||
-      shape.type === "table" ||
+      shape.type === "connector" ||
       shape.interaction?.role === "answer"
     ) {
       return null;
