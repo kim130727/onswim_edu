@@ -148,3 +148,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '8 ÷ 2 = 4'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '8 ÷ 2 = 4',
+              'correct': True,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '4 ÷ 2 = 2',
+              'correct': False,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

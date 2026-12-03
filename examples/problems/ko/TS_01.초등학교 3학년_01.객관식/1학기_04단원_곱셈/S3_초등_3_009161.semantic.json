@@ -6,8 +6,6 @@
     "tags": [],
     "question": "계산에서 □ 안의 숫자 2가 실제로 나타내는 수는 얼마일까요?",
     "required_layout_ids": [
-      "slot.diagram.frame",
-      "slot.diagram.carry_box",
       "slot.diagram.sep_line"
     ],
     "extraction_confidence": 1.0,
@@ -64,48 +62,118 @@
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
-        "text": "① 2",
-        "value": "①"
+        "label": "①",
+        "text": "2",
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
-        "text": "② 20",
-        "value": "②"
+        "label": "②",
+        "text": "20",
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       },
       {
         "id": "slot.choice.option_2",
-        "slot_id": "slot.choice.option_2",
-        "text": "③ 22",
-        "value": "③"
+        "label": "③",
+        "text": "22",
+        "source_refs": [
+          "slot.choice.option_2"
+        ]
       },
       {
         "id": "slot.choice.option_3",
-        "slot_id": "slot.choice.option_3",
-        "text": "④ 24",
-        "value": "④"
+        "label": "④",
+        "text": "24",
+        "source_refs": [
+          "slot.choice.option_3"
+        ]
       },
       {
         "id": "slot.choice.option_4",
-        "slot_id": "slot.choice.option_4",
-        "text": "⑤ 200",
-        "value": "⑤"
+        "label": "⑤",
+        "text": "200",
+        "source_refs": [
+          "slot.choice.option_4"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_1",
-        "value": "② 20"
+        "id": "slot.choice.option_1",
+        "value": "20"
       }
     ],
     "confidence": 1.0,
     "type": "choice",
-    "value": "② 20",
+    "value": "20",
     "unit": "",
     "answer_index": 1,
-    "values": [
-      "② 20"
-    ]
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "② 20"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "2",
+            "correct": false,
+            "label": "①",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "20",
+            "correct": true,
+            "label": "②",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          },
+          {
+            "id": "slot.choice.option_2",
+            "text": "22",
+            "correct": false,
+            "label": "③",
+            "sourceRefs": [
+              "slot.choice.option_2"
+            ]
+          },
+          {
+            "id": "slot.choice.option_3",
+            "text": "24",
+            "correct": false,
+            "label": "④",
+            "sourceRefs": [
+              "slot.choice.option_3"
+            ]
+          },
+          {
+            "id": "slot.choice.option_4",
+            "text": "200",
+            "correct": false,
+            "label": "⑤",
+            "sourceRefs": [
+              "slot.choice.option_4"
+            ]
+          }
+        ]
+      }
+    }
   }
 }

@@ -334,6 +334,31 @@
 
 .modu-canvas-choice:disabled {
   cursor: default;
+  background: var(--mm-canvas-choice-bg);
+}
+
+.modu-canvas-choice[aria-pressed="true"]:disabled {
+  background: var(--mm-canvas-choice-bg-selected);
+}
+
+.modu-canvas-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+
+.modu-canvas-choice.is-wrapped-card {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .modu-canvas-choice-badge {
@@ -633,19 +658,23 @@
 
 /* Lucian base and theme aliases used by the editor and student app. */
 .ux {
+  --ux-page: var(--mm-color-bg-app);
   --ux-surface: var(--mm-color-bg-surface);
   --ux-surface-2: var(--mm-color-bg-subtle);
   --ux-line: var(--mm-color-border-subtle);
+  --ux-line-2: var(--mm-color-border-strong);
   --ux-ink: var(--mm-color-text-primary);
   --ux-ink-2: var(--mm-color-text-secondary);
   --ux-ink-3: var(--mm-color-text-muted);
   --ux-accent: var(--mm-color-primary);
+  --ux-accent-soft: var(--mm-color-primary-soft);
   --ux-accent-ink: var(--mm-color-bg-surface);
   --ux-mint: var(--mm-color-success-text);
   --ux-danger: var(--mm-color-danger-text);
   --ux-shadow: var(--mm-color-border-subtle);
   --ux-shadow-strong: var(--mm-color-border-strong);
   --ux-ease: var(--mm-p-ease);
+  --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
   box-sizing: border-box;
   font-family: inherit;
 }

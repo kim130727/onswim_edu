@@ -55,7 +55,7 @@
       "id": "slot.diagram.carry_digit.text",
       "type": "text",
       "attributes": {
-        "x": 168.87,
+        "x": 170.87,
         "y": 86.94,
         "fill": "#db2777",
         "font-family": "\"Noto Sans KR\", sans-serif",
@@ -177,6 +177,23 @@
         "layout_slot_id": "slot.diagram.res.place.0"
       },
       "text": "4"
+    },
+    {
+      "id": "konva_1796271622999_rect_1241884.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 163.11,
+        "y": 62.92,
+        "width": 27.08,
+        "height": 33.66,
+        "fill": "#ffffff",
+        "stroke": "#111827",
+        "stroke-width": 1.2
+      },
+      "source_ref": "konva_1796271622999_rect_1241884",
+      "refs": {
+        "layout_slot_id": "konva_1796271622999_rect_1241884"
+      }
     },
     {
       "id": "slot.choice.option_0.text",

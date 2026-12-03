@@ -146,3 +146,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '42 ÷ 7 = 6'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '18 ÷ 6 = 3',
+              'correct': False,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '42 ÷ 7 = 6',
+              'correct': True,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

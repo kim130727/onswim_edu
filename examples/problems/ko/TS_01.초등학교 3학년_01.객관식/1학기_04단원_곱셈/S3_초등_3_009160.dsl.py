@@ -153,10 +153,10 @@ SOLVABLE = {
     },
 }
 EDITOR_ANSWER_REVIEW = {'mode': 'choice',
- 'show_canvas': False,
+ 'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '㉠ 71 × 4', 'ref': 'slot.choice.option_0'}],
+ 'answers': [{'value': '㉠ 71 × 4'}],
  'choices': [{'id': 'slot.choice.option_0',
               'text': '㉠ 71 × 4',
               'correct': True,

@@ -36,7 +36,7 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "1. 35 ÷ 7의 몫을 구할 때 필요한 곱셈식은 어느 것일까요?",
+        "text": "35 ÷ 7의 몫을 구할 때 필요한 곱셈식은 어느 것일까요?",
         "style_role": "body",
         "x": 32.0,
         "y": 22.0,
@@ -47,7 +47,9 @@
         "font_size": 24,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -70,7 +72,9 @@
           "value": "①",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -93,7 +97,9 @@
           "value": "②",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -116,7 +122,9 @@
           "value": "③",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -139,7 +147,9 @@
           "value": "④",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -162,7 +172,9 @@
           "value": "⑤",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     }
   ],

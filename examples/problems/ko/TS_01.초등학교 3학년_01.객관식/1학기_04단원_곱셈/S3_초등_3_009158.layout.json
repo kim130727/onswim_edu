@@ -21,10 +21,7 @@
       "id": "region.diagram",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.diagram.item_ga",
-        "slot.diagram.item_na"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.choices",
@@ -54,36 +51,6 @@
         "semantic_role": "question",
         "semantic_role_source": "explicit"
       }
-    },
-    {
-      "id": "slot.diagram.item_ga",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉠ 29 × 5 = 105",
-        "style_role": "body",
-        "x": 620.0,
-        "y": 108.0,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.diagram.item_na",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉡ 48 × 4 = 192",
-        "style_role": "body",
-        "x": 620.0,
-        "y": 152.0,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
     }
   ],
   "groups": [],
@@ -93,8 +60,6 @@
     "region.stem",
     "slot.stem.question",
     "region.diagram",
-    "slot.diagram.item_ga",
-    "slot.diagram.item_na",
     "region.choices"
   ]
 }

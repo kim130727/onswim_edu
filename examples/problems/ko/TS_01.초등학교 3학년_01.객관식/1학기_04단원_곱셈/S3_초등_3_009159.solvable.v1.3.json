@@ -66,92 +66,217 @@
       "5"
     ],
     "unit": "",
-    "values": [
-      "1",
-      "2",
-      "3",
-      "4",
-      "5"
-    ],
     "blanks": [],
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
+        "label": "1",
         "text": "1",
-        "value": "1"
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
+        "label": "2",
         "text": "2",
-        "value": "2"
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       },
       {
         "id": "slot.choice.option_2",
-        "slot_id": "slot.choice.option_2",
+        "label": "3",
         "text": "3",
-        "value": "3"
+        "source_refs": [
+          "slot.choice.option_2"
+        ]
       },
       {
         "id": "slot.choice.option_3",
-        "slot_id": "slot.choice.option_3",
+        "label": "4",
         "text": "4",
-        "value": "4"
+        "source_refs": [
+          "slot.choice.option_3"
+        ]
       },
       {
         "id": "slot.choice.option_4",
-        "slot_id": "slot.choice.option_4",
+        "label": "5",
         "text": "5",
-        "value": "5"
+        "source_refs": [
+          "slot.choice.option_4"
+        ]
       },
       {
         "id": "slot.choice.option_5",
-        "slot_id": "slot.choice.option_5",
+        "label": "6",
         "text": "6",
-        "value": "6"
+        "source_refs": [
+          "slot.choice.option_5"
+        ]
       },
       {
         "id": "slot.choice.option_6",
-        "slot_id": "slot.choice.option_6",
+        "label": "7",
         "text": "7",
-        "value": "7"
+        "source_refs": [
+          "slot.choice.option_6"
+        ]
       },
       {
         "id": "slot.choice.option_7",
-        "slot_id": "slot.choice.option_7",
+        "label": "8",
         "text": "8",
-        "value": "8"
+        "source_refs": [
+          "slot.choice.option_7"
+        ]
       },
       {
         "id": "slot.choice.option_8",
-        "slot_id": "slot.choice.option_8",
+        "label": "9",
         "text": "9",
-        "value": "9"
+        "source_refs": [
+          "slot.choice.option_8"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_0",
+        "id": "slot.choice.option_0",
         "value": "1"
       },
       {
-        "slot_id": "slot.choice.option_1",
+        "id": "slot.choice.option_1",
         "value": "2"
       },
       {
-        "slot_id": "slot.choice.option_2",
+        "id": "slot.choice.option_2",
         "value": "3"
       },
       {
-        "slot_id": "slot.choice.option_3",
+        "id": "slot.choice.option_3",
         "value": "4"
       },
       {
-        "slot_id": "slot.choice.option_4",
+        "id": "slot.choice.option_4",
         "value": "5"
       }
-    ]
+    ],
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "1"
+          },
+          {
+            "value": "2"
+          },
+          {
+            "value": "3"
+          },
+          {
+            "value": "4"
+          },
+          {
+            "value": "5"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "1",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "2",
+            "correct": true,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          },
+          {
+            "id": "slot.choice.option_2",
+            "text": "3",
+            "correct": true,
+            "label": "3",
+            "sourceRefs": [
+              "slot.choice.option_2"
+            ]
+          },
+          {
+            "id": "slot.choice.option_3",
+            "text": "4",
+            "correct": true,
+            "label": "4",
+            "sourceRefs": [
+              "slot.choice.option_3"
+            ]
+          },
+          {
+            "id": "slot.choice.option_4",
+            "text": "5",
+            "correct": true,
+            "label": "5",
+            "sourceRefs": [
+              "slot.choice.option_4"
+            ]
+          },
+          {
+            "id": "slot.choice.option_5",
+            "text": "6",
+            "correct": false,
+            "label": "6",
+            "sourceRefs": [
+              "slot.choice.option_5"
+            ]
+          },
+          {
+            "id": "slot.choice.option_6",
+            "text": "7",
+            "correct": false,
+            "label": "7",
+            "sourceRefs": [
+              "slot.choice.option_6"
+            ]
+          },
+          {
+            "id": "slot.choice.option_7",
+            "text": "8",
+            "correct": false,
+            "label": "8",
+            "sourceRefs": [
+              "slot.choice.option_7"
+            ]
+          },
+          {
+            "id": "slot.choice.option_8",
+            "text": "9",
+            "correct": false,
+            "label": "9",
+            "sourceRefs": [
+              "slot.choice.option_8"
+            ]
+          }
+        ]
+      }
+    },
+    "target": {
+      "type": "multiple_choice_set"
+    }
   },
   "diagnostics": {
     "skills": [

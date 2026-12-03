@@ -1,0 +1,268 @@
+/* Lucian UX/UI Prompt #015 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#015 */
+/* Lucian UX/UI Prompt #019 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#019 */
+
+.u015.modu-choice-root {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.u015 .u015-grp.modu-panel-choices {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+
+.u015 .u015-grp.modu-panel-choices.is-grid-compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+}
+
+.u015 .u015-grp.modu-panel-choices.is-grid-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+
+.u015 .u015-grp.modu-panel-choices.is-stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Sliding selection border frame from Lucian #015 */
+.u015 .u015-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  box-shadow:
+    0 0 0 2px var(--ux-accent),
+    0 14px 28px -18px color-mix(in srgb, var(--ux-accent) 65%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ux-accent) 9%, transparent),
+    transparent 70%
+  );
+  transition:
+    left 0.5s var(--ux-spring),
+    top 0.5s var(--ux-spring),
+    width 0.5s var(--ux-spring),
+    height 0.5s var(--ux-spring),
+    opacity 0.2s var(--ux-ease);
+}
+
+.u015 .u015-frame.is-visible {
+  opacity: 1;
+}
+
+.u015 .u015-frame.is-instant {
+  transition: none;
+}
+
+/* Choice card button combining Lucian #015 card physics + Onswim tokens */
+.u015 .u015-opt.modu-panel-choice {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: max(52px, var(--mm-touch-min));
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ux-surface);
+  color: var(--ux-ink);
+  font-family: inherit;
+  font-size: var(--mm-synced-prompt-size, var(--mm-problem-font-size));
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1.5px var(--ux-line-2),
+    0 2px 6px -4px color-mix(in srgb, var(--ux-shadow-strong) 40%, transparent);
+  transition:
+    transform 0.4s var(--ux-spring),
+    box-shadow 0.25s var(--ux-ease),
+    background-color 0.25s var(--ux-ease),
+    color 0.25s var(--ux-ease);
+}
+
+.u015 .u015-opt.modu-panel-choice.is-centered {
+  justify-content: center;
+  text-align: center;
+}
+
+.u015 .u015-opt.modu-panel-choice:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ux-accent-soft) 55%, var(--ux-surface));
+  box-shadow:
+    inset 0 0 0 1.5px var(--ux-accent),
+    0 6px 14px -10px color-mix(in srgb, var(--ux-accent) 45%, transparent);
+}
+
+.u015 .u015-opt.modu-panel-choice:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.u015 .u015-opt.modu-panel-choice:focus-visible {
+  outline: 2.5px solid var(--ux-accent);
+  outline-offset: 3px;
+}
+
+.u015 .u015-opt.modu-panel-choice[aria-pressed="true"] {
+  background: var(--ux-accent-soft);
+  color: var(--mm-choice-text-selected);
+  box-shadow: inset 0 0 0 1.5px var(--ux-accent);
+}
+
+/* Multi-choice uses a direct crisp accent ring per selected card */
+.u015.is-multi .u015-opt.modu-panel-choice[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--ux-accent),
+    0 10px 22px -16px color-mix(in srgb, var(--ux-accent) 60%, transparent);
+}
+
+.u015 .u015-opt.modu-panel-choice[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--mm-btn-soft-bg-hover);
+}
+
+.u015 .u015-opt.modu-panel-choice:disabled {
+  cursor: default;
+  opacity: 0.62;
+  transform: none;
+}
+
+/* Circled number badge (① ② ③ ④ ⑤ ...) */
+.u015 .u015-num {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
+  font-size: 0.82em;
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1.5px var(--ux-line-2);
+  transition:
+    background-color 0.25s var(--ux-ease),
+    color 0.25s var(--ux-ease),
+    box-shadow 0.25s var(--ux-ease),
+    transform 0.45s var(--ux-spring);
+}
+
+.u015 .u015-opt.modu-panel-choice:hover:not(:disabled) .u015-num {
+  color: var(--ux-accent);
+  box-shadow: inset 0 0 0 1.5px var(--ux-accent);
+}
+
+.u015 .u015-opt.modu-panel-choice[aria-pressed="true"] .u015-num {
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
+  box-shadow: inset 0 0 0 1.5px var(--ux-accent);
+  transform: scale(1.06);
+}
+
+/* Option label text */
+.u015 .u015-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.u015 .u015-opt.modu-panel-choice.is-centered .u015-label {
+  flex: 0 1 auto;
+}
+
+/* Sliding check badge ported from Lucian #019 */
+.u015 .u019-chk {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 0;
+  height: 20px;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  color: var(--ux-accent);
+  transform: scale(0.5);
+  transition:
+    width 0.45s var(--ux-spring),
+    margin-left 0.45s var(--ux-spring),
+    opacity 0.25s var(--ux-ease),
+    transform 0.45s var(--ux-spring);
+}
+
+.u015 .u019-chk svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u015 .u015-opt.modu-panel-choice[aria-pressed="true"] .u019-chk {
+  width: 20px;
+  margin-left: 2px;
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Compact preview & narrow screens */
+.modu-student-problem-view.is-compact .u015 .u015-opt.modu-panel-choice {
+  min-height: 44px;
+  padding: 9px 12px;
+  gap: 8px;
+  border-radius: 12px;
+}
+
+.modu-student-problem-view.is-compact .u015 .u015-num {
+  width: 24px;
+  height: 24px;
+  font-size: 0.78em;
+}
+
+@container (max-width: 340px) {
+  .u015 .u015-opt.modu-panel-choice {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .u015 .u015-num {
+    width: 25px;
+    height: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u015 .u015-frame,
+  .u015 .u015-opt.modu-panel-choice,
+  .u015 .u015-num,
+  .u015 .u019-chk {
+    transition: none;
+  }
+
+  .u015 .u015-opt.modu-panel-choice:active:not(:disabled),
+  .u015 .u015-opt.modu-panel-choice[aria-pressed="true"] .u015-num {
+    transform: none;
+  }
+}

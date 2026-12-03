@@ -5,9 +5,7 @@
     "title": "크기가 더 큰 것 기호 선택하기",
     "tags": [],
     "question": "크기가 더 큰 것을 선택하세요.",
-    "required_layout_ids": [
-      "slot.diagram.bg"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -58,20 +56,24 @@
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
+        "label": "1",
         "text": "㉠ 34 × 9",
-        "value": "㉠"
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
+        "label": "2",
         "text": "㉡ 290",
-        "value": "㉡"
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_0",
+        "id": "slot.choice.option_0",
         "value": "㉠ 34 × 9"
       }
     ],
@@ -80,8 +82,41 @@
     "value": "㉠ 34 × 9",
     "unit": "",
     "answer_index": 0,
-    "values": [
-      "㉠ 34 × 9"
-    ]
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "㉠ 34 × 9"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "㉠ 34 × 9",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "㉡ 290",
+            "correct": false,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          }
+        ]
+      }
+    }
   }
 }

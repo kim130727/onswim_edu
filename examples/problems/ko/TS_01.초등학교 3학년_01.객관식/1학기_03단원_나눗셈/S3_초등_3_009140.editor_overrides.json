@@ -1,0 +1,16 @@
+{
+  "slots": {
+    "slot.stem.question": {
+      "text": "곱셈식 2 × 4 = 8을 나눗셈식으로 바르게 나타낸 것을 선택하세요.",
+      "semantic_role": "question",
+      "semantic_role_source": "explicit"
+    }
+  },
+  "version": 1,
+  "deleted_slots": [
+    "slot.choice.option_0",
+    "slot.choice.option_1",
+    "slot.choice.label_0",
+    "slot.choice.label_1"
+  ]
+}

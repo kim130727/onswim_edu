@@ -33,30 +33,67 @@
     "value": "8 ÷ 2 = 4",
     "unit": "",
     "answer_index": 0,
-    "values": [
-      "8 ÷ 2 = 4"
-    ],
     "blanks": [],
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
+        "label": "1",
         "text": "8 ÷ 2 = 4",
-        "value": "8 ÷ 2 = 4"
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
+        "label": "2",
         "text": "4 ÷ 2 = 2",
-        "value": "4 ÷ 2 = 2"
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_0",
+        "id": "slot.choice.option_0",
         "value": "8 ÷ 2 = 4"
       }
-    ]
+    ],
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "8 ÷ 2 = 4"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "8 ÷ 2 = 4",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "4 ÷ 2 = 2",
+            "correct": false,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          }
+        ]
+      }
+    }
   },
   "diagnostics": {
     "skills": [

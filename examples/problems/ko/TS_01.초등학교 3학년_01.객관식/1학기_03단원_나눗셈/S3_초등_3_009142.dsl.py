@@ -146,3 +146,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '30 ÷ 6 = 5'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '30 ÷ 6 = 5',
+              'correct': True,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '30 ÷ 5 = 6',
+              'correct': False,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

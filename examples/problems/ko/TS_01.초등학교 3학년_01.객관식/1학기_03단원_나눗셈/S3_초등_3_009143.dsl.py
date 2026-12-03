@@ -148,3 +148,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '20 - 5 - 5 - 5 - 5 = 0'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '20 - 5 - 5 - 5 - 5 = 0',
+              'correct': True,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '20 - 4 - 4 - 4 - 4 - 4 = 0',
+              'correct': False,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

@@ -5,9 +5,7 @@
     "title": "나눗셈의 몫이 7인 식 선택하기",
     "tags": [],
     "question": "나눗셈의 몫이 7인 것을 선택하세요.",
-    "required_layout_ids": [
-      "slot.diagram.frame"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -19,10 +17,7 @@
         "slot.stem.question"
       ],
       "instruction": [],
-      "choice": [
-        "slot.choice.option_0",
-        "slot.choice.option_1"
-      ],
+      "choice": [],
       "answer_prompt": []
     },
     "presentation_prompt": "나눗셈의 몫이 7인 것을 선택하세요."
@@ -88,18 +83,17 @@
     "unit": "",
     "answer_index": 0,
     "presentation": {
-      "mode": "canvas_select",
+      "mode": "choice",
       "show_canvas": true,
       "editor_managed": true,
       "review": {
-        "mode": "canvas_select",
+        "mode": "choice",
         "show_canvas": true,
         "status": "pending",
         "note": "",
         "answers": [
           {
-            "value": "㉠ 42 ÷ 6 = 7",
-            "ref": "slot.choice.option_0"
+            "value": "㉠ 42 ÷ 6 = 7"
           }
         ],
         "choices": [

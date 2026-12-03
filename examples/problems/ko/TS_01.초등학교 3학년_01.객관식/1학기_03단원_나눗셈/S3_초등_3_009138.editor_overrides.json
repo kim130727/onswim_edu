@@ -12,39 +12,19 @@
       "width": 111.39,
       "height": 97.19
     },
-    "slot.diagram.choice_frame": {
-      "x": 290.99,
-      "y": 104.21,
-      "width": 117.14,
-      "height": 58.15
-    },
     "slot.diagram.example_title": {
       "x": 171.09
     },
     "slot.diagram.example_expr": {
       "x": 161.5,
       "y": 149.72
-    },
-    "slot.choice.option_0": {
-      "x": 309.18,
-      "y": 143.1
-    },
-    "slot.choice.option_1": {
-      "x": 436.94,
-      "y": 142.53
-    },
-    "konva_1795397215423_paste_1345119_0": {
-      "x": 416.46,
-      "y": 103.78,
-      "width": 117.14,
-      "height": 58.15,
-      "fill": "#ffedd5",
-      "stroke": "#f59e0b",
-      "stroke_width": 1.5
     }
   },
   "version": 1,
-  "slot_regions": {
-    "konva_1795397215423_paste_1345119_0": "region.diagram"
-  }
+  "deleted_slots": [
+    "slot.diagram.choice_frame",
+    "konva_1795397215423_paste_1345119_0",
+    "slot.choice.option_0",
+    "slot.choice.option_1"
+  ]
 }

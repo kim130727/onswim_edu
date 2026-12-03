@@ -23,20 +23,15 @@
       "flow": "absolute",
       "slot_ids": [
         "slot.diagram.example_box",
-        "slot.diagram.choice_frame",
         "slot.diagram.example_title",
-        "slot.diagram.example_expr",
-        "konva_1795397215423_paste_1345119_0"
+        "slot.diagram.example_expr"
       ]
     },
     {
       "id": "region.choices",
       "role": "choices",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.option_0",
-        "slot.choice.option_1"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -104,84 +99,6 @@
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
-    },
-    {
-      "id": "slot.diagram.choice_frame",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 290.99,
-        "y": 104.21,
-        "width": 117.14,
-        "height": 58.15,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5,
-        "fill": "#ffedd5"
-      }
-    },
-    {
-      "id": "slot.choice.option_0",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "18 ÷ 2",
-        "style_role": "body",
-        "x": 309.18,
-        "y": 143.1,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 0,
-          "value": "18 ÷ 2",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.choice.option_1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "27 ÷ 9",
-        "style_role": "body",
-        "x": 436.94,
-        "y": 142.53,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 1,
-          "value": "27 ÷ 9",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "konva_1795397215423_paste_1345119_0",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 416.46,
-        "y": 103.78,
-        "width": 117.14,
-        "height": 58.15,
-        "fill": "#ffedd5",
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
     }
   ],
   "groups": [],
@@ -192,12 +109,8 @@
     "slot.stem.question",
     "region.diagram",
     "slot.diagram.example_box",
-    "slot.diagram.choice_frame",
     "slot.diagram.example_title",
     "slot.diagram.example_expr",
-    "region.choices",
-    "slot.choice.option_0",
-    "slot.choice.option_1",
-    "konva_1795397215423_paste_1345119_0"
+    "region.choices"
   ]
 }

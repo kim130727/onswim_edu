@@ -155,3 +155,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '㉡'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '㉠ 71 × 2',
+              'correct': False,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '㉡ 42 × 4',
+              'correct': True,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

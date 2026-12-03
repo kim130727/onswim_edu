@@ -4,16 +4,23 @@
   "metadata": {
     "title": "곱이 30 × 5보다 더 큰 것 선택하기",
     "tags": [],
-    "question": "25. 곱이 30 × 5보다 더 큰 것을 찾아 선택하세요.",
-    "required_layout_ids": [
-      "slot.diagram.frame"
-    ],
+    "question": "곱이 30 × 5보다 더 큰 것을 찾아 선택하세요.",
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
     "subject": "수학",
     "chapter": "04단원_곱셈",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "곱이 30 × 5보다 더 큰 것을 찾아 선택하세요."
   },
   "domain": {
     "objects": [
@@ -49,33 +56,71 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "㉡",
-    "unit": "",
-    "answer_index": 1,
-    "values": [
-      "㉡"
-    ],
     "blanks": [],
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
-        "text": "㉠",
-        "value": "㉠"
+        "label": "1",
+        "text": "㉠ 71 × 2",
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
-        "text": "㉡",
-        "value": "㉡"
+        "label": "2",
+        "text": "㉡ 42 × 4",
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_1",
-        "value": "㉡"
+        "id": "slot.choice.option_1",
+        "value": "㉡ 42 × 4"
       }
-    ]
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "㉡ 42 × 4",
+    "unit": "",
+    "answer_index": 1,
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "㉡"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "㉠ 71 × 2",
+            "correct": false,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "㉡ 42 × 4",
+            "correct": true,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          }
+        ]
+      }
+    }
   }
 }

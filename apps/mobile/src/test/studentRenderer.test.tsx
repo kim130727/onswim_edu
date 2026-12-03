@@ -407,4 +407,110 @@ describe("shared student-renderer", () => {
     );
     expect(panelView.container.querySelector(".u406.u406-b.u406-panel")).toBeInTheDocument();
   });
+
+  it("wraps independent canvas_select choice figures into cards on narrow viewports while keeping shapes visible", () => {
+    const item = normalizeProblemContent({
+      prompt: "반직선을 선택하세요.",
+      presentation: {
+        mode: "canvas_select",
+        show_canvas: true,
+        canvas_choices: [
+          { choice_id: "c0", value: "1", label: "1번", element_ids: ["r0"] },
+          { choice_id: "c1", value: "2", label: "2번", element_ids: ["r1"] },
+          { choice_id: "c2", value: "3", label: "3번", element_ids: ["r2"] },
+        ],
+      },
+      renderer_data: {
+        view_box: { width: 886, height: 220 },
+        elements: [
+          { id: "r0", type: "rect", attributes: { x: 20, y: 40, width: 240, height: 110, fill: "transparent" } },
+          { id: "p0", type: "path", attributes: { d: "M 40 120 Q 100 60 220 80", stroke: "#111", "stroke-width": 2, fill: "none" } },
+          { id: "r1", type: "rect", attributes: { x: 290, y: 40, width: 240, height: 110, fill: "transparent" } },
+          { id: "p1", type: "path", attributes: { d: "M 310 60 L 340 120 L 500 100", stroke: "#111", "stroke-width": 2, fill: "none" } },
+          { id: "r2", type: "rect", attributes: { x: 560, y: 40, width: 240, height: 110, fill: "transparent" } },
+          { id: "l2", type: "line", attributes: { x1: 580, y1: 60, x2: 780, y2: 120, stroke: "#111", "stroke-width": 2 } },
+        ],
+      },
+    });
+    const { container } = render(
+      <StudentProblemView item={item} value="3" enabled={false} locale="ko" onChange={() => undefined} />,
+    );
+    expect(container.querySelector(".modu-canvas-choice-grid")).toBeInTheDocument();
+    expect(container.querySelectorAll(".modu-canvas-choice.is-wrapped-card").length).toBe(3);
+    expect(container.querySelectorAll(".modu-canvas-choice.is-wrapped-card > svg path, .modu-canvas-choice.is-wrapped-card > svg line").length).toBe(3);
+  });
+
+  it("shows circled number badges for unnumbered choices and avoids double-numbering or OX numbering", () => {
+    const unnumbered = normalizeProblemContent({
+      id: 40,
+      prompt: "계산 결과가 더 작은 것을 선택하세요.",
+      presentation: { mode: "panel_input", show_canvas: false },
+      input_schema: {
+        fields: [
+          {
+            id: "answer",
+            type: "choice",
+            choices: [
+              { label: "32 × 3", value: "1" },
+              { label: "20 × 4", value: "2" },
+            ],
+          },
+        ],
+      },
+    });
+    const onSelect = vi.fn();
+    const { container, rerender } = render(
+      <StudentProblemView item={unnumbered} value="2" enabled locale="ko" onChange={vi.fn()} onAnswerSelected={onSelect} />,
+    );
+    const badges = Array.from(container.querySelectorAll(".u015-num")).map((el) => el.textContent);
+    expect(badges).toEqual(["1", "2"]);
+    expect(container.querySelector(".u015-frame")).toBeInTheDocument();
+
+    const first = screen.getByTestId("panel-choice-0-0");
+    const second = screen.getByTestId("panel-choice-0-1");
+    expect(second).toHaveAttribute("aria-pressed", "true");
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(second);
+
+    const prefixed = normalizeProblemContent({
+      id: 41,
+      prompt: "옳은 것을 고르세요.",
+      presentation: { mode: "panel_input", show_canvas: false },
+      input_schema: {
+        fields: [
+          {
+            id: "answer",
+            type: "choice",
+            choices: [
+              { label: "(1) 10", value: "1" },
+              { label: "(2) 20", value: "2" },
+            ],
+          },
+        ],
+      },
+    });
+    rerender(<StudentProblemView item={prefixed} value={null} enabled locale="ko" onChange={vi.fn()} />);
+    expect(container.querySelectorAll(".u015-num").length).toBe(0);
+
+    const ox = normalizeProblemContent({
+      id: 42,
+      prompt: "맞으면 O, 틀리면 X를 고르세요.",
+      presentation: { mode: "panel_input", show_canvas: false },
+      input_schema: {
+        fields: [
+          {
+            id: "answer",
+            type: "choice",
+            choices: [
+              { label: "O", value: "O" },
+              { label: "X", value: "X" },
+            ],
+          },
+        ],
+      },
+    });
+    rerender(<StudentProblemView item={ox} value={null} enabled locale="ko" onChange={vi.fn()} />);
+    expect(container.querySelectorAll(".u015-num").length).toBe(0);
+  });
 });

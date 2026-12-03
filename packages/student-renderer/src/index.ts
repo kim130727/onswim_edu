@@ -5,6 +5,7 @@ export * from "./presentation";
 export * from "./slots";
 export * from "./RendererCanvas";
 export * from "./AnswerInputPanel";
+export * from "./PanelChoiceGroup";
 export * from "./StudentFeedbackPill";
 export * from "./StudentProblemView";
 export * from "./widgets/types";

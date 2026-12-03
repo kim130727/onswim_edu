@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import "./CanvasDigitInput.css";
 import { MathKeypad } from "./MathKeypad";
+import { PanelChoiceGroup } from "./PanelChoiceGroup";
 import { translateStudent } from "./strings";
 import type { NormalizedStudentItem, StudentLocale } from "./types";
 
@@ -79,38 +80,27 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
               <label htmlFor={field.choices.length ? undefined : `modu-panel-input-${item.id}-${index}`}>{label}</label>
             )}
             {field.choices.length > 0 ? (
-              <div className="modu-panel-choices" role="group" aria-label={showFieldLabel ? undefined : label}>
-                {field.choices.map((choice, choiceIndex) => {
-                  const multi = field.type === "multi_choice";
-                  const selected = multi ? Array.isArray(value) && value.includes(choice.value) : current === choice.value;
-                  return (
-                    <button key={`${choice.value}-${choiceIndex}`} type="button"
-                      className="modu-panel-choice" aria-pressed={selected}
-                      data-testid={`panel-choice-${index}-${choiceIndex}`} disabled={!enabled}
-                      onClick={() => {
-                        if (multi) {
-                          const previous = Array.isArray(value) ? value : [];
-                          onChange(selected ? previous.filter((entry) => entry !== choice.value) : [...previous, choice.value]);
-                        } else {
-                          updateField(index, choice.value, true);
-                        }
-                      }}>
-                      {selected && (
-                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-                          <path
-                            d="M4 9.2L7.3 12.5L14 5.6"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      )}
-                      {choice.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <PanelChoiceGroup
+                choices={field.choices}
+                fieldIndex={index}
+                multi={field.type === "multi_choice"}
+                selectedValues={
+                  field.type === "multi_choice"
+                    ? (Array.isArray(value) ? value.map(String) : [])
+                    : current ? [current] : []
+                }
+                enabled={enabled}
+                ariaLabel={showFieldLabel ? undefined : label}
+                onSelect={(choiceValue) => {
+                  if (field.type === "multi_choice") {
+                    const previous = Array.isArray(value) ? value : [];
+                    const selected = previous.map(String).includes(choiceValue);
+                    onChange(selected ? previous.filter((entry) => String(entry) !== choiceValue) : [...previous, choiceValue]);
+                  } else {
+                    updateField(index, choiceValue, true);
+                  }
+                }}
+              />
             ) : (
               <>
                 <div className="modu-answer-input-row">

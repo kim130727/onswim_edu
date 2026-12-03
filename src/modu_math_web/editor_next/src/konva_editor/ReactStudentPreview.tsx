@@ -55,6 +55,23 @@ function choiceOrdinal(raw: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+function formatChoiceDisplay(label: string, text: string): string {
+  const cleanLabel = label.trim();
+  const cleanText = text.trim();
+  if (!cleanText) return cleanLabel;
+  if (!cleanLabel || cleanText === cleanLabel || cleanText.startsWith(cleanLabel)) {
+    return cleanText;
+  }
+  const labelOrd = choiceOrdinal(cleanLabel);
+  if (labelOrd !== null) {
+    const textPrefix = cleanText.match(/^([①-⑳]|\([1-9][0-9]?\)|[1-9][0-9]?[.)번])/);
+    if (textPrefix && choiceOrdinal(textPrefix[1].replace(/번$/, "")) === labelOrd) {
+      return cleanText;
+    }
+  }
+  return `${cleanLabel} ${cleanText}`;
+}
+
 function resolveChoiceOption(
   rawValue: string,
   options: ChoiceOption[],
@@ -118,7 +135,7 @@ function buildPreviewAnswerGuide(
         return Boolean(normLabel && normalizedAnswer(choice.label ?? "") === normLabel);
       });
       const token = matched ? (matched.value ?? matched.choice_id ?? matched.label ?? "") : src.text;
-      const displayValue = src.text && src.text !== src.label ? `${src.label} ${src.text}` : (src.text || src.label);
+      const displayValue = formatChoiceDisplay(src.label, src.text);
       entries.push({ label: sources.length === 1 ? "정답" : `정답 ${entries.length + 1}`, displayValue, fillToken: token });
       if (token) tokens.push(token);
     }
@@ -152,9 +169,7 @@ function buildPreviewAnswerGuide(
     const raw = review.answers[0]?.value ?? primaryChoice?.text ?? primaryChoice?.label ?? "";
     const matched = resolveChoiceOption(raw, field.choices, primaryChoice);
     const displayValue = primaryChoice
-      ? (primaryChoice.text && primaryChoice.text !== primaryChoice.label
-        ? `${primaryChoice.label} ${primaryChoice.text}`
-        : (matched?.label || primaryChoice.text || primaryChoice.label))
+      ? formatChoiceDisplay(primaryChoice.label, primaryChoice.text || matched?.label || "")
       : (matched?.label || comparisonCanonical(raw) || raw);
     const fillToken = matched?.value ?? raw;
     const entries: GuideAnswerEntry[] = displayValue
@@ -192,7 +207,7 @@ function buildPreviewAnswerGuide(
   if (correctChoices.length > 0) {
     const entries: GuideAnswerEntry[] = correctChoices.map((choice, idx) => ({
       label: correctChoices.length === 1 ? "정답" : `정답 ${idx + 1}`,
-      displayValue: choice.text && choice.text !== choice.label ? `${choice.label} ${choice.text}` : (choice.text || choice.label),
+      displayValue: formatChoiceDisplay(choice.label, choice.text),
     }));
     return { entries, fillValue: null, canFill: false };
   }

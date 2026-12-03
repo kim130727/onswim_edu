@@ -193,11 +193,11 @@ SOLVABLE = {
         },
     },
 }
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '18 ÷ 2', 'ref': 'slot.choice.option_0'}],
+ 'answers': [{'value': '18 ÷ 2'}],
  'choices': [{'id': 'choice.canvas.konva_1795504614807_select_530609',
               'text': '18 ÷ 2',
               'correct': True,

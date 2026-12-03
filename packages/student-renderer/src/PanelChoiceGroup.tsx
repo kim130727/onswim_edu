@@ -1,0 +1,185 @@
+// Lucian UX/UI Prompt #015 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#015
+// Lucian UX/UI Prompt #019 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#019
+import React, { useEffect, useLayoutEffect, useRef } from "react";
+import "./PanelChoiceGroup.css";
+import type { ChoiceOption } from "./types";
+
+const EXISTING_MARKER_RE = /^(?:\(\s*[1-9]\d*\s*\)|[①-⑳]|[1-9]\d*[.)]|[ㄱ-ㅎ][.)]|[A-Ea-e][.)])\s*/;
+const SYMBOL_OR_OX_RE = /^(?:[OoXx○×◯✕]|[<>=≤≥≠+−×÷*/-])$/;
+
+export function shouldShowChoiceNumber(choices: ChoiceOption[]): boolean {
+  if (choices.length < 2) return false;
+  const labels = choices.map((c) => c.label.trim());
+  if (labels.every((l) => SYMBOL_OR_OX_RE.test(l))) return false;
+  if (labels.some((l) => EXISTING_MARKER_RE.test(l))) return false;
+  return true;
+}
+
+function getChoiceLayoutMode(choices: ChoiceOption[]): "grid-compact" | "grid-wide" | "stacked" {
+  const maxLen = choices.reduce((max, c) => Math.max(max, c.label.trim().length), 0);
+  if (maxLen > 18) return "stacked";
+  if (maxLen > 10) return "grid-wide";
+  return "grid-compact";
+}
+
+export interface PanelChoiceGroupProps {
+  choices: ChoiceOption[];
+  fieldIndex: number;
+  multi: boolean;
+  selectedValues: string[];
+  enabled: boolean;
+  ariaLabel?: string;
+  onSelect: (choiceValue: string) => void;
+}
+
+export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
+  choices,
+  fieldIndex,
+  multi,
+  selectedValues,
+  enabled,
+  ariaLabel,
+  onSelect,
+}) => {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLSpanElement>(null);
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hadSelectionRef = useRef(false);
+
+  const showNumbers = shouldShowChoiceNumber(choices);
+  const layoutMode = getChoiceLayoutMode(choices);
+  const selectedIndex = multi
+    ? -1
+    : choices.findIndex((choice) => selectedValues.includes(choice.value));
+
+  // Sync the Lucian #015 sliding selection frame to the active single-choice card.
+  useLayoutEffect(() => {
+    if (multi) return;
+    const frame = frameRef.current;
+    if (!frame) return;
+
+    if (selectedIndex < 0) {
+      hadSelectionRef.current = false;
+      frame.classList.remove("is-visible");
+      return;
+    }
+
+    const activeButton = buttonRefs.current[selectedIndex];
+    if (!activeButton) {
+      hadSelectionRef.current = false;
+      frame.classList.remove("is-visible");
+      return;
+    }
+
+    const applyRect = () => {
+      frame.style.left = `${activeButton.offsetLeft}px`;
+      frame.style.top = `${activeButton.offsetTop}px`;
+      frame.style.width = `${activeButton.offsetWidth}px`;
+      frame.style.height = `${activeButton.offsetHeight}px`;
+    };
+
+    let raf1 = 0;
+    let raf2 = 0;
+    if (!hadSelectionRef.current) {
+      frame.classList.add("is-instant");
+      applyRect();
+      frame.classList.add("is-visible");
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          frame.classList.remove("is-instant");
+        });
+      });
+    } else {
+      applyRect();
+      frame.classList.add("is-visible");
+    }
+    hadSelectionRef.current = true;
+
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [multi, selectedIndex, choices.length, layoutMode]);
+
+  // Keep the sliding frame aligned on container resize (orientation/viewport switches).
+  useEffect(() => {
+    if (multi || selectedIndex < 0 || typeof ResizeObserver === "undefined") return;
+    const group = groupRef.current;
+    const frame = frameRef.current;
+    if (!group || !frame) return;
+
+    const observer = new ResizeObserver(() => {
+      const activeButton = buttonRefs.current[selectedIndex];
+      if (!activeButton) return;
+      frame.classList.add("is-instant");
+      frame.style.left = `${activeButton.offsetLeft}px`;
+      frame.style.top = `${activeButton.offsetTop}px`;
+      frame.style.width = `${activeButton.offsetWidth}px`;
+      frame.style.height = `${activeButton.offsetHeight}px`;
+      requestAnimationFrame(() => frame.classList.remove("is-instant"));
+    });
+    observer.observe(group);
+    return () => observer.disconnect();
+  }, [multi, selectedIndex]);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, choiceIndex: number) => {
+    const delta =
+      event.key === "ArrowDown" || event.key === "ArrowRight"
+        ? 1
+        : event.key === "ArrowUp" || event.key === "ArrowLeft"
+          ? -1
+          : 0;
+    if (!delta || choices.length < 2) return;
+    event.preventDefault();
+    const nextIndex = (choiceIndex + delta + choices.length) % choices.length;
+    buttonRefs.current[nextIndex]?.focus();
+  };
+
+  return (
+    <div className={`ux u015 modu-choice-root${multi ? " is-multi" : ""}`}>
+      <div
+        ref={groupRef}
+        className={`u015-grp modu-panel-choices is-${layoutMode}`}
+        role="group"
+        aria-label={ariaLabel}
+      >
+        {!multi && <span ref={frameRef} className="u015-frame" aria-hidden="true" />}
+        {choices.map((choice, choiceIndex) => {
+          const selected = selectedValues.includes(choice.value);
+          const isCentered = !showNumbers && layoutMode === "grid-compact";
+          return (
+            <button
+              key={`${choice.value}-${choiceIndex}`}
+              ref={(node) => {
+                buttonRefs.current[choiceIndex] = node;
+              }}
+              type="button"
+              className={`u015-opt modu-panel-choice${isCentered ? " is-centered" : ""}`}
+              aria-pressed={selected}
+              data-testid={`panel-choice-${fieldIndex}-${choiceIndex}`}
+              disabled={!enabled}
+              onKeyDown={(event) => handleKeyDown(event, choiceIndex)}
+              onClick={() => onSelect(choice.value)}
+            >
+              {showNumbers && (
+                <span
+                  className="u015-num"
+                  aria-hidden="true"
+                  data-choice-number={choiceIndex + 1}
+                >
+                  {choiceIndex + 1}
+                </span>
+              )}
+              <span className="u015-label">{choice.label}</span>
+              <span className="u019-chk" aria-hidden="true">
+                <svg viewBox="0 0 18 18">
+                  <path d="M4 9.2L7.3 12.5L14 5.6" />
+                </svg>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

@@ -174,11 +174,11 @@ SOLVABLE = {
         },
     },
 }
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '㉡ 4 × 6 = 24', 'ref': 'slot.choice.option_1'}],
+ 'answers': [{'value': '㉡ 4 × 6 = 24'}],
  'choices': [{'id': 'slot.choice.option_0',
               'text': '㉠ 3 × 8 = 24',
               'correct': False,

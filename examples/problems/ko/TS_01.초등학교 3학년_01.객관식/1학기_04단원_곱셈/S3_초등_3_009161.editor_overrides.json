@@ -14,7 +14,7 @@
       "y2": 176.94
     },
     "slot.diagram.carry_digit": {
-      "x": 168.87,
+      "x": 170.87,
       "y": 86.94
     },
     "slot.diagram.top.place.1": {
@@ -60,11 +60,23 @@
     "slot.choice.option_4": {
       "x": 129.68,
       "y": 318.71
+    },
+    "konva_1796271622999_rect_1241884": {
+      "x": 163.11,
+      "y": 62.92,
+      "width": 27.08,
+      "height": 33.66,
+      "fill": "#ffffff",
+      "stroke": "#111827",
+      "stroke_width": 1.2
     }
   },
   "version": 1,
   "deleted_slots": [
     "slot.diagram.frame",
     "slot.diagram.carry_box"
-  ]
+  ],
+  "slot_regions": {
+    "konva_1796271622999_rect_1241884": "region.diagram"
+  }
 }

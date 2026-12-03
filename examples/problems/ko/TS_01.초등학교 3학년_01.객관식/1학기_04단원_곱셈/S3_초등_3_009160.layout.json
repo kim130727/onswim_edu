@@ -21,18 +21,13 @@
       "id": "region.diagram",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.diagram.bg"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.choices",
       "role": "choices",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.option_0",
-        "slot.choice.option_1"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -56,70 +51,6 @@
         "semantic_role": "question",
         "semantic_role_source": "explicit"
       }
-    },
-    {
-      "id": "slot.diagram.bg",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 456.012,
-        "y": 72.0,
-        "width": 303.55,
-        "height": 59.76,
-        "stroke": "none",
-        "stroke_width": 0.0,
-        "fill": "#dce7b7"
-      }
-    },
-    {
-      "id": "slot.choice.option_0",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉠ 71 × 4",
-        "style_role": "body",
-        "x": 470.0,
-        "y": 110.0,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 0,
-          "value": "㉠",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.choice.option_1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉡ 39 × 4",
-        "style_role": "body",
-        "x": 620.65,
-        "y": 110.0,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 1,
-          "value": "㉡",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
     }
   ],
   "groups": [],
@@ -129,9 +60,6 @@
     "region.stem",
     "slot.stem.question",
     "region.diagram",
-    "slot.diagram.bg",
-    "region.choices",
-    "slot.choice.option_0",
-    "slot.choice.option_1"
+    "region.choices"
   ]
 }

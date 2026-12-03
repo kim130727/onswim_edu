@@ -21,12 +21,7 @@
       "id": "region.choices",
       "role": "choices",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.option_0",
-        "slot.choice.option_1",
-        "slot.choice.label_0",
-        "slot.choice.label_1"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -50,80 +45,6 @@
         "semantic_role": "question",
         "semantic_role_source": "explicit"
       }
-    },
-    {
-      "id": "slot.choice.option_0",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 296.495,
-        "y": 82.0,
-        "width": 166.98,
-        "height": 64.0,
-        "stroke": "#65a30d",
-        "stroke_width": 1.5,
-        "fill": "#e6f4ea",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 0,
-          "value": "18 ÷ 6 = 3",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        }
-      }
-    },
-    {
-      "id": "slot.choice.label_0",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "18 ÷ 6 = 3",
-        "style_role": "body",
-        "x": 316.79,
-        "y": 121.51,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.choice.option_1",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 488.11,
-        "y": 83.39,
-        "width": 155.23,
-        "height": 64.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5,
-        "fill": "#ffedd5",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 1,
-          "value": "42 ÷ 7 = 6",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        }
-      }
-    },
-    {
-      "id": "slot.choice.label_1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "42 ÷ 7 = 6",
-        "style_role": "body",
-        "x": 506.51,
-        "y": 122.98,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
     }
   ],
   "groups": [],
@@ -132,10 +53,6 @@
   "reading_order": [
     "region.stem",
     "slot.stem.question",
-    "region.choices",
-    "slot.choice.option_0",
-    "slot.choice.option_1",
-    "slot.choice.label_0",
-    "slot.choice.label_1"
+    "region.choices"
   ]
 }

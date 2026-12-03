@@ -29,7 +29,8 @@
         "slot.diagram.mul_sign",
         "slot.diagram.bot.place.0",
         "slot.diagram.res.place.1",
-        "slot.diagram.res.place.0"
+        "slot.diagram.res.place.0",
+        "konva_1796271622999_rect_1241884"
       ]
     },
     {
@@ -74,7 +75,7 @@
       "content": {
         "text": "2",
         "style_role": "body",
-        "x": 168.87,
+        "x": 170.87,
         "y": 86.94,
         "font_size": 20,
         "align": "center",
@@ -314,6 +315,20 @@
         "semantic_role": "choice",
         "semantic_role_source": "inferred"
       }
+    },
+    {
+      "id": "konva_1796271622999_rect_1241884",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 163.11,
+        "y": 62.92,
+        "width": 27.08,
+        "height": 33.66,
+        "fill": "#ffffff",
+        "stroke": "#111827",
+        "stroke_width": 1.2
+      }
     }
   ],
   "groups": [],
@@ -336,6 +351,7 @@
     "slot.choice.option_1",
     "slot.choice.option_2",
     "slot.choice.option_3",
-    "slot.choice.option_4"
+    "slot.choice.option_4",
+    "konva_1796271622999_rect_1241884"
   ]
 }

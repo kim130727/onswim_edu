@@ -2821,14 +2821,14 @@ input {
 }
 
 /* Unified hover, active/pressed, and disabled states in studio chrome */
-[data-mm-surface="editor"] button[aria-pressed="true"] {
+[data-mm-surface="editor"] button[aria-pressed="true"]:not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-panel-choice):not(.modu-keypad-key):not(.modu-keypad-action) {
   border-color: var(--mm-color-primary);
   background: var(--mm-color-primary-soft);
   color: var(--mm-color-primary-hover);
   font-weight: 700;
 }
 
-[data-mm-surface="editor"] button:disabled {
+[data-mm-surface="editor"] button:disabled:not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-panel-choice):not(.modu-keypad-key):not(.modu-keypad-action) {
   background: var(--mm-color-disabled-bg);
   color: var(--mm-color-disabled-text);
   border-color: var(--mm-color-border-subtle);

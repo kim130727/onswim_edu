@@ -1,0 +1,17 @@
+{
+  "slots": {
+    "slot.stem.question": {
+      "text": "계산 결과가 더 작은 것을 선택하세요.",
+      "width": 366,
+      "height": 36,
+      "semantic_role": "question",
+      "semantic_role_source": "explicit"
+    }
+  },
+  "version": 1,
+  "deleted_slots": [
+    "slot.diagram.frame",
+    "slot.choice.option_0",
+    "slot.choice.option_1"
+  ]
+}

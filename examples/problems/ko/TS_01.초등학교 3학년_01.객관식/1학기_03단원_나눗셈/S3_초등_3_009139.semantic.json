@@ -5,10 +5,7 @@
     "title": "몫이 6인 나눗셈식 선택하기",
     "tags": [],
     "question": "몫이 6인 나눗셈식을 찾아 선택하세요.",
-    "required_layout_ids": [
-      "slot.choice.option_0",
-      "slot.choice.option_1"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -59,20 +56,24 @@
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
+        "label": "1",
         "text": "18 ÷ 6 = 3",
-        "value": "18 ÷ 6 = 3"
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
+        "label": "2",
         "text": "42 ÷ 7 = 6",
-        "value": "42 ÷ 7 = 6"
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_1",
+        "id": "slot.choice.option_1",
         "value": "42 ÷ 7 = 6"
       }
     ],
@@ -81,8 +82,41 @@
     "value": "42 ÷ 7 = 6",
     "unit": "",
     "answer_index": 1,
-    "values": [
-      "42 ÷ 7 = 6"
-    ]
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "42 ÷ 7 = 6"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "18 ÷ 6 = 3",
+            "correct": false,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "42 ÷ 7 = 6",
+            "correct": true,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          }
+        ]
+      }
+    }
   }
 }

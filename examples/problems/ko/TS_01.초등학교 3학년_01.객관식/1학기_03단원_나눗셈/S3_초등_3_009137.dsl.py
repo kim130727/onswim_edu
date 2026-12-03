@@ -156,11 +156,11 @@ SOLVABLE = {
         },
     },
 }
-EDITOR_ANSWER_REVIEW = {'mode': 'canvas_select',
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
  'show_canvas': True,
  'status': 'pending',
  'note': '',
- 'answers': [{'value': '㉠ 42 ÷ 6 = 7', 'ref': 'slot.choice.option_0'}],
+ 'answers': [{'value': '㉠ 42 ÷ 6 = 7'}],
  'choices': [{'id': 'slot.choice.option_0',
               'text': '㉠ 42 ÷ 6 = 7',
               'correct': True,

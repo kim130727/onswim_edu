@@ -5,9 +5,7 @@
     "title": "곱이 더 큰 식 기호 선택하기",
     "tags": [],
     "question": "곱이 더 큰 것을 선택하세요.",
-    "required_layout_ids": [
-      "slot.diagram.bg"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -19,10 +17,7 @@
         "slot.stem.question"
       ],
       "instruction": [],
-      "choice": [
-        "slot.choice.option_0",
-        "slot.choice.option_1"
-      ],
+      "choice": [],
       "answer_prompt": []
     },
     "presentation_prompt": "곱이 더 큰 것을 선택하세요."
@@ -59,20 +54,24 @@
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
+        "label": "1",
         "text": "㉠ 71 × 4",
-        "value": "㉠"
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
+        "label": "2",
         "text": "㉡ 39 × 4",
-        "value": "㉡"
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_0",
+        "id": "slot.choice.option_0",
         "value": "㉠ 71 × 4"
       }
     ],
@@ -81,8 +80,41 @@
     "value": "㉠ 71 × 4",
     "unit": "",
     "answer_index": 0,
-    "values": [
-      "㉠ 71 × 4"
-    ]
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "㉠ 71 × 4"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "㉠ 71 × 4",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "㉡ 39 × 4",
+            "correct": false,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          }
+        ]
+      }
+    }
   }
 }

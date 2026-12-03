@@ -4,7 +4,7 @@
   "title": "표시된 길이에 알맞은 단위 선택하기 (클립)",
   "canvas": {
     "width": 886,
-    "height": 195,
+    "height": 214.39,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -48,18 +48,20 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "35. 알맞은 단위에 ○표 하세요.",
+        "text": "알맞은 단위에 ○표 하세요.",
         "style_role": "body",
         "x": 32.0,
         "y": 22.0,
-        "width": 820.0,
-        "height": 44.0,
+        "width": 308,
+        "height": 36,
         "align": "left",
         "valign": "top",
         "font_size": 24,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -67,7 +69,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 455 82 L 595 82 A 16 16 0 0 1 595 114 L 460 114 A 16 16 0 0 1 460 82",
+        "d": "M 308.33 68.33 L 448.33 68.33 A 16 16 0 0 1 448.33 100.33 L 313.33 100.33 A 16 16 0 0 1 313.33 68.33",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#64748b",
@@ -80,7 +82,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 595 90 L 490 90 A 8 8 0 0 0 490 106 L 575 106",
+        "d": "M 448.33 76.33 L 343.33 76.33 A 8 8 0 0 0 343.33 92.33 L 428.33 92.33",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#94a3b8",
@@ -93,10 +95,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 612.0,
-        "y1": 82.0,
-        "x2": 628.0,
-        "y2": 82.0,
+        "x1": 465.33,
+        "y1": 68.33,
+        "x2": 481.33,
+        "y2": 68.33,
         "stroke": "#ec4899",
         "stroke_width": 1.5
       }
@@ -106,10 +108,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 612.0,
-        "y1": 114.0,
-        "x2": 628.0,
-        "y2": 114.0,
+        "x1": 465.33,
+        "y1": 100.33,
+        "x2": 481.33,
+        "y2": 100.33,
         "stroke": "#ec4899",
         "stroke_width": 1.5
       }
@@ -119,10 +121,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 620.0,
-        "y1": 82.0,
-        "x2": 620.0,
-        "y2": 114.0,
+        "x1": 473.33,
+        "y1": 68.33,
+        "x2": 473.33,
+        "y2": 100.33,
         "stroke": "#ec4899",
         "stroke_width": 1.5
       }
@@ -134,8 +136,8 @@
       "content": {
         "text": "표시된 길이는 8 (",
         "style_role": "body",
-        "x": 382.0,
-        "y": 158.0,
+        "x": 67.5,
+        "y": 193.59,
         "font_size": 24,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -149,8 +151,8 @@
       "content": {
         "text": ")입니다.",
         "style_role": "body",
-        "x": 668.0,
-        "y": 158.0,
+        "x": 419.51,
+        "y": 187.87,
         "font_size": 24,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -164,8 +166,8 @@
       "content": {
         "text": "cm",
         "style_role": "body",
-        "x": 518.0,
-        "y": 158.0,
+        "x": 261.44,
+        "y": 181.41,
         "font_size": 24,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -177,7 +179,9 @@
           "value": "cm",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -187,8 +191,8 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 552.0,
-        "y": 158.0,
+        "x": 261.39,
+        "y": 113.36,
         "font_size": 24,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -202,8 +206,8 @@
       "content": {
         "text": "mm",
         "style_role": "body",
-        "x": 590.0,
-        "y": 158.0,
+        "x": 341.51,
+        "y": 187.87,
         "font_size": 24,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -215,7 +219,9 @@
           "value": "mm",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     }
   ],

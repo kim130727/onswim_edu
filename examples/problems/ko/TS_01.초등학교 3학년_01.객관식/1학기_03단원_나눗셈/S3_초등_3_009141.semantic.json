@@ -5,9 +5,7 @@
     "title": "24 ÷ 4의 몫을 구할 때 필요한 곱셈식 선택하기",
     "tags": [],
     "question": "24 ÷ 4의 몫을 구할 때 필요한 곱셈식을 찾아 선택하세요.",
-    "required_layout_ids": [
-      "slot.diagram.frame"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
@@ -19,11 +17,7 @@
         "slot.stem.question"
       ],
       "instruction": [],
-      "choice": [
-        "slot.choice.option_0",
-        "slot.choice.option_1",
-        "slot.choice.option_2"
-      ],
+      "choice": [],
       "answer_prompt": []
     },
     "presentation_prompt": "24 ÷ 4의 몫을 구할 때 필요한 곱셈식을 찾아 선택하세요."
@@ -105,18 +99,17 @@
     "unit": "",
     "answer_index": 1,
     "presentation": {
-      "mode": "canvas_select",
+      "mode": "choice",
       "show_canvas": true,
       "editor_managed": true,
       "review": {
-        "mode": "canvas_select",
+        "mode": "choice",
         "show_canvas": true,
         "status": "pending",
         "note": "",
         "answers": [
           {
-            "value": "㉡ 4 × 6 = 24",
-            "ref": "slot.choice.option_1"
+            "value": "㉡ 4 × 6 = 24"
           }
         ],
         "choices": [

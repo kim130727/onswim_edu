@@ -34,38 +34,6 @@
         "layout_slot_id": "slot.stem.question"
       },
       "text": "계산이 옳은 것을 찾아 기호를 선택하세요."
-    },
-    {
-      "id": "slot.diagram.item_ga.text",
-      "type": "text",
-      "attributes": {
-        "x": 620.0,
-        "y": 108.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0
-      },
-      "source_ref": "slot.diagram.item_ga",
-      "refs": {
-        "layout_slot_id": "slot.diagram.item_ga"
-      },
-      "text": "㉠ 29 × 5 = 105"
-    },
-    {
-      "id": "slot.diagram.item_na.text",
-      "type": "text",
-      "attributes": {
-        "x": 620.0,
-        "y": 152.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0
-      },
-      "source_ref": "slot.diagram.item_na",
-      "refs": {
-        "layout_slot_id": "slot.diagram.item_na"
-      },
-      "text": "㉡ 48 × 4 = 192"
     }
   ],
   "contract_version": "modu_math.renderer.v2"

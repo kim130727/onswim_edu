@@ -1,0 +1,55 @@
+{
+  "slots": {
+    "slot.stem.question": {
+      "width": 308,
+      "height": 36,
+      "text": "알맞은 단위에 ○표 하세요.",
+      "semantic_role_source": "explicit"
+    },
+    "slot.diagram.clip_outer": {
+      "d": "M 308.33 68.33 L 448.33 68.33 A 16 16 0 0 1 448.33 100.33 L 313.33 100.33 A 16 16 0 0 1 313.33 68.33"
+    },
+    "slot.diagram.clip_inner": {
+      "d": "M 448.33 76.33 L 343.33 76.33 A 8 8 0 0 0 343.33 92.33 L 428.33 92.33"
+    },
+    "slot.diagram.dim_top": {
+      "x1": 465.33,
+      "y1": 68.33,
+      "x2": 481.33,
+      "y2": 68.33
+    },
+    "slot.diagram.dim_bot": {
+      "x1": 465.33,
+      "y1": 100.33,
+      "x2": 481.33,
+      "y2": 100.33
+    },
+    "slot.diagram.dim_vert": {
+      "x1": 473.33,
+      "y1": 68.33,
+      "x2": 473.33,
+      "y2": 100.33
+    },
+    "slot.diagram.sent_left": {
+      "x": 67.5,
+      "y": 193.59
+    },
+    "slot.diagram.sent_right": {
+      "x": 419.51,
+      "y": 187.87
+    },
+    "slot.choice.option_0": {
+      "x": 261.44,
+      "y": 181.41
+    },
+    "slot.choice.comma_1": {
+      "x": 261.39,
+      "y": 113.36
+    },
+    "slot.choice.option_1": {
+      "x": 341.51,
+      "y": 187.87
+    }
+  },
+  "version": 1
+}

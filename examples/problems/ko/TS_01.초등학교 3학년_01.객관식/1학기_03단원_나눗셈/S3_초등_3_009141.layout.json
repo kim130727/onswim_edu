@@ -21,19 +21,13 @@
       "id": "region.diagram",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.diagram.frame"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.choices",
       "role": "choices",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.option_0",
-        "slot.choice.option_1",
-        "slot.choice.option_2"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -57,95 +51,6 @@
         "semantic_role": "question",
         "semantic_role_source": "explicit"
       }
-    },
-    {
-      "id": "slot.diagram.frame",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 218.651,
-        "y": 76.0,
-        "width": 521.49,
-        "height": 76.0,
-        "stroke": "#f8b4a6",
-        "stroke_width": 1.5,
-        "fill": "#ffffff"
-      }
-    },
-    {
-      "id": "slot.choice.option_0",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉠ 3 × 8 = 24",
-        "style_role": "body",
-        "x": 245.69,
-        "y": 120.18,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 0,
-          "value": "㉠",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.choice.option_1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉡ 4 × 6 = 24",
-        "style_role": "body",
-        "x": 409.63,
-        "y": 120.18,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 1,
-          "value": "㉡",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.choice.option_2",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "㉢ 4 × 7 = 28",
-        "style_role": "body",
-        "x": 575.58,
-        "y": 119.58,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 2,
-          "value": "㉢",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        },
-        "semantic_role": "choice",
-        "semantic_role_source": "inferred"
-      }
     }
   ],
   "groups": [],
@@ -155,10 +60,6 @@
     "region.stem",
     "slot.stem.question",
     "region.diagram",
-    "slot.diagram.frame",
-    "region.choices",
-    "slot.choice.option_0",
-    "slot.choice.option_1",
-    "slot.choice.option_2"
+    "region.choices"
   ]
 }

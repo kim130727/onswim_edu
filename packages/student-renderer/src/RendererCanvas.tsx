@@ -482,6 +482,275 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     selectedChoices,
   ]);
 
+  const wrappedChoiceCards = useMemo(() => {
+    if (
+      canvasChoices.length < 2 ||
+      slots.length > 0 ||
+      widgetElements.length > 0 ||
+      textBoxElements.length > 0 ||
+      metrics.scale >= 0.85
+    ) {
+      return null;
+    }
+
+    const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
+    const rawCards: Array<{
+      choiceValue: string;
+      label: string;
+      selected: boolean;
+      minX: number;
+      minY: number;
+      maxX: number;
+      maxY: number;
+      elements: RendererElement[];
+    }> = [];
+
+    for (const choice of canvasChoices) {
+      const ids = new Set((choice.element_ids ?? []).map(String));
+      if (ids.size === 0) return null;
+      const boxes: Array<[number, number, number, number]> = [];
+      for (const el of elements) {
+        const eid = String(el.id ?? "");
+        const sref = String(el.source_ref ?? "");
+        if (!ids.has(eid) && !ids.has(sref)) continue;
+        const b = elementVisualBounds(el);
+        if (b) boxes.push(b);
+      }
+      if (boxes.length === 0) return null;
+      const choiceValue = String(choice.value ?? choice.choice_id ?? "");
+      const choiceId = String(choice.choice_id ?? "");
+      const label = String(choice.label ?? choiceValue);
+      const selected =
+        selectedChoices.has(choiceValue) || (choiceId !== "" && selectedChoices.has(choiceId));
+      rawCards.push({
+        choiceValue,
+        label,
+        selected,
+        minX: Math.min(...boxes.map((b) => b[0])),
+        minY: Math.min(...boxes.map((b) => b[1])),
+        maxX: Math.max(...boxes.map((b) => b[2])),
+        maxY: Math.max(...boxes.map((b) => b[3])),
+        elements: [],
+      });
+    }
+
+    // Require non-overlapping choice boxes so each card is an independent visual region.
+    for (let i = 0; i < rawCards.length; i += 1) {
+      for (let j = i + 1; j < rawCards.length; j += 1) {
+        const a = rawCards[i];
+        const b = rawCards[j];
+        if (a.maxX > b.minX && a.minX < b.maxX && a.maxY > b.minY && a.minY < b.maxY) {
+          return null;
+        }
+      }
+    }
+
+    // Partition all visible SVG elements into their containing choice card; abort if any visual sits outside.
+    const tol = 6;
+    for (const el of visibleElements) {
+      const b = elementVisualBounds(el);
+      if (!b) continue;
+      const cx = (b[0] + b[2]) / 2;
+      const cy = (b[1] + b[3]) / 2;
+      const owner = rawCards.find(
+        (card) => cx >= card.minX - tol && cx <= card.maxX + tol && cy >= card.minY - tol && cy <= card.maxY + tol,
+      );
+      if (!owner) return null;
+      owner.elements.push(el);
+    }
+
+    const maxLogicalW = Math.max(...rawCards.map((c) => Math.max(1, c.maxX - c.minX)));
+    const availW = Math.max(180, containerWidth);
+    const twoColW = Math.floor((availW - 12) / 2);
+    const targetScale =
+      twoColW >= 120 && maxLogicalW <= 210
+        ? Math.min(1, twoColW / maxLogicalW)
+        : Math.min(1, (availW - 4) / maxLogicalW);
+
+    return rawCards.map((card) => {
+      const viewBoxW = Math.max(1, card.maxX - card.minX);
+      const viewBoxH = Math.max(1, card.maxY - card.minY);
+      return {
+        choiceValue: card.choiceValue,
+        label: card.label,
+        selected: card.selected,
+        viewBoxX: card.minX,
+        viewBoxY: card.minY,
+        viewBoxW,
+        viewBoxH,
+        displayWidth: Math.round(viewBoxW * targetScale),
+        displayHeight: Math.round(viewBoxH * targetScale),
+        elements: card.elements,
+      };
+    });
+  }, [
+    canvasChoices,
+    slots.length,
+    widgetElements.length,
+    textBoxElements.length,
+    metrics.scale,
+    renderer.elements,
+    visibleElements,
+    selectedChoices,
+    containerWidth,
+  ]);
+
+  const renderSvgElement = (el: RendererElement, idx: number) => {
+    const a = asRecord(el.attributes);
+    const key = `${el.id ?? el.type ?? "el"}-${idx}`;
+    const transform = typeof a.transform === "string" ? a.transform : undefined;
+
+    if (el.type === "image") {
+      const rawHref = String(
+        a.href ?? a["xlink:href"] ?? a.src ?? a.url ?? a.path ?? el.href ?? el.src ?? "",
+      ).trim();
+      const href = resolveImageHref(rawHref, assetBaseUrl);
+      const x = readNumber(a.x) ?? 0;
+      const y = readNumber(a.y) ?? 0;
+      const w = readNumber(a.width) ?? 0;
+      const h = readNumber(a.height) ?? 0;
+      if (!href || w <= 0 || h <= 0) return null;
+      return (
+        <image
+          key={key}
+          href={href}
+          x={x}
+          y={y}
+          width={w}
+          height={h}
+          preserveAspectRatio={href.includes("svg") ? "xMidYMid meet" : "none"}
+          transform={transform}
+        />
+      );
+    }
+
+    if (el.type === "rect") {
+      if (el.id && u406SlotIds.has(el.id)) return null;
+      return (
+        <rect
+          key={key}
+          x={readNumber(a.x) ?? 0}
+          y={readNumber(a.y) ?? 0}
+          width={readNumber(a.width) ?? 0}
+          height={readNumber(a.height) ?? 0}
+          rx={readNumber(a.rx) ?? undefined}
+          ry={readNumber(a.ry) ?? undefined}
+          fill={String(a.fill ?? "none")}
+          stroke={String(a.stroke ?? "none")}
+          strokeWidth={readNumber(a["stroke-width"]) ?? 1}
+          strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          transform={transform}
+        />
+      );
+    }
+
+    if (el.type === "circle") {
+      return (
+        <circle
+          key={key}
+          cx={readNumber(a.cx) ?? 0}
+          cy={readNumber(a.cy) ?? 0}
+          r={readNumber(a.r) ?? 0}
+          fill={String(a.fill ?? "none")}
+          stroke={String(a.stroke ?? "none")}
+          strokeWidth={readNumber(a["stroke-width"]) ?? 1}
+          strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          transform={transform}
+        />
+      );
+    }
+
+    if (el.type === "line") {
+      const stroke = String(a.stroke ?? "#1e293b");
+      if (stroke.toLowerCase() === "none") return null;
+      return (
+        <line
+          key={key}
+          x1={readNumber(a.x1) ?? 0}
+          y1={readNumber(a.y1) ?? 0}
+          x2={readNumber(a.x2) ?? 0}
+          y2={readNumber(a.y2) ?? 0}
+          stroke={stroke}
+          strokeWidth={readNumber(a["stroke-width"]) ?? 1}
+          strokeLinecap="round"
+          strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          transform={transform}
+        />
+      );
+    }
+
+    if (el.type === "polygon") {
+      const pts = normalizePoints(a.points ?? el.points);
+      if (!pts) return null;
+      return (
+        <polygon
+          key={key}
+          points={pts}
+          fill={String(a.fill ?? "none")}
+          stroke={String(a.stroke ?? "none")}
+          strokeWidth={readNumber(a["stroke-width"]) ?? 1}
+          strokeLinejoin="round"
+          strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          transform={transform}
+        />
+      );
+    }
+
+    if (el.type === "path") {
+      const d = String(a.d ?? el.d ?? "");
+      if (!d) return null;
+      return (
+        <path
+          key={key}
+          d={d}
+          fill={String(a.fill ?? "none")}
+          stroke={String(a.stroke ?? "none")}
+          strokeWidth={readNumber(a["stroke-width"]) ?? 1}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          transform={transform}
+        />
+      );
+    }
+
+    if (el.type === "text") {
+      const text = normalizeTextContent(el.text);
+      if (!text) return null;
+      const x = readNumber(a.x) ?? 0;
+      const y = readNumber(a.y) ?? 0;
+      const fontSize = readNumber(a["font-size"]) ?? 18;
+      const fill = String(a.fill ?? "#1e293b");
+      const anchor = String(a["text-anchor"] ?? "start");
+      const fontWeight = a["font-weight"] ? String(a["font-weight"]) : undefined;
+      const lines = text.split("\n");
+      return (
+        <text
+          key={key}
+          x={x}
+          y={y}
+          fill={fill}
+          fontSize={fontSize}
+          fontWeight={fontWeight}
+          fontFamily={sanitizeFontFamily(a["font-family"])}
+          style={{ fontVariantNumeric: "tabular-nums" }}
+          textAnchor={anchor === "middle" || anchor === "end" ? anchor : "start"}
+          transform={transform}
+        >
+          {lines.length === 1
+            ? text
+            : lines.map((line, li) => (
+                <tspan key={li} x={x} dy={li === 0 ? 0 : fontSize * 1.25}>
+                  {line}
+                </tspan>
+              ))}
+        </text>
+      );
+    }
+
+    return null;
+  };
+
   const fieldForSlot = (slot: InputSlot) => fields[bindings?.[slot.id] ?? -1];
   const kindForSlot = (slot: InputSlot): string => {
     const field = fieldForSlot(slot);
@@ -502,6 +771,48 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
 
   const canvas = (
     <div ref={containerRef} className="modu-keypad-subject">
+      {wrappedChoiceCards ? (
+        <div className="modu-student-canvas-frame modu-canvas-choice-grid" style={{ background: metrics.background }}>
+          {wrappedChoiceCards.map((card, idx) => (
+            <button
+              key={`wrapped-choice-${card.choiceValue}-${idx}`}
+              type="button"
+              className="modu-canvas-choice is-wrapped-card"
+              data-testid={`canvas-choice-${card.choiceValue}`}
+              aria-pressed={card.selected}
+              aria-label={card.label}
+              disabled={!inputsEnabled}
+              onClick={() => inputsEnabled && onChoiceTap?.(card.choiceValue)}
+              style={{
+                width: card.displayWidth,
+                height: card.displayHeight,
+              }}
+            >
+              <svg
+                width={card.displayWidth}
+                height={card.displayHeight}
+                viewBox={`${card.viewBoxX} ${card.viewBoxY} ${card.viewBoxW} ${card.viewBoxH}`}
+                style={{ display: "block", width: "100%", height: "100%", pointerEvents: "none" }}
+              >
+                {card.elements.map((el, elIdx) => renderSvgElement(el, elIdx))}
+              </svg>
+              {card.selected && (
+                <span className="modu-canvas-choice-badge" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M3.5 8.2L6.6 11.3L12.7 4.9"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      ) : (
       <div
         className="modu-student-canvas-frame"
         style={{
@@ -529,161 +840,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             viewBox={`0 0 ${metrics.originalWidth} ${metrics.originalHeight}`}
             style={{ display: "block", position: "absolute", inset: 0, pointerEvents: "none" }}
           >
-            {visibleElements.map((el, idx) => {
-              const a = asRecord(el.attributes);
-              const key = `${el.id ?? el.type ?? "el"}-${idx}`;
-              const transform = typeof a.transform === "string" ? a.transform : undefined;
-
-              if (el.type === "image") {
-                const rawHref = String(
-                  a.href ?? a["xlink:href"] ?? a.src ?? a.url ?? a.path ?? el.href ?? el.src ?? "",
-                ).trim();
-                const href = resolveImageHref(rawHref, assetBaseUrl);
-                const x = readNumber(a.x) ?? 0;
-                const y = readNumber(a.y) ?? 0;
-                const w = readNumber(a.width) ?? 0;
-                const h = readNumber(a.height) ?? 0;
-                if (!href || w <= 0 || h <= 0) return null;
-                return (
-                  <image
-                    key={key}
-                    href={href}
-                    x={x}
-                    y={y}
-                    width={w}
-                    height={h}
-                    preserveAspectRatio={href.includes("svg") ? "xMidYMid meet" : "none"}
-                    transform={transform}
-                  />
-                );
-              }
-
-              if (el.type === "rect") {
-                if (el.id && u406SlotIds.has(el.id)) return null;
-                return (
-                  <rect
-                    key={key}
-                    x={readNumber(a.x) ?? 0}
-                    y={readNumber(a.y) ?? 0}
-                    width={readNumber(a.width) ?? 0}
-                    height={readNumber(a.height) ?? 0}
-                    rx={readNumber(a.rx) ?? undefined}
-                    ry={readNumber(a.ry) ?? undefined}
-                    fill={String(a.fill ?? "none")}
-                    stroke={String(a.stroke ?? "none")}
-                    strokeWidth={readNumber(a["stroke-width"]) ?? 1}
-                    strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
-                    transform={transform}
-                  />
-                );
-              }
-
-              if (el.type === "circle") {
-                return (
-                  <circle
-                    key={key}
-                    cx={readNumber(a.cx) ?? 0}
-                    cy={readNumber(a.cy) ?? 0}
-                    r={readNumber(a.r) ?? 0}
-                    fill={String(a.fill ?? "none")}
-                    stroke={String(a.stroke ?? "none")}
-                    strokeWidth={readNumber(a["stroke-width"]) ?? 1}
-                    strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
-                    transform={transform}
-                  />
-                );
-              }
-
-              if (el.type === "line") {
-                const stroke = String(a.stroke ?? "#1e293b");
-                if (stroke.toLowerCase() === "none") return null;
-                return (
-                  <line
-                    key={key}
-                    x1={readNumber(a.x1) ?? 0}
-                    y1={readNumber(a.y1) ?? 0}
-                    x2={readNumber(a.x2) ?? 0}
-                    y2={readNumber(a.y2) ?? 0}
-                    stroke={stroke}
-                    strokeWidth={readNumber(a["stroke-width"]) ?? 1}
-                    strokeLinecap="round"
-                    strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
-                    transform={transform}
-                  />
-                );
-              }
-
-              if (el.type === "polygon") {
-                const pts = normalizePoints(a.points ?? el.points);
-                if (!pts) return null;
-                return (
-                  <polygon
-                    key={key}
-                    points={pts}
-                    fill={String(a.fill ?? "none")}
-                    stroke={String(a.stroke ?? "none")}
-                    strokeWidth={readNumber(a["stroke-width"]) ?? 1}
-                    strokeLinejoin="round"
-                    strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
-                    transform={transform}
-                  />
-                );
-              }
-
-              if (el.type === "path") {
-                const d = String(a.d ?? el.d ?? "");
-                if (!d) return null;
-                return (
-                  <path
-                    key={key}
-                    d={d}
-                    fill={String(a.fill ?? "none")}
-                    stroke={String(a.stroke ?? "none")}
-                    strokeWidth={readNumber(a["stroke-width"]) ?? 1}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
-                    transform={transform}
-                  />
-                );
-              }
-
-              if (el.type === "text") {
-                const text = normalizeTextContent(el.text);
-                if (!text) return null;
-                const x = readNumber(a.x) ?? 0;
-                const y = readNumber(a.y) ?? 0;
-                const fontSize = readNumber(a["font-size"]) ?? 18;
-                const fill = String(a.fill ?? "#1e293b");
-                const anchor = String(a["text-anchor"] ?? "start");
-                const fontWeight = a["font-weight"] ? String(a["font-weight"]) : undefined;
-                const lines = text.split("\n");
-                return (
-                  <text
-                    key={key}
-                    x={x}
-                    y={y}
-                    fill={fill}
-                    fontSize={fontSize}
-                    fontWeight={fontWeight}
-                    fontFamily={sanitizeFontFamily(a["font-family"])}
-                    style={{ fontVariantNumeric: "tabular-nums" }}
-                    textAnchor={anchor === "middle" || anchor === "end" ? anchor : "start"}
-                    transform={transform}
-                  >
-                    {lines.length === 1
-                      ? text
-                      : lines.map((line, li) => (
-                          <tspan key={li} x={x} dy={li === 0 ? 0 : fontSize * 1.25}>
-                            {line}
-                          </tspan>
-                        ))}
-                  </text>
-                );
-              }
-
-              return null;
-            })}
+            {visibleElements.map((el, idx) => renderSvgElement(el, idx))}
           </svg>
 
           {textBoxElements.map((element, index) => (
@@ -855,6 +1012,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           ))}
         </div>
       </div>
+      )}
 
     </div>
   );
