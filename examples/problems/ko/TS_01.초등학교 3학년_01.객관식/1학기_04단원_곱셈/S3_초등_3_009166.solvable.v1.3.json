@@ -44,7 +44,7 @@
   ],
   "answer": {
     "type": "choice",
-    "value": "① 13 × 8",
+    "value": "13 × 8",
     "unit": "",
     "answer_index": 0,
     "blanks": [],
@@ -52,7 +52,7 @@
       {
         "id": "slot.choice.option_0",
         "label": "①",
-        "text": "① 13 × 8",
+        "text": "13 × 8",
         "source_refs": [
           "slot.choice.option_0"
         ]
@@ -60,7 +60,7 @@
       {
         "id": "slot.choice.option_1",
         "label": "②",
-        "text": "② 18 × 6",
+        "text": "18 × 6",
         "source_refs": [
           "slot.choice.option_1"
         ]
@@ -68,7 +68,7 @@
       {
         "id": "slot.choice.option_2",
         "label": "③",
-        "text": "③ 27 × 4",
+        "text": "27 × 4",
         "source_refs": [
           "slot.choice.option_2"
         ]
@@ -76,7 +76,7 @@
       {
         "id": "slot.choice.option_3",
         "label": "④",
-        "text": "④ 36 × 3",
+        "text": "36 × 3",
         "source_refs": [
           "slot.choice.option_3"
         ]
@@ -84,7 +84,7 @@
       {
         "id": "slot.choice.option_4",
         "label": "⑤",
-        "text": "⑤ 54 × 2",
+        "text": "54 × 2",
         "source_refs": [
           "slot.choice.option_4"
         ]
@@ -93,7 +93,7 @@
     "answer_key": [
       {
         "id": "slot.choice.option_0",
-        "value": "① 13 × 8"
+        "value": "13 × 8"
       }
     ],
     "presentation": {
@@ -113,7 +113,7 @@
         "choices": [
           {
             "id": "slot.choice.option_0",
-            "text": "① 13 × 8",
+            "text": "13 × 8",
             "correct": true,
             "label": "①",
             "sourceRefs": [
@@ -122,7 +122,7 @@
           },
           {
             "id": "slot.choice.option_1",
-            "text": "② 18 × 6",
+            "text": "18 × 6",
             "correct": false,
             "label": "②",
             "sourceRefs": [
@@ -131,7 +131,7 @@
           },
           {
             "id": "slot.choice.option_2",
-            "text": "③ 27 × 4",
+            "text": "27 × 4",
             "correct": false,
             "label": "③",
             "sourceRefs": [
@@ -140,7 +140,7 @@
           },
           {
             "id": "slot.choice.option_3",
-            "text": "④ 36 × 3",
+            "text": "36 × 3",
             "correct": false,
             "label": "④",
             "sourceRefs": [
@@ -149,7 +149,7 @@
           },
           {
             "id": "slot.choice.option_4",
-            "text": "⑤ 54 × 2",
+            "text": "54 × 2",
             "correct": false,
             "label": "⑤",
             "sourceRefs": [

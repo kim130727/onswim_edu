@@ -146,3 +146,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '5 센티미터 8 밀리미터'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '5 센티미터 8 밀리미터',
+              'correct': True,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '5 센티미터 8 미터',
+              'correct': False,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

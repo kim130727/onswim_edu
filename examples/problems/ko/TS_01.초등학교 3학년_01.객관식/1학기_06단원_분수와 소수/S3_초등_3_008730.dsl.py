@@ -388,3 +388,18 @@ SOLVABLE = {
         "unit": "",
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '학교'}],
+ 'choices': [{'id': 'choice.review.2f9cbac9-b5e0-464e-83c3-c581c2d57294',
+              'text': '학교',
+              'correct': True,
+              'label': '1',
+              'sourceRefs': []},
+             {'id': 'choice.review.ddff650c-2ca5-4870-b9b3-29accae634d0',
+              'text': '놀이터',
+              'correct': False,
+              'label': '2',
+              'sourceRefs': []}]}

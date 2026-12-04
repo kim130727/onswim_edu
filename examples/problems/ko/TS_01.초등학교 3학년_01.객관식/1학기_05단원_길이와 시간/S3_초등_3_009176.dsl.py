@@ -146,3 +146,18 @@ SOLVABLE = {
         },
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '4 킬로미터 300 미터'}],
+ 'choices': [{'id': 'slot.choice.option_0',
+              'text': '4 킬로 300 미터',
+              'correct': False,
+              'label': '1',
+              'sourceRefs': ['slot.choice.option_0']},
+             {'id': 'slot.choice.option_1',
+              'text': '4 킬로미터 300 미터',
+              'correct': True,
+              'label': '2',
+              'sourceRefs': ['slot.choice.option_1']}]}

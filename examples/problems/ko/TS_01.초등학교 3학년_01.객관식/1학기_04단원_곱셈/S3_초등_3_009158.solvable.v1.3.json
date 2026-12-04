@@ -32,7 +32,7 @@
   ],
   "answer": {
     "type": "choice",
-    "value": "㉡ 48 × 4 = 192",
+    "value": "48 × 4 = 192",
     "unit": "",
     "answer_index": 1,
     "blanks": [],
@@ -40,7 +40,7 @@
       {
         "id": "choice.canvas.konva_1795742592379_select_2151923",
         "label": "1",
-        "text": "㉠ 29 × 5 = 105",
+        "text": "29 × 5 = 105",
         "source_refs": [
           "slot.diagram.item_ga"
         ]
@@ -48,7 +48,7 @@
       {
         "id": "choice.canvas.konva_1795742592379_select_2153772",
         "label": "2",
-        "text": "㉡ 48 × 4 = 192",
+        "text": "48 × 4 = 192",
         "source_refs": [
           "slot.diagram.item_na"
         ]
@@ -57,7 +57,7 @@
     "answer_key": [
       {
         "id": "choice.canvas.konva_1795742592379_select_2153772",
-        "value": "㉡ 48 × 4 = 192"
+        "value": "48 × 4 = 192"
       }
     ],
     "presentation": {
@@ -77,7 +77,7 @@
         "choices": [
           {
             "id": "choice.canvas.konva_1795742592379_select_2151923",
-            "text": "㉠ 29 × 5 = 105",
+            "text": "29 × 5 = 105",
             "correct": false,
             "label": "1",
             "sourceRefs": [
@@ -86,7 +86,7 @@
           },
           {
             "id": "choice.canvas.konva_1795742592379_select_2153772",
-            "text": "㉡ 48 × 4 = 192",
+            "text": "48 × 4 = 192",
             "correct": true,
             "label": "2",
             "sourceRefs": [

@@ -63,13 +63,63 @@
   ],
   "answer": {
     "blanks": [],
-    "choices": [],
-    "answer_key": [],
+    "choices": [
+      {
+        "id": "choice.review.2f9cbac9-b5e0-464e-83c3-c581c2d57294",
+        "label": "1",
+        "text": "학교",
+        "source_refs": []
+      },
+      {
+        "id": "choice.review.ddff650c-2ca5-4870-b9b3-29accae634d0",
+        "label": "2",
+        "text": "놀이터",
+        "source_refs": []
+      }
+    ],
+    "answer_key": [
+      {
+        "id": "choice.review.2f9cbac9-b5e0-464e-83c3-c581c2d57294",
+        "value": "학교"
+      }
+    ],
     "target": {
       "type": "nearest_place",
       "description": "상구네 집에서 더 가까운 곳"
     },
     "value": "학교",
-    "unit": ""
+    "unit": "",
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "학교"
+          }
+        ],
+        "choices": [
+          {
+            "id": "choice.review.2f9cbac9-b5e0-464e-83c3-c581c2d57294",
+            "text": "학교",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": []
+          },
+          {
+            "id": "choice.review.ddff650c-2ca5-4870-b9b3-29accae634d0",
+            "text": "놀이터",
+            "correct": false,
+            "label": "2",
+            "sourceRefs": []
+          }
+        ]
+      }
+    }
   }
 }

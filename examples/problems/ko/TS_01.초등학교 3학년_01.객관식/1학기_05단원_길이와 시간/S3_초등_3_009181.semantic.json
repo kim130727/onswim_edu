@@ -24,7 +24,16 @@
     "semester": 1,
     "subject": "수학",
     "chapter": "05단원_길이와 시간",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "43. 학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요."
   },
   "domain": {
     "objects": [
@@ -64,13 +73,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "시청",
-    "unit": "",
-    "answer_index": 2,
-    "values": [
-      "시청"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -92,11 +94,14 @@
         "value": "시청"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "slot.choice.option_2",
-        "value": "시청"
-      }
+    "answer_key": [],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "시청",
+    "unit": "",
+    "answer_index": 2,
+    "values": [
+      "시청"
     ]
   }
 }

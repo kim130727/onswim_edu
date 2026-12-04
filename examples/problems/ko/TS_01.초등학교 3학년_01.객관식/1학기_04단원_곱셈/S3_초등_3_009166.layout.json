@@ -36,7 +36,7 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "27. 계산 결과가 다른 하나는 어느 것일까요?",
+        "text": "계산 결과가 다른 하나는 어느 것일까요?",
         "style_role": "body",
         "x": 32.0,
         "y": 22.0,

@@ -251,12 +251,12 @@
       "content": {
         "text": "12의",
         "style_role": "question",
-        "x": 110.0,
+        "x": 119,
         "y": 215.0,
         "font_size": 28,
         "fill": "#111111",
-        "semantic_role": "question",
-        "semantic_role_source": "inferred",
+        "semantic_role": "canvas",
+        "semantic_role_source": "explicit",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -267,12 +267,12 @@
       "content": {
         "text": "은 (초록색, 분홍색) 구슬입니다.",
         "style_role": "body",
-        "x": 235.0,
+        "x": 227,
         "y": 215.0,
         "font_size": 28,
         "fill": "#111111",
-        "semantic_role": "question",
-        "semantic_role_source": "inferred",
+        "semantic_role": "canvas",
+        "semantic_role_source": "explicit",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },

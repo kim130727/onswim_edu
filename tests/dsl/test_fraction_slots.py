@@ -176,12 +176,17 @@ def test_mixed_fraction_one_and_three_elevenths_compact_gap() -> None:
     # Whole text "1" center x, bar starts at x1
     whole_x = whole_content["x"]
     bar_x1 = bar_content["x1"]
+    bar_x2 = bar_content["x2"]
     num_x = num_content["x"]
+    den_x = slots["slot.math.mixed.den"]["content"]["x"]
+    bar_width = bar_x2 - bar_x1
 
-    # The gap between whole number center and bar start should be compact (<= 12px)
-    assert bar_x1 - whole_x <= 12.0
-    # The gap between whole number center and numerator center should be compact (<= 25px)
-    assert num_x - whole_x <= 25.0
+    # The gap between whole number center and bar start should stay compact
+    assert bar_x1 - whole_x <= 12.5
+    # The bar must be wide enough to contain two-digit denominator "11" at font_size 28
+    assert bar_width >= 34.0
+    assert num_x == den_x
+    assert round((bar_x1 + bar_x2) / 2.0, 2) == num_x
 
 
 def test_fraction_override_without_text_expands_from_existing_slots() -> None:
@@ -249,3 +254,37 @@ def test_fraction_override_without_text_expands_from_existing_slots() -> None:
     assert "slot.math.fraction.den" in region_slot_ids
 
 
+
+
+def test_inline_fraction_in_sentence_compiles_to_svg_runs() -> None:
+    from modu_math.renderer.compiler import compile_renderer_from_layout
+
+    layout = {
+        "problem_id": "p_inline_frac_sentence",
+        "canvas": {"width": 720, "height": 260},
+        "regions": [{"id": "region.stem", "role": "stem", "slot_ids": ["slot.sentence"]}],
+        "slots": [
+            {
+                "id": "slot.sentence",
+                "kind": "text",
+                "content": {
+                    "text": "12의 \\frac{1}{3}은 구슬입니다.",
+                    "x": 60.0,
+                    "y": 140.0,
+                    "font_size": 28,
+                    "fill": "#111827",
+                },
+            }
+        ],
+    }
+
+    doc = compile_renderer_from_layout(layout)
+    by_id = {el.id: el for el in doc.elements}
+
+    assert "slot.sentence.run.0" in by_id
+    assert by_id["slot.sentence.run.0"].text == "12의 "
+    assert by_id["slot.sentence.run.1.num"].text == "1"
+    assert by_id["slot.sentence.run.1.den"].text == "3"
+    assert by_id["slot.sentence.run.1.bar"].type == "line"
+    assert by_id["slot.sentence.run.2"].text == "은 구슬입니다."
+    assert by_id["slot.sentence.run.2"].attributes["x"] > by_id["slot.sentence.run.1.bar"].attributes["x2"]

@@ -58,13 +58,63 @@
   ],
   "answer": {
     "blanks": [],
-    "choices": [],
-    "answer_key": [],
+    "choices": [
+      {
+        "id": "choice.review.64bba4ef-55d0-4ae0-9c8e-cf6cfad52544",
+        "label": "1",
+        "text": "초록색",
+        "source_refs": []
+      },
+      {
+        "id": "choice.review.8729c130-0f59-47ad-b6d3-d7206fb6de92",
+        "label": "2",
+        "text": "분홍색",
+        "source_refs": []
+      }
+    ],
+    "answer_key": [
+      {
+        "id": "choice.review.64bba4ef-55d0-4ae0-9c8e-cf6cfad52544",
+        "value": "초록색"
+      }
+    ],
     "target": {
       "type": "color_word",
       "description": "12의 1/3에 해당하는 구슬의 색 이름"
     },
     "value": "초록색",
-    "unit": ""
+    "unit": "",
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "초록색"
+          }
+        ],
+        "choices": [
+          {
+            "id": "choice.review.64bba4ef-55d0-4ae0-9c8e-cf6cfad52544",
+            "text": "초록색",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": []
+          },
+          {
+            "id": "choice.review.8729c130-0f59-47ad-b6d3-d7206fb6de92",
+            "text": "분홍색",
+            "correct": false,
+            "label": "2",
+            "sourceRefs": []
+          }
+        ]
+      }
+    }
   }
 }

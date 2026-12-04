@@ -4,13 +4,24 @@
   "metadata": {
     "title": "지우개의 두께에 알맞은 단위 선택하기",
     "tags": [],
-    "question": "40. □ 안에 들어갈 알맞은 단위를 선택해 보세요.",
+    "question": "□ 안에 들어갈 알맞은 단위를 선택해 보세요.",
     "required_layout_ids": [
       "slot.diagram.outer_box",
       "slot.diagram.divider",
-      "slot.diagram.eraser_front",
-      "slot.diagram.eraser_band",
-      "slot.diagram.eraser_top",
+      "slot.diagram.eraser_shadow",
+      "slot.diagram.eraser_rubber_top",
+      "slot.diagram.eraser_rubber_front",
+      "slot.diagram.eraser_sleeve_top",
+      "slot.diagram.eraser_sleeve_top_stripe",
+      "slot.diagram.eraser_sleeve_top_accent",
+      "slot.diagram.eraser_sleeve_front",
+      "slot.diagram.eraser_sleeve_front_stripe_white",
+      "slot.diagram.eraser_sleeve_front_stripe_navy",
+      "slot.diagram.eraser_right_side",
+      "slot.diagram.eraser_right_inner",
+      "slot.diagram.eraser_thick_line",
+      "slot.diagram.eraser_thick_top",
+      "slot.diagram.eraser_thick_bottom",
       "slot.diagram.blank"
     ],
     "extraction_confidence": 1.0,
@@ -18,7 +29,16 @@
     "semester": 1,
     "subject": "수학",
     "chapter": "05단원_길이와 시간",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "□ 안에 들어갈 알맞은 단위를 선택해 보세요."
   },
   "domain": {
     "objects": [
@@ -40,13 +60,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "mm",
-    "unit": "",
-    "answer_index": 0,
-    "values": [
-      "mm"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -62,11 +75,14 @@
         "value": "cm"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "slot.choice.option_0",
-        "value": "mm"
-      }
+    "answer_key": [],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "mm",
+    "unit": "",
+    "answer_index": 0,
+    "values": [
+      "mm"
     ]
   }
 }

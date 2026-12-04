@@ -1,0 +1,17 @@
+{
+  "slots": {
+    "slot.stem.question": {
+      "text": "크기를 비교하여 더 큰 것을 선택하세요.",
+      "width": 395,
+      "height": 36,
+      "semantic_role": "question",
+      "semantic_role_source": "explicit"
+    }
+  },
+  "version": 1,
+  "deleted_slots": [
+    "slot.diagram.frame",
+    "slot.choice.option_0",
+    "slot.choice.option_1"
+  ]
+}

@@ -25,7 +25,7 @@ import type { ProblemJson } from "../types/problem";
 import { scalePathData } from "../utils/pathData";
 import sampleProblem from "../samples/sample_problem.json";
 import { connectorArrowForPreset, connectorKindForPreset } from "./connectorGeometry";
-import { editorDocumentToProblemJson, estimateTextWidth, fittedTextHeight, normalizedTextBoxHeight, normalizedTextBoxWidth, problemJsonToEditorDocument } from "./converters";
+import { editorDocumentToProblemJson, estimateTextWidth, fittedTextHeight, fractionMathSize, normalizedTextBoxHeight, normalizedTextBoxWidth, problemJsonToEditorDocument } from "./converters";
 import { KONVA_PREVIEW_FONT_FAMILY } from "./fonts";
 import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
@@ -781,6 +781,111 @@ export function EditorKonva() {
     addShapes(shapes);
   }, [addShapes, fitInsertBox, nextId]);
 
+  const addNumberLine = useCallback(() => {
+    const maxWhole = promptInteger("수직선 끝 자연수 (예: 2)", 2, 1, 10);
+    if (maxWhole === null) return;
+    const subdivisions = promptInteger("자연수 1칸 등분 수 (예: 7)", 7, 1, 20);
+    if (subdivisions === null) return;
+    const totalTicks = maxWhole * subdivisions;
+    const highlightTicks = promptInteger(`색칠할 눈금 수 (0 ~ ${totalTicks})`, Math.min(totalTicks, subdivisions + 2), 0, totalTicks);
+    if (highlightTicks === null) return;
+
+    const targetWidth = Math.min(560, Math.max(320, totalTicks * 32));
+    const box = fitInsertBox(targetWidth, 84, 200, 64);
+    const axisY = Math.round(box.y + 30);
+    const step = box.width / totalTicks;
+    const base = nextId("numberline");
+    const shapes: EditorShape[] = [];
+
+    shapes.push({
+      id: `${base}_axis`,
+      type: "line",
+      x: box.x,
+      y: axisY,
+      points: [0, 0, box.width, 0],
+      stroke: "#111827",
+      strokeWidth: 2,
+    });
+
+    if (highlightTicks > 0) {
+      shapes.push({
+        id: `${base}_highlight`,
+        type: "line",
+        x: box.x,
+        y: axisY,
+        points: [0, 0, highlightTicks * step, 0],
+        stroke: "#0ea5e9",
+        strokeWidth: 5,
+      });
+    }
+
+    for (let i = 0; i <= totalTicks; i += 1) {
+      const isMajor = i % subdivisions === 0;
+      const halfTick = isMajor ? 10 : 6;
+      const tickX = Math.round((box.x + i * step) * 100) / 100;
+      shapes.push({
+        id: `${base}_tick_${i}`,
+        type: "line",
+        x: tickX,
+        y: axisY - halfTick,
+        points: [0, 0, 0, halfTick * 2],
+        stroke: "#111827",
+        strokeWidth: isMajor ? 2 : 1.4,
+      });
+      if (isMajor) {
+        const wholeNum = Math.round(i / subdivisions);
+        shapes.push({
+          id: `${base}_label_${wholeNum}`,
+          type: "text",
+          x: tickX - 18,
+          y: axisY + 14,
+          width: 36,
+          height: 28,
+          text: String(wholeNum),
+          fontSize: 22,
+          fontFamily: KONVA_PREVIEW_FONT_FAMILY,
+          fill: "#111827",
+          align: "center",
+          valign: "middle",
+          sourceKind: "text_box",
+          semanticRole: "canvas",
+          semanticRoleSource: "explicit",
+        });
+      }
+    }
+
+    addShapes(shapes);
+  }, [addShapes, fitInsertBox, nextId]);
+
+  const addFractionBar = useCallback(() => {
+    const parts = promptInteger("등분 수 (분모, 예: 4)", 4, 2, 20);
+    if (parts === null) return;
+    const shaded = promptInteger(`색칠 칸 수 (0 ~ ${parts})`, Math.min(parts, 1), 0, parts);
+    if (shaded === null) return;
+
+    const targetWidth = Math.min(480, Math.max(160, parts * 44));
+    const box = fitInsertBox(targetWidth, 44, 120, 32);
+    const cellW = box.width / parts;
+    const base = nextId("fracbar");
+    const shapes: EditorShape[] = [];
+
+    for (let i = 0; i < parts; i += 1) {
+      shapes.push({
+        id: `${base}_cell_${i + 1}`,
+        type: "rect",
+        x: Math.round((box.x + i * cellW) * 100) / 100,
+        y: box.y,
+        width: Math.round(cellW * 100) / 100,
+        height: box.height,
+        fill: i < shaded ? "#f3d5e5" : "#ffffff",
+        stroke: "#475569",
+        strokeWidth: 1.5,
+      });
+    }
+
+    addShapes(shapes);
+  }, [addShapes, fitInsertBox, nextId]);
+
   const addBaseTenModel = useCallback(
     (kind: BaseTenBlockKind) => {
       addShape(createBaseTenBlockShape(kind, nextId(`base_ten_${kind}`), fitInsertBox));
@@ -1393,6 +1498,8 @@ export function EditorKonva() {
         onAddImage={addImage}
         onAddTable={addTable}
         onAddGraphPaper={addGraphPaper}
+        onAddNumberLine={addNumberLine}
+        onAddFractionBar={addFractionBar}
         onAddBaseTenThousand={() => addBaseTenModel("thousand")}
         onAddBaseTenHundred={() => addBaseTenModel("hundred")}
         onAddBaseTenTen={() => addBaseTenModel("ten")}
@@ -1593,6 +1700,7 @@ export function EditorKonva() {
                   : answerChoiceReviews
             }
             canvasPresentation={!draftReview && builtDocumentRef.current === document ? previewArtifacts.canvas_presentation : null}
+            hiddenPromptIds={previewArtifacts.canvas_presentation?.hidden_slot_ids ?? null}
             diagramRegionIds={diagramRegionIds}
             answerPresentationMode={
               activeReview.mode === "canvas_select"
@@ -2504,36 +2612,12 @@ function applyAutoTextSizing(nextShape: Extract<EditorShape, { type: "text" }>, 
 function applyAutoMathSizing(nextShape: Extract<EditorShape, { type: "math" }>, previousShape: Extract<EditorShape, { type: "math" }>): EditorShape {
   if (nextShape.latex === previousShape.latex && nextShape.fontSize === previousShape.fontSize) return nextShape;
   const fontSize = nextShape.fontSize ?? 28;
-  const fractionSize = fractionMathSize(nextShape.latex, fontSize);
+  const fractionSize = fractionMathSize(nextShape.latex, fontSize, KONVA_PREVIEW_FONT_FAMILY);
   if (!fractionSize) return nextShape;
   return {
     ...nextShape,
     width: fractionSize.width,
     height: fractionSize.height,
-  };
-}
-
-function fractionMathSize(latex: string, fontSize: number): { width: number; height: number } | null {
-  const match = latex.trim().match(/^([+-]?\d+)?\s*\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}$/);
-  if (!match) return null;
-  const smallFont = Math.max(16, fontSize * 0.78);
-  const estimateWidth = (text: string, font: number) => {
-    let w = 0;
-    for (const ch of text) {
-      w += (ch === "1" || ch === "l" || ch === "i" || ch === "." || ch === ",") ? font * 0.36 : font * 0.58;
-    }
-    return Math.max(font * 0.36, w);
-  };
-  const wholeText = match[1] || "";
-  const numText = match[2] || "";
-  const denText = match[3] || "";
-  const wholeWidth = wholeText ? estimateWidth(wholeText, fontSize) + Math.max(3, Math.round(fontSize * 0.15)) : 0;
-  const numeratorWidth = estimateWidth(numText, smallFont);
-  const denominatorWidth = estimateWidth(denText, smallFont);
-  const fractionWidth = Math.max(18, Math.max(numeratorWidth, denominatorWidth) + smallFont * 0.35);
-  return {
-    width: Math.ceil(wholeWidth + fractionWidth + 6),
-    height: Math.ceil(smallFont * 2.25 + 6),
   };
 }
 

@@ -99,9 +99,8 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const showWorkspaceCard = showCanvas || showPanelInputs || showCredits;
   const syncedPromptSize = useMemo(() => {
     if (compact || !showCanvas || !renderedCanvasFontSize) return null;
-    // Semi-bold (600) prompt reads optically larger than regular (400) canvas text,
-    // so scale to ~0.8x within a comfortable [13.5px, 20px] range.
-    return Math.round(Math.max(13.5, Math.min(20, renderedCanvasFontSize * 0.8)) * 10) / 10;
+    // Harmonize prompt typography with rendered canvas body text across mobile, tablet, and desktop.
+    return Math.round(Math.max(15.5, Math.min(22, renderedCanvasFontSize * 0.94)) * 10) / 10;
   }, [compact, showCanvas, renderedCanvasFontSize]);
   const rootStyle = syncedPromptSize
     ? ({ "--mm-synced-prompt-size": `${syncedPromptSize}px` } as React.CSSProperties)

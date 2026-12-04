@@ -25,11 +25,9 @@
         "slot.diagram.guide0_line_0",
         "slot.diagram.guide0_line_1",
         "slot.diagram.guide0_line_2",
-        "slot.diagram.guide0_line_3",
         "slot.diagram.guide1_line_0",
         "slot.diagram.guide1_line_1",
         "slot.diagram.guide1_line_2",
-        "slot.diagram.guide1_line_3",
         "slot.diagram.num0",
         "slot.diagram.unit0",
         "slot.diagram.num1",
@@ -52,18 +50,20 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "33. 1 mm를 바르게 쓴 것을 선택하세요.",
+        "text": "1 mm를 바르게 쓴 것을 선택하세요.",
         "style_role": "body",
         "x": 32.0,
         "y": 22.0,
-        "width": 820.0,
-        "height": 44.0,
+        "width": 365,
+        "height": 36,
         "align": "left",
         "valign": "top",
         "font_size": 24,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -100,23 +100,9 @@
       "prompt": "",
       "content": {
         "x1": 365.0,
-        "y1": 114.0,
+        "y1": 117,
         "x2": 550.0,
-        "y2": 114.0,
-        "stroke": "#38bdf8",
-        "stroke_width": 1.0,
-        "stroke_dasharray": "3,3"
-      }
-    },
-    {
-      "id": "slot.diagram.guide0_line_3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 365.0,
-        "y1": 130.0,
-        "x2": 550.0,
-        "y2": 130.0,
+        "y2": 117,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -130,7 +116,7 @@
         "text": "1",
         "style_role": "body",
         "x": 402.0,
-        "y": 118.0,
+        "y": 116,
         "font_size": 26,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -144,7 +130,7 @@
       "content": {
         "text": "mm",
         "style_role": "body",
-        "x": 485.0,
+        "x": 451,
         "y": 116.0,
         "font_size": 34,
         "align": "center",
@@ -157,9 +143,9 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 660.0,
+        "x1": 588,
         "y1": 82.0,
-        "x2": 845.0,
+        "x2": 773,
         "y2": 82.0,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
@@ -171,9 +157,9 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 660.0,
+        "x1": 588,
         "y1": 98.0,
-        "x2": 845.0,
+        "x2": 773,
         "y2": 98.0,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
@@ -185,24 +171,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 660.0,
-        "y1": 114.0,
-        "x2": 845.0,
-        "y2": 114.0,
-        "stroke": "#38bdf8",
-        "stroke_width": 1.0,
-        "stroke_dasharray": "3,3"
-      }
-    },
-    {
-      "id": "slot.diagram.guide1_line_3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 660.0,
-        "y1": 130.0,
-        "x2": 845.0,
-        "y2": 130.0,
+        "x1": 588,
+        "y1": 116,
+        "x2": 773,
+        "y2": 116,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -215,8 +187,8 @@
       "content": {
         "text": "1",
         "style_role": "body",
-        "x": 697.0,
-        "y": 108.0,
+        "x": 625,
+        "y": 115,
         "font_size": 46,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -230,8 +202,8 @@
       "content": {
         "text": "mm",
         "style_role": "body",
-        "x": 780.0,
-        "y": 116.0,
+        "x": 684,
+        "y": 115,
         "font_size": 34,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -265,7 +237,7 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 650.0,
+        "x": 578,
         "y": 74.0,
         "width": 205.0,
         "height": 72.0,
@@ -293,11 +265,9 @@
     "slot.diagram.guide0_line_0",
     "slot.diagram.guide0_line_1",
     "slot.diagram.guide0_line_2",
-    "slot.diagram.guide0_line_3",
     "slot.diagram.guide1_line_0",
     "slot.diagram.guide1_line_1",
     "slot.diagram.guide1_line_2",
-    "slot.diagram.guide1_line_3",
     "slot.diagram.num0",
     "slot.diagram.unit0",
     "slot.diagram.num1",

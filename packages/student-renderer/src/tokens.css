@@ -299,37 +299,62 @@
     box-shadow var(--mm-motion-fast) var(--mm-p-ease);
 }
 
+/* Canvas Choice Overlays — Lucian UX/UI Prompt #015 card physics & selection frame */
 .modu-canvas-choice {
   position: absolute;
   border-radius: 12px;
-  border: 2px solid var(--mm-canvas-choice-border);
+  border: 0;
   background: var(--mm-canvas-choice-bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--mm-canvas-choice-border),
+    0 1px 2px color-mix(in srgb, var(--ux-shadow-strong, rgba(15, 23, 42, 0.12)) 10%, transparent);
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    border-color var(--mm-motion-fast) var(--mm-p-ease),
-    background-color var(--mm-motion-fast) var(--mm-p-ease),
-    box-shadow var(--mm-motion-fast) var(--mm-p-ease),
-    transform var(--mm-motion-fast) var(--mm-p-ease);
+    transform 0.4s var(--ux-spring, cubic-bezier(0.34, 1.45, 0.64, 1)),
+    box-shadow 0.25s var(--ux-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 0.25s var(--ux-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Rect-backed choice cards replace the raw SVG wireframe cleanly with Lucian #015 tactile surface */
+.modu-canvas-choice.is-rect-card {
+  background: color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 3.5%, transparent);
+  box-shadow:
+    inset 0 0 0 1.75px color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 42%, var(--ux-line-2, #cbd5e1)),
+    0 2px 6px -2px rgba(15, 23, 42, 0.08);
 }
 
 .modu-canvas-choice:hover:not(:disabled) {
-  border-color: var(--mm-canvas-choice-border-hover);
   background: var(--mm-canvas-choice-bg-hover);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+  box-shadow:
+    inset 0 0 0 2px var(--ux-accent, var(--mm-canvas-choice-border-hover)),
+    0 10px 22px -12px color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 45%, transparent);
+  transform: translateY(-1px);
 }
 
 .modu-canvas-choice:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.98);
+}
+
+.modu-canvas-choice:focus-visible {
+  outline: 2px solid var(--ux-accent, var(--mm-color-primary));
+  outline-offset: 3px;
 }
 
 .modu-canvas-choice[aria-pressed="true"] {
-  border: 2.5px solid var(--mm-canvas-choice-border-selected);
-  background: var(--mm-canvas-choice-bg-selected);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 4px 12px rgba(37, 99, 235, 0.16);
+  z-index: 2;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 12%, transparent),
+    color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 4%, transparent) 75%
+  );
+  box-shadow:
+    inset 0 0 0 2px var(--ux-accent, var(--mm-canvas-choice-border-selected)),
+    0 0 0 4px color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 14%, transparent),
+    0 14px 28px -16px color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 65%, transparent);
 }
 
 .modu-canvas-choice:disabled {
@@ -337,8 +362,16 @@
   background: var(--mm-canvas-choice-bg);
 }
 
+.modu-canvas-choice.is-rect-card:disabled {
+  background: color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 3.5%, transparent);
+}
+
 .modu-canvas-choice[aria-pressed="true"]:disabled {
-  background: var(--mm-canvas-choice-bg-selected);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 12%, transparent),
+    color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 4%, transparent) 75%
+  );
 }
 
 .modu-canvas-choice-grid,
@@ -351,6 +384,11 @@
   width: 100%;
   padding: 4px 0;
   box-sizing: border-box;
+}
+
+.modu-canvas-flow-grid.is-single-col {
+  flex-direction: column;
+  align-items: center;
 }
 
 .modu-canvas-flow-block {
@@ -371,18 +409,83 @@
 
 .modu-canvas-choice-badge {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
-  background: var(--mm-color-primary);
-  color: var(--mm-color-text-on-primary);
+  background: var(--ux-accent, var(--mm-color-primary));
+  color: var(--mm-color-text-on-primary, #ffffff);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
-  animation: mm-pop-in 180ms var(--mm-p-ease) both;
+  box-shadow:
+    0 0 0 2px var(--ux-surface, #ffffff),
+    0 4px 10px -2px color-mix(in srgb, var(--ux-accent, var(--mm-color-primary)) 55%, transparent);
+  animation: mm-pop-in 0.35s var(--ux-spring, cubic-bezier(0.34, 1.45, 0.64, 1)) both;
+  pointer-events: none;
+}
+
+.modu-canvas-choice.is-wrapped-card .modu-canvas-choice-badge {
+  top: 6px;
+  right: 6px;
+}
+
+/* Inline math fractions and superscripts in prompts and text boxes */
+.mm-inline-frac {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 0.14em;
+  margin: 0 0.14em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-inline-frac-whole {
+  font-size: 1em;
+  line-height: 1;
+}
+
+.mm-inline-frac-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+
+.mm-inline-frac-num,
+.mm-inline-frac-den {
+  font-size: 0.86em;
+  padding: 0 0.14em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mm-inline-frac-bar {
+  display: block;
+  width: 100%;
+  min-width: 1em;
+  height: 1.6px;
+  margin: 0.08em 0;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.mm-inline-sup {
+  font-size: 0.68em;
+  line-height: 0;
+  vertical-align: super;
+  margin-left: 0.04em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modu-canvas-choice,
+  .modu-canvas-choice-badge {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* Canvas Input Slots */
@@ -670,7 +773,7 @@
   --ux-surface: var(--mm-color-bg-surface);
   --ux-surface-2: var(--mm-color-bg-subtle);
   --ux-line: var(--mm-color-border-subtle);
-  --ux-line-2: var(--mm-color-border-strong);
+  --ux-line-2: color-mix(in srgb, var(--mm-color-text-primary) 18%, transparent);
   --ux-ink: var(--mm-color-text-primary);
   --ux-ink-2: var(--mm-color-text-secondary);
   --ux-ink-3: var(--mm-color-text-muted);

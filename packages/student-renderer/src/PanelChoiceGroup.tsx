@@ -5,7 +5,14 @@ import "./PanelChoiceGroup.css";
 import type { ChoiceOption } from "./types";
 
 const EXISTING_MARKER_RE = /^(?:\(\s*[1-9]\d*\s*\)|[①-⑳]|[1-9]\d*[.)]|[ㄱ-ㅎ][.)]|[A-Ea-e][.)])\s*/;
+const CIRCLED_MARKER_RE = /^([①-⑳])(\s*)(.+)$/;
 const SYMBOL_OR_OX_RE = /^(?:[OoXx○×◯✕]|[<>=≤≥≠+−×÷*/-])$/;
+
+function splitCircledMarker(label: string): { marker: string; space: string; body: string } | null {
+  const match = CIRCLED_MARKER_RE.exec(label.trim());
+  if (!match) return null;
+  return { marker: match[1], space: match[2], body: match[3] };
+}
 
 export function shouldShowChoiceNumber(choices: ChoiceOption[]): boolean {
   if (choices.length < 2) return false;
@@ -101,24 +108,28 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
     };
   }, [multi, selectedIndex, choices.length, layoutMode]);
 
-  // Keep the sliding frame aligned on container resize (orientation/viewport switches).
+  // Keep the sliding frame aligned on container resize or chip width changes.
   useEffect(() => {
     if (multi || selectedIndex < 0 || typeof ResizeObserver === "undefined") return;
     const group = groupRef.current;
     const frame = frameRef.current;
-    if (!group || !frame) return;
+    const activeButton = buttonRefs.current[selectedIndex];
+    if (!group || !frame || !activeButton) return;
 
-    const observer = new ResizeObserver(() => {
-      const activeButton = buttonRefs.current[selectedIndex];
-      if (!activeButton) return;
+    const syncFrame = () => {
+      const currentButton = buttonRefs.current[selectedIndex];
+      if (!currentButton) return;
       frame.classList.add("is-instant");
-      frame.style.left = `${activeButton.offsetLeft}px`;
-      frame.style.top = `${activeButton.offsetTop}px`;
-      frame.style.width = `${activeButton.offsetWidth}px`;
-      frame.style.height = `${activeButton.offsetHeight}px`;
+      frame.style.left = `${currentButton.offsetLeft}px`;
+      frame.style.top = `${currentButton.offsetTop}px`;
+      frame.style.width = `${currentButton.offsetWidth}px`;
+      frame.style.height = `${currentButton.offsetHeight}px`;
       requestAnimationFrame(() => frame.classList.remove("is-instant"));
-    });
+    };
+
+    const observer = new ResizeObserver(syncFrame);
     observer.observe(group);
+    observer.observe(activeButton);
     return () => observer.disconnect();
   }, [multi, selectedIndex]);
 
@@ -147,6 +158,7 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
         {choices.map((choice, choiceIndex) => {
           const selected = selectedValues.includes(choice.value);
           const isCentered = !showNumbers && layoutMode === "grid-compact";
+          const circled = !showNumbers ? splitCircledMarker(choice.label) : null;
           return (
             <button
               key={`${choice.value}-${choiceIndex}`}
@@ -170,7 +182,15 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
                   {choiceIndex + 1}
                 </span>
               )}
-              <span className="u015-label">{choice.label}</span>
+              {circled ? (
+                <>
+                  <span className="u015-marker">{circled.marker}</span>
+                  {circled.space ? " " : null}
+                  <span className="u015-label">{circled.body}</span>
+                </>
+              ) : (
+                <span className="u015-label">{choice.label}</span>
+              )}
               <span className="u019-chk" aria-hidden="true">
                 <svg viewBox="0 0 18 18">
                   <path d="M4 9.2L7.3 12.5L14 5.6" />

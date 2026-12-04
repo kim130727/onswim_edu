@@ -1,3 +1,4 @@
+/* Lucian UX/UI Prompt #237 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#237 */
 /* Lucian UX/UI Prompt #281 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#281 */
 /* Lucian UX/UI Prompt #368 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#368 */
 
@@ -13,7 +14,35 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 16px 20px 16px 22px;
+  border: 0;
+  box-shadow:
+    0 0 0 1px var(--ux-line),
+    0 12px 28px -22px color-mix(in srgb, var(--ux-shadow-strong) 45%, transparent);
+  overflow: hidden;
   transition: --u281-m 0.7s var(--ux-ease);
+}
+
+.modu-student-prompt-wrap.u281::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ux-accent);
+  opacity: 0.78;
+}
+
+.modu-student-problem-view.is-compact .modu-student-prompt-wrap.u281 {
+  padding: 10px 14px 10px 16px;
+}
+
+.modu-student-problem-view.is-compact .modu-student-prompt-wrap.u281::before {
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
 }
 
 [data-theme="dark"] .modu-student-prompt-wrap.u281 {
@@ -120,18 +149,22 @@
   box-shadow: inset 0 0 0 1.5px var(--ux-accent);
 }
 
-/* Prompt text body with Lucian #281 highlighter + #368 sentence focus */
+/* Prompt text body with Lucian #281 editorial typography + #237 reveal + #368 sentence focus */
 .modu-student-prompt.u368-p {
   position: relative;
   margin: 0;
   max-inline-size: 62ch;
+  letter-spacing: -0.025em;
+  line-height: 1.56;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
   outline: none;
   border-radius: 8px;
   transition: padding-left 0.3s var(--ux-ease);
 }
 
 .modu-student-prompt.u368-p.is-multi-sentence {
-  line-height: 1.66;
+  line-height: 1.62;
 }
 
 .u368.is-f .modu-student-prompt.u368-p {
@@ -150,6 +183,7 @@
 
 .modu-student-prompt.is-multi-sentence .u368-s.is-context {
   display: block;
+  font-size: 0.92em;
   font-weight: 500;
   color: var(--ux-ink-2);
   margin-bottom: 4px;
@@ -159,7 +193,26 @@
   display: block;
   font-weight: 700;
   color: var(--ux-ink);
-  margin-top: 8px;
+  margin-top: 6px;
+}
+
+@keyframes u237-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.u281.is-on .modu-student-prompt .u368-s {
+  animation: u237-reveal 0.52s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.u281.is-on .modu-student-prompt .u368-s.is-question {
+  animation-delay: 80ms;
 }
 
 .u368.is-f .u368-s {
@@ -233,6 +286,10 @@
   .u281 .u281-p mark.u281-mk {
     transition: none;
     background-size: 100% 58%;
+  }
+
+  .u281.is-on .modu-student-prompt .u368-s {
+    animation: none;
   }
 
   .u368-bar,

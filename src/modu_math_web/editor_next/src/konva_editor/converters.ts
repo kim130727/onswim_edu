@@ -1,5 +1,6 @@
 import type { EditorShape, EditorShapeDocument, InputInteraction, InputStyle } from "../types/editorShape";
 import type { ProblemCanvas, ProblemJson, ProblemObject } from "../types/problem";
+import { hasInlineMath, parseInlineMathTokens, type InlineMathToken } from "../../../../../packages/student-renderer/src/inlineMathParser";
 import { connectorToPathObject } from "./connectorGeometry";
 import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";
 import { inferAdjustableShapePreset, pathDataForShape } from "./shapeGeometry";
@@ -11,6 +12,21 @@ export interface FractionLatex {
   denominator: string;
 }
 
+export interface FractionLayoutMetrics {
+  partFont: number;
+  wholeTextWidth: number;
+  gap: number;
+  wholeWidth: number;
+  numeratorWidth: number;
+  denominatorWidth: number;
+  fractionWidth: number;
+  fractionHeight: number;
+  contentWidth: number;
+  contentHeight: number;
+  boxWidth: number;
+  boxHeight: number;
+}
+
 export function parseFractionLatex(latex: string): FractionLatex | null {
   const match = latex.trim().match(/^([+-]?\d+)?\s*\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}$/);
   if (!match) return null;
@@ -18,6 +34,63 @@ export function parseFractionLatex(latex: string): FractionLatex | null {
     whole: match[1] || undefined,
     numerator: match[2],
     denominator: match[3],
+  };
+}
+
+export function measureMathTextWidth(text: string, fontSize: number, fontFamily?: string): number {
+  const normalized = text.trim();
+  if (!normalized) return 0;
+  const measured = measureTextBox(normalized, fontSize, undefined, 1, fontFamily);
+  if (measured && Number.isFinite(measured.width) && measured.width > 0) {
+    return Math.ceil(measured.width);
+  }
+  let width = 0;
+  for (const ch of normalized) {
+    if (ch === "l" || ch === "i" || ch === "." || ch === "," || ch === ":" || ch === " ") {
+      width += fontSize * 0.36;
+    } else if (ch.charCodeAt(0) > 0x7f) {
+      width += fontSize * 0.95;
+    } else {
+      width += fontSize * 0.58;
+    }
+  }
+  return Math.max(fontSize * 0.36, width);
+}
+
+export function measureFractionLayout(fraction: FractionLatex, fontSize: number, fontFamily?: string): FractionLayoutMetrics {
+  const partFont = fontSize;
+  const numeratorWidth = measureMathTextWidth(fraction.numerator, partFont, fontFamily);
+  const denominatorWidth = measureMathTextWidth(fraction.denominator, partFont, fontFamily);
+  const fractionWidth = Math.max(18, Math.ceil(Math.max(numeratorWidth, denominatorWidth) + partFont * 0.25));
+  const fractionHeight = partFont * 2.2;
+  const wholeTextWidth = fraction.whole ? measureMathTextWidth(fraction.whole, fontSize, fontFamily) : 0;
+  const gap = fraction.whole ? Math.max(3, Math.round(fontSize * 0.14)) : 0;
+  const wholeWidth = fraction.whole ? wholeTextWidth + gap : 0;
+  const contentWidth = wholeWidth + fractionWidth;
+  const contentHeight = Math.max(fractionHeight, fontSize * 1.2);
+  return {
+    partFont,
+    wholeTextWidth,
+    gap,
+    wholeWidth,
+    numeratorWidth,
+    denominatorWidth,
+    fractionWidth,
+    fractionHeight,
+    contentWidth,
+    contentHeight,
+    boxWidth: Math.ceil(contentWidth + 6),
+    boxHeight: Math.ceil(contentHeight + 6),
+  };
+}
+
+export function fractionMathSize(latex: string, fontSize: number, fontFamily?: string): { width: number; height: number } | null {
+  const fraction = parseFractionLatex(latex);
+  if (!fraction) return null;
+  const layout = measureFractionLayout(fraction, fontSize, fontFamily);
+  return {
+    width: layout.boxWidth,
+    height: layout.boxHeight,
   };
 }
 
@@ -67,8 +140,9 @@ function problemObjectToEditorShape(object: ProblemObject, canvas: ProblemCanvas
       const fittedHeight = fittedTextHeight(text, fontSize, width ?? estimateTextWidth(text, fontSize), lineHeight);
 
       const fraction = parseFractionLatex(text);
-      if (fraction || (typeof object.props.latex === "string" && object.props.latex.includes("\\frac"))) {
+      if (fraction) {
         const latex = object.props.latex || text;
+        const defaultFractionSize = measureFractionLayout(fraction, fontSize);
         return [
           applySvgTransform(
             {
@@ -80,8 +154,8 @@ function problemObjectToEditorShape(object: ProblemObject, canvas: ProblemCanvas
               fontSize,
               fill: "none",
               color: object.props.color ?? "#111827",
-              width: object.props.width ?? 60,
-              height: object.props.height ?? 60,
+              width: object.props.width ?? defaultFractionSize.boxWidth,
+              height: object.props.height ?? defaultFractionSize.boxHeight,
               ...regionProps,
               ...semanticProps,
               ...answerProps,
@@ -791,7 +865,121 @@ export function estimateTextWidth(text: string, fontSize: number): number {
   return Math.max(fontSize, Math.ceil(longestLineWidth + fontSize * 0.28));
 }
 
+export interface InlineMathRunLayout {
+  token: InlineMathToken;
+  x: number;
+  width: number;
+  fractionLayout?: FractionLayoutMetrics;
+}
+
+export interface InlineMathLineLayout {
+  runs: InlineMathRunLayout[];
+  width: number;
+  height: number;
+  hasFraction: boolean;
+}
+
+export interface InlineMathTextLayout {
+  lines: InlineMathLineLayout[];
+  contentWidth: number;
+  contentHeight: number;
+}
+
+function measureInlineRunWidth(token: InlineMathToken, fontSize: number, fontFamily?: string): { width: number; fractionLayout?: FractionLayoutMetrics } {
+  if (token.type === "fraction") {
+    const fractionLayout = measureFractionLayout(
+      { whole: token.whole, numerator: token.numerator, denominator: token.denominator },
+      fontSize,
+      fontFamily,
+    );
+    const padX = Math.max(3, Math.round(fontSize * 0.14));
+    return { width: fractionLayout.contentWidth + padX * 2, fractionLayout };
+  }
+  if (token.type === "superscript") {
+    const supFont = Math.max(10, Math.round(fontSize * 0.65));
+    return { width: measureMathTextWidth(token.value, supFont, fontFamily) + 2 };
+  }
+  if (!token.value) return { width: 0 };
+  const measured = measureTextBox(token.value, fontSize, undefined, 1, fontFamily);
+  if (measured && Number.isFinite(measured.width) && measured.width > 0) {
+    return { width: measured.width };
+  }
+  return { width: estimateLineWidth(token.value, fontSize) };
+}
+
+export function layoutInlineMathLines(
+  text: string,
+  fontSize: number,
+  maxWidth: number | undefined,
+  lineHeight = 1.25,
+  fontFamily?: string,
+): InlineMathTextLayout {
+  const rawLines = text.split(/\r?\n/g);
+  const lines: InlineMathLineLayout[] = [];
+  const baseLineH = Math.ceil(fontSize * lineHeight);
+  const fractionLineH = Math.ceil(Math.max(baseLineH, fontSize * 2.25));
+
+  for (const rawLine of rawLines) {
+    const tokens = parseInlineMathTokens(rawLine);
+    // Split text tokens into space-delimited chunks only when wrapping is enabled
+    const atomicTokens: InlineMathToken[] = [];
+    for (const tok of tokens) {
+      if (tok.type === "text" && typeof maxWidth === "number" && maxWidth > 0) {
+        const parts = tok.value.split(/(\s+)/).filter((p) => p.length > 0);
+        for (const part of parts) {
+          atomicTokens.push({ type: "text", value: part });
+        }
+      } else {
+        atomicTokens.push(tok);
+      }
+    }
+
+    let currentRuns: InlineMathRunLayout[] = [];
+    let currentX = 0;
+    let currentHasFraction = false;
+
+    const flushLine = () => {
+      lines.push({
+        runs: currentRuns,
+        width: currentX,
+        height: currentHasFraction ? fractionLineH : baseLineH,
+        hasFraction: currentHasFraction,
+      });
+      currentRuns = [];
+      currentX = 0;
+      currentHasFraction = false;
+    };
+
+    for (const tok of atomicTokens) {
+      const { width, fractionLayout } = measureInlineRunWidth(tok, fontSize, fontFamily);
+      if (
+        typeof maxWidth === "number" &&
+        maxWidth > 0 &&
+        currentRuns.length > 0 &&
+        currentX + width > maxWidth + 1
+      ) {
+        flushLine();
+        if (tok.type === "text" && /^\s+$/.test(tok.value)) {
+          continue;
+        }
+      }
+      currentRuns.push({ token: tok, x: currentX, width, fractionLayout });
+      currentX += width;
+      if (tok.type === "fraction") currentHasFraction = true;
+    }
+    flushLine();
+  }
+
+  const contentWidth = Math.ceil(Math.max(12, ...lines.map((l) => l.width)));
+  const contentHeight = Math.ceil(lines.reduce((sum, l) => sum + l.height, 0));
+  return { lines, contentWidth, contentHeight };
+}
+
 export function fittedTextWidth(text: string, fontSize: number, fontFamily?: string): number {
+  if (hasInlineMath(text)) {
+    const layout = layoutInlineMathLines(text, fontSize, undefined, 1.25, fontFamily);
+    return Math.max(24, Math.ceil(layout.contentWidth + 2));
+  }
   const measured = measureTextBox(text, fontSize, undefined, 1.25, fontFamily);
   if (measured) return Math.max(24, Math.ceil(measured.width + 1));
   const longestLineWidth = Math.max(...text.split(/\n/g).map((line) => estimateLineWidth(line, fontSize)), 0);
@@ -810,6 +998,10 @@ function maxTextBoxWidthWithinCanvas(x: number, canvasWidth: number): number {
 }
 
 export function fittedTextHeight(text: string, fontSize: number, width: number, lineHeight = 1.25, fontFamily?: string): number {
+  if (hasInlineMath(text)) {
+    const layout = layoutInlineMathLines(text, fontSize, width, lineHeight, fontFamily);
+    return Math.max(fontSize, Math.ceil(layout.contentHeight + 2));
+  }
   const measured = measureTextBox(text, fontSize, width, lineHeight, fontFamily);
   return Math.ceil(measured?.height ?? Math.max(1, estimateWrappedLineCount(text, fontSize, width)) * fontSize * lineHeight);
 }
@@ -846,7 +1038,15 @@ export function normalizedTextBoxHeight(text: string, fontSize: number, width: n
 // Do not cache: web fonts may finish loading between measurements.
 function measureTextBox(text: string, fontSize: number, width: number | undefined, lineHeight: number, fontFamily?: string): { width: number; height: number } | null {
   if (typeof document === "undefined") return null;
-  const node = new KonvaText({ text: text || " ", fontSize, width, lineHeight, fontFamily: normalizePreviewFontFamily(fontFamily), padding: 0 });
+  const node = new KonvaText({
+    text: text || " ",
+    fontSize,
+    width,
+    lineHeight,
+    fontFamily: normalizePreviewFontFamily(fontFamily),
+    padding: 0,
+    ...(width === undefined ? { wrap: "none" } : {}),
+  });
   const size = { width: node.width(), height: node.height() };
   node.destroy();
   return size;

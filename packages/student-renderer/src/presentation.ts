@@ -662,7 +662,8 @@ const MAX_CANVAS_UPSCALE = 1.35;
 
 export function estimateCanvasTextFontSize(renderer: RendererData): number | null {
   const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
-  const sizes: number[] = [];
+  const allSizes: number[] = [];
+  const bodySizes: number[] = [];
   for (const element of elements) {
     if (!element || typeof element !== "object") continue;
     if (element.type !== "text" && element.type !== "text_box") continue;
@@ -670,12 +671,19 @@ export function estimateCanvasTextFontSize(renderer: RendererData): number | nul
     if (!text) continue;
     const attrs = asRecord(element.attributes);
     const size = readNumber(attrs["font-size"]) ?? readNumber(attrs.fontSize) ?? 18;
-    if (size > 0) sizes.push(size);
+    if (size <= 0) continue;
+    allSizes.push(size);
+    if (element.type === "text_box" || text.length >= 8) {
+      bodySizes.push(size);
+    }
   }
-  if (sizes.length === 0) return null;
-  sizes.sort((a, b) => a - b);
-  const mid = Math.floor(sizes.length / 2);
-  return sizes.length % 2 === 1 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2;
+  if (allSizes.length === 0) return null;
+  if (bodySizes.length > 0) {
+    return Math.max(...bodySizes);
+  }
+  allSizes.sort((a, b) => a - b);
+  const mid = Math.floor(allSizes.length / 2);
+  return allSizes.length % 2 === 1 ? allSizes[mid] : (allSizes[mid - 1] + allSizes[mid]) / 2;
 }
 
 export function computeCanvasMetrics(
@@ -699,7 +707,7 @@ export function computeCanvasMetrics(
   const typicalFontSize = estimateCanvasTextFontSize(renderer);
   const maxScale =
     typicalFontSize && typicalFontSize > 0
-      ? Math.max(1.0, Math.min(MAX_CANVAS_UPSCALE, MAX_RENDERED_CANVAS_FONT / typicalFontSize))
+      ? Math.max(0.75, Math.min(MAX_CANVAS_UPSCALE, MAX_RENDERED_CANVAS_FONT / typicalFontSize))
       : MAX_CANVAS_UPSCALE;
 
   const clampedAvail = Math.max(1, Math.min(960, availableWidth));

@@ -34,7 +34,7 @@ services:
       MODU_STUDENT_STATIC_ROOT: /app/student-static
     command: >-
       sh -c "python manage.py migrate &&
-      (python manage.py sync_problems &) &&
+      (python manage.py sync_problems --new-status published --new-visibility public &) &&
       gunicorn modu_math_web.wsgi:application --bind 0.0.0.0:8000 --workers 3"
     depends_on:
       db:

@@ -345,3 +345,18 @@ SOLVABLE = {
         "unit": "",
     },
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '초록색'}],
+ 'choices': [{'id': 'choice.review.64bba4ef-55d0-4ae0-9c8e-cf6cfad52544',
+              'text': '초록색',
+              'correct': True,
+              'label': '1',
+              'sourceRefs': []},
+             {'id': 'choice.review.8729c130-0f59-47ad-b6d3-d7206fb6de92',
+              'text': '분홍색',
+              'correct': False,
+              'label': '2',
+              'sourceRefs': []}]}

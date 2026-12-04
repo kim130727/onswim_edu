@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 from .models import DrawElement, RenderRefs, RendererDocument, RenderViewBox
+
+_INLINE_FRACTION_RE = re.compile(r"(\d+)?\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}")
 
 _DEFAULT_STROKE = "#111111"
 _DEFAULT_FILL = "none"
@@ -434,17 +437,40 @@ def _compile_slots(
                 attributes["data-semantic-role-source"] = semantic_role_source
             if transform:
                 attributes["transform"] = transform
-            elements.append(
-                DrawElement(
-                    id=f"{slot_id}.text",
-                    type=element_type,
-                    attributes=attributes,
-                    source_ref=slot_id,
-                    refs=refs,
-                    **answer_kwargs,
-                    text=text,
+            if (
+                not is_text_box
+                and not answer_kwargs
+                and semantic_role not in {"question", "instruction"}
+                and _INLINE_FRACTION_RE.search(text)
+            ):
+                elements.extend(
+                    _expand_inline_fraction_text_elements(
+                        slot_id=slot_id,
+                        text=text,
+                        tx=tx,
+                        ty=ty,
+                        font_size=font_size,
+                        fill=fill,
+                        font_family=font_family,
+                        text_anchor=text_anchor,
+                        semantic_role=semantic_role,
+                        semantic_role_source=semantic_role_source,
+                        transform=transform,
+                        refs=refs,
+                    )
                 )
-            )
+            else:
+                elements.append(
+                    DrawElement(
+                        id=f"{slot_id}.text",
+                        type=element_type,
+                        attributes=attributes,
+                        source_ref=slot_id,
+                        refs=refs,
+                        **answer_kwargs,
+                        text=text,
+                    )
+                )
             if is_text_box:
                 y = max(y, ty + box_height + 40.0)
             elif isinstance(content.get("y"), int | float):
@@ -1655,3 +1681,196 @@ def _text_style(props: dict[str, Any]) -> dict[str, Any]:
     if isinstance(props.get("opacity"), int | float):
         style["opacity"] = float(props["opacity"])
     return style
+
+
+def _estimate_inline_text_width(text: str, font_size: float) -> float:
+    width = 0.0
+    for ch in text:
+        if ch in "li.,: ":
+            width += font_size * 0.36
+        elif ord(ch) > 0x7F:
+            width += font_size * 0.95
+        else:
+            width += font_size * 0.58
+    return width
+
+
+def _expand_inline_fraction_text_elements(
+    *,
+    slot_id: str,
+    text: str,
+    tx: float,
+    ty: float,
+    font_size: float,
+    fill: str,
+    font_family: str,
+    text_anchor: str | None,
+    semantic_role: str | None,
+    semantic_role_source: str | None,
+    transform: str | None,
+    refs: RenderRefs,
+) -> list[DrawElement]:
+    tokens: list[tuple[str, Any]] = []
+    last = 0
+    for match in _INLINE_FRACTION_RE.finditer(text):
+        if match.start() > last:
+            tokens.append(("text", text[last : match.start()]))
+        tokens.append(("fraction", (match.group(1) or "", match.group(2), match.group(3))))
+        last = match.end()
+    if last < len(text):
+        tokens.append(("text", text[last:]))
+
+    pad_x = max(3.0, round(font_size * 0.14, 1))
+    gap = max(3.0, round(font_size * 0.14, 1))
+
+    measured: list[tuple[str, Any, float, dict[str, float]]] = []
+    total_width = 0.0
+    for kind, payload in tokens:
+        if kind == "text":
+            w = _estimate_inline_text_width(payload, font_size)
+            measured.append((kind, payload, w, {}))
+            total_width += w
+        else:
+            whole, num, den = payload
+            whole_w = _estimate_inline_text_width(whole, font_size) if whole else 0.0
+            whole_block = (whole_w + gap) if whole else 0.0
+            num_w = _estimate_inline_text_width(num, font_size)
+            den_w = _estimate_inline_text_width(den, font_size)
+            bar_w = max(18.0, max(num_w, den_w) + font_size * 0.25)
+            w = pad_x * 2 + whole_block + bar_w
+            measured.append(
+                (
+                    kind,
+                    payload,
+                    w,
+                    {
+                        "whole_w": whole_w,
+                        "whole_block": whole_block,
+                        "bar_w": bar_w,
+                    },
+                )
+            )
+            total_width += w
+
+    if text_anchor == "middle":
+        cursor_x = tx - total_width / 2.0
+    elif text_anchor == "end":
+        cursor_x = tx - total_width
+    else:
+        cursor_x = tx
+
+    center_y = ty - font_size * 0.35
+    bar_y = center_y
+    num_y = center_y - font_size * 0.35
+    den_y = center_y + font_size * 0.95
+
+    shared_meta: dict[str, Any] = {}
+    if semantic_role:
+        shared_meta["data-semantic-role"] = semantic_role
+    if semantic_role_source:
+        shared_meta["data-semantic-role-source"] = semantic_role_source
+    if transform:
+        shared_meta["transform"] = transform
+
+    out: list[DrawElement] = []
+    for idx, (kind, payload, w, meta) in enumerate(measured):
+        if kind == "text":
+            if payload:
+                out.append(
+                    DrawElement(
+                        id=f"{slot_id}.run.{idx}",
+                        type="text",
+                        attributes={
+                            "x": round(cursor_x, 2),
+                            "y": round(ty, 2),
+                            "fill": fill,
+                            "font-family": font_family,
+                            "font-size": font_size,
+                            **shared_meta,
+                        },
+                        source_ref=slot_id,
+                        refs=refs,
+                        text=payload,
+                    )
+                )
+        else:
+            whole, num, den = payload
+            frac_start_x = cursor_x + pad_x
+            bar_x1 = frac_start_x + meta["whole_block"]
+            bar_x2 = bar_x1 + meta["bar_w"]
+            frac_cx = (bar_x1 + bar_x2) / 2.0
+            if whole:
+                out.append(
+                    DrawElement(
+                        id=f"{slot_id}.run.{idx}.whole",
+                        type="text",
+                        attributes={
+                            "x": round(frac_start_x + meta["whole_w"] / 2.0, 2),
+                            "y": round(ty, 2),
+                            "fill": fill,
+                            "font-family": font_family,
+                            "font-size": font_size,
+                            "text-anchor": "middle",
+                            **shared_meta,
+                        },
+                        source_ref=slot_id,
+                        refs=refs,
+                        text=whole,
+                    )
+                )
+            out.append(
+                DrawElement(
+                    id=f"{slot_id}.run.{idx}.num",
+                    type="text",
+                    attributes={
+                        "x": round(frac_cx, 2),
+                        "y": round(num_y, 2),
+                        "fill": fill,
+                        "font-family": font_family,
+                        "font-size": font_size,
+                        "text-anchor": "middle",
+                        **shared_meta,
+                    },
+                    source_ref=slot_id,
+                    refs=refs,
+                    text=num,
+                )
+            )
+            out.append(
+                DrawElement(
+                    id=f"{slot_id}.run.{idx}.bar",
+                    type="line",
+                    attributes={
+                        "x1": round(bar_x1, 2),
+                        "y1": round(bar_y, 2),
+                        "x2": round(bar_x2, 2),
+                        "y2": round(bar_y, 2),
+                        "stroke": fill,
+                        "stroke-width": max(1.6, round(font_size * 0.075, 1)),
+                        **shared_meta,
+                    },
+                    source_ref=slot_id,
+                    refs=refs,
+                )
+            )
+            out.append(
+                DrawElement(
+                    id=f"{slot_id}.run.{idx}.den",
+                    type="text",
+                    attributes={
+                        "x": round(frac_cx, 2),
+                        "y": round(den_y, 2),
+                        "fill": fill,
+                        "font-family": font_family,
+                        "font-size": font_size,
+                        "text-anchor": "middle",
+                        **shared_meta,
+                    },
+                    source_ref=slot_id,
+                    refs=refs,
+                    text=den,
+                )
+            )
+        cursor_x += w
+
+    return out

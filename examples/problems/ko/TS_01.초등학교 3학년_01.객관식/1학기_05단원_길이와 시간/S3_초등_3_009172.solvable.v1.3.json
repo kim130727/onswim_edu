@@ -25,30 +25,67 @@
     "value": "5 센티미터 8 밀리미터",
     "unit": "",
     "answer_index": 0,
-    "values": [
-      "5 센티미터 8 밀리미터"
-    ],
     "blanks": [],
     "choices": [
       {
         "id": "slot.choice.option_0",
-        "slot_id": "slot.choice.option_0",
+        "label": "1",
         "text": "5 센티미터 8 밀리미터",
-        "value": "5 센티미터 8 밀리미터"
+        "source_refs": [
+          "slot.choice.option_0"
+        ]
       },
       {
         "id": "slot.choice.option_1",
-        "slot_id": "slot.choice.option_1",
+        "label": "2",
         "text": "5 센티미터 8 미터",
-        "value": "5 센티미터 8 미터"
+        "source_refs": [
+          "slot.choice.option_1"
+        ]
       }
     ],
     "answer_key": [
       {
-        "slot_id": "slot.choice.option_0",
+        "id": "slot.choice.option_0",
         "value": "5 센티미터 8 밀리미터"
       }
-    ]
+    ],
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "5 센티미터 8 밀리미터"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.option_0",
+            "text": "5 센티미터 8 밀리미터",
+            "correct": true,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.option_0"
+            ]
+          },
+          {
+            "id": "slot.choice.option_1",
+            "text": "5 센티미터 8 미터",
+            "correct": false,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.option_1"
+            ]
+          }
+        ]
+      }
+    }
   },
   "diagnostics": {
     "skills": [

@@ -1,5 +1,7 @@
+// Lucian UX/UI Prompt #015 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#015
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CanvasDigitInput } from "./CanvasDigitInput";
+import { InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
 import { translateStudent } from "./strings";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
@@ -33,13 +35,17 @@ function isCarrySlot(slot: InputSlot | undefined): boolean {
   return !slot.contributesToAnswer || slot.id.toLowerCase().includes("carry");
 }
 
+const DEFAULT_SANS_RE =
+  /^(?:noto\s*sans(?:\s*kr)?|malgun\s*gothic|apple\s*sd\s*gothic\s*neo|segoe\s*ui(?:\s*symbol)?|arial|helvetica|sans-serif|pretendard(?:\s*variable)?)$/i;
+
 function sanitizeFontFamily(raw: unknown): string {
   if (!raw) return FONT_STACK;
   const parts = String(raw)
     .split(",")
     .map((f) => f.trim().replace(/^["']|["']$/g, ""))
     .filter((f) => f && !/poor\s*story/i.test(f));
-  return parts.length > 0 ? `${parts.map((p) => `"${p}"`).join(", ")}, ${FONT_STACK}` : FONT_STACK;
+  const custom = parts.filter((p) => !DEFAULT_SANS_RE.test(p));
+  return custom.length > 0 ? `${custom.map((p) => `"${p}"`).join(", ")}, ${FONT_STACK}` : FONT_STACK;
 }
 
 function elementRenderPriority(el: RendererElement): number {
@@ -164,9 +170,11 @@ function CanvasTextBox({ element, scale }: { element: RendererElement; scale: nu
           maxWidth: wrap ? width : undefined,
           color: String(attributes.fill ?? "#1e293b"),
           fontSize,
-          fontWeight,
+          fontWeight: fontWeight === "400" ? "480" : fontWeight,
           fontFamily,
           fontVariantNumeric: "tabular-nums",
+          letterSpacing: "-0.02em",
+          WebkitFontSmoothing: "antialiased",
           lineHeight,
           textAlign: hAlign,
           whiteSpace: wrap ? "break-spaces" : "pre",
@@ -175,7 +183,7 @@ function CanvasTextBox({ element, scale }: { element: RendererElement; scale: nu
           transformOrigin: `${hAlign} ${vAlign}`,
         }}
       >
-        {text}
+        <InlineMathText text={text} />
       </span>
     </div>
   );
@@ -224,9 +232,23 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let lastWidth = 0;
+    let prevWidth = 0;
+    let lastChangeAt = 0;
     const update = () => {
-      const w = el.clientWidth;
-      if (w > 0) setContainerWidth(w);
+      const w = Math.floor(el.clientWidth);
+      if (w > 0 && w !== lastWidth) {
+        const now = Date.now();
+        // Break scrollbar-induced width oscillation (e.g. 350 <-> 335px):
+        // if width bounces back to the previous value within 250ms, stay at the narrower width.
+        if (w === prevWidth && now - lastChangeAt < 250 && w > lastWidth) {
+          return;
+        }
+        prevWidth = lastWidth;
+        lastWidth = w;
+        lastChangeAt = now;
+        setContainerWidth(w);
+      }
       if (typeof window !== "undefined") setViewportHeight(window.innerHeight);
     };
     update();
@@ -389,12 +411,66 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     [visibleElements],
   );
 
-  const canvasChoiceOverlays = useMemo(() => {
-    if (canvasChoices.length === 0) return [];
+  const { canvasChoiceOverlays, choiceContainerRectIds } = useMemo(() => {
+    const empty = {
+      canvasChoiceOverlays: [] as Array<{
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+        choiceValue: string;
+        label: string;
+        selected: boolean;
+        hasContainerRect: boolean;
+        borderRadius?: number;
+      }>,
+      choiceContainerRectIds: new Set<string>(),
+    };
+    if (canvasChoices.length === 0) return empty;
     const byId = new Map<string, RendererElement>();
     for (const el of renderer.elements ?? []) {
       if (el?.id) byId.set(String(el.id), el);
     }
+
+    const candidateRects = visibleElements
+      .filter((el) => {
+        if (el.type !== "rect" || !el.id || u406SlotIds.has(el.id)) return false;
+        const a = asRecord(el.attributes);
+        if (a.transform && String(a.transform).trim()) return false;
+        const w = readNumber(a.width) ?? 0;
+        const h = readNumber(a.height) ?? 0;
+        return w >= 24 && h >= 24;
+      })
+      .map((el) => ({ el, bounds: elementVisualBounds(el) }))
+      .filter((item): item is { el: RendererElement; bounds: [number, number, number, number] } => Boolean(item.bounds));
+
+    const containerRectIds = new Set<string>();
+    const rawChoiceBoxes = canvasChoices.map((choice) => {
+      const boxes: Array<[number, number, number, number]> = [];
+      const directRects: Array<{ el: RendererElement; bounds: [number, number, number, number] }> = [];
+      let hasBareText = false;
+      for (const id of choice.element_ids ?? []) {
+        const el = byId.get(String(id));
+        if (!el) continue;
+        if (el.type === "text") hasBareText = true;
+        const b = elementVisualBounds(el);
+        if (!b) continue;
+        boxes.push(b);
+        if (el.type === "rect" && el.id) {
+          const a = asRecord(el.attributes);
+          if (!a.transform || !String(a.transform).trim()) {
+            directRects.push({ el, bounds: b });
+          }
+        }
+      }
+      if (boxes.length === 0) return null;
+      const minX = Math.min(...boxes.map((b) => b[0]));
+      const minY = Math.min(...boxes.map((b) => b[1]));
+      const maxX = Math.max(...boxes.map((b) => b[2]));
+      const maxY = Math.max(...boxes.map((b) => b[3]));
+      return { choice, minX, minY, maxX, maxY, hasBareText, directRects };
+    });
+
     const entries: Array<{
       choice: CanvasChoiceSpec;
       minX: number;
@@ -402,31 +478,77 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       maxX: number;
       maxY: number;
       basePad: number;
+      hasContainerRect: boolean;
+      rectRx?: number;
     }> = [];
 
-    for (const choice of canvasChoices) {
-      const boxes: Array<[number, number, number, number]> = [];
-      let hasBareText = false;
-      for (const id of choice.element_ids ?? []) {
-        const el = byId.get(String(id));
-        if (!el) continue;
-        if (el.type === "text") hasBareText = true;
-        const b = elementVisualBounds(el);
-        if (b) boxes.push(b);
+    for (let idx = 0; idx < rawChoiceBoxes.length; idx++) {
+      const item = rawChoiceBoxes[idx];
+      if (!item) continue;
+
+      let matchedRect = item.directRects.find(
+        ({ bounds }) =>
+          bounds[0] <= item.minX + 2 &&
+          bounds[1] <= item.minY + 2 &&
+          bounds[2] >= item.maxX - 2 &&
+          bounds[3] >= item.maxY - 2 &&
+          bounds[2] - bounds[0] >= 24 &&
+          bounds[3] - bounds[1] >= 24,
+      );
+
+      if (!matchedRect) {
+        matchedRect = candidateRects.find(({ el, bounds }) => {
+          if (!el.id || containerRectIds.has(el.id)) return false;
+          const enclosesSelf =
+            bounds[0] <= item.minX + 2 &&
+            bounds[1] <= item.minY + 2 &&
+            bounds[2] >= item.maxX - 2 &&
+            bounds[3] >= item.maxY - 2;
+          if (!enclosesSelf) return false;
+          const tightFit =
+            item.minX - bounds[0] <= 28 &&
+            bounds[2] - item.maxX <= 28 &&
+            item.minY - bounds[1] <= 28 &&
+            bounds[3] - item.maxY <= 28;
+          if (!tightFit) return false;
+          const enclosesOther = rawChoiceBoxes.some((other, otherIdx) => {
+            if (!other || otherIdx === idx) return false;
+            const cx = (other.minX + other.maxX) / 2;
+            const cy = (other.minY + other.maxY) / 2;
+            return cx >= bounds[0] && cx <= bounds[2] && cy >= bounds[1] && cy <= bounds[3];
+          });
+          return !enclosesOther;
+        });
       }
-      if (boxes.length === 0) continue;
-      entries.push({
-        choice,
-        minX: Math.min(...boxes.map((b) => b[0])),
-        minY: Math.min(...boxes.map((b) => b[1])),
-        maxX: Math.max(...boxes.map((b) => b[2])),
-        maxY: Math.max(...boxes.map((b) => b[3])),
-        basePad: hasBareText ? 4 : 2.5,
-      });
+
+      if (matchedRect?.el.id) {
+        containerRectIds.add(matchedRect.el.id);
+        const rx = readNumber(asRecord(matchedRect.el.attributes).rx);
+        entries.push({
+          choice: item.choice,
+          minX: matchedRect.bounds[0],
+          minY: matchedRect.bounds[1],
+          maxX: matchedRect.bounds[2],
+          maxY: matchedRect.bounds[3],
+          basePad: 0,
+          hasContainerRect: true,
+          rectRx: rx ?? undefined,
+        });
+      } else {
+        entries.push({
+          choice: item.choice,
+          minX: item.minX,
+          minY: item.minY,
+          maxX: item.maxX,
+          maxY: item.maxY,
+          basePad: item.hasBareText ? 4 : 2.5,
+          hasContainerRect: false,
+        });
+      }
     }
 
     const minGap = 4;
-    return entries.map((entry, i) => {
+    const overlays = entries.map((entry, i) => {
       let padLeft = entry.basePad;
       let padRight = entry.basePad;
       let padTop = entry.basePad;
@@ -455,8 +577,8 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
 
       const rawWidth = (entry.maxX - entry.minX + padLeft + padRight) * metrics.scale;
       const rawHeight = (entry.maxY - entry.minY + padTop + padBottom) * metrics.scale;
-      const width = Math.max(32, rawWidth);
-      const height = Math.max(32, rawHeight);
+      const width = entry.hasContainerRect ? rawWidth : Math.max(32, rawWidth);
+      const height = entry.hasContainerRect ? rawHeight : Math.max(32, rawHeight);
       const rawLeft = (entry.minX - padLeft) * metrics.scale - (width - rawWidth) / 2;
       const rawTop = (entry.minY - padTop) * metrics.scale - (height - rawHeight) / 2;
       const frameLeft = metrics.originX * metrics.scale;
@@ -468,12 +590,21 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       const label = String(entry.choice.label ?? choiceValue);
       const selected =
         selectedChoices.has(choiceValue) || (choiceId !== "" && selectedChoices.has(choiceId));
+      const borderRadius = entry.hasContainerRect
+        ? entry.rectRx !== undefined && entry.rectRx > 0
+          ? Math.round(entry.rectRx * metrics.scale)
+          : Math.min(10, Math.round(Math.min(width, height) * 0.14))
+        : undefined;
 
-      return { left, top, width, height, choiceValue, label, selected };
+      return { left, top, width, height, choiceValue, label, selected, hasContainerRect: entry.hasContainerRect, borderRadius };
     });
+
+    return { canvasChoiceOverlays: overlays, choiceContainerRectIds: containerRectIds };
   }, [
     canvasChoices,
     renderer.elements,
+    visibleElements,
+    u406SlotIds,
     metrics.scale,
     metrics.originX,
     metrics.originY,
@@ -596,12 +727,13 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
   ]);
 
   const wrappedFlowBlocks = useMemo(() => {
+    const isNarrowViewport = containerWidth > 0 && containerWidth <= 460;
     if (
       wrappedChoiceCards ||
       canvasChoices.length > 0 ||
       slots.length > 0 ||
       widgetElements.length > 0 ||
-      metrics.scale >= 0.72
+      (metrics.scale >= 0.72 && !isNarrowViewport)
     ) {
       return null;
     }
@@ -675,28 +807,32 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     const availW = Math.max(180, containerWidth);
     const gap = 12;
     const twoColW = Math.floor((availW - gap) / 2);
+    const canFitTwoCols = twoColW >= 220 && twoColW / maxLogicalW >= 0.72;
+    const maxScale = maxLogicalW < 260 ? 1.5 : 1;
     // Use one shared scale across all blocks so relative model sizes stay identical.
-    const targetScale =
-      twoColW / maxLogicalW >= 0.72
-        ? Math.min(1, twoColW / maxLogicalW)
-        : Math.min(1, (availW - 4) / maxLogicalW);
+    const targetScale = canFitTwoCols
+      ? Math.min(1, twoColW / maxLogicalW)
+      : Math.min(maxScale, (availW - 4) / maxLogicalW);
 
-    return rawBlocks.map((block) => {
-      const viewBoxW = Math.max(1, block.maxX - block.minX);
-      const viewBoxH = Math.max(1, block.maxY - block.minY);
-      return {
-        id: block.id,
-        viewBoxX: block.minX,
-        viewBoxY: block.minY,
-        viewBoxW,
-        viewBoxH,
-        scale: targetScale,
-        displayWidth: Math.round(viewBoxW * targetScale),
-        displayHeight: Math.round(viewBoxH * targetScale),
-        svgElements: block.svgElements,
-        textBoxes: block.textBoxes,
-      };
-    });
+    return {
+      singleColumn: !canFitTwoCols,
+      blocks: rawBlocks.map((block) => {
+        const viewBoxW = Math.max(1, block.maxX - block.minX);
+        const viewBoxH = Math.max(1, block.maxY - block.minY);
+        return {
+          id: block.id,
+          viewBoxX: block.minX,
+          viewBoxY: block.minY,
+          viewBoxW,
+          viewBoxH,
+          scale: targetScale,
+          displayWidth: Math.round(viewBoxW * targetScale),
+          displayHeight: Math.round(viewBoxH * targetScale),
+          svgElements: block.svgElements,
+          textBoxes: block.textBoxes,
+        };
+      }),
+    };
   }, [
     wrappedChoiceCards,
     canvasChoices.length,
@@ -739,6 +875,29 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
 
     if (el.type === "rect") {
       if (el.id && u406SlotIds.has(el.id)) return null;
+      if (el.id && choiceContainerRectIds.has(el.id)) {
+        const fillStr = String(a.fill ?? "none").trim().toLowerCase();
+        if (!fillStr || fillStr === "none" || fillStr === "transparent" || fillStr === "#fff" || fillStr === "#ffffff" || fillStr === "white") {
+          return null;
+        }
+        const rw = readNumber(a.width) ?? 0;
+        const rh = readNumber(a.height) ?? 0;
+        const radius = readNumber(a.rx) ?? Math.min(10, Math.round(Math.min(rw, rh) * 0.14));
+        return (
+          <rect
+            key={key}
+            x={readNumber(a.x) ?? 0}
+            y={readNumber(a.y) ?? 0}
+            width={rw}
+            height={rh}
+            rx={radius}
+            ry={radius}
+            fill={String(a.fill)}
+            stroke="none"
+            transform={transform}
+          />
+        );
+      }
       return (
         <rect
           key={key}
@@ -927,11 +1086,11 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         </div>
       ) : wrappedFlowBlocks ? (
         <div
-          className="modu-student-canvas-frame modu-canvas-flow-grid"
+          className={`modu-student-canvas-frame modu-canvas-flow-grid${wrappedFlowBlocks.singleColumn ? " is-single-col" : ""}`}
           data-testid="canvas-flow-grid"
           style={{ background: metrics.background }}
         >
-          {wrappedFlowBlocks.map((block) => (
+          {wrappedFlowBlocks.blocks.map((block) => (
             <div
               key={block.id}
               className="modu-canvas-flow-block"
@@ -1131,12 +1290,12 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             );
           })}
 
-          {/* Interactive Canvas Choice Overlays (canvas_select) */}
+          {/* Interactive Canvas Choice Overlays (canvas_select · Lucian #015) */}
           {canvasChoiceOverlays.map((c, idx) => (
             <button
               key={`choice-overlay-${c.choiceValue}-${idx}`}
               type="button"
-              className="modu-canvas-choice"
+              className={`modu-canvas-choice${c.hasContainerRect ? " is-rect-card" : ""}`}
               data-testid={`canvas-choice-${c.choiceValue}`}
               aria-pressed={c.selected}
               aria-label={c.label}
@@ -1147,15 +1306,16 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                 top: c.top,
                 width: c.width,
                 height: c.height,
+                ...(c.borderRadius !== undefined ? { borderRadius: c.borderRadius } : {}),
               }}
             >
               {c.selected && (
                 <span className="modu-canvas-choice-badge" aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
                     <path
                       d="M3.5 8.2L6.6 11.3L12.7 4.9"
                       stroke="currentColor"
-                      strokeWidth="2.2"
+                      strokeWidth="2.4"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />

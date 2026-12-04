@@ -1,0 +1,76 @@
+{
+  "deleted_slots": [
+    "slot.choice.paren_l",
+    "slot.choice.option_0",
+    "slot.choice.comma_1",
+    "slot.choice.option_1",
+    "slot.choice.comma_2",
+    "slot.choice.option_2",
+    "slot.choice.paren_r"
+  ],
+  "version": 1,
+  "slots": {
+    "slot.diagram.map_bg": {
+      "x": 435
+    },
+    "slot.diagram.road_main": {
+      "x": 560
+    },
+    "slot.diagram.road_branch": {
+      "d": "M 564 226 L 445 283 L 465 283 L 572 232 Z"
+    },
+    "slot.diagram.arc_500": {
+      "d": "M 568 122 Q 542 152 568 182"
+    },
+    "slot.diagram.icon_school": {
+      "x": 545
+    },
+    "slot.diagram.icon_stat": {
+      "x": 580
+    },
+    "slot.diagram.icon_lib": {
+      "x": 580
+    },
+    "slot.diagram.icon_hall": {
+      "x": 488
+    },
+    "slot.diagram.dot_school": {
+      "cx": 568
+    },
+    "slot.diagram.dot_stat": {
+      "cx": 568
+    },
+    "slot.diagram.dot_lib": {
+      "cx": 568
+    },
+    "slot.diagram.dot_hall": {
+      "cx": 516
+    },
+    "slot.diagram.label_500": {
+      "x": 522
+    },
+    "slot.diagram.lbl_school": {
+      "x": 616
+    },
+    "slot.diagram.lbl_stat": {
+      "x": 632
+    },
+    "slot.diagram.lbl_lib": {
+      "x": 636
+    },
+    "slot.diagram.lbl_hall": {
+      "x": 499
+    },
+    "slot.diagram.sent_1": {
+      "text": "학교에서 약 1 km 500 m 떨어진 곳에 있는 장소는 (문구점, 도서관, 시청)입니다.",
+      "x": 313.67,
+      "y": 295.6,
+      "width": 516,
+      "height": 53,
+      "align": "left",
+      "valign": "middle",
+      "line_height": 1.2,
+      "kind": "text_box"
+    }
+  }
+}

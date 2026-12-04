@@ -59,6 +59,8 @@ type ToolName =
   | "image"
   | "table"
   | "graphPaper"
+  | "numberLine"
+  | "fractionBar"
   | "baseTen1000"
   | "baseTen100"
   | "baseTen10"
@@ -98,6 +100,8 @@ interface KonvaToolbarProps {
   onAddImage: () => void;
   onAddTable: () => void;
   onAddGraphPaper: () => void;
+  onAddNumberLine: () => void;
+  onAddFractionBar: () => void;
   onAddBaseTenThousand: () => void;
   onAddBaseTenHundred: () => void;
   onAddBaseTenTen: () => void;
@@ -330,6 +334,21 @@ function ToolbarIcon({ name }: { name: ToolName }) {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="4" y="4" width="16" height="16" rx="1" />
           <path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16" />
+        </svg>
+      );
+    case "numberLine":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 13h18M4 9v8M8 11v4M12 9v8M16 11v4M20 9v8" />
+          <path d="M4 13h10" stroke="#0ea5e9" strokeWidth="2.6" />
+        </svg>
+      );
+    case "fractionBar":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="8" width="18" height="8" rx="1" />
+          <rect x="3" y="8" width="9" height="8" fill="currentColor" fillOpacity="0.22" stroke="none" />
+          <path d="M7.5 8v8M12 8v8M16.5 8v8" />
         </svg>
       );
     case "baseTen1000":
@@ -579,6 +598,8 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <IconButton label="세로셈" icon="verticalArithmetic" onClick={props.onAddVerticalArithmetic} />
       <IconButton label="진분수" icon="properFraction" onClick={props.onAddProperFraction} />
       <IconButton label="대분수" icon="mixedFraction" onClick={props.onAddMixedFraction} />
+      <IconButton label="수직선" icon="numberLine" onClick={props.onAddNumberLine} />
+      <IconButton label="분수 막대" icon="fractionBar" onClick={props.onAddFractionBar} />
       <IconButton label="모눈종이" icon="graphPaper" onClick={props.onAddGraphPaper} />
       <IconButton label="천 모형" icon="baseTen1000" onClick={props.onAddBaseTenThousand} />
       <IconButton label="백 모형" icon="baseTen100" onClick={props.onAddBaseTenHundred} />

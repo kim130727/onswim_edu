@@ -360,6 +360,23 @@ describe("shared student-renderer", () => {
     const mobileMetrics = computeCanvasMetrics(renderer, 310);
     expect(mobileMetrics.scale).toBeLessThan(1);
     expect(mobileMetrics.renderedFontSize).toBeLessThan(16);
+
+    // A diagram with many small labels (14px) and one body sentence (26px) must cap upscaling
+    // using the body sentence size so the sentence never balloons on tablet/desktop viewports.
+    const mixedRenderer = {
+      view_box: { x: 0, y: 0, width: 520, height: 300 },
+      elements: [
+        { id: "l1", type: "text", text: "학교", attributes: { x: 300, y: 30, "font-size": 14 } },
+        { id: "l2", type: "text", text: "약 500 m", attributes: { x: 200, y: 80, "font-size": 14 } },
+        { id: "l3", type: "text", text: "문구점", attributes: { x: 310, y: 120, "font-size": 14 } },
+        { id: "l4", type: "text", text: "시청", attributes: { x: 180, y: 160, "font-size": 14 } },
+        { id: "l5", type: "text", text: "도서관", attributes: { x: 310, y: 180, "font-size": 14 } },
+        { id: "body", type: "text_box", text: "학교에서 약 500 m 떨어진 곳에 있는 장소는 (문구점, 도서관, 시청)입니다.", attributes: { x: 20, y: 230, width: 480, height: 60, "font-size": 26 } },
+      ],
+    };
+    const tabletMetrics = computeCanvasMetrics(mixedRenderer, 768);
+    expect(tabletMetrics.scale).toBeLessThanOrEqual(1);
+    expect(tabletMetrics.renderedFontSize).toBeLessThanOrEqual(24.5);
   });
 
   it("applies Lucian #406 (u406) styling to multi-digit canvas blanks and panel inputs", () => {
@@ -582,5 +599,37 @@ describe("shared student-renderer", () => {
     expect(blocks[1].dataset.flowBlock).toBe("block_2");
     // Equal logical widths must produce identical rendered widths (shared scale preserved).
     expect(blocks[0].style.width).toBe(blocks[1].style.width);
+  });
+
+  it("reflows small-viewBox data-flow-block diagrams into a single column on narrow mobile viewports", () => {
+    const clientWidthSpy = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(350);
+    try {
+      const item = normalizeProblemContent({
+        id: 61,
+        prompt: "262+271을 수 모형으로 알아보시오. 십 모형끼리 더한 것은 백 모형 몇 개와 십 모형 몇 개가 됩니까?",
+        presentation: { mode: "panel_input", show_canvas: true },
+        input_schema: { fields: [{ id: "hundreds", type: "number" }, { id: "tens", type: "number" }] },
+        renderer_data: {
+          view_box: { width: 400, height: 145 },
+          elements: [
+            { id: "box_262", type: "rect", attributes: { x: 14, y: 24, width: 176, height: 62, stroke: "#e36b72", fill: "#fff", "data-flow-block": "block_1" } },
+            { id: "lbl_262", type: "text", text: "262", attributes: { x: 94, y: 105, "font-size": 16, "data-flow-block": "block_1" } },
+            { id: "box_271", type: "rect", attributes: { x: 204, y: 24, width: 178, height: 62, stroke: "#e36b72", fill: "#fff", "data-flow-block": "block_2" } },
+            { id: "lbl_271", type: "text", text: "271", attributes: { x: 284, y: 105, "font-size": 16, "data-flow-block": "block_2" } },
+          ],
+        },
+      });
+      const { container } = render(
+        <StudentProblemView item={item} value={["", ""]} enabled locale="ko" onChange={vi.fn()} />,
+      );
+      const grid = container.querySelector('[data-testid="canvas-flow-grid"]');
+      expect(grid).toBeInTheDocument();
+      expect(grid).toHaveClass("is-single-col");
+      const blocks = Array.from(container.querySelectorAll(".modu-canvas-flow-block")) as HTMLElement[];
+      expect(blocks.length).toBe(2);
+      expect(parseInt(blocks[0].style.width, 10)).toBeGreaterThan(200);
+    } finally {
+      clientWidthSpy.mockRestore();
+    }
   });
 });

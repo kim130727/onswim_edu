@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "deleted_slots": [
+    "slot.q1.copy1",
+    "slot.q1.copy1.copy3",
+    "slot.q2",
+    "slot.math.fraction",
+    "slot.math.mixed_fraction",
+    "slot.q3.copy2",
+    "slot.q3.copy2.copy3",
+    "slot.q3.copy2.copy3.copy4",
+    "slot.math.fraction_2",
+    "slot.math.mixed_fraction_1"
+  ],
+  "slot_regions": {
+    "slot.inserted.choice_expr": "region.stem"
+  },
+  "slots": {
+    "slot.inserted.choice_expr": {
+      "kind": "text",
+      "text": "( \\frac{9}{7} , 1\\frac{3}{7} )",
+      "x": 405.0,
+      "y": 558.0,
+      "font_size": 28,
+      "anchor": "middle",
+      "fill": "#111827",
+      "font_family": "\"Noto Sans KR\", sans-serif",
+      "style_role": "body",
+      "semantic_role": "canvas",
+      "semantic_role_source": "explicit"
+    },
+    "slot.q1": {
+      "text": "재영이는 노란색 털실을 \\frac{9}{7}m 가지고 있고 보라색 털실을 1\\frac{3}{7}m 가지고 있습니다. 더 긴 털실은 무슨 색인지 알아보려고 합니다. 물음에 답하세요.",
+      "font_family": "\"Noto Sans KR\", sans-serif",
+      "semantic_role": "question",
+      "semantic_role_source": "explicit"
+    },
+    "slot.q3": {
+      "text": "수직선을 보고, 더 큰 수를 선택해 보세요.",
+      "font_family": "\"Noto Sans KR\", sans-serif",
+      "semantic_role": "instruction",
+      "semantic_role_source": "explicit"
+    },
+    "slot.math.fraction_1": {
+      "fill": "#111827",
+      "align": "left"
+    },
+    "slot.math.fraction_3": {
+      "fill": "#111827",
+      "align": "left"
+    },
+    "slot.math.fraction_4": {
+      "fill": "#111827",
+      "align": "left"
+    },
+    "slot.math.mixed_fraction_2": {
+      "fill": "#111827",
+      "align": "left"
+    },
+    "slot.figure.tick_bar_1.row1.label0": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.figure.tick_bar_1.row1.label7": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.figure.tick_bar_1.row1.label14": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.figure.tick_bar_1.row2.label0": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.figure.tick_bar_1.row2.label7": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.figure.tick_bar_1.row2.label14": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.inserted.text.1": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.inserted.text.1.copy1": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    }
+  }
+}

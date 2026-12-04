@@ -4,7 +4,7 @@
   "metadata": {
     "title": "표시된 길이에 알맞은 단위 선택하기 (클립)",
     "tags": [],
-    "question": "알맞은 단위에 ○표 하세요.",
+    "question": "알맞은 단위에 클릭하세요.",
     "required_layout_ids": [
       "slot.diagram.clip_outer",
       "slot.diagram.clip_inner",
@@ -29,7 +29,7 @@
       ],
       "answer_prompt": []
     },
-    "presentation_prompt": "알맞은 단위에 ○표 하세요."
+    "presentation_prompt": "알맞은 단위에 클릭하세요."
   },
   "domain": {
     "objects": [

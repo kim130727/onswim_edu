@@ -912,7 +912,9 @@ input {
 .student-preview-scroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding: 0 16px;
 }
 
@@ -2600,6 +2602,24 @@ input {
 .konva-editor .konva-question-preview .presentation-zone-title small { color: #718096; }
 .konva-editor .konva-question-preview .presentation-prompt-item { color: #172033; }
 .konva-editor .konva-question-preview .presentation-prompt-item:hover { background: #f5f3ff; border-color: #ddd6fe; }
+.konva-editor .konva-question-preview .presentation-prompt-item.is-editing { background: #f8f7ff; border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14); cursor: text; }
+.konva-editor .konva-question-preview .presentation-prompt-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #172033;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
 .konva-editor .konva-question-preview .presentation-role-badge { background: #eeecfc; color: #5b50a2; }
 .konva-editor .konva-question-preview .presentation-zone-empty { color: #718096; }
 .konva-editor .presentation-layout > .konva-side-panel { border-color: #e2e7ef; border-radius: 12px; }
@@ -3518,4 +3538,279 @@ input {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* WYSIWYG Rich Math Text Editor (inline fraction chips + quick-insert toolbar) */
+.konva-rich-math-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.konva-rich-math-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mm-color-text-secondary, #475569);
+}
+
+.konva-rich-math-surface {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid var(--mm-color-border-strong, #cbd5e1);
+  border-radius: 8px;
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #0f172a);
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.konva-rich-math-field.is-single-line .konva-rich-math-surface {
+  min-height: 40px;
+  padding: 5px 8px;
+}
+
+.konva-rich-math-surface:focus-within {
+  border-color: var(--mm-color-primary, #2563eb);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.konva-rich-math-text-run {
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 2px 1px;
+  min-width: 6px;
+}
+
+.konva-rich-math-text-run.is-grow {
+  flex: 1 1 3ch;
+}
+
+.konva-rich-math-frac-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 2px 4px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  background: rgba(37, 99, 235, 0.06);
+  vertical-align: middle;
+}
+
+.konva-rich-math-frac-chip:focus-within {
+  border-color: var(--mm-color-primary, #2563eb);
+  background: rgba(37, 99, 235, 0.11);
+}
+
+.konva-rich-math-frac-whole {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 1px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.konva-rich-math-frac-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.konva-rich-math-frac-part {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  padding: 1px 2px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.konva-rich-math-frac-whole:focus,
+.konva-rich-math-frac-part:focus {
+  border-color: var(--mm-color-primary, #2563eb);
+  background: #ffffff;
+}
+
+.konva-rich-math-frac-bar {
+  display: block;
+  width: 100%;
+  min-width: 22px;
+  height: 1.8px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.konva-rich-math-sup-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 2px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: rgba(37, 99, 235, 0.06);
+  transform: translateY(-4px);
+}
+
+.konva-rich-math-mini-input {
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  padding: 0;
+}
+
+.konva-rich-math-chip-del {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.konva-rich-math-frac-chip:hover .konva-rich-math-chip-del,
+.konva-rich-math-frac-chip:focus-within .konva-rich-math-chip-del,
+.konva-rich-math-sup-chip:hover .konva-rich-math-chip-del,
+.konva-rich-math-sup-chip:focus-within .konva-rich-math-chip-del {
+  opacity: 1;
+}
+
+.konva-rich-math-chip-del:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.konva-rich-math-code {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-color-border-strong, #cbd5e1);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #0f172a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  resize: vertical;
+}
+
+.konva-rich-math-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.konva-rich-math-insert-btn,
+.konva-rich-math-sym-btn,
+.konva-rich-math-mode-btn,
+.konva-rich-math-commit-btn {
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--mm-color-border-strong, #cbd5e1);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #1e293b);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.konva-rich-math-insert-btn.is-primary {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--mm-color-primary, #2563eb);
+  font-weight: 700;
+}
+
+.konva-rich-math-sym-btn {
+  min-width: 26px;
+  padding: 0 5px;
+}
+
+.konva-rich-math-mode-btn {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.konva-rich-math-mode-btn.is-active {
+  border-color: var(--mm-color-primary, #2563eb);
+  background: var(--mm-color-primary-soft, #eff6ff);
+  color: var(--mm-color-primary, #2563eb);
+}
+
+.konva-rich-math-commit-btn {
+  margin-left: auto;
+  border-color: var(--mm-color-primary, #2563eb);
+  background: var(--mm-color-primary, #2563eb);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 0 10px;
+}
+
+.konva-rich-math-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--mm-color-border-subtle, #e2e8f0);
+  margin: 0 2px;
+}
+
+.presentation-prompt-rich-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-mm-surface="editor"][data-theme="dark"] .konva-rich-math-frac-whole,
+[data-mm-surface="editor"][data-theme="dark"] .konva-rich-math-frac-part {
+  background: rgba(15, 23, 42, 0.65);
+  color: #f1f5f9;
 }

@@ -63,12 +63,7 @@
         "value": "시청"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "slot.choice.option_2",
-        "value": "시청"
-      }
-    ]
+    "answer_key": []
   },
   "diagnostics": {
     "skills": [

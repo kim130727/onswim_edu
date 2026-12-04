@@ -4,7 +4,7 @@
   "title": "표시된 길이에 알맞은 단위 선택하기 (클립)",
   "canvas": {
     "width": 886,
-    "height": 214.39,
+    "height": 208.67,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -27,8 +27,7 @@
         "slot.diagram.dim_top",
         "slot.diagram.dim_bot",
         "slot.diagram.dim_vert",
-        "slot.diagram.sent_left",
-        "slot.diagram.sent_right"
+        "slot.diagram.sent_left"
       ]
     },
     {
@@ -48,7 +47,7 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "알맞은 단위에 ○표 하세요.",
+        "text": "알맞은 단위에 클릭하세요.",
         "style_role": "body",
         "x": 32.0,
         "y": 22.0,
@@ -69,7 +68,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 308.33 68.33 L 448.33 68.33 A 16 16 0 0 1 448.33 100.33 L 313.33 100.33 A 16 16 0 0 1 313.33 68.33",
+        "d": "M 174.67 78.22 L 314.67 78.22 A 16 16 0 0 1 314.67 110.22 L 179.67 110.22 A 16 16 0 0 1 179.67 78.22",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#64748b",
@@ -82,7 +81,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 448.33 76.33 L 343.33 76.33 A 8 8 0 0 0 343.33 92.33 L 428.33 92.33",
+        "d": "M 314.67 86.22 L 209.67 86.22 A 8 8 0 0 0 209.67 102.22 L 294.67 102.22",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#94a3b8",
@@ -95,10 +94,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 465.33,
-        "y1": 68.33,
-        "x2": 481.33,
-        "y2": 68.33,
+        "x1": 331.67,
+        "y1": 78.22,
+        "x2": 347.67,
+        "y2": 78.22,
         "stroke": "#ec4899",
         "stroke_width": 1.5
       }
@@ -108,10 +107,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 465.33,
-        "y1": 100.33,
-        "x2": 481.33,
-        "y2": 100.33,
+        "x1": 331.67,
+        "y1": 110.22,
+        "x2": 347.67,
+        "y2": 110.22,
         "stroke": "#ec4899",
         "stroke_width": 1.5
       }
@@ -121,42 +120,32 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 473.33,
-        "y1": 68.33,
-        "x2": 473.33,
-        "y2": 100.33,
+        "x1": 339.67,
+        "y1": 78.22,
+        "x2": 339.67,
+        "y2": 110.22,
         "stroke": "#ec4899",
         "stroke_width": 1.5
       }
     },
     {
       "id": "slot.diagram.sent_left",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "표시된 길이는 8 (",
+        "text": "표시된 길이는 8 (cm, mm)입니다.",
         "style_role": "body",
-        "x": 67.5,
-        "y": 193.59,
+        "x": 81.73,
+        "y": 138.4,
         "font_size": 24,
-        "align": "center",
+        "align": "left",
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.diagram.sent_right",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": ")입니다.",
-        "style_role": "body",
-        "x": 419.51,
-        "y": 187.87,
-        "font_size": 24,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
+        "fill": "#111827",
+        "width": 344,
+        "height": 29,
+        "valign": "middle",
+        "line_height": 1.2,
+        "kind": "text_box"
       }
     },
     {
@@ -238,7 +227,6 @@
     "slot.diagram.dim_bot",
     "slot.diagram.dim_vert",
     "slot.diagram.sent_left",
-    "slot.diagram.sent_right",
     "region.choices",
     "slot.choice.option_0",
     "slot.choice.comma_1",

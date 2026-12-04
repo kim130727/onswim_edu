@@ -16,19 +16,27 @@
     },
     "slot.math.fraction": {
       "fill": "#111827",
-      "align": "left"
+      "align": "left",
+      "x": 181,
+      "y": 533
     },
     "slot.math.fraction_1": {
       "fill": "#111827",
-      "align": "left"
+      "align": "left",
+      "x": 332,
+      "y": 532
     },
     "slot.math.mixed_fraction": {
       "fill": "#111827",
-      "align": "left"
+      "align": "left",
+      "x": 454,
+      "y": 531
     },
     "slot.math.mixed_fraction_1": {
       "fill": "#111827",
-      "align": "left"
+      "align": "left",
+      "x": 588,
+      "y": 530
     },
     "slot.diagram.top.box1.text": {
       "font_family": "\"Noto Sans KR\", sans-serif"

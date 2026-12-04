@@ -46,15 +46,7 @@
       "id": "region.choices",
       "role": "choices",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.paren_l",
-        "slot.choice.option_0",
-        "slot.choice.comma_1",
-        "slot.choice.option_1",
-        "slot.choice.comma_2",
-        "slot.choice.option_2",
-        "slot.choice.paren_r"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -63,7 +55,7 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "42. 학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요.",
+        "text": "학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요.",
         "style_role": "body",
         "x": 32.0,
         "y": 18.0,
@@ -74,7 +66,9 @@
         "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -82,8 +76,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 315.0,
-        "y": 88.0,
+        "x": 429.48,
+        "y": 85.42,
         "width": 256.0,
         "height": 195.0,
         "stroke": "none",
@@ -96,8 +90,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 440.0,
-        "y": 108.0,
+        "x": 554.48,
+        "y": 105.42,
         "width": 16.0,
         "height": 175.0,
         "stroke": "none",
@@ -110,7 +104,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 444 226 L 325 283 L 345 283 L 452 232 Z",
+        "d": "M 558.48 223.42 L 439.48 280.42 L 459.48 280.42 L 566.48 229.42 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "none",
@@ -123,7 +117,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 448 122 Q 422 152, 448 182",
+        "d": "M 562.48 119.42 Q 536.48 149.42 562.48 179.42",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#38bdf8",
@@ -139,8 +133,8 @@
       "content": {
         "text": "약 500 m",
         "style_role": "body",
-        "x": 402.0,
-        "y": 152.0,
+        "x": 516.48,
+        "y": 149.42,
         "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -152,8 +146,8 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 448.0,
-        "cy": 122.0,
+        "cx": 562.48,
+        "cy": 119.42,
         "r": 2.8,
         "stroke": "#111827",
         "stroke_width": 1.0,
@@ -165,8 +159,8 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 448.0,
-        "cy": 182.0,
+        "cx": 562.48,
+        "cy": 179.42,
         "r": 2.8,
         "stroke": "#111827",
         "stroke_width": 1.0,
@@ -178,8 +172,8 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 448.0,
-        "cy": 230.0,
+        "cx": 562.48,
+        "cy": 227.42,
         "r": 2.8,
         "stroke": "#111827",
         "stroke_width": 1.0,
@@ -191,8 +185,8 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 396.0,
-        "cy": 258.0,
+        "cx": 510.48,
+        "cy": 255.42,
         "r": 2.8,
         "stroke": "#111827",
         "stroke_width": 1.0,
@@ -204,8 +198,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 425.0,
-        "y": 94.0,
+        "x": 539.48,
+        "y": 91.42,
         "width": 46.0,
         "height": 22.0,
         "stroke": "#ef4444",
@@ -220,8 +214,8 @@
       "content": {
         "text": "학교",
         "style_role": "body",
-        "x": 496.0,
-        "y": 106.0,
+        "x": 610.48,
+        "y": 103.42,
         "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -233,8 +227,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 460.0,
-        "y": 170.0,
+        "x": 574.48,
+        "y": 167.42,
         "width": 24.0,
         "height": 18.0,
         "stroke": "#ea580c",
@@ -249,8 +243,8 @@
       "content": {
         "text": "문구점",
         "style_role": "body",
-        "x": 512.0,
-        "y": 180.0,
+        "x": 626.48,
+        "y": 177.42,
         "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -262,8 +256,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 460.0,
-        "y": 218.0,
+        "x": 574.48,
+        "y": 215.42,
         "width": 28.0,
         "height": 20.0,
         "stroke": "#d97706",
@@ -278,8 +272,8 @@
       "content": {
         "text": "도서관",
         "style_role": "body",
-        "x": 516.0,
-        "y": 228.0,
+        "x": 630.48,
+        "y": 225.42,
         "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -291,8 +285,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 368.0,
-        "y": 228.0,
+        "x": 482.48,
+        "y": 225.42,
         "width": 22.0,
         "height": 24.0,
         "stroke": "#64748b",
@@ -307,8 +301,8 @@
       "content": {
         "text": "시청",
         "style_role": "body",
-        "x": 379.0,
-        "y": 216.0,
+        "x": 493.48,
+        "y": 213.42,
         "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -317,146 +311,22 @@
     },
     {
       "id": "slot.diagram.sent_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "학교에서 약 1 km 떨어진 곳에 있는 장소는",
+        "text": "학교에서 약 1 km 떨어진 곳에 있는 장소는 (문구점, 도서관, 시청)입니다.",
         "style_role": "body",
-        "x": 443.0,
-        "y": 310.0,
+        "x": 320.53,
+        "y": 297.13,
         "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.choice.paren_l",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "(",
-        "style_role": "body",
-        "x": 268.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.choice.option_0",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "문구점",
-        "style_role": "body",
-        "x": 320.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
+        "align": "left",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 0,
-          "value": "문구점",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        }
-      }
-    },
-    {
-      "id": "slot.choice.comma_1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": ",",
-        "style_role": "body",
-        "x": 366.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.choice.option_1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "도서관",
-        "style_role": "body",
-        "x": 416.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 1,
-          "value": "도서관",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        }
-      }
-    },
-    {
-      "id": "slot.choice.comma_2",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": ",",
-        "style_role": "body",
-        "x": 462.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
-      }
-    },
-    {
-      "id": "slot.choice.option_2",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "시청",
-        "style_role": "body",
-        "x": 505.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827",
-        "interaction": {
-          "type": "choice",
-          "role": "answer",
-          "choice_index": 2,
-          "value": "시청",
-          "group_id": "slot.choice.group",
-          "include_in_submission": true
-        }
-      }
-    },
-    {
-      "id": "slot.choice.paren_r",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": ")입니다.",
-        "style_role": "body",
-        "x": 578.0,
-        "y": 346.0,
-        "font_size": 22,
-        "align": "center",
-        "font_family": "\"Noto Sans KR\", sans-serif",
-        "fill": "#111827"
+        "width": 448,
+        "height": 53,
+        "valign": "middle",
+        "line_height": 1.2,
+        "kind": "text_box"
       }
     }
   ],
@@ -485,13 +355,6 @@
     "slot.diagram.lbl_lib",
     "slot.diagram.lbl_hall",
     "slot.diagram.sent_1",
-    "region.choices",
-    "slot.choice.paren_l",
-    "slot.choice.option_0",
-    "slot.choice.comma_1",
-    "slot.choice.option_1",
-    "slot.choice.comma_2",
-    "slot.choice.option_2",
-    "slot.choice.paren_r"
+    "region.choices"
   ]
 }

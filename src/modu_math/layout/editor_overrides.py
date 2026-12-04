@@ -345,7 +345,14 @@ FRACTION_LATEX_PATTERN = re.compile(
 
 
 def _estimate_math_text_width(text: str, font_size: float) -> float:
-    width = sum(font_size * (0.36 if ch in "1li.,: " else 0.58) for ch in text)
+    width = 0.0
+    for ch in text:
+        if ch in "li.,: ":
+            width += font_size * 0.36
+        elif ord(ch) > 0x7F:
+            width += font_size * 0.95
+        else:
+            width += font_size * 0.58
     return max(font_size * 0.36, width)
 
 
@@ -403,12 +410,11 @@ def _expand_fraction_override_slots(
         else "#111827"
     )
 
-    small_font = max(14, int(round(font_size * 0.78)))
-    num_width = _estimate_math_text_width(num, small_font)
-    den_width = _estimate_math_text_width(den, small_font)
-    bar_width = max(18.0, max(num_width, den_width) + small_font * 0.35)
+    num_width = _estimate_math_text_width(num, font_size)
+    den_width = _estimate_math_text_width(den, font_size)
+    bar_width = max(18.0, max(num_width, den_width) + font_size * 0.25)
     whole_text_width = _estimate_math_text_width(whole, font_size) if whole else 0.0
-    gap = max(3.0, round(font_size * 0.15, 1)) if whole else 0.0
+    gap = max(3.0, round(font_size * 0.14, 1)) if whole else 0.0
     whole_width = (whole_text_width + gap) if whole else 0.0
     total_width = whole_width + bar_width
 
@@ -420,7 +426,7 @@ def _expand_fraction_override_slots(
     if box_x is not None and box_y is not None:
         box_x = float(box_x)
         box_y = float(box_y)
-        start_x = box_x + max(0.0, (box_w - total_width) / 2.0)
+        start_x = box_x + (box_w - total_width) / 2.0
         fraction_center_x = start_x + whole_width + bar_width / 2.0
         bar_x1 = start_x + whole_width
         bar_x2 = start_x + whole_width + bar_width

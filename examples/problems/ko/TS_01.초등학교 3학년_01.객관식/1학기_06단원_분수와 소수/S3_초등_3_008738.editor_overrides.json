@@ -1,12 +1,173 @@
 {
+  "version": 1,
   "deleted_slots": [
     "slot.math.fraction",
-    "slot.math.fraction_2",
     "slot.math.fraction_1",
+    "slot.math.fraction_2",
     "slot.math.fraction_3",
     "slot.math.fraction_4",
     "slot.math.fraction_5",
-    "slot.math.fraction_6"
+    "slot.math.fraction_6",
+    "slot.math.fraction_7",
+    "slot.math.fraction_8",
+    "slot.math.fraction_9",
+    "slot.math.fraction_10",
+    "slot.q1.copy1"
   ],
-  "version": 1
+  "slot_regions": {
+    "slot.table.div_h1": "region.stem",
+    "slot.table.div_v1": "region.stem",
+    "slot.table.div_v2": "region.stem",
+    "slot.table.div_v3": "region.stem"
+  },
+  "slots": {
+    "slot.table.div_h1": {
+      "kind": "line",
+      "x1": 25.0,
+      "y1": 390.0,
+      "x2": 780.0,
+      "y2": 390.0,
+      "stroke": "#64b5bd",
+      "stroke_width": 1.5
+    },
+    "slot.table.div_v1": {
+      "kind": "line",
+      "x1": 213.75,
+      "y1": 105.0,
+      "x2": 213.75,
+      "y2": 495.0,
+      "stroke": "#64b5bd",
+      "stroke_width": 1.5
+    },
+    "slot.table.div_v2": {
+      "kind": "line",
+      "x1": 402.5,
+      "y1": 105.0,
+      "x2": 402.5,
+      "y2": 495.0,
+      "stroke": "#64b5bd",
+      "stroke_width": 1.5
+    },
+    "slot.table.div_v3": {
+      "kind": "line",
+      "x1": 591.25,
+      "y1": 105.0,
+      "x2": 591.25,
+      "y2": 495.0,
+      "stroke": "#64b5bd",
+      "stroke_width": 1.5
+    },
+    "slot.q1": {
+      "text": "블루베리 주스 2잔을 만드는 데 필요한 재료입니다. 필요한 양이 진분수인 재료를 모두 선택하세요.",
+      "font_family": "\"Noto Sans KR\", sans-serif",
+      "semantic_role": "question",
+      "semantic_role_source": "explicit"
+    },
+    "slot.table.border": {
+      "x": 25.0,
+      "y": 105.0,
+      "width": 755.0,
+      "height": 390.0,
+      "stroke": "#64b5bd",
+      "stroke_width": 1.8,
+      "fill": "#ffffff"
+    },
+    "slot.inserted.image.1": {
+      "x": 59.4,
+      "y": 145.0,
+      "width": 120.0,
+      "height": 150.0
+    },
+    "slot.inserted.image.2": {
+      "x": 248.1,
+      "y": 145.0,
+      "width": 120.0,
+      "height": 150.0
+    },
+    "slot.inserted.image.3": {
+      "x": 436.9,
+      "y": 145.0,
+      "width": 120.0,
+      "height": 150.0
+    },
+    "slot.inserted.image.4": {
+      "x": 625.6,
+      "y": 145.0,
+      "width": 120.0,
+      "height": 150.0
+    },
+    "slot.col1.top": {
+      "text": "블루베리",
+      "x": 119.4,
+      "y": 358.0,
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col2.top": {
+      "text": "물",
+      "x": 308.1,
+      "y": 358.0,
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col3.top": {
+      "text": "우유",
+      "x": 496.9,
+      "y": 358.0,
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col4.top": {
+      "text": "꿀",
+      "x": 685.6,
+      "y": 358.0,
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col1.bottom": {
+      "text": "\\frac{7}{4}컵",
+      "x": 119.4,
+      "y": 454.0,
+      "anchor": "middle",
+      "font_size": 28,
+      "fill": "#111827",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col2.bottom": {
+      "text": "\\frac{5}{5}컵",
+      "x": 308.1,
+      "y": 454.0,
+      "anchor": "middle",
+      "font_size": 28,
+      "fill": "#111827",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col3.bottom": {
+      "text": "\\frac{7}{9}컵",
+      "x": 496.9,
+      "y": 454.0,
+      "anchor": "middle",
+      "font_size": 28,
+      "fill": "#111827",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.col4.bottom": {
+      "text": "\\frac{6}{13}컵",
+      "x": 685.6,
+      "y": 454.0,
+      "anchor": "middle",
+      "font_size": 28,
+      "fill": "#111827",
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.choice": {
+      "text": "( 블루베리 , 물 , 우유 , 꿀 )",
+      "x": 402.5,
+      "y": 545.0,
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", sans-serif",
+      "semantic_role": "canvas",
+      "semantic_role_source": "explicit"
+    }
+  }
 }

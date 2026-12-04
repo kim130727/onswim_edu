@@ -25,11 +25,9 @@
         "slot.diagram.guide0_line_0",
         "slot.diagram.guide0_line_1",
         "slot.diagram.guide0_line_2",
-        "slot.diagram.guide0_line_3",
         "slot.diagram.guide1_line_0",
         "slot.diagram.guide1_line_1",
         "slot.diagram.guide1_line_2",
-        "slot.diagram.guide1_line_3",
         "slot.diagram.num0",
         "slot.diagram.unit0",
         "slot.diagram.num1",
@@ -52,18 +50,20 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "37. 1 km를 바르게 쓴 것을 선택하세요.",
+        "text": "1 km를 바르게 쓴 것을 선택하세요.",
         "style_role": "body",
         "x": 32.0,
         "y": 22.0,
-        "width": 820.0,
-        "height": 44.0,
+        "width": 349,
+        "height": 36,
         "align": "left",
         "valign": "top",
         "font_size": 24,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -72,9 +72,9 @@
       "prompt": "",
       "content": {
         "x1": 365.0,
-        "y1": 82.0,
+        "y1": 79,
         "x2": 550.0,
-        "y2": 82.0,
+        "y2": 79,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -85,10 +85,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 365.0,
-        "y1": 98.0,
-        "x2": 550.0,
-        "y2": 98.0,
+        "x1": 364,
+        "y1": 94,
+        "x2": 549,
+        "y2": 94,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -109,28 +109,14 @@
       }
     },
     {
-      "id": "slot.diagram.guide0_line_3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 365.0,
-        "y1": 130.0,
-        "x2": 550.0,
-        "y2": 130.0,
-        "stroke": "#38bdf8",
-        "stroke_width": 1.0,
-        "stroke_dasharray": "3,3"
-      }
-    },
-    {
       "id": "slot.diagram.num0",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "1",
         "style_role": "body",
-        "x": 402.0,
-        "y": 118.0,
+        "x": 426,
+        "y": 112,
         "font_size": 26,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -144,8 +130,8 @@
       "content": {
         "text": "km",
         "style_role": "body",
-        "x": 485.0,
-        "y": 108.0,
+        "x": 463,
+        "y": 112,
         "font_size": 42,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -157,10 +143,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 660.0,
-        "y1": 82.0,
-        "x2": 845.0,
-        "y2": 82.0,
+        "x1": 606.23,
+        "y1": 81.29,
+        "x2": 791.23,
+        "y2": 81.29,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -171,10 +157,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 660.0,
-        "y1": 98.0,
-        "x2": 845.0,
-        "y2": 98.0,
+        "x1": 606.23,
+        "y1": 95.29,
+        "x2": 791.23,
+        "y2": 95.29,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -185,24 +171,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 660.0,
-        "y1": 114.0,
-        "x2": 845.0,
-        "y2": 114.0,
-        "stroke": "#38bdf8",
-        "stroke_width": 1.0,
-        "stroke_dasharray": "3,3"
-      }
-    },
-    {
-      "id": "slot.diagram.guide1_line_3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 660.0,
-        "y1": 130.0,
-        "x2": 845.0,
-        "y2": 130.0,
+        "x1": 606.23,
+        "y1": 116.29,
+        "x2": 791.23,
+        "y2": 116.29,
         "stroke": "#38bdf8",
         "stroke_width": 1.0,
         "stroke_dasharray": "3,3"
@@ -215,8 +187,8 @@
       "content": {
         "text": "1",
         "style_role": "body",
-        "x": 697.0,
-        "y": 108.0,
+        "x": 646.23,
+        "y": 114.29,
         "font_size": 46,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -230,8 +202,8 @@
       "content": {
         "text": "km",
         "style_role": "body",
-        "x": 780.0,
-        "y": 108.0,
+        "x": 701.23,
+        "y": 114.29,
         "font_size": 42,
         "align": "center",
         "font_family": "\"Noto Serif\", serif",
@@ -244,7 +216,7 @@
       "prompt": "",
       "content": {
         "x": 355.0,
-        "y": 74.0,
+        "y": 62,
         "width": 205.0,
         "height": 72.0,
         "stroke": "none",
@@ -265,8 +237,8 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 650.0,
-        "y": 74.0,
+        "x": 596.23,
+        "y": 61.29,
         "width": 205.0,
         "height": 72.0,
         "stroke": "none",
@@ -293,11 +265,9 @@
     "slot.diagram.guide0_line_0",
     "slot.diagram.guide0_line_1",
     "slot.diagram.guide0_line_2",
-    "slot.diagram.guide0_line_3",
     "slot.diagram.guide1_line_0",
     "slot.diagram.guide1_line_1",
     "slot.diagram.guide1_line_2",
-    "slot.diagram.guide1_line_3",
     "slot.diagram.num0",
     "slot.diagram.unit0",
     "slot.diagram.num1",

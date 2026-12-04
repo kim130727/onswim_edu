@@ -5,6 +5,7 @@ import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";
 import { resolveAnswerBinding, type AnswerBindingOption } from "./answerReview";
 import { estimateTextWidth, fitTextBoxToContent, fittedTextHeight } from "./converters";
 import { InteractiveWidgetInspector } from "./InteractiveWidgetInspector";
+import { RichMathTextEditor } from "./RichMathTextEditor";
 
 interface PropertyPanelProps {
   shape: EditorShape | null;
@@ -79,7 +80,7 @@ export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], 
           <details className="konva-property-details konva-accordion-group konva-field-wide" open>
             <summary>텍스트 · 배치</summary>
             <div className="konva-property-detail-grid">
-              <TextAreaField label="내용" value={shape.text} onChange={(text) => onChange({ text } as Partial<EditorShape>)} />
+              <RichMathTextEditor label="내용" value={shape.text} onChange={(text) => onChange({ text } as Partial<EditorShape>)} />
               <TextPlacementFields shapes={[shape]} onChange={onTextRoleChange} />
               <NumberField label="글자 크기" value={shape.fontSize} onChange={(fontSize) => onChange({ fontSize } as Partial<EditorShape>)} />
               <NumberField label="줄 간격" value={shape.lineHeight ?? 1.25} onChange={(lineHeight) => onChange({ lineHeight } as Partial<EditorShape>)} />
@@ -177,6 +178,20 @@ export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], 
             ) : null}
             {shape.type === "circle" ? (
               <NumberField label="반지름" value={shape.radius} onChange={(radius) => onChange({ radius } as Partial<EditorShape>)} />
+            ) : null}
+            {shape.type === "line" && shape.points.length >= 4 ? (
+              <NumberField
+                label="선 길이"
+                value={lineLength(shape.points)}
+                onChange={(length) => onChange({ points: resizeLinePoints(shape.points, length) } as Partial<EditorShape>)}
+              />
+            ) : null}
+            {shape.type === "connector" && shape.kind === "straight" ? (
+              <NumberField
+                label="선 길이"
+                value={round(Math.hypot(shape.end.x - shape.start.x, shape.end.y - shape.start.y))}
+                onChange={(length) => onChange({ end: resizeConnectorEnd(shape.start, shape.end, length) } as Partial<EditorShape>)}
+              />
             ) : null}
           </div>
         </details>
@@ -630,6 +645,51 @@ function TextAreaField({ label, value, onChange }: { label: string; value: strin
 
 function round(value?: number): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
+}
+
+function lineLength(points: number[]): number {
+  let total = 0;
+  for (let i = 0; i + 3 < points.length; i += 2) {
+    total += Math.hypot(points[i + 2] - points[i], points[i + 3] - points[i + 1]);
+  }
+  return round(total);
+}
+
+function resizeLinePoints(points: number[], nextLength: number): number[] {
+  if (points.length < 4) return points;
+  const target = Math.max(1, Number.isFinite(nextLength) ? nextLength : 1);
+  const current = lineLength(points);
+  const startX = points[0];
+  const startY = points[1];
+  if (current <= 0) {
+    return [startX, startY, round(startX + target), startY, ...points.slice(4)];
+  }
+  const ratio = target / current;
+  const resized = [...points];
+  for (let i = 2; i + 1 < resized.length; i += 2) {
+    resized[i] = round(startX + (points[i] - startX) * ratio);
+    resized[i + 1] = round(startY + (points[i + 1] - startY) * ratio);
+  }
+  return resized;
+}
+
+function resizeConnectorEnd(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  nextLength: number,
+): { x: number; y: number } {
+  const target = Math.max(1, Number.isFinite(nextLength) ? nextLength : 1);
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const current = Math.hypot(dx, dy);
+  if (current <= 0) {
+    return { x: round(start.x + target), y: start.y };
+  }
+  const ratio = target / current;
+  return {
+    x: round(start.x + dx * ratio),
+    y: round(start.y + dy * ratio),
+  };
 }
 
 function scalableShape(shape: EditorShape): shape is Extract<EditorShape, { type: "rect" | "circle" | "path" | "image" | "math" | "baseTenBlock" }> {

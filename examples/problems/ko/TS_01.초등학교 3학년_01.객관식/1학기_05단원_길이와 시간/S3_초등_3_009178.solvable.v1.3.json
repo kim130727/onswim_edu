@@ -43,12 +43,7 @@
         "value": "cm"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "slot.choice.option_0",
-        "value": "mm"
-      }
-    ]
+    "answer_key": []
   },
   "diagnostics": {
     "skills": [

@@ -1,0 +1,62 @@
+{
+  "slots": {
+    "slot.stem.question": {
+      "text": "알맞은 단위를 선택하세요.",
+      "width": 262,
+      "height": 36,
+      "semantic_role": "question",
+      "semantic_role_source": "explicit"
+    },
+    "slot.diagram.mountain_back": {
+      "points": [
+        [
+          135.26,
+          174.47
+        ],
+        [
+          200.26,
+          117.47
+        ],
+        [
+          260.26,
+          174.47
+        ]
+      ]
+    },
+    "slot.diagram.mountain_main": {
+      "points": [
+        [
+          180.26,
+          174.47
+        ],
+        [
+          260.26,
+          75.47
+        ],
+        [
+          350.26,
+          174.47
+        ]
+      ]
+    },
+    "slot.diagram.sent_left": {
+      "text": "학교 뒷산의 높이는 1 (m, km)입니다.",
+      "x": 58.7,
+      "y": 194.36,
+      "width": 372,
+      "height": 29,
+      "align": "left",
+      "valign": "middle",
+      "line_height": 1.2,
+      "kind": "text_box"
+    }
+  },
+  "version": 1,
+  "deleted_slots": [
+    "slot.diagram.frame",
+    "slot.diagram.sent_right",
+    "slot.choice.option_0",
+    "slot.choice.comma_1",
+    "slot.choice.option_1"
+  ]
+}

@@ -93,11 +93,142 @@ def build_problem_template() -> ProblemTemplate:
     )
     divider_line = LineSlot(id="slot.diagram.divider", prompt="", x1=210, y1=195, x2=865, y2=195, stroke="#7c3aed", stroke_width=1.0)
 
-    # 지우개 일러스트
-    eraser_front = RectSlot(id="slot.diagram.eraser_front", prompt="", x=470, y=94, width=90, height=40, fill="#e0e7ff", stroke="#94a3b8", stroke_width=1.0)
-    eraser_band = RectSlot(id="slot.diagram.eraser_band", prompt="", x=518, y=94, width=36, height=40, fill="#f472b6", stroke="#db2777", stroke_width=1.0)
-    eraser_label = TextSlot(id="slot.diagram.eraser_label", prompt="", text="지우개", x=536, y=114, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#ffffff", align="center")
-    eraser_top = PolygonSlot(id="slot.diagram.eraser_top", prompt="", points=((470, 94), (495, 80), (585, 80), (560, 94)), fill="#f1f5f9", stroke="#94a3b8", stroke_width=1.0)
+    # 지우개 일러스트 (입체 지우개 + 종이 케이스 + 두께 표시)
+    eraser_shadow = PolygonSlot(
+        id="slot.diagram.eraser_shadow",
+        prompt="",
+        points=((254, 127), (359, 127), (383, 109), (374, 107), (254, 123)),
+        fill="#cbd5e1",
+        stroke="none",
+        stroke_width=0.0,
+    )
+    # 왼쪽 노출된 흰색 고무 부분 (윗면 / 앞면)
+    eraser_rubber_top = PolygonSlot(
+        id="slot.diagram.eraser_rubber_top",
+        prompt="",
+        points=((250, 98), (274, 80), (316, 80), (292, 98)),
+        fill="#ffffff",
+        stroke="#475569",
+        stroke_width=1.4,
+    )
+    eraser_rubber_front = RectSlot(
+        id="slot.diagram.eraser_rubber_front",
+        prompt="",
+        x=250,
+        y=98,
+        width=42,
+        height=24,
+        fill="#f1f5f9",
+        stroke="#475569",
+        stroke_width=1.4,
+    )
+    # 종이 케이스 윗면 (하늘색 + 흰색 포인트 줄무늬)
+    eraser_sleeve_top = PolygonSlot(
+        id="slot.diagram.eraser_sleeve_top",
+        prompt="",
+        points=((292, 98), (316, 80), (380, 80), (356, 98)),
+        fill="#60a5fa",
+        stroke="#1e3a8a",
+        stroke_width=1.4,
+    )
+    eraser_sleeve_top_stripe = PolygonSlot(
+        id="slot.diagram.eraser_sleeve_top_stripe",
+        prompt="",
+        points=((300, 92), (364, 92), (371, 86.8), (307, 86.8)),
+        fill="#ffffff",
+        stroke="none",
+        stroke_width=0.0,
+    )
+    eraser_sleeve_top_accent = PolygonSlot(
+        id="slot.diagram.eraser_sleeve_top_accent",
+        prompt="",
+        points=((296, 95), (360, 95), (363, 92.5), (299, 92.5)),
+        fill="#1d4ed8",
+        stroke="none",
+        stroke_width=0.0,
+    )
+    # 종이 케이스 앞면 (파란색 + 흰색/남색 클래식 줄무늬)
+    eraser_sleeve_front = RectSlot(
+        id="slot.diagram.eraser_sleeve_front",
+        prompt="",
+        x=292,
+        y=98,
+        width=64,
+        height=24,
+        fill="#3b82f6",
+        stroke="#1e3a8a",
+        stroke_width=1.4,
+    )
+    eraser_sleeve_front_stripe_white = RectSlot(
+        id="slot.diagram.eraser_sleeve_front_stripe_white",
+        prompt="",
+        x=293,
+        y=104,
+        width=62,
+        height=5,
+        fill="#ffffff",
+        stroke="none",
+        stroke_width=0.0,
+    )
+    eraser_sleeve_front_stripe_navy = RectSlot(
+        id="slot.diagram.eraser_sleeve_front_stripe_navy",
+        prompt="",
+        x=293,
+        y=109,
+        width=62,
+        height=5,
+        fill="#1e3a8a",
+        stroke="none",
+        stroke_width=0.0,
+    )
+    # 오른쪽 측면 (종이 케이스 안쪽 고무 단면)
+    eraser_right_side = PolygonSlot(
+        id="slot.diagram.eraser_right_side",
+        prompt="",
+        points=((356, 98), (380, 80), (380, 104), (356, 122)),
+        fill="#e2e8f0",
+        stroke="#475569",
+        stroke_width=1.4,
+    )
+    eraser_right_inner = PolygonSlot(
+        id="slot.diagram.eraser_right_inner",
+        prompt="",
+        points=((358.5, 99.5), (377.5, 85), (377.5, 102.5), (358.5, 117)),
+        fill="#f8fafc",
+        stroke="#94a3b8",
+        stroke_width=0.9,
+    )
+    # 두께 표시선 (왼쪽 앞면 높이 강조)
+    eraser_thick_line = LineSlot(
+        id="slot.diagram.eraser_thick_line",
+        prompt="",
+        x1=240,
+        y1=98,
+        x2=240,
+        y2=122,
+        stroke="#e11d48",
+        stroke_width=1.6,
+    )
+    eraser_thick_top = LineSlot(
+        id="slot.diagram.eraser_thick_top",
+        prompt="",
+        x1=235,
+        y1=98,
+        x2=245,
+        y2=98,
+        stroke="#e11d48",
+        stroke_width=1.6,
+    )
+    eraser_thick_bottom = LineSlot(
+        id="slot.diagram.eraser_thick_bottom",
+        prompt="",
+        x1=235,
+        y1=122,
+        x2=245,
+        y2=122,
+        stroke="#e11d48",
+        stroke_width=1.6,
+    )
 
     sent_left = TextSlot(id="slot.diagram.sent_left", prompt="", text="지우개의 두께는 약 9", x=450, y=166, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
     blank_box = RectSlot(id="slot.diagram.blank", prompt="", x=578, y=148, width=64, height=34, fill="#ffffff", stroke="#111827", stroke_width=1.2)
@@ -128,7 +259,27 @@ def build_problem_template() -> ProblemTemplate:
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "cm", "group_id": "slot.choice.group", "include_in_submission": True},
     )
 
-    diagram_slots = (outer_box, divider_line, eraser_front, eraser_band, eraser_label, eraser_top, sent_left, blank_box, sent_right)
+    diagram_slots = (
+        outer_box,
+        divider_line,
+        eraser_shadow,
+        eraser_rubber_top,
+        eraser_rubber_front,
+        eraser_sleeve_top,
+        eraser_sleeve_top_stripe,
+        eraser_sleeve_top_accent,
+        eraser_sleeve_front,
+        eraser_sleeve_front_stripe_white,
+        eraser_sleeve_front_stripe_navy,
+        eraser_right_side,
+        eraser_right_inner,
+        eraser_thick_line,
+        eraser_thick_top,
+        eraser_thick_bottom,
+        sent_left,
+        blank_box,
+        sent_right,
+    )
 
     return ProblemTemplate(
         id=PROBLEM_ID,

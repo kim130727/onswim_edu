@@ -33,7 +33,7 @@
       "refs": {
         "layout_slot_id": "slot.stem.question"
       },
-      "text": "27. 계산 결과가 다른 하나는 어느 것일까요?"
+      "text": "계산 결과가 다른 하나는 어느 것일까요?"
     },
     {
       "id": "slot.choice.option_0.text",

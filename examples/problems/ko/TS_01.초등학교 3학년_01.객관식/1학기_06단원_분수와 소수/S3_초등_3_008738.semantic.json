@@ -25,7 +25,16 @@
       "slot.math.fraction_10.bar"
     ],
     "extraction_confidence": 1.0,
-    "language": "ko"
+    "language": "ko",
+    "presentation_sources": {
+      "question": [
+        "slot.q1"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "블루베리 주스 2잔을 만드는 데 필요한 재료입니다. 필요한 양이 진분수인 재료를 모두 선택하세요."
   },
   "domain": {
     "objects": [
@@ -104,6 +113,7 @@
     "blanks": [],
     "choices": [],
     "answer_key": [],
+    "confidence": 1.0,
     "target": {
       "type": "selected_ingredients",
       "description": "진분수인 재료"

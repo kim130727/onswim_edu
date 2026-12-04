@@ -2,7 +2,7 @@
   "problem_id": "S3_초등_3_009173",
   "view_box": {
     "width": 886.0,
-    "height": 214.39,
+    "height": 208.67,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -33,13 +33,13 @@
       "refs": {
         "layout_slot_id": "slot.stem.question"
       },
-      "text": "알맞은 단위에 ○표 하세요."
+      "text": "알맞은 단위에 클릭하세요."
     },
     {
       "id": "slot.diagram.clip_outer.path",
       "type": "path",
       "attributes": {
-        "d": "M 308.33 68.33 L 448.33 68.33 A 16 16 0 0 1 448.33 100.33 L 313.33 100.33 A 16 16 0 0 1 313.33 68.33",
+        "d": "M 174.67 78.22 L 314.67 78.22 A 16 16 0 0 1 314.67 110.22 L 179.67 110.22 A 16 16 0 0 1 179.67 78.22",
         "stroke": "#64748b",
         "stroke-width": 4.0,
         "fill": "none"
@@ -53,7 +53,7 @@
       "id": "slot.diagram.clip_inner.path",
       "type": "path",
       "attributes": {
-        "d": "M 448.33 76.33 L 343.33 76.33 A 8 8 0 0 0 343.33 92.33 L 428.33 92.33",
+        "d": "M 314.67 86.22 L 209.67 86.22 A 8 8 0 0 0 209.67 102.22 L 294.67 102.22",
         "stroke": "#94a3b8",
         "stroke-width": 3.5,
         "fill": "none"
@@ -67,10 +67,10 @@
       "id": "slot.diagram.dim_top.line",
       "type": "line",
       "attributes": {
-        "x1": 465.33,
-        "y1": 68.33,
-        "x2": 481.33,
-        "y2": 68.33,
+        "x1": 331.67,
+        "y1": 78.22,
+        "x2": 347.67,
+        "y2": 78.22,
         "stroke": "#ec4899",
         "stroke-width": 1.5
       },
@@ -83,10 +83,10 @@
       "id": "slot.diagram.dim_bot.line",
       "type": "line",
       "attributes": {
-        "x1": 465.33,
-        "y1": 100.33,
-        "x2": 481.33,
-        "y2": 100.33,
+        "x1": 331.67,
+        "y1": 110.22,
+        "x2": 347.67,
+        "y2": 110.22,
         "stroke": "#ec4899",
         "stroke-width": 1.5
       },
@@ -99,10 +99,10 @@
       "id": "slot.diagram.dim_vert.line",
       "type": "line",
       "attributes": {
-        "x1": 473.33,
-        "y1": 68.33,
-        "x2": 473.33,
-        "y2": 100.33,
+        "x1": 339.67,
+        "y1": 78.22,
+        "x2": 339.67,
+        "y2": 110.22,
         "stroke": "#ec4899",
         "stroke-width": 1.5
       },
@@ -113,35 +113,30 @@
     },
     {
       "id": "slot.diagram.sent_left.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 67.5,
-        "y": 193.59,
+        "x": 81.73,
+        "y": 138.4,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0
+        "font-size": 24.0,
+        "width": 344.0,
+        "height": 29.0,
+        "max_width": 344.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 81.73,
+        "data-box-y": 138.4,
+        "data-box-width": 344.0,
+        "data-box-height": 29.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2
       },
       "source_ref": "slot.diagram.sent_left",
       "refs": {
         "layout_slot_id": "slot.diagram.sent_left"
       },
-      "text": "표시된 길이는 8 ("
-    },
-    {
-      "id": "slot.diagram.sent_right.text",
-      "type": "text",
-      "attributes": {
-        "x": 419.51,
-        "y": 187.87,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0
-      },
-      "source_ref": "slot.diagram.sent_right",
-      "refs": {
-        "layout_slot_id": "slot.diagram.sent_right"
-      },
-      "text": ")입니다."
+      "text": "표시된 길이는 8 (cm, mm)입니다."
     },
     {
       "id": "slot.choice.option_0.text",

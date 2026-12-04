@@ -4,18 +4,26 @@
   "metadata": {
     "title": "학교 뒷산의 높이에 알맞은 단위 선택하기",
     "tags": [],
-    "question": "39. 알맞은 단위를 선택하세요.",
+    "question": "알맞은 단위를 선택하세요.",
     "required_layout_ids": [
       "slot.diagram.mountain_back",
-      "slot.diagram.mountain_main",
-      "slot.diagram.frame"
+      "slot.diagram.mountain_main"
     ],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 1,
     "subject": "수학",
     "chapter": "05단원_길이와 시간",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "알맞은 단위를 선택하세요."
   },
   "domain": {
     "objects": [
@@ -37,13 +45,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "km",
-    "unit": "",
-    "answer_index": 1,
-    "values": [
-      "km"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -59,11 +60,14 @@
         "value": "km"
       }
     ],
-    "answer_key": [
-      {
-        "slot_id": "slot.choice.option_1",
-        "value": "km"
-      }
+    "answer_key": [],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "km",
+    "unit": "",
+    "answer_index": 1,
+    "values": [
+      "km"
     ]
   }
 }

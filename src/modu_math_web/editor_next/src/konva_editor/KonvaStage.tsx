@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type Konva from "konva";
 import { InteractiveWidgetHost } from "@modu/student-renderer";
+import { InlineMathText } from "../../../../../packages/student-renderer/src/inlineMath";
 import type { CanvasPresentation, TutorRendererOverlay } from "../api/editorApi";
 import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape } from "../types/editorShape";
 import { scalePathData } from "../utils/pathData";
@@ -10,6 +11,7 @@ import { estimateTextWidth, fittedTextHeight, normalizedTextBoxHeight, normalize
 import { detectAutoFlowBlocks } from "./flowBlockAutoDetect";
 import { KONVA_PREVIEW_FONT_FAMILY, KONVA_PREVIEW_FONT_LOAD_SPEC } from "./fonts";
 import { ShapeRenderer } from "./ShapeRenderer";
+import { RichMathTextEditor } from "./RichMathTextEditor";
 import { adjustableShapePoint } from "./shapeGeometry";
 import type { ShapePreset } from "./KonvaToolbar";
 import {
@@ -35,6 +37,7 @@ interface KonvaStageProps {
   answerChoices?: AnswerChoiceReview[];
   answerPresentationMode?: AnswerPresentationMode;
   canvasPresentation?: CanvasPresentation | null;
+  hiddenPromptIds?: readonly string[] | null;
   diagramRegionIds?: ReadonlySet<string>;
   showAnswerCanvas?: boolean;
   editorPanel?: ReactNode;
@@ -65,6 +68,7 @@ export function KonvaStage({
   answerChoices = [],
   answerPresentationMode = "panel_input",
   canvasPresentation,
+  hiddenPromptIds,
   diagramRegionIds,
   showAnswerCanvas = true,
   editorPanel,
@@ -215,26 +219,40 @@ export function KonvaStage({
     tutorTextEditorRef.current?.select();
   }, [editingTutorLabel?.index]);
 
+  const [editingPromptId, setEditingPromptId] = useState<string | null>(null);
+  const [editingPromptText, setEditingPromptText] = useState<string>("");
+  const promptEditorRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = promptEditorRef.current;
+    if (!editingPromptId || !el) return;
+    el.focus();
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+  }, [editingPromptId]);
+
+  useEffect(() => {
+    const el = promptEditorRef.current;
+    if (!editingPromptId || !el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [editingPromptId, editingPromptText]);
+
   const selectedIdSet = useMemo(
     () => new Set(answerReviewMode ? [] : selectedShapeIds),
     [answerReviewMode, selectedShapeIds],
   );
+  const hiddenPromptSet = useMemo(() => {
+    const ids = canvasPresentation?.hidden_slot_ids ?? hiddenPromptIds;
+    return ids?.length ? new Set(ids) : null;
+  }, [canvasPresentation, hiddenPromptIds]);
   const promptShapes = useMemo(() => {
-    const hidden = canvasPresentation ? new Set(canvasPresentation.hidden_slot_ids) : null;
     return shapes.filter((shape): shape is Extract<EditorShape, { type: "text" }> => {
       if (shape.type !== "text") return false;
-      const textShape: Extract<EditorShape, { type: "text" }> = shape;
       if (isTopPresentationShape(shape)) return true;
-      return Boolean(
-        hidden?.has(textShape.id) &&
-        textShape.semanticRole !== "answer_prompt" &&
-        !isChoiceShape(textShape) &&
-        !isChoiceDecoration(textShape) &&
-        textShape.text.trim().length > 0 &&
-        !/(?:^|[._])(?:choice|choices|option|options)(?:[._]|$)/i.test(textShape.sourceRegionId ?? ""),
-      );
+      return isHiddenTopPromptShape(shape, hiddenPromptSet);
     });
-  }, [canvasPresentation, shapes]);
+  }, [hiddenPromptSet, shapes]);
   const answerPromptShapes = useMemo(
     () => shapes.filter((shape) => shape.type === "text" && shape.semanticRole === "answer_prompt"),
     [shapes],
@@ -253,7 +271,11 @@ export function KonvaStage({
     const hiddenChoices: EditorShape[] = [];
     const kept: EditorShape[] = [];
     for (const shape of shapes) {
-      if (isTopPresentationShape(shape) || shape.semanticRole === "answer_prompt") {
+      if (
+        isTopPresentationShape(shape) ||
+        isHiddenTopPromptShape(shape, hiddenPromptSet) ||
+        shape.semanticRole === "answer_prompt"
+      ) {
         continue;
       }
       const visibleCardLabel = isChoiceShape(shape) && diagramFrames.some((frame) => shapeCenterInside(frame, shape));
@@ -267,7 +289,7 @@ export function KonvaStage({
       ? kept.filter((shape) => isDiagramFrame(shape, diagramRegionIds) || !isEmptyChoiceFrame(shape, hiddenChoices, kept))
       : kept;
     return visible.sort(compareRenderOrder);
-  }, [answerChoices.length, canvasPresentation, diagramRegionIds, isCanvasSelect, shapes]);
+  }, [answerChoices.length, canvasPresentation, diagramRegionIds, hiddenPromptSet, isCanvasSelect, shapes]);
   const interactiveWidgetShapes = useMemo(
     () =>
       renderedShapes.filter(
@@ -634,15 +656,53 @@ export function KonvaStage({
       {promptShapes.length > 0 ? <div className="konva-question-preview" role="region" aria-label="문제 지문">
           <div className="presentation-zone-title">
             <span>문제 지문</span>
-            <small>지문을 누르면 표시 영역을 바꿀 수 있습니다.</small>
+            <small>지문을 클릭하면 이 자리에서 바로 수정할 수 있습니다.</small>
           </div>
-          {promptShapes.length ? promptShapes.map((shape) => (
-            <button type="button" className="presentation-prompt-item" key={shape.id}
-              onClick={() => onEditPresentationShape?.(shape.id)}>
-              <span className="presentation-role-badge">{shape.semanticRole === "instruction" ? "풀이 지시문" : "문제 지문"}</span>
-              <span>{shape.type === "text" ? shape.text : ""}</span>
-            </button>
-          )) : null}
+          {promptShapes.length ? promptShapes.map((shape) => {
+            const roleLabel = shape.semanticRole === "instruction" ? "풀이 지시문" : "문제 지문";
+            const isEditing = editingPromptId === shape.id;
+            if (isEditing) {
+              const commit = () => {
+                const nextText = editingPromptText.trim() ? editingPromptText : shape.text;
+                if (nextText !== shape.text || !isTopPresentationShape(shape)) {
+                  onChangeShapes([{
+                    ...shape,
+                    text: nextText,
+                    semanticRole: shape.semanticRole === "instruction" ? "instruction" : "question",
+                    semanticRoleSource: "explicit",
+                  }]);
+                }
+                setEditingPromptId(null);
+              };
+              return (
+                <div className="presentation-prompt-item is-editing" key={shape.id}>
+                  <span className="presentation-role-badge">{roleLabel}</span>
+                  <div className="presentation-prompt-rich-wrap">
+                    <RichMathTextEditor
+                      value={editingPromptText}
+                      onChange={setEditingPromptText}
+                      singleLine
+                      autoFocus
+                      placeholder={`${roleLabel}을 입력하세요`}
+                      onCommit={commit}
+                      onCancel={() => setEditingPromptId(null)}
+                    />
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <button type="button" className="presentation-prompt-item" key={shape.id}
+                onClick={() => {
+                  onEditPresentationShape?.(shape.id);
+                  setEditingPromptId(shape.id);
+                  setEditingPromptText(shape.text);
+                }}>
+                <span className="presentation-role-badge">{roleLabel}</span>
+                <span>{shape.type === "text" ? <InlineMathText text={shape.text} /> : ""}</span>
+              </button>
+            );
+          }) : null}
       </div> : null}
       <div className="review-canvas-toolbar">
         <strong>문제 캔버스</strong>
@@ -1661,6 +1721,27 @@ function intersectsRect(a: CanvasRect, b: CanvasRect): boolean {
 function isTopPresentationShape(shape: EditorShape): shape is Extract<EditorShape, { type: "text" }> {
   if (shape.type !== "text" || !["question", "instruction"].includes(shape.semanticRole ?? "")) return false;
   return shape.semanticRoleSource !== "inferred" || /(?:^|[._])stem(?:[._]|$)/.test(shape.sourceRegionId ?? "");
+}
+
+function isHiddenTopPromptShape(
+  shape: EditorShape,
+  hiddenSet: ReadonlySet<string> | null,
+): shape is Extract<EditorShape, { type: "text" }> {
+  if (shape.type !== "text" || !hiddenSet?.has(shape.id)) return false;
+  if (
+    shape.semanticRoleSource === "explicit" &&
+    shape.semanticRole &&
+    !["question", "instruction"].includes(shape.semanticRole)
+  ) {
+    return false;
+  }
+  return (
+    shape.semanticRole !== "answer_prompt" &&
+    !isChoiceShape(shape) &&
+    !isChoiceDecoration(shape) &&
+    shape.text.trim().length > 0 &&
+    !/(?:^|[._])(?:choice|choices|option|options)(?:[._]|$)/i.test(shape.sourceRegionId ?? "")
+  );
 }
 
 function isChoiceShape(shape: EditorShape): boolean {

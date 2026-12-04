@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Circle, Group, Image as KonvaImage, Line, Path, Rect, Text } from "react-konva";
 import type Konva from "konva";
 import type { EditorShape } from "../types/editorShape";
+import { hasInlineMath } from "../../../../../packages/student-renderer/src/inlineMathParser";
 import { connectorPathData } from "./connectorGeometry";
-import { estimateWrappedTextHeight, normalizedTextBoxHeight, normalizedTextBoxWidth, parseFractionLatex, type FractionLatex } from "./converters";
+import { estimateWrappedTextHeight, layoutInlineMathLines, measureFractionLayout, normalizedTextBoxHeight, normalizedTextBoxWidth, parseFractionLatex, type FractionLatex } from "./converters";
 import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";
 import { renderLatexToSvgDataUrl } from "./latexRenderer";
 import { pathDataForShape } from "./shapeGeometry";
@@ -106,7 +107,7 @@ export function ShapeRenderer({ shape, isSelected, nodeRef, interactive = true, 
           lineJoin="round"
         />
       );
-    case "text":
+    case "text": {
       const textWidth =
         shape.sourceKind === "text_box" && typeof shape.width === "number"
           ? normalizedTextBoxWidth(shape.text, shape.fontSize, shape.width, shape.align ?? "left")
@@ -115,6 +116,16 @@ export function ShapeRenderer({ shape, isSelected, nodeRef, interactive = true, 
         typeof textWidth === "number"
           ? normalizedTextBoxHeight(shape.text, shape.fontSize, textWidth, shape.height, shape.lineHeight ?? 1.25, shape.fontFamily, Boolean(shape.interaction))
           : undefined;
+      if (hasInlineMath(shape.text)) {
+        return (
+          <InlineMathTextRenderer
+            shape={shape}
+            common={common}
+            boxWidth={textWidth}
+            boxHeight={textHeight}
+          />
+        );
+      }
       return (
         <Text
           {...common}
@@ -129,6 +140,7 @@ export function ShapeRenderer({ shape, isSelected, nodeRef, interactive = true, 
           lineHeight={shape.lineHeight ?? 1.25}
         />
       );
+    }
     case "image":
       return <ImageShapeRenderer shape={shape} common={common} />;
     case "math":
@@ -325,16 +337,145 @@ function MathShapeRenderer({ shape, common }: { shape: Extract<EditorShape, { ty
   );
 }
 
-function estimateMathDigitWidth(text: string, fontSize: number): number {
-  let width = 0;
-  for (const ch of text) {
-    if (ch === "1" || ch === "l" || ch === "i" || ch === "." || ch === ",") {
-      width += fontSize * 0.36;
-    } else {
-      width += fontSize * 0.58;
-    }
-  }
-  return Math.max(fontSize * 0.36, width);
+function InlineMathTextRenderer({
+  shape,
+  common,
+  boxWidth,
+  boxHeight,
+}: {
+  shape: Extract<EditorShape, { type: "text" }>;
+  common: Record<string, unknown>;
+  boxWidth?: number;
+  boxHeight?: number;
+}) {
+  const fontSize = shape.fontSize;
+  const fontFamily = normalizePreviewFontFamily(shape.fontFamily);
+  const fill = shape.fill ?? "#111827";
+  const lineHeight = shape.lineHeight ?? 1.25;
+  const align = shape.align ?? "left";
+  const valign = shape.valign ?? (shape.sourceKind === "text_box" || typeof boxHeight === "number" ? "middle" : "top");
+  const layout = layoutInlineMathLines(shape.text, fontSize, boxWidth, lineHeight, fontFamily);
+  const totalW = boxWidth ?? layout.contentWidth;
+  const totalH = boxHeight ?? layout.contentHeight;
+  const startY =
+    valign === "middle"
+      ? (totalH - layout.contentHeight) / 2
+      : valign === "bottom"
+        ? totalH - layout.contentHeight
+        : 0;
+
+  let cursorY = startY;
+  const children: ReactNode[] = [];
+
+  layout.lines.forEach((line, lineIdx) => {
+    const lineStartX =
+      align === "center"
+        ? (totalW - line.width) / 2
+        : align === "right"
+          ? totalW - line.width
+          : 0;
+    const lineCenterY = cursorY + line.height / 2;
+
+    line.runs.forEach((run, runIdx) => {
+      const rx = lineStartX + run.x;
+      const key = `${lineIdx}-${runIdx}`;
+      if (run.token.type === "text") {
+        if (!run.token.value) return;
+        children.push(
+          <Text
+            key={key}
+            x={rx}
+            y={lineCenterY - fontSize * 0.48}
+            text={run.token.value}
+            fontSize={fontSize}
+            fontFamily={fontFamily}
+            fill={fill}
+            wrap="none"
+          />,
+        );
+      } else if (run.token.type === "superscript") {
+        const supFont = Math.max(10, Math.round(fontSize * 0.65));
+        children.push(
+          <Text
+            key={key}
+            x={rx}
+            y={lineCenterY - fontSize * 0.68}
+            text={run.token.value}
+            fontSize={supFont}
+            fontFamily={fontFamily}
+            fill={fill}
+            wrap="none"
+          />,
+        );
+      } else if (run.token.type === "fraction" && run.fractionLayout) {
+        const fl = run.fractionLayout;
+        const padX = Math.max(3, Math.round(fontSize * 0.14));
+        const fracStartX = rx + padX;
+        const fractionX = fracStartX + fl.wholeWidth;
+        const lineY = lineCenterY;
+        const numY = lineY - fl.partFont * 1.04;
+        const denY = lineY + Math.max(2, Math.round(fl.partFont * 0.08));
+        const wholeY = lineY - fl.partFont * 0.48;
+        if (run.token.whole) {
+          children.push(
+            <Text
+              key={`${key}-whole`}
+              x={fracStartX}
+              y={wholeY}
+              width={fl.wholeTextWidth}
+              text={run.token.whole}
+              fontSize={fl.partFont}
+              fontFamily={fontFamily}
+              fill={fill}
+              align="center"
+              wrap="none"
+            />,
+          );
+        }
+        children.push(
+          <Text
+            key={`${key}-num`}
+            x={fractionX}
+            y={numY}
+            width={fl.fractionWidth}
+            text={run.token.numerator}
+            fontSize={fl.partFont}
+            fontFamily={fontFamily}
+            fill={fill}
+            align="center"
+            wrap="none"
+          />,
+          <Line
+            key={`${key}-bar`}
+            points={[fractionX, lineY, fractionX + fl.fractionWidth, lineY]}
+            stroke={fill}
+            strokeWidth={Math.max(1.6, Math.round(fontSize * 0.075 * 10) / 10)}
+          />,
+          <Text
+            key={`${key}-den`}
+            x={fractionX}
+            y={denY}
+            width={fl.fractionWidth}
+            text={run.token.denominator}
+            fontSize={fl.partFont}
+            fontFamily={fontFamily}
+            fill={fill}
+            align="center"
+            wrap="none"
+          />,
+        );
+      }
+    });
+
+    cursorY += line.height;
+  });
+
+  return (
+    <Group {...common}>
+      <Rect width={Math.max(12, totalW)} height={Math.max(12, totalH)} fill="rgba(0,0,0,0.001)" />
+      {children}
+    </Group>
+  );
 }
 
 function FractionShapeRenderer({
@@ -353,21 +494,21 @@ function FractionShapeRenderer({
   height: number;
 }) {
   const color = shape.color ?? "#111827";
-  const smallFont = Math.max(16, fontSize * 0.78);
-  const numeratorWidth = estimateMathDigitWidth(fraction.numerator, smallFont);
-  const denominatorWidth = estimateMathDigitWidth(fraction.denominator, smallFont);
-  const fractionWidth = Math.max(18, Math.max(numeratorWidth, denominatorWidth) + smallFont * 0.35);
-  const fractionHeight = smallFont * 2.25;
-  const wholeTextWidth = fraction.whole ? estimateMathDigitWidth(fraction.whole, fontSize) : 0;
-  const gap = fraction.whole ? Math.max(3, Math.round(fontSize * 0.15)) : 0;
-  const wholeWidth = fraction.whole ? wholeTextWidth + gap : 0;
-  const contentWidth = wholeWidth + fractionWidth;
-  const contentHeight = Math.max(fractionHeight, fontSize * 1.2);
-  const startX = Math.max(0, (width - contentWidth) / 2);
-  const effectiveHeight = Math.min(height, Math.max(50, fontSize * 2.4));
-  const startY = Math.max(0, (effectiveHeight - contentHeight) / 2);
+  const {
+    partFont,
+    wholeTextWidth,
+    wholeWidth,
+    fractionWidth,
+    contentWidth,
+    contentHeight,
+  } = measureFractionLayout(fraction, fontSize, KONVA_PREVIEW_FONT_FAMILY);
+  const startX = (width - contentWidth) / 2;
+  const effectiveHeight = Math.min(height, Math.max(50, fontSize * 2.5));
+  const startY = (effectiveHeight - contentHeight) / 2;
   const fractionX = startX + wholeWidth;
-  const lineY = startY + smallFont * 1.08;
+  const lineY = startY + partFont * 1.04;
+  const denY = lineY + Math.max(2, Math.round(partFont * 0.08));
+  const wholeY = lineY - partFont * 0.48;
 
   return (
     <Group {...common}>
@@ -375,11 +516,14 @@ function FractionShapeRenderer({
       {fraction.whole ? (
         <Text
           x={startX}
-          y={startY + (contentHeight - fontSize) / 2}
+          y={wholeY}
+          width={wholeTextWidth}
           text={fraction.whole}
-          fontSize={fontSize}
+          fontSize={partFont}
           fontFamily={KONVA_PREVIEW_FONT_FAMILY}
           fill={color}
+          align="center"
+          wrap="none"
         />
       ) : null}
       <Text
@@ -387,21 +531,23 @@ function FractionShapeRenderer({
         y={startY}
         width={fractionWidth}
         text={fraction.numerator}
-        fontSize={smallFont}
+        fontSize={partFont}
         fontFamily={KONVA_PREVIEW_FONT_FAMILY}
         fill={color}
         align="center"
+        wrap="none"
       />
       <Line points={[fractionX, lineY, fractionX + fractionWidth, lineY]} stroke={color} strokeWidth={2.2} />
       <Text
         x={fractionX}
-        y={lineY + 4}
+        y={denY}
         width={fractionWidth}
         text={fraction.denominator}
-        fontSize={smallFont}
+        fontSize={partFont}
         fontFamily={KONVA_PREVIEW_FONT_FAMILY}
         fill={color}
         align="center"
+        wrap="none"
       />
     </Group>
   );

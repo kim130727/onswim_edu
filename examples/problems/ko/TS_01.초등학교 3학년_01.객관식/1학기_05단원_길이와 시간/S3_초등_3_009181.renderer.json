@@ -25,7 +25,9 @@
         "data-box-height": 60.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.5
+        "data-line-height": 1.5,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.stem.question",
       "refs": {
@@ -37,7 +39,7 @@
       "id": "slot.diagram.map_bg.rect",
       "type": "rect",
       "attributes": {
-        "x": 315.0,
+        "x": 435.0,
         "y": 88.0,
         "width": 256.0,
         "height": 195.0,
@@ -54,7 +56,7 @@
       "id": "slot.diagram.road_main.rect",
       "type": "rect",
       "attributes": {
-        "x": 440.0,
+        "x": 560.0,
         "y": 108.0,
         "width": 16.0,
         "height": 175.0,
@@ -71,7 +73,7 @@
       "id": "slot.diagram.road_branch.path",
       "type": "path",
       "attributes": {
-        "d": "M 444 226 L 325 283 L 345 283 L 452 232 Z",
+        "d": "M 564 226 L 445 283 L 465 283 L 572 232 Z",
         "stroke": "none",
         "stroke-width": 0.0,
         "fill": "#ffffff"
@@ -85,7 +87,7 @@
       "id": "slot.diagram.arc_500.path",
       "type": "path",
       "attributes": {
-        "d": "M 448 122 Q 422 152, 448 182",
+        "d": "M 568 122 Q 542 152 568 182",
         "stroke": "#38bdf8",
         "stroke-width": 1.4,
         "fill": "none",
@@ -100,7 +102,7 @@
       "id": "slot.diagram.icon_school.rect",
       "type": "rect",
       "attributes": {
-        "x": 425.0,
+        "x": 545.0,
         "y": 94.0,
         "width": 46.0,
         "height": 22.0,
@@ -117,7 +119,7 @@
       "id": "slot.diagram.icon_stat.rect",
       "type": "rect",
       "attributes": {
-        "x": 460.0,
+        "x": 580.0,
         "y": 170.0,
         "width": 24.0,
         "height": 18.0,
@@ -134,7 +136,7 @@
       "id": "slot.diagram.icon_lib.rect",
       "type": "rect",
       "attributes": {
-        "x": 460.0,
+        "x": 580.0,
         "y": 218.0,
         "width": 28.0,
         "height": 20.0,
@@ -151,7 +153,7 @@
       "id": "slot.diagram.icon_hall.rect",
       "type": "rect",
       "attributes": {
-        "x": 368.0,
+        "x": 488.0,
         "y": 228.0,
         "width": 22.0,
         "height": 24.0,
@@ -168,7 +170,7 @@
       "id": "slot.diagram.dot_school.circle",
       "type": "circle",
       "attributes": {
-        "cx": 448.0,
+        "cx": 568.0,
         "cy": 122.0,
         "r": 2.8,
         "stroke": "#111827",
@@ -184,7 +186,7 @@
       "id": "slot.diagram.dot_stat.circle",
       "type": "circle",
       "attributes": {
-        "cx": 448.0,
+        "cx": 568.0,
         "cy": 182.0,
         "r": 2.8,
         "stroke": "#111827",
@@ -200,7 +202,7 @@
       "id": "slot.diagram.dot_lib.circle",
       "type": "circle",
       "attributes": {
-        "cx": 448.0,
+        "cx": 568.0,
         "cy": 230.0,
         "r": 2.8,
         "stroke": "#111827",
@@ -216,7 +218,7 @@
       "id": "slot.diagram.dot_hall.circle",
       "type": "circle",
       "attributes": {
-        "cx": 396.0,
+        "cx": 516.0,
         "cy": 258.0,
         "r": 2.8,
         "stroke": "#111827",
@@ -232,7 +234,7 @@
       "id": "slot.diagram.label_500.text",
       "type": "text",
       "attributes": {
-        "x": 402.0,
+        "x": 522.0,
         "y": 152.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
@@ -248,7 +250,7 @@
       "id": "slot.diagram.lbl_school.text",
       "type": "text",
       "attributes": {
-        "x": 496.0,
+        "x": 616.0,
         "y": 106.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
@@ -264,7 +266,7 @@
       "id": "slot.diagram.lbl_stat.text",
       "type": "text",
       "attributes": {
-        "x": 512.0,
+        "x": 632.0,
         "y": 180.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
@@ -280,7 +282,7 @@
       "id": "slot.diagram.lbl_lib.text",
       "type": "text",
       "attributes": {
-        "x": 516.0,
+        "x": 636.0,
         "y": 228.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
@@ -296,7 +298,7 @@
       "id": "slot.diagram.lbl_hall.text",
       "type": "text",
       "attributes": {
-        "x": 379.0,
+        "x": 499.0,
         "y": 216.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
@@ -310,155 +312,30 @@
     },
     {
       "id": "slot.diagram.sent_1.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 443.0,
-        "y": 310.0,
+        "x": 313.67,
+        "y": 295.6,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 22.0,
+        "width": 516.0,
+        "height": 53.0,
+        "max_width": 516.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 313.67,
+        "data-box-y": 295.6,
+        "data-box-width": 516.0,
+        "data-box-height": 53.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2
       },
       "source_ref": "slot.diagram.sent_1",
       "refs": {
         "layout_slot_id": "slot.diagram.sent_1"
       },
-      "text": "학교에서 약 1 km 500 m 떨어진 곳에 있는 장소는"
-    },
-    {
-      "id": "slot.choice.paren_l.text",
-      "type": "text",
-      "attributes": {
-        "x": 268.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.paren_l",
-      "refs": {
-        "layout_slot_id": "slot.choice.paren_l"
-      },
-      "text": "("
-    },
-    {
-      "id": "slot.choice.option_0.text",
-      "type": "text",
-      "attributes": {
-        "x": 320.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.option_0",
-      "refs": {
-        "layout_slot_id": "slot.choice.option_0"
-      },
-      "interaction": {
-        "type": "choice",
-        "role": "answer",
-        "choice_index": 0,
-        "value": "문구점",
-        "group_id": "slot.choice.group",
-        "include_in_submission": true
-      },
-      "text": "문구점"
-    },
-    {
-      "id": "slot.choice.comma_1.text",
-      "type": "text",
-      "attributes": {
-        "x": 366.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.comma_1",
-      "refs": {
-        "layout_slot_id": "slot.choice.comma_1"
-      },
-      "text": ","
-    },
-    {
-      "id": "slot.choice.option_1.text",
-      "type": "text",
-      "attributes": {
-        "x": 416.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.option_1",
-      "refs": {
-        "layout_slot_id": "slot.choice.option_1"
-      },
-      "interaction": {
-        "type": "choice",
-        "role": "answer",
-        "choice_index": 1,
-        "value": "도서관",
-        "group_id": "slot.choice.group",
-        "include_in_submission": true
-      },
-      "text": "도서관"
-    },
-    {
-      "id": "slot.choice.comma_2.text",
-      "type": "text",
-      "attributes": {
-        "x": 462.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.comma_2",
-      "refs": {
-        "layout_slot_id": "slot.choice.comma_2"
-      },
-      "text": ","
-    },
-    {
-      "id": "slot.choice.option_2.text",
-      "type": "text",
-      "attributes": {
-        "x": 505.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.option_2",
-      "refs": {
-        "layout_slot_id": "slot.choice.option_2"
-      },
-      "interaction": {
-        "type": "choice",
-        "role": "answer",
-        "choice_index": 2,
-        "value": "시청",
-        "group_id": "slot.choice.group",
-        "include_in_submission": true
-      },
-      "text": "시청"
-    },
-    {
-      "id": "slot.choice.paren_r.text",
-      "type": "text",
-      "attributes": {
-        "x": 578.0,
-        "y": 346.0,
-        "fill": "#111827",
-        "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
-      },
-      "source_ref": "slot.choice.paren_r",
-      "refs": {
-        "layout_slot_id": "slot.choice.paren_r"
-      },
-      "text": ")입니다."
+      "text": "학교에서 약 1 km 500 m 떨어진 곳에 있는 장소는 (문구점, 도서관, 시청)입니다."
     }
   ],
   "contract_version": "modu_math.renderer.v2"

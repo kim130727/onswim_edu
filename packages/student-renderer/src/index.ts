@@ -6,6 +6,7 @@ export * from "./slots";
 export * from "./RendererCanvas";
 export * from "./AnswerInputPanel";
 export * from "./PanelChoiceGroup";
+export * from "./inlineMath";
 export * from "./ProblemPromptCard";
 export * from "./StudentFeedbackPill";
 export * from "./StudentProblemView";

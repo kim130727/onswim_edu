@@ -32,7 +32,7 @@
   ],
   "answer": {
     "type": "choice",
-    "value": "㉠ 34 × 9",
+    "value": "34 × 9",
     "unit": "",
     "answer_index": 0,
     "blanks": [],
@@ -40,7 +40,7 @@
       {
         "id": "slot.choice.option_0",
         "label": "1",
-        "text": "㉠ 34 × 9",
+        "text": "34 × 9",
         "source_refs": [
           "slot.choice.option_0"
         ]
@@ -48,7 +48,7 @@
       {
         "id": "slot.choice.option_1",
         "label": "2",
-        "text": "㉡ 290",
+        "text": "290",
         "source_refs": [
           "slot.choice.option_1"
         ]
@@ -57,7 +57,7 @@
     "answer_key": [
       {
         "id": "slot.choice.option_0",
-        "value": "㉠ 34 × 9"
+        "value": "34 × 9"
       }
     ],
     "presentation": {
@@ -77,7 +77,7 @@
         "choices": [
           {
             "id": "slot.choice.option_0",
-            "text": "㉠ 34 × 9",
+            "text": "34 × 9",
             "correct": true,
             "label": "1",
             "sourceRefs": [
@@ -86,7 +86,7 @@
           },
           {
             "id": "slot.choice.option_1",
-            "text": "㉡ 290",
+            "text": "290",
             "correct": false,
             "label": "2",
             "sourceRefs": [

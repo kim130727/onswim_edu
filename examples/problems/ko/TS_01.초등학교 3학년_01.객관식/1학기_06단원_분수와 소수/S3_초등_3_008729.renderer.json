@@ -293,13 +293,13 @@
       "id": "slot.stem.text",
       "type": "text",
       "attributes": {
-        "x": 110.0,
+        "x": 119.0,
         "y": 215.0,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 28.0,
-        "data-semantic-role": "question",
-        "data-semantic-role-source": "inferred"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "explicit"
       },
       "source_ref": "slot.stem",
       "refs": {
@@ -311,13 +311,13 @@
       "id": "slot.stem.copy1.text",
       "type": "text",
       "attributes": {
-        "x": 235.0,
+        "x": 227.0,
         "y": 215.0,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 28.0,
-        "data-semantic-role": "question",
-        "data-semantic-role-source": "inferred"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "explicit"
       },
       "source_ref": "slot.stem.copy1",
       "refs": {

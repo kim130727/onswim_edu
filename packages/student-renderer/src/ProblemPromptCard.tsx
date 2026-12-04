@@ -1,6 +1,8 @@
+// Lucian UX/UI Prompt #237 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#237
 // Lucian UX/UI Prompt #281 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#281
 // Lucian UX/UI Prompt #368 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#368
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { InlineMathText } from "./inlineMath";
 import "./ProblemPromptCard.css";
 import { translateStudent } from "./strings";
 import type { StudentLocale } from "./types";
@@ -311,21 +313,23 @@ export const ProblemPromptCard: React.FC<ProblemPromptCardProps> = ({
             >
               {segments.map((seg, segIdx) =>
                 seg.highlight ? (
-                  <mark
-                    key={segIdx}
-                    className="u281-mk"
-                    style={
-                      {
-                        "--d": seg.duration,
-                        "--w": seg.delay,
-                      } as React.CSSProperties
-                    }
-                  >
-                    {seg.text}
-                  </mark>
-                ) : (
-                  <React.Fragment key={segIdx}>{seg.text}</React.Fragment>
-                ),
+                    <mark
+                      key={segIdx}
+                      className="u281-mk"
+                      style={
+                        {
+                          "--d": seg.duration,
+                          "--w": seg.delay,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <InlineMathText text={seg.text} />
+                    </mark>
+                  ) : (
+                    <React.Fragment key={segIdx}>
+                      <InlineMathText text={seg.text} />
+                    </React.Fragment>
+                  ),
               )}
               {!isMultiSentence && sentenceIdx < parsedSentences.length - 1 ? " " : null}
             </span>
