@@ -1,3 +1,5 @@
+import { avatarConfigToDslFields, isAvatarUri, parseAvatarUri } from "../konva_editor/avatar/avatarParts";
+import { iconConfigToDslFields, isIconUri, parseIconUri } from "../konva_editor/icons/mathIconCatalog";
 import type { LayoutPatch } from "../api/editorApi";
 import type {
   BasicShapeObject,
@@ -226,6 +228,18 @@ function addValue(object: ProblemObject): Record<string, unknown> {
         content: basicShapeFields(object),
       };
     case "image":
+      if (isIconUri(object.props.src)) {
+        return {
+          kind: "icon",
+          content: iconFields(object),
+        };
+      }
+      if (isAvatarUri(object.props.src)) {
+        return {
+          kind: "avatar",
+          content: avatarFields(object),
+        };
+      }
       return {
         kind: "image",
         content: imageFields(object),
@@ -355,7 +369,41 @@ function basicShapeFields(object: BasicShapeObject): Record<string, unknown> {
   return fields;
 }
 
+function iconFields(object: ImageObject): Record<string, unknown> {
+  const config = parseIconUri(object.props.src);
+  const fields: Record<string, unknown> = {
+    ...iconConfigToDslFields(config),
+    x: round(object.x),
+    y: round(object.y),
+    width: round(object.props.width),
+    height: round(object.props.height),
+    preserve_aspect_ratio: object.props.preserveAspectRatio ?? "xMidYMid meet",
+  };
+  appendAnswerSlotFields(fields, object.props);
+  return fields;
+}
+
+function avatarFields(object: ImageObject): Record<string, unknown> {
+  const config = parseAvatarUri(object.props.src);
+  const fields: Record<string, unknown> = {
+    ...avatarConfigToDslFields(config),
+    x: round(object.x),
+    y: round(object.y),
+    width: round(object.props.width),
+    height: round(object.props.height),
+    preserve_aspect_ratio: object.props.preserveAspectRatio ?? "xMidYMid meet",
+  };
+  appendAnswerSlotFields(fields, object.props);
+  return fields;
+}
+
 function imageFields(object: ImageObject): Record<string, unknown> {
+  if (isIconUri(object.props.src)) {
+    return iconFields(object);
+  }
+  if (isAvatarUri(object.props.src)) {
+    return avatarFields(object);
+  }
   const fields: Record<string, unknown> = {
     href: dslImageHref(object.props.src),
     x: round(object.x),

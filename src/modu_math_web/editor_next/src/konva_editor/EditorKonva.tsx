@@ -31,8 +31,10 @@ import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
 import { KonvaToolbar, type ShapePreset } from "./KonvaToolbar";
 import { KidAvatarMakerModal } from "./avatar/KidAvatarMakerModal";
-import type { AvatarConfig } from "./avatar/avatarParts";
+import { encodeAvatarUri, isAvatarUri, parseAvatarUri, type AvatarConfig } from "./avatar/avatarParts";
 import { avatarTargets, replaceAvatarShapes } from "./avatar/avatarReplacement";
+import { IconPickerModal } from "./icons/IconPickerModal";
+import { encodeIconUri, isIconUri, parseIconUri, type MathIconConfig } from "./icons/mathIconCatalog";
 import { PropertyPanel } from "./PropertyPanel";
 import { PlacementSyncPanel } from "./PlacementSyncPanel";
 import { answerChoicesFromArtifacts, inferAnswerPresentationMode, reviewSettings, sortChoicesByLabel, type AnswerChoiceReview, type AnswerReviewSettings, type AnswerBindingOption } from "./answerReview";
@@ -44,6 +46,12 @@ import { ReactStudentPreview } from "./ReactStudentPreview";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
+import { MultiplicationModal } from "./MultiplicationModal";
+import { buildMultiplicationShapes, type MultiplicationConfig } from "./multiplicationTool";
+import { DivisionModal } from "./DivisionModal";
+import { buildDivisionShapes, type DivisionConfig } from "./divisionTool";
+import { NumberCardsModal } from "./NumberCardsModal";
+import { buildNumberCardShapes, type NumberCardsConfig } from "./numberCardsTool";
 
 const initialProblem = sampleProblem as ProblemJson;
 type SidePanelTab = "properties" | "answers" | "flow" | "json";
@@ -74,6 +82,9 @@ export function EditorKonva() {
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
+  const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
+  const [divisionModalOpen, setDivisionModalOpen] = useState(false);
+  const [numberCardsModalOpen, setNumberCardsModalOpen] = useState(false);
   const [explorerWidth, setExplorerWidth] = useState<number>(() => {
     try {
       const saved = Number(window.localStorage.getItem("modu_math_explorer_width_v1"));
@@ -135,6 +146,8 @@ export function EditorKonva() {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [isAvatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarTargetId, setAvatarTargetId] = useState("");
+  const [isIconModalOpen, setIconModalOpen] = useState(false);
+  const [editingIconId, setEditingIconId] = useState("");
   const avatarReplacementTargets = useMemo(() => avatarTargets(document.shapes), [document.shapes]);
   const [activeTutorStepId, setActiveTutorStepId] = useState<string | null>(null);
   const [activeTutorFrameIndex, setActiveTutorFrameIndex] = useState(0);
@@ -380,14 +393,37 @@ export function EditorKonva() {
     [],
   );
 
+  const nextIdSeqRef = useRef(0);
+  const nextId = useCallback((kind: string) => {
+    nextIdSeqRef.current += 1;
+    return `${idPrefix}_${kind}_${Math.round(performance.now())}${String(nextIdSeqRef.current).padStart(4, "0")}`;
+  }, [idPrefix]);
+
   const addShapes = useCallback((shapes: EditorShape[]) => {
     if (!shapes.length) return;
     setSaveStatus("unsaved");
-    setDocument((current) => ({ ...current, shapes: [...current.shapes, ...shapes] }));
-    setSelectedShapeIds(shapes.map((shape) => shape.id));
+    let insertedIds: string[] = [];
+    setDocument((current) => {
+      const used = new Set(current.shapes.map((shape) => shape.id));
+      const uniqueShapes = shapes.map((shape) => {
+        if (!used.has(shape.id)) {
+          used.add(shape.id);
+          return shape;
+        }
+        let suffix = 1;
+        let candidate = `${shape.id}_${suffix}`;
+        while (used.has(candidate)) {
+          suffix += 1;
+          candidate = `${shape.id}_${suffix}`;
+        }
+        used.add(candidate);
+        return { ...shape, id: candidate };
+      });
+      insertedIds = uniqueShapes.map((shape) => shape.id);
+      return { ...current, shapes: [...current.shapes, ...uniqueShapes] };
+    });
+    setSelectedShapeIds(insertedIds.length ? insertedIds : Array.from(new Set(shapes.map((shape) => shape.id))));
   }, []);
-
-  const nextId = useCallback((kind: string) => `${idPrefix}_${kind}_${Math.round(performance.now())}`, [idPrefix]);
   const fitInsertBox = useCallback(
     (width: number, height: number, minWidth = 24, minHeight = 24) => {
       const pad = 10;
@@ -543,6 +579,93 @@ export function EditorKonva() {
     [activeReview, addShapes, document.shapes, fitInsertBox, nextId],
   );
 
+  const handleInsertMultiplication = useCallback(
+    (config: MultiplicationConfig, syncAnswers: boolean) => {
+      const existingInputs = document.shapes.filter(
+        (shape) => shape.interaction?.include_in_submission !== false && shape.interaction?.role === "answer",
+      );
+      const startOrder = existingInputs.length;
+      const box = fitInsertBox(200, config.mode === "horizontal" ? 56 : 220, 100, 100);
+      const result = buildMultiplicationShapes(
+        config,
+        { x: Math.round(box.x), y: Math.round(box.y) },
+        nextId,
+      );
+      if (!result.shapes.length) return;
+      addShapes(result.shapes);
+      if (syncAnswers && result.answers.length > 0) {
+        const nextAnswers = [...activeReview.answers];
+        result.answers.forEach((entry, idx) => {
+          nextAnswers[startOrder + idx] = entry;
+        });
+        setDraftReview({
+          ...activeReview,
+          mode: "canvas_slots",
+          show_canvas: true,
+          status: "pending",
+          answers: nextAnswers,
+        });
+      }
+      setMultiplicationModalOpen(false);
+      setMessage(
+        `곱셈 교구(${config.topNumber} × ${config.bottomNumber} = ${result.resultNumber})를 캔버스에 삽입했습니다.`,
+      );
+    },
+    [activeReview, addShapes, document.shapes, fitInsertBox, nextId],
+  );
+
+  const handleInsertDivision = useCallback(
+    (config: DivisionConfig, syncAnswers: boolean) => {
+      const existingInputs = document.shapes.filter(
+        (shape) => shape.interaction?.include_in_submission !== false && shape.interaction?.role === "answer",
+      );
+      const startOrder = existingInputs.length;
+      const box = fitInsertBox(200, config.mode === "long_division" ? 200 : 56, 100, 100);
+      const result = buildDivisionShapes(
+        config,
+        { x: Math.round(box.x), y: Math.round(box.y) },
+        nextId,
+      );
+      if (!result.shapes.length) return;
+      addShapes(result.shapes);
+      if (syncAnswers && result.answers.length > 0) {
+        const nextAnswers = [...activeReview.answers];
+        result.answers.forEach((entry, idx) => {
+          nextAnswers[startOrder + idx] = entry;
+        });
+        setDraftReview({
+          ...activeReview,
+          mode: "canvas_slots",
+          show_canvas: true,
+          status: "pending",
+          answers: nextAnswers,
+        });
+      }
+      setDivisionModalOpen(false);
+      setMessage(
+        `나눗셈 교구(${config.dividend} ÷ ${config.divisor}, 몫 ${result.quotient}${result.remainder > 0 ? ` · 나머지 ${result.remainder}` : ""})를 캔버스에 삽입했습니다.`,
+      );
+    },
+    [activeReview, addShapes, document.shapes, fitInsertBox, nextId],
+  );
+
+  const handleInsertNumberCards = useCallback(
+    (config: NumberCardsConfig) => {
+      const estW = config.cards.length * config.cardWidth + Math.max(0, config.cards.length - 1) * config.gap;
+      const box = fitInsertBox(Math.min(620, estW), config.cardHeight + 6, 80, 100);
+      const result = buildNumberCardShapes(
+        config,
+        { x: Math.round(box.x), y: Math.round(box.y) },
+        nextId,
+      );
+      if (!result.shapes.length) return;
+      addShapes(result.shapes);
+      setNumberCardsModalOpen(false);
+      setMessage(`수 카드 ${config.cards.length}장(${config.cards.join(", ")})을 캔버스에 삽입했습니다.`);
+    },
+    [addShapes, fitInsertBox, nextId],
+  );
+
   const addImage = useCallback(() => {
     imageFileInputRef.current?.click();
   }, []);
@@ -579,12 +702,17 @@ export function EditorKonva() {
   );
 
   const handleInsertAvatar = useCallback(
-    (avatarConfig: AvatarConfig, imageDataUrl: string) => {
+    (avatarConfig: AvatarConfig, avatarUri?: string) => {
       const target = avatarReplacementTargets.find((item) => item.id === avatarTargetId);
-      const box = target ? selectionBounds(target.shapes) : fitInsertBox(140, 150, 24, 24);
+      const defaultW = avatarConfig.framing === "head" ? 130 : 140;
+      const defaultH = avatarConfig.framing === "head" ? 130 : avatarConfig.framing === "full" ? 210 : 160;
+      const box = target ? selectionBounds(target.shapes) : fitInsertBox(defaultW, defaultH, 24, 24);
       const targetWidth = box.width;
       const targetHeight = box.height;
-      const avatarId = nextId("avatar");
+      const avatarId = target && target.shapes.length === 1 && target.shapes[0].type === "image"
+        ? target.shapes[0].id
+        : nextId("avatar");
+      const canonicalSrc = avatarUri && isAvatarUri(avatarUri) ? avatarUri : encodeAvatarUri(avatarConfig);
 
       const newShapes: EditorShape[] = [
         {
@@ -592,7 +720,7 @@ export function EditorKonva() {
           type: "image",
           x: box.x,
           y: box.y,
-          src: imageDataUrl,
+          src: canonicalSrc,
           width: targetWidth,
           height: targetHeight,
           preserveAspectRatio: "xMidYMid meet",
@@ -655,10 +783,44 @@ export function EditorKonva() {
         shapes: replaceAvatarShapes(prev.shapes, target, newShapes),
       }));
       setSelectedShapeIds([avatarId]);
-      const framingLabel = avatarConfig.framing === "upper" ? "상반신" : "전신";
-      setMessage(target ? `기존 캐릭터를 새 ${framingLabel} 캐릭터로 교체했습니다. 저장 후 미리보기에도 반영됩니다.` : `어린이 캐릭터(${avatarConfig.gender === "boy" ? "남아" : "여아"}, ${framingLabel})를 캔버스에 삽입했습니다.`);
+      const framingLabel = avatarConfig.framing === "head" ? "얼굴" : avatarConfig.framing === "upper" ? "상반신" : "전신";
+      setMessage(target ? `기존 캐릭터를 새 ${framingLabel} 벡터 캐릭터로 수정·교체했습니다.` : `벡터 캐릭터(${framingLabel})를 캔버스에 삽입했습니다. (AvatarSlot으로 저장)`);
     },
     [fitInsertBox, nextId, avatarReplacementTargets, avatarTargetId],
+  );
+
+  const handleInsertIcon = useCallback(
+    (iconConfig: MathIconConfig, iconUri?: string) => {
+      const canonicalSrc = iconUri && isIconUri(iconUri) ? iconUri : encodeIconUri(iconConfig);
+      if (editingIconId) {
+        setDocument((prev) => ({
+          ...prev,
+          shapes: prev.shapes.map((shape) =>
+            shape.id === editingIconId && shape.type === "image"
+              ? { ...shape, src: canonicalSrc }
+              : shape,
+          ),
+        }));
+        setSelectedShapeIds([editingIconId]);
+        setMessage(`아이콘(${iconConfig.name})을 수정했습니다. (IconSlot으로 저장)`);
+        return;
+      }
+      const box = fitInsertBox(120, iconConfig.label ? 132 : 120, 24, 24);
+      const iconId = nextId("icon");
+      const newShape: EditorShape = {
+        id: iconId,
+        type: "image",
+        x: box.x,
+        y: box.y,
+        src: canonicalSrc,
+        width: box.width,
+        height: box.height,
+        preserveAspectRatio: "xMidYMid meet",
+      };
+      addShape(newShape);
+      setMessage(`수학 아이콘(${iconConfig.name})을 캔버스에 삽입했습니다. (IconSlot으로 저장)`);
+    },
+    [addShape, editingIconId, fitInsertBox, nextId],
   );
 
   const addTable = useCallback(() => {
@@ -1490,8 +1652,18 @@ export function EditorKonva() {
           setAvatarTargetId(selectedTargets.length === 1 ? selectedTargets[0].id : "");
           setAvatarModalOpen(true);
         }}
+        onOpenIconPicker={() => {
+          const selectedIcons = document.shapes.filter(
+            (shape) => selectedShapeIds.includes(shape.id) && shape.type === "image" && isIconUri(shape.src),
+          );
+          setEditingIconId(selectedIcons.length === 1 ? selectedIcons[0].id : "");
+          setIconModalOpen(true);
+        }}
         onAddMath={addMath}
         onAddVerticalArithmetic={() => setVerticalArithModalOpen(true)}
+        onAddMultiplication={() => setMultiplicationModalOpen(true)}
+        onAddDivision={() => setDivisionModalOpen(true)}
+        onAddNumberCards={() => setNumberCardsModalOpen(true)}
         onAddProperFraction={addProperFraction}
         onAddMixedFraction={addMixedFraction}
         onAddText={addText}
@@ -1517,6 +1689,21 @@ export function EditorKonva() {
         open={verticalArithModalOpen}
         onClose={() => setVerticalArithModalOpen(false)}
         onInsert={handleInsertVerticalArithmetic}
+      />
+      <MultiplicationModal
+        open={multiplicationModalOpen}
+        onClose={() => setMultiplicationModalOpen(false)}
+        onInsert={handleInsertMultiplication}
+      />
+      <DivisionModal
+        open={divisionModalOpen}
+        onClose={() => setDivisionModalOpen(false)}
+        onInsert={handleInsertDivision}
+      />
+      <NumberCardsModal
+        open={numberCardsModalOpen}
+        onClose={() => setNumberCardsModalOpen(false)}
+        onInsert={handleInsertNumberCards}
       />
       {isNewFileModalOpen ? (
         <div
@@ -1599,6 +1786,28 @@ export function EditorKonva() {
         replacementTargets={avatarReplacementTargets}
         replacementTargetId={avatarTargetId}
         onReplacementTargetChange={setAvatarTargetId}
+        initialConfig={(() => {
+          const activeTarget = avatarReplacementTargets.find((item) => item.id === avatarTargetId);
+          const firstShape = activeTarget?.shapes[0];
+          if (firstShape && firstShape.type === "image" && isAvatarUri(firstShape.src)) {
+            return parseAvatarUri(firstShape.src);
+          }
+          return undefined;
+        })()}
+      />
+      <IconPickerModal
+        isOpen={isIconModalOpen}
+        onClose={() => setIconModalOpen(false)}
+        onInsertIcon={handleInsertIcon}
+        isEditing={Boolean(editingIconId)}
+        initialConfig={(() => {
+          if (!editingIconId) return undefined;
+          const shape = document.shapes.find((s) => s.id === editingIconId);
+          if (shape && shape.type === "image" && isIconUri(shape.src)) {
+            return parseIconUri(shape.src);
+          }
+          return undefined;
+        })()}
       />
       <input
         ref={imageFileInputRef}

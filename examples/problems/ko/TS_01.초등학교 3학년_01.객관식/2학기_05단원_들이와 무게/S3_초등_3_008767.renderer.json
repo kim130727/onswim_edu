@@ -2,24 +2,10 @@
   "problem_id": "S3_초등_3_008767",
   "view_box": {
     "width": 940.0,
-    "height": 402.54600000000005,
+    "height": 400.0,
     "background": "#FFFFFF"
   },
   "elements": [
-    {
-      "id": "slot.inserted.calloutRound.1.path",
-      "type": "path",
-      "attributes": {
-        "d": "M 641.531 85.341 L 811.531 85.341 Q 841.531 85.341 841.531 115.341 L 841.531 200.341 Q 841.531 230.341 811.531 230.341 L 766.531 230.341 L 716.531 250.341 L 726.531 230.341 L 641.531 230.341 Q 611.531 230.341 611.531 200.341 L 611.531 115.341 Q 611.531 85.341 641.531 85.341 Z",
-        "stroke": "#111827",
-        "stroke-width": 1.5,
-        "fill": "#ffffff"
-      },
-      "source_ref": "slot.inserted.calloutRound.1",
-      "refs": {
-        "layout_slot_id": "slot.inserted.calloutRound.1"
-      }
-    },
     {
       "id": "slot.q_text_1.text",
       "type": "text",
@@ -27,30 +13,16 @@
         "x": 21.876,
         "y": 41.99,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.q_text_1",
       "refs": {
         "layout_slot_id": "slot.q_text_1"
       },
       "text": "체리 상자와 소고기 팩에는 각각 어떤 단위가 표시되어 있는지 선택해보세요."
-    },
-    {
-      "id": "konva_1787799027145_avatar_3625776.image",
-      "type": "image",
-      "attributes": {
-        "x": 421.364,
-        "y": 150.216,
-        "width": 220.57,
-        "height": 236.33,
-        "href": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%20200%22%20width%3D%22200%22%20height%3D%22200%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3Cstyle%3E%0A%20%20%20%20%20%20.notion-line%20%7B%20stroke%3A%20%231e293b%3B%20stroke-width%3A%202.8%3B%20stroke-linecap%3A%20round%3B%20stroke-linejoin%3A%20round%3B%20fill%3A%20none%3B%20%7D%0A%20%20%20%20%20%20.notion-fill%20%7B%20fill%3A%20%231e293b%3B%20%7D%0A%20%20%20%20%3C%2Fstyle%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%0A%0A%20%20%20%20%20%20%20%20%3C!--%20Cheering%20Pose%3A%20Both%20arms%20raised%20high%20--%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%2072%20134%20C%2054%20118%2C%2042%2094%2C%2046%2080%22%20stroke%3D%22%2334d399%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%2072%20134%20C%2054%20118%2C%2042%2094%2C%2046%2080%22%20class%3D%22notion-line%22%20stroke-width%3D%222.6%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2246%22%20cy%3D%2276%22%20r%3D%227%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.4%22%20%2F%3E%0A%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%20128%20134%20C%20146%20118%2C%20158%2094%2C%20154%2080%22%20stroke%3D%22%2334d399%22%20stroke-width%3D%2212%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%20128%20134%20C%20146%20118%2C%20158%2094%2C%20154%2080%22%20class%3D%22notion-line%22%20stroke-width%3D%222.6%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22154%22%20cy%3D%2276%22%20r%3D%227%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.4%22%20%2F%3E%0A%0A%20%20%20%20%20%20%20%20%0A%20%20%20%20%3C!--%20Torso%20%2F%20Shirt%20--%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%2068%20195%20C%2066%20156%2C%2074%20132%2C%2092%20130%20L%20108%20130%20C%20126%20132%2C%20134%20156%2C%20132%20195%20Z%22%20fill%3D%22%2334d399%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.8%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%0A%20%20%20%20%20%20%3C!--%20Boy%20Polo%20Collar%20--%3E%0A%20%20%20%20%20%20%3Cpolygon%20points%3D%2292%2C130%20100%2C140%2096%2C146%2088%2C132%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%20%20%3Cpolygon%20points%3D%22108%2C130%20100%2C140%20104%2C146%20112%2C132%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%0A%20%20%0A%20%20%20%20%20%20%0A%0A%20%20%20%20%3C!--%20Neck%20--%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%2092%20120%20L%2092%20133%20L%20108%20133%20L%20108%20120%20Z%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%0A%20%20%20%20%3C!--%20Ears%20(Natural%20attached%20curves%20with%20inner%20crease)%20--%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%2064%2078%20C%2055%2078%2C%2055%2092%2C%2064%2092%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%2063%2082%20C%2060%2084%2C%2060%2086%2C%2063%2088%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%221.8%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20%2F%3E%0A%20%20%20%20%0A%20%20%20%20%3Cpath%20d%3D%22M%20136%2078%20C%20145%2078%2C%20145%2092%2C%20136%2092%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%20137%2082%20C%20140%2084%2C%20140%2086%2C%20137%2088%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%221.8%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20%2F%3E%0A%0A%20%20%20%20%3C!--%20Head%20%2F%20Face%20Contour%20(Slightly%20softer%20curve%20for%20girl%2C%20sturdy%20for%20boy)%20--%3E%0A%20%20%20%20%3Cpath%20d%3D%22M%2063%2076%20C%2063%2046%2C%20137%2046%2C%20137%2076%20C%20137%20106%2C%20126%20124%2C%20100%20124%20C%2074%20124%2C%2063%20106%2C%2063%2076%20Z%22%20fill%3D%22%23fed7aa%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.8%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%0A%20%20%20%20%3C!--%20Cheerful%20Soft%20Blush%20--%3E%0A%20%20%20%20%3Cellipse%20cx%3D%2274%22%20cy%3D%2294%22%20rx%3D%225.5%22%20ry%3D%223.5%22%20fill%3D%22%23fb7185%22%20opacity%3D%220.65%22%20%2F%3E%0A%20%20%20%20%3Cellipse%20cx%3D%22126%22%20cy%3D%2294%22%20rx%3D%225.5%22%20ry%3D%223.5%22%20fill%3D%22%23fb7185%22%20opacity%3D%220.65%22%20%2F%3E%0A%20%20%0A%0A%20%20%20%20%20%20%20%20%3C!--%20Sparkle%20Eyes%20with%20Clean%20Natural%20Arched%20Brows%20--%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%2074%2069%20Q%2082%2065%2090%2070%22%20class%3D%22notion-line%22%20stroke-width%3D%222.6%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%20110%2070%20Q%20118%2065%20126%2069%22%20class%3D%22notion-line%22%20stroke-width%3D%222.6%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%2282%22%20cy%3D%2283%22%20rx%3D%225%22%20ry%3D%226.5%22%20fill%3D%22%231e293b%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2280.5%22%20cy%3D%2280.5%22%20r%3D%222%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2283.5%22%20cy%3D%2285.5%22%20r%3D%221.2%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%0A%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%22118%22%20cy%3D%2283%22%20rx%3D%225%22%20ry%3D%226.5%22%20fill%3D%22%231e293b%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22116.5%22%20cy%3D%2280.5%22%20r%3D%222%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22119.5%22%20cy%3D%2285.5%22%20r%3D%221.2%22%20fill%3D%22%23ffffff%22%20%2F%3E%0A%20%20%20%20%20%20%0A%3Cpath%20d%3D%22M%2099%2087%20Q%20102%2091%2099%2094%22%20class%3D%22notion-line%22%20stroke-width%3D%222.2%22%20%2F%3E%0A%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%2093%20103%20Q%20100%20114%20107%20103%20Z%22%20fill%3D%22%23f43f5e%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%2094%20104%20Q%20100%20106%20106%20104%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%20%2F%3E%0A%20%20%20%20%20%20%0A%0A%20%20%20%20%20%20%20%20%3C!--%20Global%20Afro%20Curls%20(Boy)%20--%3E%0A%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M%2054%2080%20C%2046%2060%2C%2052%2038%2C%2070%2028%20C%2084%2018%2C%20116%2018%2C%20130%2028%20C%20148%2038%2C%20154%2060%2C%20146%2080%20C%20138%2070%2C%20128%2066%2C%20116%2066%20C%20102%2066%2C%2092%2070%2C%2080%2066%20C%2068%2066%2C%2062%2072%2C%2054%2080%20Z%22%20fill%3D%22%2394a3b8%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222.8%22%20stroke-linejoin%3D%22round%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2268%22%20cy%3D%2240%22%20r%3D%2210%22%20fill%3D%22%2394a3b8%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2288%22%20cy%3D%2228%22%20r%3D%2211%22%20fill%3D%22%2394a3b8%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22112%22%20cy%3D%2228%22%20r%3D%2211%22%20fill%3D%22%2394a3b8%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22132%22%20cy%3D%2240%22%20r%3D%2210%22%20fill%3D%22%2394a3b8%22%20%2F%3E%0A%20%20%20%20%20%20%0A%0A%20%20%20%20%20%20%20%20%3C!--%20Cute%20Cheerful%20Freckles%20--%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2291%22%20r%3D%221.2%22%20fill%3D%22%2378350f%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2276%22%20cy%3D%2294%22%20r%3D%221.2%22%20fill%3D%22%2378350f%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2280%22%20cy%3D%2291%22%20r%3D%221.2%22%20fill%3D%22%2378350f%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22120%22%20cy%3D%2291%22%20r%3D%221.2%22%20fill%3D%22%2378350f%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22124%22%20cy%3D%2294%22%20r%3D%221.2%22%20fill%3D%22%2378350f%22%20%2F%3E%0A%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22128%22%20cy%3D%2291%22%20r%3D%221.2%22%20fill%3D%22%2378350f%22%20%2F%3E%0A%20%20%20%20%20%20%0A%3C%2Fsvg%3E",
-        "preserveAspectRatio": "xMidYMid meet"
-      },
-      "source_ref": "konva_1787799027145_avatar_3625776",
-      "refs": {
-        "layout_slot_id": "konva_1787799027145_avatar_3625776"
-      }
     },
     {
       "id": "konva_1787961863961_image_5891100.image",
@@ -69,14 +41,31 @@
       }
     },
     {
+      "id": "konva_1796509494284_avatar_179099.image",
+      "type": "image",
+      "attributes": {
+        "x": 91.46,
+        "y": 239.46,
+        "width": 140.0,
+        "height": 160.0,
+        "href": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNDAgMjgwIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI4MCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCwwKSI+PGcgZmlsbD0iIzNCMUYxNCIgc3Ryb2tlPSIjMUUyOTNCIiBzdHJva2Utd2lkdGg9IjIuOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGVsbGlwc2UgY3g9IjY0IiBjeT0iMTM0IiByeD0iMTAiIHJ5PSIxMiIvPjxlbGxpcHNlIGN4PSI2MiIgY3k9IjE1NCIgcng9IjkuNSIgcnk9IjExIi8+PGVsbGlwc2UgY3g9IjYzIiBjeT0iMTczIiByeD0iOC41IiByeT0iMTAiLz48cGF0aCBkPSJNNTgsMTgyIEw2MywxOTggTDY5LDE4MiBaIi8+PGVsbGlwc2UgY3g9IjE3NiIgY3k9IjEzNCIgcng9IjEwIiByeT0iMTIiLz48ZWxsaXBzZSBjeD0iMTc4IiBjeT0iMTU0IiByeD0iOS41IiByeT0iMTEiLz48ZWxsaXBzZSBjeD0iMTc3IiBjeT0iMTczIiByeD0iOC41IiByeT0iMTAiLz48cGF0aCBkPSJNMTcxLDE4MiBMMTc3LDE5OCBMMTgyLDE4MiBaIi8+PHJlY3QgeD0iNTciIHk9IjE3OSIgd2lkdGg9IjEyIiBoZWlnaHQ9IjUiIHJ4PSIyLjUiIGZpbGw9IiNFQzQ4OTkiLz48cmVjdCB4PSIxNzEiIHk9IjE3OSIgd2lkdGg9IjEyIiBoZWlnaHQ9IjUiIHJ4PSIyLjUiIGZpbGw9IiNFQzQ4OTkiLz48L2c+PGc+PHBhdGggZD0iTTc4LDE5NiBDNjAsMjEwIDU4LDIzNiA3NCwyNTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRGNDZFNSIgc3Ryb2tlLXdpZHRoPSIyMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTc4LDE5NiBDNjAsMjEwIDU4LDIzNiA3NCwyNTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSI3NSIgY3k9IjI1NCIgcj0iMTAiIGZpbGw9IiNENEEzNzMiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjgiLz48L2c+PGc+PHBhdGggZD0iTTc4LDE5NCBDODYsMTgyIDEwNCwxNzggMTIwLDE3OCBDMTM2LDE3OCAxNTQsMTgyIDE2MiwxOTQgTDE2OCwyNjggQzE2OCwyNzQgMTYyLDI3NiAxNTQsMjc2IEw4NiwyNzYgQzc4LDI3NiA3MiwyNzQgNzIsMjY4IFoiIGZpbGw9IiM0RjQ2RTUiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTEwNCwxNzkgTDEyMCwxOTYgTDEzNiwxNzkiIGZpbGw9IiNFMEU3RkYiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTUwLDE5NCBMMTU4LDI3MiBMMTY2LDI3MCBMMTYxLDE5NiBaIiBmaWxsPSIjMzczMEEzIiBvcGFjaXR5PSIwLjM1Ii8+PC9nPjxnPjxyZWN0IHg9IjEwOCIgeT0iMTYyIiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHJ4PSIxMCIgZmlsbD0iI0Q0QTM3MyIgc3Ryb2tlPSIjMUUyOTNCIiBzdHJva2Utd2lkdGg9IjIuOCIvPjxwYXRoIGQ9Ik0xMDksMTY5IEMxMTYsMTc0IDEyNCwxNzQgMTMxLDE2OSBMMTMxLDE3NSBDMTI0LDE4MCAxMTYsMTgwIDEwOSwxNzUgWiIgZmlsbD0iI0I4ODU1NSIgb3BhY2l0eT0iMC42NSIvPjwvZz48Zz48Y2lyY2xlIGN4PSI2NyIgY3k9IjEyMiIgcj0iMTEiIGZpbGw9IiNENEEzNzMiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjgiLz48cGF0aCBkPSJNNjQsMTE5IEM2NywxMjAgNjcsMTI1IDY0LDEyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjg4NTU1IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjE3MyIgY3k9IjEyMiIgcj0iMTEiIGZpbGw9IiNENEEzNzMiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjgiLz48cGF0aCBkPSJNMTc2LDExOSBDMTczLDEyMCAxNzMsMTI1IDE3NiwxMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0I4ODU1NSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L2c+PHBhdGggZD0iTTY4LDExNiBDNjgsNzIgOTAsNTQgMTIwLDU0IEMxNTAsNTQgMTcyLDcyIDE3MiwxMTYgQzE3MiwxNTAgMTUyLDE3MiAxMjAsMTcyIEM4OCwxNzIgNjgsMTUwIDY4LDExNiBaIiBmaWxsPSIjRDRBMzczIiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMyIvPjxnIGZpbGw9IiNFMTFENDgiIG9wYWNpdHk9IjAuMzQiPjxlbGxpcHNlIGN4PSI4NiIgY3k9IjEzMyIgcng9IjkiIHJ5PSI1LjUiLz48ZWxsaXBzZSBjeD0iMTU0IiBjeT0iMTMzIiByeD0iOSIgcnk9IjUuNSIvPjwvZz48Zz48ZWxsaXBzZSBjeD0iOTciIGN5PSIxMTYiIHJ4PSI1LjQiIHJ5PSI1LjgiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjQiLz48Y2lyY2xlIGN4PSI5OSIgY3k9IjExNC41IiByPSIyLjgiIGZpbGw9IiMxRTI5M0IiLz48ZWxsaXBzZSBjeD0iMTQzIiBjeT0iMTE2IiByeD0iNS40IiByeT0iNS44IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMi40Ii8+PGNpcmNsZSBjeD0iMTQ1IiBjeT0iMTE0LjUiIHI9IjIuOCIgZmlsbD0iIzFFMjkzQiIvPjwvZz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik04NiwxMDIgQzkyLDk5IDEwMSw5OSAxMDcsMTAxIi8+PHBhdGggZD0iTTEzMywxMDEgQzEzOSw5OSAxNDgsOTkgMTU0LDEwMiIvPjwvZz48ZWxsaXBzZSBjeD0iMTIwIiBjeT0iMTQ1IiByeD0iNS41IiByeT0iNi41IiBmaWxsPSIjRTExRDQ4IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMi42Ii8+PGc+PHBhdGggZD0iTTY0LDExMiBDNjIsNjIgODYsNDIgMTIwLDQyIEMxNTQsNDIgMTc4LDYyIDE3NiwxMTIgQzE2OCw4OCAxNTYsNzggMTQ0LDc4IEMxMzQsODggMTI2LDg2IDEyMCw3NiBDMTE0LDg2IDEwNCw4OCA5NCw3OCBDODIsNzggNzIsODggNjQsMTEyIFoiIGZpbGw9IiMzQjFGMTQiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTg4LDYyIEMxMDQsNTMgMTM0LDUzIDE1MCw2MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMjQpIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTQsODApIj48Y2lyY2xlIGN4PSIwIiBjeT0iLTciIHI9IjUiIGZpbGw9IiNGNDcyQjYiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iNyIgY3k9Ii0yIiByPSI1IiBmaWxsPSIjRjQ3MkI2IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9IjQiIGN5PSI2IiByPSI1IiBmaWxsPSIjRjQ3MkI2IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9Ii00IiBjeT0iNiIgcj0iNSIgZmlsbD0iI0Y0NzJCNiIgc3Ryb2tlPSIjMUUyOTNCIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSItNyIgY3k9Ii0yIiByPSI1IiBmaWxsPSIjRjQ3MkI2IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9IjAiIGN5PSIwIiByPSI0IiBmaWxsPSIjRkRFMDQ3IiBzdHJva2U9IiMxRTI5M0IiIHN0cm9rZS13aWR0aD0iMS44Ii8+PC9nPjxnPjxwYXRoIGQ9Ik0xNjIsMTk2IEMxODIsMjA2IDE4OCwyMjQgMTcyLDIzNiIgZmlsbD0iIzRGNDZFNSIgc3Ryb2tlPSIjMUUyOTNCIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE3NCwyMTgpIHJvdGF0ZSgtMzYpIj48cmVjdCB4PSItNCIgeT0iLTM0IiB3aWR0aD0iOCIgaGVpZ2h0PSI0NCIgcng9IjIiIGZpbGw9IiNGQUNDMTUiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjQiLz48cG9seWdvbiBwb2ludHM9Ii00LC0zNCA0LC0zNCAwLC00NCIgZmlsbD0iI0ZERTY4QSIgc3Ryb2tlPSIjMUUyOTNCIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwb2x5Z29uIHBvaW50cz0iLTEuNSwtNDAgMS41LC00MCAwLC00NCIgZmlsbD0iIzFFMjkzQiIvPjxyZWN0IHg9Ii00IiB5PSI2IiB3aWR0aD0iOCIgaGVpZ2h0PSI2IiByeD0iMSIgZmlsbD0iI0ZCNzE4NSIgc3Ryb2tlPSIjMUUyOTNCIiBzdHJva2Utd2lkdGg9IjIuMiIvPjwvZz48Y2lyY2xlIGN4PSIxNzEiIGN5PSIyMzMiIHI9IjEwLjUiIGZpbGw9IiNENEEzNzMiIHN0cm9rZT0iIzFFMjkzQiIgc3Ryb2tlLXdpZHRoPSIyLjgiLz48L2c+PC9nPjwvc3ZnPg==",
+        "data-avatar-spec": "avatar://v1?skin=olive_honey&hair=braids&hair_color=espresso&eyes=thinking&eyebrows=bold&nose=none&mouth=curious&accessory=flower_clip&pose=pencil",
+        "preserveAspectRatio": "xMidYMid meet"
+      },
+      "source_ref": "konva_1796509494284_avatar_179099",
+      "refs": {
+        "layout_slot_id": "konva_1796509494284_avatar_179099"
+      }
+    },
+    {
       "id": "slot.right.label_unit.text",
       "type": "text",
       "attributes": {
         "x": 0.0,
         "y": 0.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0
       },
       "source_ref": "slot.right.label_unit",
       "refs": {
@@ -91,8 +80,8 @@
         "x": 0.0,
         "y": 0.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0
       },
       "source_ref": "slot.notice.text_4",
       "refs": {
@@ -104,22 +93,22 @@
       "id": "konva_1787799027145_text_3654264.text",
       "type": "text_box",
       "attributes": {
-        "x": 636.885,
-        "y": 94.966,
+        "x": 208.26,
+        "y": 208.69,
         "fill": "#111827",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 30,
-        "width": 201.225,
-        "height": 158.0,
-        "max_width": 201.225,
+        "font-family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 30.0,
+        "width": 280.15,
+        "height": 108.0,
+        "max_width": 280.15,
         "data-slot-kind": "text_box",
-        "data-box-x": 636.885,
-        "data-box-y": 94.966,
-        "data-box-width": 201.225,
-        "data-box-height": 158.0,
+        "data-box-x": 208.26,
+        "data-box-y": 208.69,
+        "data-box-width": 280.15,
+        "data-box-height": 108.0,
         "data-text-align": "left",
-        "data-vertical-align": "top",
-        "data-line-height": 1.25
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2
       },
       "source_ref": "konva_1787799027145_text_3654264",
       "refs": {

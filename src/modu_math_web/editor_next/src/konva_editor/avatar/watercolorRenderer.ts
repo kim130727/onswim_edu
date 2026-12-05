@@ -1,4 +1,7 @@
-import type { AvatarConfig, AvatarHairStyle, AvatarPose } from "./avatarParts";
+type AvatarHairStyle = string;
+type AvatarPose = string;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AvatarConfig = Record<string, any>;
 
 const HEADS = new URL("../../assets/watercolor/heads-v2.webp", import.meta.url).href;
 const BODIES = new URL("../../assets/watercolor/bodies.webp", import.meta.url).href;
@@ -183,7 +186,7 @@ function face(context: CanvasRenderingContext2D, config: AvatarConfig, bounds: B
     curious: "M-5 30 C-6 20 7 22 6 31 C5 39 -5 38 -5 30Z",
     quiet: "M-7 29 Q0 31 8 28",
   };
-  line(mouth[config.mouth], facialInk, 2.8, config.mouth === "grin" ? "#fffdf2" : undefined);
+  line((mouth as Record<string, string>)[String(config.mouth)] ?? mouth.smile, facialInk, 2.8, config.mouth === "grin" ? "#fffdf2" : undefined);
   // Two translucent uneven pigment dabs keep cheeks soft, rather than a flat stamp.
   context.globalAlpha = .36;
   line("M-39 14 Q-44 18 -38 23 L-32 21 M33 16 Q40 13 42 20 L36 24", "#e98166", 8);

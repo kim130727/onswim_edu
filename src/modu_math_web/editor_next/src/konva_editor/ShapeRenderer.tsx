@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Circle, Group, Image as KonvaImage, Line, Path, Rect, Text } from "react-konva";
+import { isAvatarUri, parseAvatarUri } from "./avatar/avatarParts";
+import { renderVectorAvatarDataUri } from "./avatar/vectorRenderer";
+import { isIconUri, parseIconUri } from "./icons/mathIconCatalog";
+import { renderMathIconDataUri } from "./icons/mathIconRenderer";
 import type Konva from "konva";
 import type { EditorShape } from "../types/editorShape";
 import { hasInlineMath } from "../../../../../packages/student-renderer/src/inlineMathParser";
@@ -593,11 +597,16 @@ function useLoadedImage(src: string): HTMLImageElement | null {
       setImage(null);
       return;
     }
+    const resolvedSrc = isAvatarUri(src)
+      ? renderVectorAvatarDataUri(parseAvatarUri(src))
+      : isIconUri(src)
+        ? renderMathIconDataUri(parseIconUri(src))
+        : src;
     const nextImage = new window.Image();
     nextImage.crossOrigin = "anonymous";
     nextImage.onload = () => setImage(nextImage);
     nextImage.onerror = () => setImage(null);
-    nextImage.src = src;
+    nextImage.src = resolvedSrc;
     return () => {
       nextImage.onload = null;
       nextImage.onerror = null;

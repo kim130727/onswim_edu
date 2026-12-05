@@ -9,9 +9,11 @@ from ..semantic.models.metadata import SemanticMetadata
 from ..semantic.models.problem import SemanticProblem
 from ..semantic.normalize import normalize_semantic
 from .models.base import (
+    AvatarSlot,
     BlankSlot,
     ChoiceSlot,
     CircleSlot,
+    IconSlot,
     ImageSlot,
     LabelSlot,
     LineSlot,
@@ -230,6 +232,64 @@ def compile_problem_template_to_semantic(
                         "stroke": slot.stroke,
                         "stroke_width": slot.stroke_width,
                         "fill": slot.fill,
+                        "semantic_role": slot.semantic_role,
+                    },
+                )
+            )
+            continue
+
+        if isinstance(slot, IconSlot):
+            required_layout_ids.append(slot.id)
+            domain_objects.append(
+                DomainObject(
+                    id=slot.id,
+                    type="icon_slot",
+                    refs=_refs_for_slot(slot.id, region),
+                    layout_required=True,
+                    properties={
+                        "name": slot.name,
+                        "color": slot.color,
+                        "label": slot.label,
+                        "fill_level": slot.fill_level,
+                        "tilt": slot.tilt,
+                        "x": slot.x,
+                        "y": slot.y,
+                        "width": slot.width,
+                        "height": slot.height,
+                        "preserve_aspect_ratio": slot.preserve_aspect_ratio,
+                        "semantic_role": slot.semantic_role,
+                    },
+                )
+            )
+            continue
+
+        if isinstance(slot, AvatarSlot):
+            required_layout_ids.append(slot.id)
+            domain_objects.append(
+                DomainObject(
+                    id=slot.id,
+                    type="avatar_slot",
+                    refs=_refs_for_slot(slot.id, region),
+                    layout_required=True,
+                    properties={
+                        "framing": slot.framing,
+                        "skin": slot.skin,
+                        "hair": slot.hair,
+                        "hair_color": slot.hair_color,
+                        "eyes": slot.eyes,
+                        "eyebrows": slot.eyebrows,
+                        "nose": slot.nose,
+                        "mouth": slot.mouth,
+                        "glasses": slot.glasses,
+                        "accessory": slot.accessory,
+                        "pose": slot.pose,
+                        "cloth_color": slot.cloth_color,
+                        "backdrop": slot.backdrop,
+                        "x": slot.x,
+                        "y": slot.y,
+                        "width": slot.width,
+                        "height": slot.height,
+                        "preserve_aspect_ratio": slot.preserve_aspect_ratio,
                         "semantic_role": slot.semantic_role,
                     },
                 )

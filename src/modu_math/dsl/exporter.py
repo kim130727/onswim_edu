@@ -6,12 +6,14 @@ from pprint import pformat
 from typing import Any
 
 from .models.base import (
+    AvatarSlot,
     BlankSlot,
     Canvas,
     ChoiceSlot,
     CircleSlot,
     Constraint,
     Group,
+    IconSlot,
     ImageSlot,
     LabelSlot,
     LineSlot,
@@ -118,7 +120,7 @@ def _render_problem_template_source(
     lines: list[str] = [
         "from __future__ import annotations",
         "",
-        "from modu_math.dsl import Arrow, BlankSlot, Canvas, ChoiceSlot, Circle, CircleSlot, Constraint, Cube, DiagramTemplate, FractionAreaModel, Grid, Group, ImageSlot, LabelSlot, LineSlot, PathSlot, PolygonSlot, ProblemTemplate, RectSlot, Region, ShapeObject, TextBoxSlot, TextSlot, Triangle",
+        "from modu_math.dsl import Arrow, AvatarSlot, BlankSlot, Canvas, ChoiceSlot, Circle, CircleSlot, Constraint, Cube, DiagramTemplate, FractionAreaModel, Grid, Group, IconSlot, ImageSlot, LabelSlot, LineSlot, PathSlot, PolygonSlot, ProblemTemplate, RectSlot, Region, ShapeObject, TextBoxSlot, TextSlot, Triangle",
         "",
         f"def {function_name}() -> ProblemTemplate:",
     ]
@@ -318,6 +320,8 @@ def _slot_kwargs_with_answer_metadata(
         | CircleSlot
         | PolygonSlot
         | ImageSlot
+        | AvatarSlot
+        | IconSlot
         | PathSlot
     ),
 ) -> list[tuple[str, Any]]:
@@ -348,6 +352,8 @@ def _slot_kwargs(
         | CircleSlot
         | PolygonSlot
         | ImageSlot
+        | AvatarSlot
+        | IconSlot
         | PathSlot
     ),
 ) -> list[tuple[str, Any]]:
@@ -517,6 +523,60 @@ def _slot_kwargs(
             out.append(("stroke_dasharray", slot.stroke_dasharray))
         if isinstance(slot.fill, str):
             out.append(("fill", slot.fill))
+        if isinstance(slot.semantic_role, str) and slot.semantic_role:
+            out.append(("semantic_role", slot.semantic_role))
+        return out
+    if isinstance(slot, IconSlot):
+        out = [("id", slot.id), ("name", slot.name)]
+        if slot.prompt:
+            out.append(("prompt", slot.prompt))
+        if isinstance(slot.color, str) and slot.color:
+            out.append(("color", slot.color))
+        if isinstance(slot.label, str) and slot.label:
+            out.append(("label", slot.label))
+        if slot.fill_level is not None:
+            out.append(("fill_level", slot.fill_level))
+        if slot.tilt:
+            out.append(("tilt", slot.tilt))
+        out.extend(
+            [
+                ("x", slot.x),
+                ("y", slot.y),
+                ("width", slot.width),
+                ("height", slot.height),
+                ("__ctor__", "IconSlot"),
+            ]
+        )
+        if isinstance(slot.preserve_aspect_ratio, str) and slot.preserve_aspect_ratio and slot.preserve_aspect_ratio != "xMidYMid meet":
+            out.append(("preserve_aspect_ratio", slot.preserve_aspect_ratio))
+        if isinstance(slot.transform, str) and slot.transform:
+            out.append(("transform", slot.transform))
+        if isinstance(slot.semantic_role, str) and slot.semantic_role:
+            out.append(("semantic_role", slot.semantic_role))
+        return out
+    if isinstance(slot, AvatarSlot):
+        from modu_math.avatar import DEFAULT_AVATAR_FIELDS
+
+        out = [("id", slot.id)]
+        if slot.prompt:
+            out.append(("prompt", slot.prompt))
+        for field_name, default_val in DEFAULT_AVATAR_FIELDS.items():
+            val = getattr(slot, field_name)
+            if val != default_val:
+                out.append((field_name, val))
+        out.extend(
+            [
+                ("x", slot.x),
+                ("y", slot.y),
+                ("width", slot.width),
+                ("height", slot.height),
+                ("__ctor__", "AvatarSlot"),
+            ]
+        )
+        if isinstance(slot.preserve_aspect_ratio, str) and slot.preserve_aspect_ratio and slot.preserve_aspect_ratio != "xMidYMid meet":
+            out.append(("preserve_aspect_ratio", slot.preserve_aspect_ratio))
+        if isinstance(slot.transform, str) and slot.transform:
+            out.append(("transform", slot.transform))
         if isinstance(slot.semantic_role, str) and slot.semantic_role:
             out.append(("semantic_role", slot.semantic_role))
         return out
@@ -807,6 +867,8 @@ def _slot_expr(
         | CircleSlot
         | PolygonSlot
         | ImageSlot
+        | AvatarSlot
+        | IconSlot
         | PathSlot
     ),
 ) -> ast.expr:
@@ -1135,6 +1197,87 @@ def _slot_expr(
         return ast.Call(
             func=ast.Name(id="PolygonSlot", ctx=ast.Load()), args=[], keywords=keywords
         )
+    if isinstance(slot, IconSlot):
+        keywords = [
+            ast.keyword(arg="id", value=ast.Constant(value=slot.id)),
+            ast.keyword(arg="name", value=ast.Constant(value=slot.name)),
+        ]
+        if slot.prompt:
+            keywords.append(ast.keyword(arg="prompt", value=ast.Constant(value=slot.prompt)))
+        if isinstance(slot.color, str) and slot.color:
+            keywords.append(ast.keyword(arg="color", value=ast.Constant(value=slot.color)))
+        if isinstance(slot.label, str) and slot.label:
+            keywords.append(ast.keyword(arg="label", value=ast.Constant(value=slot.label)))
+        if slot.fill_level is not None:
+            keywords.append(ast.keyword(arg="fill_level", value=ast.Constant(value=slot.fill_level)))
+        if slot.tilt:
+            keywords.append(ast.keyword(arg="tilt", value=ast.Constant(value=slot.tilt)))
+        keywords.extend(
+            [
+                ast.keyword(arg="x", value=ast.Constant(value=slot.x)),
+                ast.keyword(arg="y", value=ast.Constant(value=slot.y)),
+                ast.keyword(arg="width", value=ast.Constant(value=slot.width)),
+                ast.keyword(arg="height", value=ast.Constant(value=slot.height)),
+            ]
+        )
+        if isinstance(slot.preserve_aspect_ratio, str) and slot.preserve_aspect_ratio and slot.preserve_aspect_ratio != "xMidYMid meet":
+            keywords.append(
+                ast.keyword(
+                    arg="preserve_aspect_ratio",
+                    value=ast.Constant(value=slot.preserve_aspect_ratio),
+                )
+            )
+        if isinstance(slot.transform, str) and slot.transform:
+            keywords.append(
+                ast.keyword(arg="transform", value=ast.Constant(value=slot.transform))
+            )
+        if isinstance(slot.semantic_role, str) and slot.semantic_role:
+            keywords.append(
+                ast.keyword(
+                    arg="semantic_role", value=ast.Constant(value=slot.semantic_role)
+                )
+            )
+        return ast.Call(
+            func=ast.Name(id="IconSlot", ctx=ast.Load()), args=[], keywords=keywords
+        )
+    if isinstance(slot, AvatarSlot):
+        from modu_math.avatar import DEFAULT_AVATAR_FIELDS
+
+        keywords = [ast.keyword(arg="id", value=ast.Constant(value=slot.id))]
+        if slot.prompt:
+            keywords.append(ast.keyword(arg="prompt", value=ast.Constant(value=slot.prompt)))
+        for field_name, default_val in DEFAULT_AVATAR_FIELDS.items():
+            val = getattr(slot, field_name)
+            if val != default_val:
+                keywords.append(ast.keyword(arg=field_name, value=ast.Constant(value=val)))
+        keywords.extend(
+            [
+                ast.keyword(arg="x", value=ast.Constant(value=slot.x)),
+                ast.keyword(arg="y", value=ast.Constant(value=slot.y)),
+                ast.keyword(arg="width", value=ast.Constant(value=slot.width)),
+                ast.keyword(arg="height", value=ast.Constant(value=slot.height)),
+            ]
+        )
+        if isinstance(slot.preserve_aspect_ratio, str) and slot.preserve_aspect_ratio and slot.preserve_aspect_ratio != "xMidYMid meet":
+            keywords.append(
+                ast.keyword(
+                    arg="preserve_aspect_ratio",
+                    value=ast.Constant(value=slot.preserve_aspect_ratio),
+                )
+            )
+        if isinstance(slot.transform, str) and slot.transform:
+            keywords.append(
+                ast.keyword(arg="transform", value=ast.Constant(value=slot.transform))
+            )
+        if isinstance(slot.semantic_role, str) and slot.semantic_role:
+            keywords.append(
+                ast.keyword(
+                    arg="semantic_role", value=ast.Constant(value=slot.semantic_role)
+                )
+            )
+        return ast.Call(
+            func=ast.Name(id="AvatarSlot", ctx=ast.Load()), args=[], keywords=keywords
+        )
     if isinstance(slot, ImageSlot):
         keywords = [
             ast.keyword(arg="id", value=ast.Constant(value=slot.id)),
@@ -1433,6 +1576,8 @@ def _slot_from_layout(
     | CircleSlot
     | PolygonSlot
     | ImageSlot
+    | AvatarSlot
+    | IconSlot
     | PathSlot
 ):
     data = _require_mapping(raw, f"slots[{index}]")
@@ -1585,6 +1730,68 @@ def _slot_from_layout(
             stroke_width=_number_or_none(content.get("stroke_width")),
             stroke_dasharray=_string(content.get("stroke_dasharray"), None),
             fill=_string(content.get("fill"), None),
+            semantic_role=_string(content.get("semantic_role"), None),
+            **answer_kwargs,
+        )
+    if kind == "icon":
+        from modu_math.icons import normalize_icon_fields
+
+        norm = normalize_icon_fields(dict(content))
+        return IconSlot(
+            id=slot_id,
+            prompt=prompt,
+            name=norm["name"],
+            color=_string(content.get("color"), None),
+            label=norm["label"],
+            fill_level=_number_or_none(content.get("fill_level")),
+            tilt=int(norm["tilt"]),
+            x=float(_require_number(content.get("x"), f"slots[{index}].content.x")),
+            y=float(_require_number(content.get("y"), f"slots[{index}].content.y")),
+            width=float(
+                _require_number(content.get("width"), f"slots[{index}].content.width")
+            ),
+            height=float(
+                _require_number(content.get("height"), f"slots[{index}].content.height")
+            ),
+            preserve_aspect_ratio=_string(
+                content.get("preserve_aspect_ratio"), "xMidYMid meet"
+            ),
+            transform=_string(content.get("transform"), None),
+            semantic_role=_string(content.get("semantic_role"), None),
+            **answer_kwargs,
+        )
+    if kind == "avatar":
+        from modu_math.avatar import normalize_avatar_fields
+
+        norm = normalize_avatar_fields(dict(content))
+        return AvatarSlot(
+            id=slot_id,
+            prompt=prompt,
+            framing=norm["framing"],
+            skin=norm["skin"],
+            hair=norm["hair"],
+            hair_color=norm["hair_color"],
+            eyes=norm["eyes"],
+            eyebrows=norm["eyebrows"],
+            nose=norm["nose"],
+            mouth=norm["mouth"],
+            glasses=norm["glasses"],
+            accessory=norm["accessory"],
+            pose=norm["pose"],
+            cloth_color=norm["cloth_color"],
+            backdrop=norm["backdrop"],
+            x=float(_require_number(content.get("x"), f"slots[{index}].content.x")),
+            y=float(_require_number(content.get("y"), f"slots[{index}].content.y")),
+            width=float(
+                _require_number(content.get("width"), f"slots[{index}].content.width")
+            ),
+            height=float(
+                _require_number(content.get("height"), f"slots[{index}].content.height")
+            ),
+            preserve_aspect_ratio=_string(
+                content.get("preserve_aspect_ratio"), "xMidYMid meet"
+            ),
+            transform=_string(content.get("transform"), None),
             semantic_role=_string(content.get("semantic_role"), None),
             **answer_kwargs,
         )

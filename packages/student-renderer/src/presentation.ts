@@ -655,10 +655,30 @@ export interface CanvasMetrics {
   background: string;
   typicalFontSize: number | null;
   renderedFontSize: number | null;
+  overflowX: boolean;
 }
 
 const MAX_RENDERED_CANVAS_FONT = 24;
 const MAX_CANVAS_UPSCALE = 1.35;
+const MOBILE_READABILITY_BREAKPOINT = 600;
+const MIN_MOBILE_CANVAS_FONT = 16;
+
+function estimateBaseCanvasFontSize(renderer: RendererData): number | null {
+  const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
+  const readableSizes: number[] = [];
+  for (const element of elements) {
+    if (!element || typeof element !== "object") continue;
+    if (element.type !== "text" && element.type !== "text_box") continue;
+    const text = String(element.text ?? "").trim();
+    if (!text) continue;
+    const attrs = asRecord(element.attributes);
+    const size = readNumber(attrs["font-size"]) ?? readNumber(attrs.fontSize) ?? 18;
+    if (size >= 12) readableSizes.push(size);
+  }
+  if (readableSizes.length === 0) return null;
+  readableSizes.sort((a, b) => a - b);
+  return readableSizes[0];
+}
 
 export function estimateCanvasTextFontSize(renderer: RendererData): number | null {
   const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
@@ -721,8 +741,23 @@ export function computeCanvasMetrics(
   if (canvasHeight < 96) {
     canvasHeight = 96;
   }
-  const scale = canvasWidth / logicalWidth;
-  const renderedFontSize = typicalFontSize ? typicalFontSize * scale : null;
+  let scale = canvasWidth / logicalWidth;
+  const baseFontSize = estimateBaseCanvasFontSize(renderer) ?? typicalFontSize;
+  if (
+    availableWidth > 0 &&
+    availableWidth <= MOBILE_READABILITY_BREAKPOINT &&
+    baseFontSize &&
+    baseFontSize > 0
+  ) {
+    const minReadableScale = Math.min(maxScale, MIN_MOBILE_CANVAS_FONT / baseFontSize);
+    if (scale < minReadableScale) {
+      scale = minReadableScale;
+      canvasWidth = Math.round(logicalWidth * scale);
+      canvasHeight = Math.max(96, Math.round(logicalHeight * scale));
+    }
+  }
+  const renderedFontSize = baseFontSize ? baseFontSize * scale : null;
+  const overflowX = canvasWidth > clampedAvail + 1;
 
   return {
     originX,
@@ -737,5 +772,6 @@ export function computeCanvasMetrics(
     background,
     typicalFontSize,
     renderedFontSize,
+    overflowX,
   };
 }

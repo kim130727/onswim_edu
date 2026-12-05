@@ -7,11 +7,13 @@ from typing import Any
 from modu_math.layout.sanitizer import sanitize_answer_input_content
 
 from .models.base import (
+    AvatarSlot,
     BlankSlot,
     ChoiceSlot,
     CircleSlot,
     Constraint,
     Group,
+    IconSlot,
     ImageSlot,
     LabelSlot,
     LineSlot,
@@ -478,6 +480,68 @@ def _normalize_slot(slot: AuthoringSlot) -> dict[str, Any]:
             content["stroke_dasharray"] = slot.stroke_dasharray
         if isinstance(slot.fill, str):
             content["fill"] = slot.fill
+        if isinstance(slot.transform, str) and slot.transform:
+            content["transform"] = slot.transform
+        if isinstance(slot.semantic_role, str) and slot.semantic_role:
+            content["semantic_role"] = slot.semantic_role
+        return {
+            "id": slot.id,
+            "kind": slot.kind,
+            "prompt": slot.prompt or "",
+            "content": content,
+        }
+
+    if isinstance(slot, IconSlot):
+        content: dict[str, Any] = {
+            "name": slot.name,
+            "x": float(slot.x),
+            "y": float(slot.y),
+            "width": float(slot.width),
+            "height": float(slot.height),
+        }
+        if isinstance(slot.color, str) and slot.color:
+            content["color"] = slot.color
+        if isinstance(slot.label, str) and slot.label:
+            content["label"] = slot.label
+        if slot.fill_level is not None:
+            content["fill_level"] = float(slot.fill_level)
+        if slot.tilt:
+            content["tilt"] = int(slot.tilt)
+        if isinstance(slot.preserve_aspect_ratio, str) and slot.preserve_aspect_ratio:
+            content["preserve_aspect_ratio"] = slot.preserve_aspect_ratio
+        if isinstance(slot.transform, str) and slot.transform:
+            content["transform"] = slot.transform
+        if isinstance(slot.semantic_role, str) and slot.semantic_role:
+            content["semantic_role"] = slot.semantic_role
+        return {
+            "id": slot.id,
+            "kind": slot.kind,
+            "prompt": slot.prompt or "",
+            "content": content,
+        }
+
+    if isinstance(slot, AvatarSlot):
+        content: dict[str, Any] = {
+            "framing": slot.framing,
+            "skin": slot.skin,
+            "hair": slot.hair,
+            "hair_color": slot.hair_color,
+            "eyes": slot.eyes,
+            "eyebrows": slot.eyebrows,
+            "nose": slot.nose,
+            "mouth": slot.mouth,
+            "glasses": slot.glasses,
+            "accessory": slot.accessory,
+            "pose": slot.pose,
+            "cloth_color": slot.cloth_color,
+            "backdrop": slot.backdrop,
+            "x": float(slot.x),
+            "y": float(slot.y),
+            "width": float(slot.width),
+            "height": float(slot.height),
+        }
+        if isinstance(slot.preserve_aspect_ratio, str) and slot.preserve_aspect_ratio:
+            content["preserve_aspect_ratio"] = slot.preserve_aspect_ratio
         if isinstance(slot.transform, str) and slot.transform:
             content["transform"] = slot.transform
         if isinstance(slot.semantic_role, str) and slot.semantic_role:

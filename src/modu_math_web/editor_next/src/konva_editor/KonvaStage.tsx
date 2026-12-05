@@ -174,13 +174,18 @@ export function KonvaStage({
 
   useEffect(() => {
     if (!transformerRef.current) return;
-    const selectedNodes = answerReviewMode ? [] : selectedShapeIds
-      .map((id) => {
-        const shape = shapes.find((candidate) => candidate.id === id);
-        if (shape?.type === "line" || shape?.type === "connector") return null;
-        return shapeRefs.current[id];
-      })
-      .filter((node): node is Konva.Node => Boolean(node));
+    const isSingleLineOrConnector =
+      selectedShapeIds.length === 1 &&
+      shapes.some(
+        (candidate) =>
+          candidate.id === selectedShapeIds[0] &&
+          (candidate.type === "line" || candidate.type === "connector"),
+      );
+    const selectedNodes = answerReviewMode || isSingleLineOrConnector
+      ? []
+      : selectedShapeIds
+          .map((id) => shapeRefs.current[id])
+          .filter((node): node is Konva.Node => Boolean(node));
     transformerRef.current.nodes(selectedNodes);
     transformerRef.current.getLayer()?.batchDraw();
   }, [answerReviewMode, selectedShapeIds, shapes]);
@@ -1222,11 +1227,12 @@ export function KonvaStage({
             }}
             onTransformEnd={() => {
               setLiveWidgetTransforms({});
+              const scaleTextFont = selectedShapeIds.length > 1;
               const transformed = selectedShapeIds
                 .map((id) => {
                   const node = shapeRefs.current[id];
                   const shape = shapes.find((candidate) => candidate.id === id);
-                  return node && shape ? shapeFromNode(shape, node) : null;
+                  return node && shape ? shapeFromNode(shape, node, scaleTextFont) : null;
                 })
                 .filter((shape): shape is EditorShape => Boolean(shape));
               if (transformed.length) onChangeShapes(transformed);
@@ -2295,7 +2301,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function shapeFromNode(shape: EditorShape, node: Konva.Node): EditorShape {
+function shapeFromNode(shape: EditorShape, node: Konva.Node, scaleTextFont = false): EditorShape {
   const scaleX = node.scaleX();
   const scaleY = node.scaleY();
   node.scaleX(1);
@@ -2324,10 +2330,15 @@ function shapeFromNode(shape: EditorShape, node: Konva.Node): EditorShape {
     };
   }
   if (shape.type === "text") {
-    const width = roundStageNumber(Math.max(24, (shape.width ?? node.width()) * Math.abs(scaleX)));
-    const baseHeight = shape.height ?? node.height();
+    const isWidthScaled = Math.abs(Math.abs(scaleX) - 1) > 0.01;
     const isHeightScaled = Math.abs(Math.abs(scaleY) - 1) > 0.01;
-    const minFittedHeight = fittedTextHeight(shape.text, shape.fontSize, width, shape.lineHeight ?? 1.25, shape.fontFamily);
+    const nextFontSize =
+      scaleTextFont && isWidthScaled && isHeightScaled
+        ? Math.max(8, roundStageNumber(shape.fontSize * ((Math.abs(scaleX) + Math.abs(scaleY)) / 2)))
+        : shape.fontSize;
+    const width = roundStageNumber(Math.max(12, (shape.width ?? node.width()) * Math.abs(scaleX)));
+    const baseHeight = shape.height ?? node.height();
+    const minFittedHeight = fittedTextHeight(shape.text, nextFontSize, width, shape.lineHeight ?? 1.25, shape.fontFamily);
     const scaledHeight = isHeightScaled ? roundStageNumber(Math.max(12, baseHeight * Math.abs(scaleY))) : (typeof shape.height === "number" ? Math.max(shape.height, minFittedHeight) : undefined);
 
     return {
@@ -2335,9 +2346,10 @@ function shapeFromNode(shape: EditorShape, node: Konva.Node): EditorShape {
       x: roundStageNumber(node.x()),
       y: roundStageNumber(node.y()),
       rotation: roundStageNumber(node.rotation()),
+      fontSize: nextFontSize,
       width,
-      height: normalizedTextBoxHeight(shape.text, shape.fontSize, width, scaledHeight, shape.lineHeight ?? 1.25, shape.fontFamily, Boolean(shape.interaction)),
-      sourceKind: "text_box",
+      height: normalizedTextBoxHeight(shape.text, nextFontSize, width, scaledHeight, shape.lineHeight ?? 1.25, shape.fontFamily, Boolean(shape.interaction)),
+      sourceKind: scaleTextFont ? shape.sourceKind : "text_box",
     };
   }
   if (shape.type === "math") {

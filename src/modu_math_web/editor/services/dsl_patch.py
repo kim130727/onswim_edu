@@ -119,6 +119,42 @@ SUPPORTED_SLOTS = {
         "transform",
     }
     | SLOT_METADATA_FIELDS,
+    "AvatarSlot": {
+        "framing",
+        "skin",
+        "hair",
+        "hair_color",
+        "eyes",
+        "eyebrows",
+        "nose",
+        "mouth",
+        "glasses",
+        "accessory",
+        "pose",
+        "cloth_color",
+        "backdrop",
+        "x",
+        "y",
+        "width",
+        "height",
+        "preserve_aspect_ratio",
+        "transform",
+    }
+    | SLOT_METADATA_FIELDS,
+    "IconSlot": {
+        "name",
+        "color",
+        "label",
+        "fill_level",
+        "tilt",
+        "x",
+        "y",
+        "width",
+        "height",
+        "preserve_aspect_ratio",
+        "transform",
+    }
+    | SLOT_METADATA_FIELDS,
     "PathSlot": {"d", "stroke", "stroke_width", "stroke_dasharray", "fill", "transform"}
     | SLOT_METADATA_FIELDS,
 }
@@ -130,6 +166,8 @@ SLOT_KIND_TO_CTOR = {
     "rect": "RectSlot",
     "polygon": "PolygonSlot",
     "image": "ImageSlot",
+    "avatar": "AvatarSlot",
+    "icon": "IconSlot",
     "path": "PathSlot",
 }
 FRACTION_SLOT_PARTS = {"whole", "num", "bar", "den"}
@@ -162,6 +200,8 @@ FAST_ADD_OVERRIDE_KINDS = {
     "line",
     "rect",
     "image",
+    "avatar",
+    "icon",
     "path",
     "interactive_widget",
 }
@@ -1241,8 +1281,8 @@ def _fast_add_override_fields(
     if region_id is not None and not isinstance(region_id, str):
         raise DslPatchError("add patch value.region_id must be a string")
     result = dict(content)
-    if kind == "interactive_widget":
-        result["kind"] = "interactive_widget"
+    if kind in {"interactive_widget", "avatar", "icon"}:
+        result["kind"] = kind
     return result, region_id
 
 

@@ -51,8 +51,12 @@ type ToolName =
   | "newFile"
   | "shapes"
   | "avatar"
+  | "mathIcon"
   | "math"
   | "verticalArithmetic"
+  | "multiplication"
+  | "division"
+  | "numberCards"
   | "properFraction"
   | "mixedFraction"
   | "text"
@@ -92,8 +96,12 @@ interface KonvaToolbarProps {
   onStudentPreviewModeChange: (enabled: boolean) => void;
   onInsertShape: (preset: ShapePreset) => void;
   onOpenAvatarMaker: () => void;
+  onOpenIconPicker: () => void;
   onAddMath: () => void;
   onAddVerticalArithmetic: () => void;
+  onAddMultiplication: () => void;
+  onAddDivision: () => void;
+  onAddNumberCards: () => void;
   onAddProperFraction: () => void;
   onAddMixedFraction: () => void;
   onAddText: () => void;
@@ -251,6 +259,13 @@ function ToolbarIcon({ name }: { name: ToolName }) {
           <path d="M5 19h14l-4-6-3 4-2-3Z" />
         </svg>
       );
+    case "mathIcon":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 3h6v4.5l4.2 7.3A3 3 0 0 1 16.6 19H7.4a3 3 0 0 1-2.6-4.2L9 7.5V3Z" />
+          <path d="M7.5 14h9" />
+        </svg>
+      );
     case "avatar":
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -267,6 +282,28 @@ function ToolbarIcon({ name }: { name: ToolName }) {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 7h14M12 7v10M8 17h8" />
           <path d="M16.5 15.5 19 18m0-2.5L16.5 18" />
+        </svg>
+      );
+    case "numberCards":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="3.5" />
+          <path d="M9.5 9h5l-3.2 6.5" />
+        </svg>
+      );
+    case "division":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12" strokeWidth="2.3" />
+          <circle cx="12" cy="7" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="17" r="1.7" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "multiplication":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.5 6.5 17.5 17.5" strokeWidth="2.3" />
+          <path d="M17.5 6.5 6.5 17.5" strokeWidth="2.3" />
         </svg>
       );
     case "verticalArithmetic":
@@ -468,7 +505,9 @@ function ToolbarIcon({ name }: { name: ToolName }) {
 export function KonvaToolbar(props: KonvaToolbarProps) {
   const [toolGroup, setToolGroup] = useState<"basic" | "math" | "manage">("basic");
   const [isShapeMenuOpen, setShapeMenuOpen] = useState(false);
+  const [isBaseTenMenuOpen, setBaseTenMenuOpen] = useState(false);
   const shapeMenuRef = useRef<HTMLDivElement | null>(null);
+  const baseTenMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!isShapeMenuOpen) return;
@@ -489,6 +528,26 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [isShapeMenuOpen]);
+
+  useEffect(() => {
+    if (!isBaseTenMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (baseTenMenuRef.current?.contains(event.target as Node)) return;
+      setBaseTenMenuOpen(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setBaseTenMenuOpen(false);
+        baseTenMenuRef.current?.querySelector("button")?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isBaseTenMenuOpen]);
 
   return (
     <div className="mvp-toolbar editor-toolbox">
@@ -544,7 +603,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <div className="editor-insert-row">
       <div className="editor-tool-groups" role="group" aria-label="도구 분류">
         {([{ id: "basic", label: "기본 요소" }, { id: "math", label: "수학 교구" }, { id: "manage", label: "정답 및 파일" }] as const).map(group => (
-          <button type="button" key={group.id} aria-pressed={toolGroup === group.id} aria-controls="editor-tool-content" onClick={() => { setToolGroup(group.id); setShapeMenuOpen(false); }}>{group.label}</button>
+          <button type="button" key={group.id} aria-pressed={toolGroup === group.id} aria-controls="editor-tool-content" onClick={() => { setToolGroup(group.id); setShapeMenuOpen(false); setBaseTenMenuOpen(false); }}>{group.label}</button>
         ))}
       </div>
       <div className="editor-tool-content" id="editor-tool-content" role="group" aria-label={toolGroup === "basic" ? "기본 요소 도구" : toolGroup === "math" ? "수학 교구 도구" : "정답 및 파일 도구"}>
@@ -593,18 +652,58 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <IconButton label="이미지" icon="image" onClick={props.onAddImage} />
       <IconButton label="표" icon="table" onClick={props.onAddTable} />
       <IconButton label="캐릭터" icon="avatar" onClick={props.onOpenAvatarMaker} />
+      <IconButton label="아이콘" icon="mathIcon" onClick={props.onOpenIconPicker} />
       </> : null}
       {toolGroup === "math" ? <>
       <IconButton label="세로셈" icon="verticalArithmetic" onClick={props.onAddVerticalArithmetic} />
+      <IconButton label="곱셈" icon="multiplication" onClick={props.onAddMultiplication} />
+      <IconButton label="나눗셈" icon="division" onClick={props.onAddDivision} />
+      <IconButton label="수 카드" icon="numberCards" onClick={props.onAddNumberCards} />
       <IconButton label="진분수" icon="properFraction" onClick={props.onAddProperFraction} />
       <IconButton label="대분수" icon="mixedFraction" onClick={props.onAddMixedFraction} />
       <IconButton label="수직선" icon="numberLine" onClick={props.onAddNumberLine} />
       <IconButton label="분수 막대" icon="fractionBar" onClick={props.onAddFractionBar} />
       <IconButton label="모눈종이" icon="graphPaper" onClick={props.onAddGraphPaper} />
-      <IconButton label="천 모형" icon="baseTen1000" onClick={props.onAddBaseTenThousand} />
-      <IconButton label="백 모형" icon="baseTen100" onClick={props.onAddBaseTenHundred} />
-      <IconButton label="십 모형" icon="baseTen10" onClick={props.onAddBaseTenTen} />
-      <IconButton label="일 모형" icon="baseTen1" onClick={props.onAddBaseTenOne} />
+      <div className="shape-menu-wrap" ref={baseTenMenuRef}>
+        <button
+          type="button"
+          className={isBaseTenMenuOpen ? "icon-button shape-menu-trigger active" : "icon-button shape-menu-trigger"}
+          title="수 모형 추가"
+          aria-label="수 모형 추가"
+          aria-expanded={isBaseTenMenuOpen}
+          onClick={() => setBaseTenMenuOpen((open) => !open)}
+        >
+          <ToolbarIcon name="baseTen1000" />
+          <span>수 모형 ▾</span>
+        </button>
+        {isBaseTenMenuOpen ? (
+          <div className="shape-palette baseten-palette" role="menu" aria-label="수 모형 선택">
+            {(
+              [
+                { label: "천 모형", badge: "1000", icon: "baseTen1000", onClick: props.onAddBaseTenThousand },
+                { label: "백 모형", badge: "100", icon: "baseTen100", onClick: props.onAddBaseTenHundred },
+                { label: "십 모형", badge: "10", icon: "baseTen10", onClick: props.onAddBaseTenTen },
+                { label: "일 모형", badge: "1", icon: "baseTen1", onClick: props.onAddBaseTenOne },
+              ] as const
+            ).map((item) => (
+              <button
+                type="button"
+                role="menuitem"
+                key={item.label}
+                className="baseten-palette-item"
+                onClick={() => {
+                  item.onClick();
+                  setBaseTenMenuOpen(false);
+                }}
+              >
+                <ToolbarIcon name={item.icon} />
+                <span className="baseten-palette-label">{item.label}</span>
+                <span className="baseten-palette-badge">{item.badge}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <IconButton label="각도기" icon="widgetProtractor" onClick={() => props.onAddInteractiveWidget("protractor_2d")} />
       <IconButton label="그래프" icon="widgetGraph" onClick={() => props.onAddInteractiveWidget("graph_2d")} />
       <IconButton label="쌓기나무" icon="widgetVoxel" onClick={() => props.onAddInteractiveWidget("voxel_3d")} />

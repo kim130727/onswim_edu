@@ -185,6 +185,10 @@ def _layout_has_answer_interaction(layout: dict[str, Any], deleted: set[str]) ->
 
 
 def _infer_override_slot_kind(content: dict[str, Any]) -> str:
+    if content.get("kind") == "icon" or ("name" in content and "x" in content and "y" in content):
+        return "icon"
+    if content.get("kind") == "avatar" or ("hair" in content and "framing" in content):
+        return "avatar"
     if content.get("kind") == "interactive_widget" or "widget" in content:
         return "interactive_widget"
     if "d" in content:
@@ -292,7 +296,7 @@ def _is_editor_inserted_visual_slot(
     slot_id: str, content: dict[str, Any], layout: dict[str, Any] | None = None
 ) -> bool:
     inferred_kind = _infer_override_slot_kind(content)
-    if inferred_kind in {"image", "path", "interactive_widget"}:
+    if inferred_kind in {"image", "avatar", "icon", "path", "interactive_widget"}:
         return True
     return bool(EDITOR_INSERTED_SLOT_PATTERN.match(slot_id))
 
@@ -1161,6 +1165,8 @@ def apply_editor_overrides(
                     "line",
                     "polygon",
                     "image",
+                    "avatar",
+                    "icon",
                     "interactive_widget",
                     "path",
                     "blank",

@@ -28,6 +28,7 @@ from .places import house_slots, playground_slots, school_slots
 from .table import table_slots
 from .models import (
     Arrow,
+    AvatarSlot,
     BlankSlot,
     Canvas,
     ChoiceSlot,
@@ -39,6 +40,7 @@ from .models import (
     FractionAreaModel,
     Grid,
     Group,
+    IconSlot,
     ImageSlot,
     LabelSlot,
     LineSlot,
@@ -56,6 +58,7 @@ from .models.exporter import NormalizedContracts, export_problem_template
 
 __all__ = [
     "Arrow",
+    "AvatarSlot",
     "BlankSlot",
     "Canvas",
     "ChoiceSlot",
@@ -67,6 +70,7 @@ __all__ = [
     "FractionAreaModel",
     "Grid",
     "Group",
+    "IconSlot",
     "ImageSlot",
     "LabelSlot",
     "LineSlot",

@@ -162,6 +162,7 @@ def validate_svg(data):
                     "data:image/png;base64,",
                     "data:image/jpeg;base64,",
                     "data:image/webp;base64,",
+                    "data:image/svg+xml;base64,",
                 )
             ):
                 raise ValidationError("SVG의 이미지는 내부에 포함해야 합니다.")
@@ -190,8 +191,31 @@ def freeze_images(content, problem, *, root=None):
         href = str(attrs.get("href") or "")
         if not href:
             continue
-        if href.startswith("data:image/"):
-            if not href.startswith(
+        if href.startswith("icon://"):
+            from modu_math.icons import parse_icon_uri, render_icon_svg
+
+            data = render_icon_svg(parse_icon_uri(href)).encode("utf-8")
+            validate_svg(data)
+            attrs["data-icon-spec"] = href
+            attrs["href"] = "data:image/svg+xml;base64," + base64.b64encode(data).decode("ascii")
+        elif href.startswith("avatar://"):
+            from modu_math.avatar import parse_avatar_uri, render_avatar_svg
+
+            data = render_avatar_svg(parse_avatar_uri(href)).encode("utf-8")
+            validate_svg(data)
+            attrs["data-avatar-spec"] = href
+            attrs["href"] = "data:image/svg+xml;base64," + base64.b64encode(data).decode("ascii")
+        elif href.startswith("data:image/"):
+            if href.startswith(
+                (
+                    "data:image/svg+xml;utf8,",
+                    "data:image/svg+xml;charset=utf-8,",
+                    "data:image/svg+xml,",
+                )
+            ):
+                data = unquote(href.split(",", 1)[1]).encode("utf-8")
+                attrs["href"] = "data:image/svg+xml;base64," + base64.b64encode(data).decode("ascii")
+            elif href.startswith(
                 (
                     "data:image/png;base64,",
                     "data:image/jpeg;base64,",
@@ -199,13 +223,14 @@ def freeze_images(content, problem, *, root=None):
                     "data:image/svg+xml;base64,",
                 )
             ):
+                try:
+                    data = base64.b64decode(href.split(",", 1)[1], validate=True)
+                except ValueError as exc:
+                    raise ValidationError("올바르지 않은 이미지입니다.") from exc
+            else:
                 raise ValidationError(
                     "과제 이미지는 PNG, JPEG, WebP, SVG 형식이어야 합니다."
                 )
-            try:
-                data = base64.b64decode(href.split(",", 1)[1], validate=True)
-            except ValueError as exc:
-                raise ValidationError("올바르지 않은 이미지입니다.") from exc
         else:
             parsed = urlsplit(href)
             if parsed.scheme or parsed.netloc:

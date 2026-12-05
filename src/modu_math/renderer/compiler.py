@@ -762,6 +762,100 @@ def _compile_slots(
             )
             continue
 
+        if kind == "icon" or (kind == "image" and str(content.get("href", "")).startswith("icon://")):
+            from modu_math.icons import encode_icon_uri, parse_icon_uri, render_icon_data_uri
+
+            x_pos = float(content.get("x", x))
+            y_pos = float(content.get("y", y - 24.0))
+            iw = float(content.get("width", 120.0))
+            ih = float(content.get("height", 120.0))
+            raw_href = str(content.get("href", ""))
+            icon_fields = (
+                parse_icon_uri(raw_href)
+                if raw_href.startswith("icon://")
+                else content
+            )
+            icon_uri = encode_icon_uri(icon_fields)
+            rendered_href = render_icon_data_uri(icon_fields)
+            preserve = str(content.get("preserve_aspect_ratio", "xMidYMid meet"))
+            semantic_role = (
+                str(content["semantic_role"])
+                if isinstance(content.get("semantic_role"), str)
+                else None
+            )
+            attributes: dict[str, Any] = {
+                "x": x_pos,
+                "y": y_pos,
+                "width": iw,
+                "height": ih,
+                "href": rendered_href,
+                "data-icon-spec": icon_uri,
+                "preserveAspectRatio": preserve,
+            }
+            if semantic_role:
+                attributes["data-semantic-role"] = semantic_role
+            if transform:
+                attributes["transform"] = transform
+            elements.append(
+                DrawElement(
+                    id=f"{slot_id}.image",
+                    type="image",
+                    attributes=attributes,
+                    source_ref=slot_id,
+                    refs=refs,
+                    **answer_kwargs,
+                )
+            )
+            y = max(y, y_pos + ih + 16.0)
+            continue
+
+        if kind == "avatar" or (kind == "image" and str(content.get("href", "")).startswith("avatar://")):
+            from modu_math.avatar import encode_avatar_uri, parse_avatar_uri, render_avatar_data_uri
+
+            x_pos = float(content.get("x", x))
+            y_pos = float(content.get("y", y - 24.0))
+            iw = float(content.get("width", 140.0))
+            ih = float(content.get("height", 160.0))
+            raw_href = str(content.get("href", ""))
+            avatar_fields = (
+                parse_avatar_uri(raw_href)
+                if raw_href.startswith("avatar://")
+                else content
+            )
+            avatar_uri = encode_avatar_uri(avatar_fields)
+            rendered_href = render_avatar_data_uri(avatar_fields)
+            preserve = str(content.get("preserve_aspect_ratio", "xMidYMid meet"))
+            semantic_role = (
+                str(content["semantic_role"])
+                if isinstance(content.get("semantic_role"), str)
+                else None
+            )
+            attributes: dict[str, Any] = {
+                "x": x_pos,
+                "y": y_pos,
+                "width": iw,
+                "height": ih,
+                "href": rendered_href,
+                "data-avatar-spec": avatar_uri,
+                "preserveAspectRatio": preserve,
+            }
+            if semantic_role:
+                attributes["data-semantic-role"] = semantic_role
+            if transform:
+                attributes["transform"] = transform
+            elements.append(
+                DrawElement(
+                    id=f"{slot_id}.image",
+                    type="image",
+                    attributes=attributes,
+                    source_ref=slot_id,
+                    refs=refs,
+                    **answer_kwargs,
+                )
+            )
+            y = max(y, y_pos + ih + 16.0)
+            continue
+
         if kind == "image":
             x_pos = float(content.get("x", x))
             y_pos = float(content.get("y", y - 24.0))

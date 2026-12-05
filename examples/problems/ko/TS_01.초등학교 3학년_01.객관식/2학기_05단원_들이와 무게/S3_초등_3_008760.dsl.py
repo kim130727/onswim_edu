@@ -294,7 +294,7 @@ SOLVABLE = {
       "expr": "차이가 2 L인지 확인",
       "expected": "2 L",
       "actual": "2 L",
-      "pass": true
+      "pass": True
     }
   ],
   "answer": {

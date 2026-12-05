@@ -19,7 +19,21 @@
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [
+        "slot.choice.option_0",
+        "slot.choice.option_1",
+        "slot.choice.option_2",
+        "slot.choice.option_3"
+      ],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "46. 연우네 학교 학생들이 방과 후 수업으로 배우고 싶어 하는 운동을 조사하여 나타낸 표입니다. 표를 보고 알맞은 말을 선택해 보세요."
   },
   "domain": {
     "objects": [
@@ -59,13 +73,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "야구",
-    "unit": "",
-    "answer_index": 2,
-    "values": [
-      "야구"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -98,6 +105,14 @@
         "slot_id": "slot.choice.option_2",
         "value": "야구"
       }
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "야구",
+    "unit": "",
+    "answer_index": 2,
+    "values": [
+      "야구"
     ]
   }
 }

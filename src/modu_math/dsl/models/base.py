@@ -175,6 +175,48 @@ class ImageSlot(SlotBase):
 
 
 @dataclass(frozen=True)
+class AvatarSlot(SlotBase):
+    framing: str = "upper"
+    skin: str = "warm_peach"
+    hair: str = "dandy"
+    hair_color: str = "chestnut"
+    eyes: str = "gentle"
+    eyebrows: str = "soft"
+    nose: str = "curve"
+    mouth: str = "smile"
+    glasses: str = "none"
+    accessory: str = "none"
+    pose: str = "thinking"
+    cloth_color: str = "indigo"
+    backdrop: str = "none"
+    x: float = 0.0
+    y: float = 0.0
+    width: float = 140.0
+    height: float = 160.0
+    preserve_aspect_ratio: str | None = "xMidYMid meet"
+    transform: str | None = None
+    semantic_role: str | None = None
+    kind: str = "avatar"
+
+
+@dataclass(frozen=True)
+class IconSlot(SlotBase):
+    name: str = "beaker"
+    color: str | None = None
+    label: str = ""
+    fill_level: float | None = None
+    tilt: int = 0
+    x: float = 0.0
+    y: float = 0.0
+    width: float = 120.0
+    height: float = 120.0
+    preserve_aspect_ratio: str | None = "xMidYMid meet"
+    transform: str | None = None
+    semantic_role: str | None = None
+    kind: str = "icon"
+
+
+@dataclass(frozen=True)
 class PathSlot(SlotBase):
     d: str = ""
     x: float = 0.0

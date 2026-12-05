@@ -5,14 +5,19 @@
     "title": "무게의 단위 선택",
     "tags": [],
     "question": "체리 상자와 소고기 팩에는 각각 어떤 단위가 표시되어 있는지 선택해보세요.",
-    "required_layout_ids": [
-      "slot.inserted.image.1",
-      "slot.inserted.calloutRound.1",
-      "slot.inserted.image.2"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "language": "ko",
-    "instruction": "각 물체에 표시된 무게 단위를 고르기"
+    "instruction": "각 물체에 표시된 무게 단위를 고르기",
+    "presentation_sources": {
+      "question": [
+        "slot.q_text_1"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "체리 상자와 소고기 팩에는 각각 어떤 단위가 표시되어 있는지 선택해보세요."
   },
   "domain": {
     "objects": [

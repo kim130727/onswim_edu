@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { CanvasDigitInput } from "./CanvasDigitInput";
 import { InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
+import { ResponsiveTableCard, extractResponsiveTable } from "./ResponsiveTableCard";
 import { translateStudent } from "./strings";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
 import {
@@ -1041,9 +1042,21 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     if (activeIndex !== null && activeSlot?.operatorOnly) operatorRefs.current[activeIndex]?.focus();
   };
 
+  const responsiveTable = useMemo(() => {
+    if (containerWidth <= 0 || containerWidth > 600) return null;
+    if (wrappedChoiceCards || wrappedFlowBlocks) return null;
+    return extractResponsiveTable(visibleElements, slots, canvasChoices, selectedChoices);
+  }, [containerWidth, wrappedChoiceCards, wrappedFlowBlocks, visibleElements, slots, canvasChoices, selectedChoices]);
+
   const canvas = (
     <div ref={containerRef} className="modu-keypad-subject">
-      {wrappedChoiceCards ? (
+      {responsiveTable ? (
+        <ResponsiveTableCard
+          model={responsiveTable}
+          inputsEnabled={inputsEnabled}
+          onChoiceTap={onChoiceTap}
+        />
+      ) : wrappedChoiceCards ? (
         <div className="modu-student-canvas-frame modu-canvas-choice-grid" style={{ background: metrics.background }}>
           {wrappedChoiceCards.map((card, idx) => (
             <button
@@ -1126,15 +1139,18 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           ))}
         </div>
       ) : (
+      <>
+      <div className={`modu-student-canvas-scroll${metrics.overflowX ? " is-scrollable" : ""}`}>
       <div
         className="modu-student-canvas-frame"
         style={{
           width: metrics.canvasWidth,
           height: metrics.canvasHeight,
-          margin: "0 auto",
+          margin: metrics.overflowX ? "0" : "0 auto",
           position: "relative",
           overflow: "hidden",
           background: metrics.background,
+          flexShrink: 0,
         }}
       >
         <div
@@ -1326,6 +1342,13 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           ))}
         </div>
       </div>
+      </div>
+      {metrics.overflowX ? (
+        <div className="modu-student-canvas-scroll-hint" aria-hidden="true">
+          ← 좌우로 밀어서 전체 보기 →
+        </div>
+      ) : null}
+      </>
       )}
 
     </div>

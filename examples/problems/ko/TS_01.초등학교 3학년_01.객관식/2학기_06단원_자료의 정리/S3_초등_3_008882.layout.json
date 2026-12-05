@@ -79,7 +79,9 @@
         "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -89,8 +91,8 @@
       "content": {
         "text": "배우고 싶어 하는 운동",
         "style_role": "body",
-        "x": 443.0,
-        "y": 98.0,
+        "x": 330.07,
+        "y": 89.13,
         "font_size": 22,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -407,7 +409,9 @@
           "value": "축구",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -445,7 +449,9 @@
           "value": "골프",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -483,7 +489,9 @@
           "value": "야구",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -521,7 +529,9 @@
           "value": "스쿼시",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {

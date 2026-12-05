@@ -1,36 +1,167 @@
-import React, { useEffect, useState } from "react";
-import { renderWatercolorAvatar, watercolorKey } from "./watercolorRenderer";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ACCESSORY_OPTIONS,
-  type AvatarAccessory,
-  type AvatarConfig,
-  type AvatarEyes,
-  type AvatarGender,
-  type AvatarHairStyle,
-  type AvatarMouth,
-  type AvatarPose,
-  BOY_HAIR_OPTIONS,
+  BACKDROP_PALETTES,
   CLOTH_COLOR_PALETTES,
+  DEFAULT_AVATAR_CONFIG,
+  EYEBROWS_OPTIONS,
   EYES_OPTIONS,
-  GIRL_HAIR_OPTIONS,
+  FRAMING_OPTIONS,
+  GLASSES_OPTIONS,
   HAIR_COLOR_PALETTES,
+  HAIR_OPTIONS,
   MOUTH_OPTIONS,
+  NOSE_OPTIONS,
   POSE_OPTIONS,
   SKIN_TONE_PALETTES,
+  encodeAvatarUri,
   generateRandomAvatarConfig,
-  getDefaultAvatarConfig,
+  normalizeAvatarConfig,
+  type AvatarConfig,
+  type HairCategory,
 } from "./avatarParts";
+import {
+  renderPartThumbnailDataUri,
+  renderVectorAvatarDataUri,
+  type PartThumbnailCategory,
+} from "./vectorRenderer";
 
 interface KidAvatarMakerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onInsertAvatar: (config: AvatarConfig, imageDataUrl: string) => void;
+  onInsertAvatar: (config: AvatarConfig, avatarUri: string) => void;
   replacementTargets: { id: string; label: string }[];
   replacementTargetId: string;
   onReplacementTargetChange: (id: string) => void;
+  initialConfig?: AvatarConfig;
 }
 
-type TabType = "hair" | "face" | "pose" | "accessory" | "speech";
+type NavCategory =
+  | "skin"
+  | "hair"
+  | "eyes"
+  | "eyebrows"
+  | "nose"
+  | "mouth"
+  | "glasses"
+  | "accessory"
+  | "pose"
+  | "speech";
+
+interface NavItem {
+  id: NavCategory;
+  label: string;
+  icon: React.ReactNode;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    id: "skin",
+    label: "피부톤",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <circle cx="10" cy="10" r="6.5" />
+        <circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+  {
+    id: "hair",
+    label: "머리카락",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+        <path d="M4.5 11.5C4.5 6.8 6.8 4.2 10 4.2s5.5 2.6 5.5 7.3" />
+        <path d="M5 10.5c1.8-1.8 3.2-1.8 5 0 1.8-1.8 3.2-1.8 5 0" />
+      </svg>
+    ),
+  },
+  {
+    id: "eyes",
+    label: "눈",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <path d="M2.5 10s2.8-4.2 7.5-4.2S17.5 10 17.5 10s-2.8 4.2-7.5 4.2S2.5 10 2.5 10Z" />
+        <circle cx="10" cy="10" r="2" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+  {
+    id: "eyebrows",
+    label: "눈썹",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M4 11.5C6.5 8 13.5 8 16 11.5" />
+      </svg>
+    ),
+  },
+  {
+    id: "nose",
+    label: "코",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10.5 4.5 8 13.5h4.2" />
+      </svg>
+    ),
+  },
+  {
+    id: "mouth",
+    label: "입",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <path d="M5.5 9.5c1.2 3 7.8 3 9 0" />
+      </svg>
+    ),
+  },
+  {
+    id: "glasses",
+    label: "안경류",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <circle cx="6.2" cy="10.2" r="3.2" />
+        <circle cx="13.8" cy="10.2" r="3.2" />
+        <path d="M9.4 10.2h1.2" />
+      </svg>
+    ),
+  },
+  {
+    id: "accessory",
+    label: "액세서리",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+        <path d="m10 3.2 1.8 4.4 4.7.5-3.5 3.1 1 4.6-4-2.4-4 2.4 1-4.6-3.5-3.1 4.7-.5L10 3.2Z" />
+      </svg>
+    ),
+  },
+  {
+    id: "pose",
+    label: "포즈 & 옷",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6.5 4.5 4 6.5l1.8 2.4 1.2-.8v7.4h6V8.1l1.2.8L16 6.5l-2.5-2-1.5 1.3a2.8 2.8 0 0 1-4 0L6.5 4.5Z" />
+      </svg>
+    ),
+  },
+  {
+    id: "speech",
+    label: "말풍선",
+    icon: (
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h7A2.5 2.5 0 0 1 16 5.5v5A2.5 2.5 0 0 1 13.5 13H9l-3.2 2.8V13H6.5A2.5 2.5 0 0 1 4 10.5v-5Z" />
+      </svg>
+    ),
+  },
+];
+
+const HAIR_FILTERS: Array<{ id: HairCategory; label: string }> = [
+  { id: "all", label: "전체" },
+  { id: "short", label: "짧은" },
+  { id: "long", label: "긴" },
+  { id: "covered", label: "모자·가려진" },
+];
+
+function pickRandom<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
 
 export const KidAvatarMakerModal: React.FC<KidAvatarMakerModalProps> = ({
   isOpen,
@@ -39,305 +170,361 @@ export const KidAvatarMakerModal: React.FC<KidAvatarMakerModalProps> = ({
   replacementTargets,
   replacementTargetId,
   onReplacementTargetChange,
+  initialConfig,
 }) => {
-  const [config, setConfig] = useState<AvatarConfig>(() => getDefaultAvatarConfig("boy"));
-  const [activeTab, setActiveTab] = useState<TabType>("hair");
-  const [inserting, setInserting] = useState(false);
-  const [error, setError] = useState("");
+  const [config, setConfig] = useState<AvatarConfig>(() =>
+    initialConfig ? normalizeAvatarConfig(initialConfig) : { ...DEFAULT_AVATAR_CONFIG },
+  );
+  const [activeNav, setActiveNav] = useState<NavCategory>("hair");
+  const [hairFilter, setHairFilter] = useState<HairCategory>("all");
 
-  const [retry, setRetry] = useState(0);
-  const preview = useWatercolorPreview(config, isOpen, retry);
+  useEffect(() => {
+    if (!isOpen) return;
+    setConfig(initialConfig ? normalizeAvatarConfig(initialConfig) : { ...DEFAULT_AVATAR_CONFIG });
+  }, [isOpen, initialConfig, replacementTargetId]);
+
+  const previewDataUri = useMemo(() => renderVectorAvatarDataUri(config), [config]);
+  const avatarUri = useMemo(() => encodeAvatarUri(config), [config]);
+  const uriByteLength = useMemo(() => new TextEncoder().encode(avatarUri).length, [avatarUri]);
+
+  const filteredHairOptions = useMemo(
+    () => (hairFilter === "all" ? HAIR_OPTIONS : HAIR_OPTIONS.filter((h) => h.category === hairFilter)),
+    [hairFilter],
+  );
 
   if (!isOpen) return null;
 
-  const handleGenderChange = (gender: AvatarGender) => {
-    setConfig((prev) => ({
-      ...prev,
-      gender,
-      hair: getDefaultAvatarConfig(gender).hair,
-      eyes: getDefaultAvatarConfig(gender).eyes,
-    }));
+  const handleShuffleCategory = () => {
+    setConfig((prev) => {
+      switch (activeNav) {
+        case "skin":
+          return { ...prev, skin: pickRandom(SKIN_TONE_PALETTES).id };
+        case "hair":
+          return {
+            ...prev,
+            hair: pickRandom(filteredHairOptions).id,
+            hairColor: pickRandom(HAIR_COLOR_PALETTES).id,
+          };
+        case "eyes":
+          return { ...prev, eyes: pickRandom(EYES_OPTIONS).id };
+        case "eyebrows":
+          return { ...prev, eyebrows: pickRandom(EYEBROWS_OPTIONS).id };
+        case "nose":
+          return { ...prev, nose: pickRandom(NOSE_OPTIONS).id };
+        case "mouth":
+          return { ...prev, mouth: pickRandom(MOUTH_OPTIONS).id };
+        case "glasses":
+          return { ...prev, glasses: pickRandom(GLASSES_OPTIONS).id };
+        case "accessory":
+          return { ...prev, accessory: pickRandom(ACCESSORY_OPTIONS).id };
+        case "pose":
+          return {
+            ...prev,
+            pose: pickRandom(POSE_OPTIONS).id,
+            clothColor: pickRandom(CLOTH_COLOR_PALETTES).id,
+          };
+        default:
+          return prev;
+      }
+    });
   };
 
-  const handleRandomize = () => {
-    setConfig((previous) => ({
-      ...generateRandomAvatarConfig(previous.gender),
-      framing: previous.framing,
-      hasSpeechBubble: previous.hasSpeechBubble,
-      speechText: previous.speechText,
-      bubblePosition: previous.bubblePosition,
-    }));
+  const handleClearCategory = () => {
+    setConfig((prev) => {
+      if (activeNav === "eyebrows") return { ...prev, eyebrows: "none" };
+      if (activeNav === "nose") return { ...prev, nose: "none" };
+      if (activeNav === "glasses") return { ...prev, glasses: "none" };
+      if (activeNav === "accessory") return { ...prev, accessory: "none" };
+      if (activeNav === "skin") return { ...prev, backdrop: "none" };
+      return prev;
+    });
   };
 
-  const handleInsert = async () => {
-    if (inserting || !preview.src || preview.busy) return;
-    setInserting(true);
-    setError("");
-    try {
-      onInsertAvatar(config, preview.src);
-      onClose();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "캐릭터 삽입에 실패했습니다.");
-    } finally {
-      setInserting(false);
-    }
+  const canClearCategory =
+    activeNav === "eyebrows" ||
+    activeNav === "nose" ||
+    activeNav === "glasses" ||
+    activeNav === "accessory";
+
+  const handleRandomAll = () => {
+    setConfig((prev) =>
+      generateRandomAvatarConfig({
+        framing: prev.framing,
+        backdrop: prev.backdrop,
+        hasSpeechBubble: prev.hasSpeechBubble,
+        speechText: prev.speechText,
+        bubblePosition: prev.bubblePosition,
+      }),
+    );
   };
 
-  const currentHairList = config.gender === "boy" ? BOY_HAIR_OPTIONS : GIRL_HAIR_OPTIONS;
+  const handleReset = () => {
+    setConfig({ ...DEFAULT_AVATAR_CONFIG });
+  };
+
+  const handleInsert = () => {
+    onInsertAvatar(config, avatarUri);
+    onClose();
+  };
+
+  const renderPartGrid = (
+    category: PartThumbnailCategory,
+    options: ReadonlyArray<{ id: string; label: string }>,
+    selectedId: string,
+    onSelect: (id: string) => void,
+    tallCards = false,
+  ) => (
+    <div className={`avatar-part-grid ${tallCards ? "is-tall" : ""}`}>
+      {options.map((item) => {
+        const thumbSrc = renderPartThumbnailDataUri(category, item.id, config);
+        const isSelected = selectedId === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={`avatar-part-tile ${isSelected ? "selected" : ""}`}
+            onClick={() => onSelect(item.id)}
+            title={item.label}
+            aria-pressed={isSelected}
+          >
+            <div className="avatar-part-thumb">
+              <img src={thumbSrc} alt={item.label} />
+            </div>
+            <span className="avatar-part-name">{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const activeNavMeta = NAV_ITEMS.find((item) => item.id === activeNav) ?? NAV_ITEMS[0];
 
   return (
-    <div className="avatar-modal-overlay" onClick={() => { if (!inserting) onClose(); }}>
-      <div className="avatar-modal-container" role="dialog" aria-modal="true" aria-label="캐릭터 만들기" aria-busy={inserting} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
+    <div className="avatar-modal-overlay" onClick={onClose}>
+      <div
+        className="avatar-modal-container"
+        role="dialog"
+        aria-modal="true"
+        aria-label="캐릭터 스튜디오"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Minimal Editorial Header */}
         <div className="avatar-modal-header">
           <div className="avatar-modal-title">
-            <span className="avatar-modal-icon">🧒</span>
-            <span>캐릭터 만들기</span>
-            <span className="avatar-modal-badge">수채화 일러스트</span>
+            <span className="avatar-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="9.2" cy="10.2" r="1.1" fill="currentColor" stroke="none" />
+                <circle cx="14.8" cy="10.2" r="1.1" fill="currentColor" stroke="none" />
+                <path d="M8.8 14.2c1 1.6 5.4 1.6 6.4 0" strokeLinecap="round" />
+              </svg>
+            </span>
+            <span>캐릭터 스튜디오</span>
+            <span className="avatar-modal-badge">벡터 에디토리얼 · {uriByteLength}B</span>
           </div>
-          <button className="avatar-modal-close" disabled={inserting} onClick={onClose} title="닫기">
+          <button type="button" className="avatar-modal-close" onClick={onClose} title="닫기" aria-label="닫기">
             ✕
           </button>
         </div>
 
-        {/* Body Content */}
+        {/* 3-Pane Notion-Faces-Inspired Body */}
         <div className="avatar-modal-body">
-          {/* Left Column: Live Preview & Tone Selectors */}
-          <div className="avatar-preview-column">
-            <div className="avatar-preview-card">
-              <div className="avatar-preview-box avatar-watercolor-preview" aria-busy={preview.busy}>
-                {preview.src ? <img src={preview.src} alt="선택한 설정의 수채화 캐릭터" className="avatar-preview-image" /> : <span role="status">{preview.error ? "그림을 불러오지 못했습니다" : "수채화 캐릭터 준비 중…"}</span>}
-                {config.hasSpeechBubble && config.speechText ? (
-                  <div className="avatar-preview-bubble">
-                    <span>{config.speechText}</span>
+          {/* Pane 1: Vertical Category Rail */}
+          <nav className="avatar-nav-rail" aria-label="캐릭터 파츠 카테고리">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`avatar-nav-item ${activeNav === item.id ? "active" : ""}`}
+                onClick={() => setActiveNav(item.id)}
+              >
+                <span className="avatar-nav-icon">{item.icon}</span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+
+          {/* Pane 2: Contextual Part Picker */}
+          <div className="avatar-picker-pane">
+            <div className="avatar-picker-header">
+              <div className="avatar-picker-title-row">
+                <h3>{activeNavMeta.label}</h3>
+                <div className="avatar-picker-tools">
+                  {canClearCategory && (
+                    <button type="button" className="avatar-ghost-btn" onClick={handleClearCategory}>
+                      모두 지우기
+                    </button>
+                  )}
+                  {activeNav !== "speech" && (
+                    <button
+                      type="button"
+                      className="avatar-icon-btn"
+                      onClick={handleShuffleCategory}
+                      title={`${activeNavMeta.label} 랜덤`}
+                      aria-label={`${activeNavMeta.label} 랜덤`}
+                    >
+                      <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 4h3v3" />
+                        <path d="M3 15c3.5 0 5-3 7-5.5S13.5 4 17 4" />
+                        <path d="M14 16h3v-3" />
+                        <path d="M3 5c2.2 0 3.6 1.2 4.8 2.8" />
+                        <path d="M11.6 12.6C13 14.4 14.5 16 17 16" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Contextual sub-bar for Hair */}
+              {activeNav === "hair" && (
+                <div className="avatar-subcontrols">
+                  <div className="avatar-swatch-strip" role="group" aria-label="헤어 색상">
+                    {HAIR_COLOR_PALETTES.map((h) => (
+                      <button
+                        key={h.id}
+                        type="button"
+                        className={`avatar-dot-swatch ${config.hairColor === h.id ? "active" : ""}`}
+                        style={{ backgroundColor: h.color }}
+                        onClick={() => setConfig((prev) => ({ ...prev, hairColor: h.id }))}
+                        title={h.name}
+                        aria-label={h.name}
+                      />
+                    ))}
                   </div>
-                ) : null}
-              </div>
-
-
-              {/* Gender Toggle */}
-              <div className="avatar-gender-toggle">
-                <button
-                  className={`avatar-gender-btn ${config.gender === "boy" ? "active" : ""}`}
-                  onClick={() => handleGenderChange("boy")}
-                >
-                  👦 남아 (Boy)
-                </button>
-                <button
-                  className={`avatar-gender-btn ${config.gender === "girl" ? "active" : ""}`}
-                  onClick={() => handleGenderChange("girl")}
-                >
-                  👧 여아 (Girl)
-                </button>
-              </div>
-
-              <div className="avatar-color-section avatar-framing-section">
-                <div className="avatar-section-label">🖼️ 표시 범위</div>
-                <div className="avatar-gender-toggle" role="group" aria-label="캐릭터 표시 범위">
-                  <button
-                    type="button"
-                    className={`avatar-gender-btn ${config.framing === "full" ? "active" : ""}`}
-                    aria-pressed={config.framing === "full"}
-                    onClick={() => setConfig((previous) => ({ ...previous, framing: "full" }))}
-                  >
-                    전신
-                  </button>
-                  <button
-                    type="button"
-                    className={`avatar-gender-btn ${config.framing === "upper" ? "active" : ""}`}
-                    aria-pressed={config.framing === "upper"}
-                    onClick={() => setConfig((previous) => ({ ...previous, framing: "upper" }))}
-                  >
-                    상반신
-                  </button>
+                  <div className="avatar-filter-pills" role="tablist" aria-label="헤어 길이 필터">
+                    {HAIR_FILTERS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={hairFilter === f.id}
+                        className={`avatar-pill-btn ${hairFilter === f.id ? "active" : ""}`}
+                        onClick={() => setHairFilter(f.id)}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Skin Tone Selector (Global Diversity) */}
-              <div className="avatar-color-section">
-                <div className="avatar-section-label">🌍 글로벌 피부톤 (Skin Tone)</div>
-                <div className="avatar-color-palette-6">
-                  {SKIN_TONE_PALETTES.map((s) => (
-                    <button
-                      key={s.color}
-                      className={`avatar-color-swatch ${config.skinTone === s.color ? "active" : ""}`}
-                      style={{ backgroundColor: s.color }}
-                      onClick={() => setConfig((prev) => ({ ...prev, skinTone: s.color }))}
-                      title={s.name}
-                    />
-                  ))}
+              {/* Contextual sub-bar for Pose & Clothes */}
+              {activeNav === "pose" && (
+                <div className="avatar-subcontrols">
+                  <span className="avatar-sub-label">옷 색상</span>
+                  <div className="avatar-swatch-strip" role="group" aria-label="옷 색상">
+                    {CLOTH_COLOR_PALETTES.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`avatar-dot-swatch ${config.clothColor === c.id ? "active" : ""}`}
+                        style={{ backgroundColor: c.color }}
+                        onClick={() => setConfig((prev) => ({ ...prev, clothColor: c.id }))}
+                        title={c.name}
+                        aria-label={c.name}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-
-              {/* Hair Color Selector */}
-              <div className="avatar-color-section">
-                <div className="avatar-section-label">💇 헤어 색상 (Hair Color)</div>
-                <div className="avatar-color-palette-6">
-                  {HAIR_COLOR_PALETTES.map((h) => (
-                    <button
-                      key={h.color}
-                      className={`avatar-color-swatch ${config.hairColor === h.color ? "active" : ""}`}
-                      style={{ backgroundColor: h.color }}
-                      onClick={() => setConfig((prev) => ({ ...prev, hairColor: h.color }))}
-                      title={h.name}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Cloth Color Palette */}
-              <div className="avatar-color-section">
-                <div className="avatar-section-label">👕 옷 포인트 색상</div>
-                <div className="avatar-color-palette">
-                  {CLOTH_COLOR_PALETTES.map((p) => (
-                    <button
-                      key={p.color}
-                      className={`avatar-color-swatch ${config.clothColor === p.color ? "active" : ""}`}
-                      style={{ backgroundColor: p.color }}
-                      onClick={() => setConfig((prev) => ({ ...prev, clothColor: p.color }))}
-                      title={p.name}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Random Button */}
-              <button className="avatar-random-btn" onClick={handleRandomize}>
-                🎲 랜덤 캐릭터 생성
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Customization Tabs & Options */}
-          <div className="avatar-control-column">
-            {/* Category Tabs */}
-            <div className="avatar-tabs-nav">
-
-              <button
-                className={`avatar-tab-btn ${activeTab === "hair" ? "active" : ""}`}
-                onClick={() => setActiveTab("hair")}
-              >
-                헤어스타일
-              </button>
-              <button
-                className={`avatar-tab-btn ${activeTab === "face" ? "active" : ""}`}
-                onClick={() => setActiveTab("face")}
-              >
-                표정 (눈/입)
-              </button>
-              <button
-                className={`avatar-tab-btn ${activeTab === "pose" ? "active" : ""}`}
-                onClick={() => setActiveTab("pose")}
-              >
-                동작 & 포즈
-              </button>
-              <button
-                className={`avatar-tab-btn ${activeTab === "accessory" ? "active" : ""}`}
-                onClick={() => setActiveTab("accessory")}
-              >
-                소품 & 안경
-              </button>
-              <button
-                className={`avatar-tab-btn ${activeTab === "speech" ? "active" : ""}`}
-                onClick={() => setActiveTab("speech")}
-              >
-                💬 말풍선
-              </button>
+              )}
             </div>
 
-            {/* Tab Contents */}
-            <div className="avatar-tab-content">
-              {/* Tab: Hair */}
-              {activeTab === "hair" && (
-                <div className="avatar-options-grid">
-                  {currentHairList.map((item) => (
-                    <button
-                      key={item.id}
-                      className={`avatar-option-card ${config.hair === item.id ? "selected" : ""}`}
-                      onClick={() => setConfig((prev) => ({ ...prev, hair: item.id }))}
-                    >
-                      <div className="avatar-option-preview">
-                        <WatercolorThumbnail config={{ ...config, hair: item.id }} label={item.label} />
-                      </div>
-                      <div className="avatar-option-label">{item.label}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Tab: Face (Eyes & Mouth) */}
-              {activeTab === "face" && (
-                <div className="avatar-options-sections">
-                  <div className="avatar-subsection">
-                    <div className="avatar-subsection-title">👀 눈 & 눈썹 모양</div>
-                    <div className="avatar-chips-row">
-                      {EYES_OPTIONS.map((item) => (
-                        <button
-                          key={item.id}
-                          className={`avatar-chip-btn ${config.eyes === item.id ? "selected" : ""}`}
-                          onClick={() => setConfig((prev) => ({ ...prev, eyes: item.id }))}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
+            <div className="avatar-picker-scroll">
+              {activeNav === "skin" && (
+                <div className="avatar-skin-panel">
+                  <div className="avatar-field-label">피부톤</div>
+                  <div className="avatar-skin-grid">
+                    {SKIN_TONE_PALETTES.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`avatar-skin-card ${config.skin === s.id ? "selected" : ""}`}
+                        onClick={() => setConfig((prev) => ({ ...prev, skin: s.id }))}
+                      >
+                        <span className="avatar-skin-circle" style={{ backgroundColor: s.color }} />
+                        <span className="avatar-part-name">{s.name}</span>
+                      </button>
+                    ))}
                   </div>
 
-                  <div className="avatar-subsection">
-                    <div className="avatar-subsection-title">👄 입 모양 & 표정</div>
-                    <div className="avatar-chips-row">
-                      {MOUTH_OPTIONS.map((item) => (
-                        <button
-                          key={item.id}
-                          className={`avatar-chip-btn ${config.mouth === item.id ? "selected" : ""}`}
-                          onClick={() => setConfig((prev) => ({ ...prev, mouth: item.id }))}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="avatar-field-label" style={{ marginTop: 20 }}>배경 프레임 (선택)</div>
+                  <div className="avatar-skin-grid">
+                    {BACKDROP_PALETTES.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        className={`avatar-skin-card ${config.backdrop === b.id ? "selected" : ""}`}
+                        onClick={() => setConfig((prev) => ({ ...prev, backdrop: b.id }))}
+                      >
+                        <span
+                          className={`avatar-skin-circle ${b.id === "none" ? "is-transparent" : ""}`}
+                          style={b.id === "none" ? undefined : { backgroundColor: b.color }}
+                        />
+                        <span className="avatar-part-name">{b.name}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}
 
-              {/* Tab: Pose */}
-              {activeTab === "pose" && (
-                <div className="avatar-options-grid">
-                  {POSE_OPTIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      className={`avatar-option-card ${config.pose === item.id ? "selected" : ""}`}
-                      onClick={() => setConfig((prev) => ({ ...prev, pose: item.id }))}
-                    >
-                      <div className="avatar-option-preview">
-                        <WatercolorThumbnail config={{ ...config, pose: item.id }} label={item.label} />
-                      </div>
-                      <div className="avatar-option-label">{item.label}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
+              {activeNav === "hair" &&
+                renderPartGrid(
+                  "hair",
+                  filteredHairOptions,
+                  config.hair,
+                  (id) => setConfig((prev) => ({ ...prev, hair: id as AvatarConfig["hair"] })),
+                  true,
+                )}
 
-              {/* Tab: Accessory */}
-              {activeTab === "accessory" && (
-                <div className="avatar-options-grid">
-                  {ACCESSORY_OPTIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      className={`avatar-option-card ${config.accessory === item.id ? "selected" : ""}`}
-                      onClick={() => setConfig((prev) => ({ ...prev, accessory: item.id }))}
-                    >
-                      <div className="avatar-option-preview">
-                        <WatercolorThumbnail config={{ ...config, accessory: item.id }} label={item.label} />
-                      </div>
-                      <div className="avatar-option-label">{item.label}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
+              {activeNav === "eyes" &&
+                renderPartGrid("eyes", EYES_OPTIONS, config.eyes, (id) =>
+                  setConfig((prev) => ({ ...prev, eyes: id as AvatarConfig["eyes"] })),
+                )}
 
-              {/* Tab: Speech Bubble */}
-              {activeTab === "speech" && (
+              {activeNav === "eyebrows" &&
+                renderPartGrid("eyebrows", EYEBROWS_OPTIONS, config.eyebrows, (id) =>
+                  setConfig((prev) => ({ ...prev, eyebrows: id as AvatarConfig["eyebrows"] })),
+                )}
+
+              {activeNav === "nose" &&
+                renderPartGrid("nose", NOSE_OPTIONS, config.nose, (id) =>
+                  setConfig((prev) => ({ ...prev, nose: id as AvatarConfig["nose"] })),
+                )}
+
+              {activeNav === "mouth" &&
+                renderPartGrid("mouth", MOUTH_OPTIONS, config.mouth, (id) =>
+                  setConfig((prev) => ({ ...prev, mouth: id as AvatarConfig["mouth"] })),
+                )}
+
+              {activeNav === "glasses" &&
+                renderPartGrid("glasses", GLASSES_OPTIONS, config.glasses, (id) =>
+                  setConfig((prev) => ({ ...prev, glasses: id as AvatarConfig["glasses"] })),
+                )}
+
+              {activeNav === "accessory" &&
+                renderPartGrid(
+                  "accessory",
+                  ACCESSORY_OPTIONS,
+                  config.accessory,
+                  (id) => setConfig((prev) => ({ ...prev, accessory: id as AvatarConfig["accessory"] })),
+                  true,
+                )}
+
+              {activeNav === "pose" &&
+                renderPartGrid(
+                  "pose",
+                  POSE_OPTIONS,
+                  config.pose,
+                  (id) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      pose: id as AvatarConfig["pose"],
+                      framing: prev.framing === "head" ? "upper" : prev.framing,
+                    })),
+                  true,
+                )}
+
+              {activeNav === "speech" && (
                 <div className="avatar-speech-settings">
                   <label className="avatar-checkbox-row">
                     <input
@@ -347,15 +534,13 @@ export const KidAvatarMakerModal: React.FC<KidAvatarMakerModalProps> = ({
                         setConfig((prev) => ({ ...prev, hasSpeechBubble: e.target.checked }))
                       }
                     />
-                    <span className="avatar-checkbox-label">
-                      캐릭터 옆에 말풍선 함께 삽입하기 (1-Click)
-                    </span>
+                    <span className="avatar-checkbox-label">캐릭터 옆에 말풍선 함께 삽입하기</span>
                   </label>
 
                   {config.hasSpeechBubble && (
                     <div className="avatar-speech-inputs">
                       <div className="avatar-input-group">
-                        <label className="avatar-input-label">말풍선 대사 입력:</label>
+                        <label className="avatar-input-label">말풍선 대사</label>
                         <input
                           type="text"
                           className="avatar-text-input"
@@ -369,32 +554,24 @@ export const KidAvatarMakerModal: React.FC<KidAvatarMakerModalProps> = ({
                       </div>
 
                       <div className="avatar-input-group">
-                        <label className="avatar-input-label">말풍선 위치:</label>
+                        <label className="avatar-input-label">말풍선 위치</label>
                         <div className="avatar-bubble-pos-row">
-                          <button
-                            className={`avatar-chip-btn ${config.bubblePosition === "top-right" ? "selected" : ""}`}
-                            onClick={() =>
-                              setConfig((prev) => ({ ...prev, bubblePosition: "top-right" }))
-                            }
-                          >
-                            우측 상단 ↗
-                          </button>
-                          <button
-                            className={`avatar-chip-btn ${config.bubblePosition === "right" ? "selected" : ""}`}
-                            onClick={() =>
-                              setConfig((prev) => ({ ...prev, bubblePosition: "right" }))
-                            }
-                          >
-                            우측 중앙 →
-                          </button>
-                          <button
-                            className={`avatar-chip-btn ${config.bubblePosition === "top-left" ? "selected" : ""}`}
-                            onClick={() =>
-                              setConfig((prev) => ({ ...prev, bubblePosition: "top-left" }))
-                            }
-                          >
-                            좌측 상단 ↖
-                          </button>
+                          {(
+                            [
+                              { id: "top-right", label: "우측 상단 ↗" },
+                              { id: "right", label: "우측 중앙 →" },
+                              { id: "top-left", label: "좌측 상단 ↖" },
+                            ] as const
+                          ).map((pos) => (
+                            <button
+                              key={pos.id}
+                              type="button"
+                              className={`avatar-pill-btn ${config.bubblePosition === pos.id ? "active" : ""}`}
+                              onClick={() => setConfig((prev) => ({ ...prev, bubblePosition: pos.id }))}
+                            >
+                              {pos.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -403,27 +580,80 @@ export const KidAvatarMakerModal: React.FC<KidAvatarMakerModalProps> = ({
               )}
             </div>
           </div>
+
+          {/* Pane 3: Large Live Preview Stage */}
+          <div className="avatar-stage-pane">
+            <div className="avatar-stage-canvas">
+              <div className={`avatar-stage-frame is-${config.framing}`}>
+                <img
+                  src={previewDataUri}
+                  alt="실시간 벡터 캐릭터 미리보기"
+                  className="avatar-stage-img"
+                />
+                {config.hasSpeechBubble && config.speechText ? (
+                  <div className="avatar-preview-bubble">
+                    <span>{config.speechText}</span>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="avatar-stage-controls">
+              <div className="avatar-segmented" role="group" aria-label="표시 범위">
+                {FRAMING_OPTIONS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={`avatar-seg-btn ${config.framing === f.id ? "active" : ""}`}
+                    aria-pressed={config.framing === f.id}
+                    onClick={() => setConfig((prev) => ({ ...prev, framing: f.id }))}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="avatar-stage-actions">
+                <button type="button" className="avatar-secondary-btn" onClick={handleRandomAll}>
+                  랜덤 생성
+                </button>
+                <button type="button" className="avatar-secondary-btn" onClick={handleReset}>
+                  초기화
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Footer */}
         <div className="avatar-modal-footer">
           <div className="avatar-footer-hint">
-            {(error || preview.error) && <p role="alert" className="avatar-insert-error">{error || preview.error} <button onClick={() => setRetry((value) => value + 1)}>다시 불러오기</button></p>}
-            <label>
-              삽입 방식{" "}
-              <select value={replacementTargetId} onChange={(event) => onReplacementTargetChange(event.target.value)}>
+            <label className="avatar-target-select-row">
+              <span>삽입 방식</span>
+              <select
+                value={replacementTargetId}
+                onChange={(event) => onReplacementTargetChange(event.target.value)}
+              >
                 <option value="">새 캐릭터 추가</option>
-                {replacementTargets.map((target) => <option key={target.id} value={target.id}>{target.label} 교체</option>)}
+                {replacementTargets.map((target) => (
+                  <option key={target.id} value={target.id}>
+                    {target.label} 수정·교체
+                  </option>
+                ))}
               </select>
             </label>
-            <div>{replacementTargetId ? "기존 위치와 크기로 교체하며 이름과 말풍선은 유지합니다." : "기존 캐릭터를 바꾸려면 교체 대상을 선택하세요."}</div>
+            <div className="avatar-footer-sub">
+              {replacementTargetId
+                ? "기존 위치·크기·말풍선을 유지한 채 AvatarSlot 설정만 깔끔하게 업데이트합니다."
+                : "Python DSL에 Base64 없이 선언적 AvatarSlot으로 저장됩니다."}
+            </div>
           </div>
           <div className="avatar-footer-actions">
-            <button className="avatar-btn-cancel" disabled={inserting} onClick={onClose}>
+            <button type="button" className="avatar-btn-cancel" onClick={onClose}>
               취소
             </button>
-            <button className="avatar-btn-insert" disabled={inserting || preview.busy || !preview.src} onClick={handleInsert}>
-              {inserting || preview.busy ? "이미지 준비 중…" : replacementTargetId ? "✨ 선택한 캐릭터 교체" : "✨ 캔버스에 삽입"}
+            <button type="button" className="avatar-btn-insert" onClick={handleInsert}>
+              {replacementTargetId ? "캐릭터 수정 완료" : "캔버스에 삽입"}
             </button>
           </div>
         </div>
@@ -431,28 +661,3 @@ export const KidAvatarMakerModal: React.FC<KidAvatarMakerModalProps> = ({
     </div>
   );
 };
-
-function useWatercolorPreview(config: AvatarConfig, enabled = true, retry = 0) {
-  const key = watercolorKey(config);
-  const [result, setResult] = useState({ key: "", src: "", error: "" });
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    setResult({ key: "", src: "", error: "" });
-    const timer = setTimeout(() => {
-      renderWatercolorAvatar(config).then(
-        (src) => { if (active) setResult({ key, src, error: "" }); },
-        (cause) => { if (active) setResult({ key, src: "", error: cause instanceof Error ? cause.message : "이미지를 준비하지 못했습니다." }); },
-      );
-    }, 40);
-    return () => { active = false; clearTimeout(timer); };
-  }, [key, enabled, retry]);
-  return result.key === key ? { ...result, busy: false } : { src: "", error: "", busy: enabled };
-}
-
-function WatercolorThumbnail({ config, label }: { config: AvatarConfig; label: string }) {
-  const preview = useWatercolorPreview(config);
-  return preview.src
-    ? <img src={preview.src} alt={label} className="avatar-mini-preview" />
-    : <span aria-label={preview.error || "미리보기 준비 중"}>…</span>;
-}

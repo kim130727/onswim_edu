@@ -1,4 +1,5 @@
 import type { EditorShape } from "../../types/editorShape";
+import { isAvatarUri } from "./avatarParts";
 
 export interface AvatarTarget {
   id: string;
@@ -20,7 +21,11 @@ export function avatarTargets(shapes: EditorShape[]): AvatarTarget[] {
     targets.push({ id: prefix, label: "기존 캐릭터", shapes: parts });
   }
   for (const shape of shapes) {
-    if (shape.type === "image" && /^konva_\d+_avatar_\d+(?:_copy\d+)?$/.test(shape.id) && !shape.locked) {
+    if (
+      shape.type === "image" &&
+      !shape.locked &&
+      (isAvatarUri(shape.src) || /^konva_\d+_avatar_\d+(?:_copy\d+)?$/.test(shape.id))
+    ) {
       targets.push({ id: shape.id, label: "삽입한 캐릭터", shapes: [shape] });
     }
   }

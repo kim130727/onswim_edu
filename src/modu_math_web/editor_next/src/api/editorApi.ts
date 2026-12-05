@@ -1,4 +1,6 @@
 import type { ProblemJson, ProblemObject } from "../types/problem";
+import { encodeAvatarUri, isAvatarUri, normalizeAvatarConfig } from "../konva_editor/avatar/avatarParts";
+import { encodeIconUri, isIconUri, normalizeMathIconConfig } from "../konva_editor/icons/mathIconCatalog";
 import { editorAuthHeaders } from "../auth/session";
 import { localizePathData } from "../utils/pathData";
 
@@ -988,7 +990,13 @@ function rendererElementToProblemObject(
       });
     }
     case "image": {
-      const href = stringValue(attrs.href, stringValue(attrs["xlink:href"], ""));
+      const iconSpec = stringValue(attrs["data-icon-spec"], "");
+      const avatarSpec = stringValue(attrs["data-avatar-spec"], "");
+      const href = isIconUri(iconSpec)
+        ? iconSpec
+        : isAvatarUri(avatarSpec)
+          ? avatarSpec
+          : stringValue(attrs.href, stringValue(attrs["xlink:href"], ""));
       return [
         {
           id: sourceId(element),
@@ -1206,6 +1214,42 @@ function layoutSlotToProblemObject(problemId: string, slot: LayoutSlot, sourceRe
         ...answerContentProps(content),
       });
     }
+    case "icon":
+      return [
+        {
+          id: slot.id,
+          type: "image",
+          x: numberValue(content.x, 0),
+          y: numberValue(content.y, 0),
+          props: {
+            src: encodeIconUri(normalizeMathIconConfig(content)),
+            width: numberValue(content.width, 120),
+            height: numberValue(content.height, 120),
+            preserveAspectRatio: stringValue(content.preserve_aspect_ratio, "xMidYMid meet"),
+            transform: stringValue(content.transform, ""),
+            ...regionProps,
+            ...answerContentProps(content),
+          },
+        },
+      ];
+    case "avatar":
+      return [
+        {
+          id: slot.id,
+          type: "image",
+          x: numberValue(content.x, 0),
+          y: numberValue(content.y, 0),
+          props: {
+            src: encodeAvatarUri(normalizeAvatarConfig(content)),
+            width: numberValue(content.width, 140),
+            height: numberValue(content.height, 160),
+            preserveAspectRatio: stringValue(content.preserve_aspect_ratio, "xMidYMid meet"),
+            transform: stringValue(content.transform, ""),
+            ...regionProps,
+            ...answerContentProps(content),
+          },
+        },
+      ];
     case "image":
       return [
         {
@@ -1432,7 +1476,7 @@ function polygonPointsToPathData(points: Array<{ x: number; y: number }>): strin
 
 function resolveProblemAssetUrl(problemId: string, href: string): string {
   if (!href) return "";
-  if (/^(?:data:|https?:|blob:)/i.test(href)) return href;
+  if (/^(?:data:|https?:|blob:|avatar:|icon:)/i.test(href)) return href;
   if (href.includes("/") || href.includes("\\")) return href;
   return `/api/editor/assets/${encodeURIComponent(problemId)}/${encodeURIComponent(href)}`;
 }
