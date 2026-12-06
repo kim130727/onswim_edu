@@ -1,4 +1,5 @@
 import React from "react";
+import { YuseongMark } from "./YuseongMark";
 import type { GradingResultModel } from "./types";
 
 export interface StudentFeedbackPillProps {
@@ -21,7 +22,7 @@ export const StudentFeedbackPill: React.FC<StudentFeedbackPillProps> = ({
       data-testid={testId}
       role="status"
     >
-      <svg
+      {isCorrect ? <YuseongMark /> : <svg
         width="18"
         height="18"
         viewBox="0 0 20 20"
@@ -29,18 +30,7 @@ export const StudentFeedbackPill: React.FC<StudentFeedbackPillProps> = ({
         aria-hidden="true"
         style={{ flexShrink: 0 }}
       >
-        {isCorrect ? (
-          <>
-            <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.8" />
-            <path
-              d="M6.5 10.2L8.9 12.6L13.7 7.6"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </>
-        ) : isSaved ? (
+        {isSaved ? (
           <>
             <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.8" />
             <path
@@ -61,7 +51,7 @@ export const StudentFeedbackPill: React.FC<StudentFeedbackPillProps> = ({
             />
           </>
         )}
-      </svg>
+      </svg>}
       <span>{grading.message}</span>
     </div>
   );
