@@ -77,12 +77,13 @@ Prefer readable helper use over hundreds of hand-written primitive slots when th
 - Add TODO comments for uncertain OCR or unclear image details.
 - Prefer valid, maintainable layout intent over pixel-perfect overfitting.
 
-### Mobile-Friendly Layout Rules (380~430px Viewport)
+### Mobile-Friendly Layout Rules (390×844px Portrait Default)
 
-- **권장 논리 가로폭**: 핵심 콘텐츠 가로폭은 **`560~600px` 이내**로 배치합니다 (세로는 내용에 맞게 유동, 학생 화면 자동 크롭 활용).
-- **최소 글자 크기**: 본문·표·도형 라벨 텍스트는 **`18~20px` 이상**을 유지합니다 (모바일 `0.65×` 축소 시에도 `12~13px` 이상 가독성 확보).
+- **기본 캔버스 규격 (모바일 세로 우선)**: 신규 문제는 기본 `Canvas(width=400, height=520)`(컴팩트 도형은 `400×380`, 좌우 여백 `16px`, 유효 폭 `368px`)를 기준으로 배치합니다. 긴 수직선·분수막대 등 가로형 예외 유형만 최대 **`560px` 이내**로 확장합니다.
+- **권장 글자 크기**: 본문·수식은 **`16~18px`**, 도형·지도 라벨은 **`13~15px`**을 기본으로 유지합니다 (`560px` 예외 캔버스에서는 `18~20px` 이상).
+- **다중 도형 배치**: 도형·그림·표가 2개 이상이면 좌우 병렬 대신 **상하(세로) 1열 배치**를 우선합니다.
 - **응답 방식 기준**: 텍스트나 수식 선택은 기본 `choice`(하단 반응형 버튼)를 사용하고, 도형·그림·영역을 직접 탭해야 하는 문제에만 `canvas_select`를 사용합니다.
-- **터치 영역 간격**: `canvas_select` / `canvas_slots` 요소는 모바일 축소 후에도 터치 영역이 겹치지 않도록 요소 간 간격을 최소 **`12px` 이상** 확보합니다.
+- **터치 영역 간격**: `canvas_select` / `canvas_slots` 요소는 모바일 축소 후에도 터치 영역이 겹치지 않도록 요소 간 간격을 최소 **`12px` 이상**, 터치 높이는 **`36~48px` 이상** 확보합니다.
 
 ## 4) Forbidden Patterns
 

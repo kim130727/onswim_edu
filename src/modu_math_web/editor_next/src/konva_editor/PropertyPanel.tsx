@@ -11,6 +11,8 @@ interface PropertyPanelProps {
   shape: EditorShape | null;
   selectedShapes?: EditorShape[];
   answerOptions?: AnswerBindingOption[];
+  canvas?: { width: number; height: number };
+  onCanvasChange?: (next: { width: number; height: number }) => void;
   saveStatus: "saved" | "saving" | "unsaved" | "building" | "built" | "error";
   onChange: (patch: Partial<EditorShape>) => void;
   onScaleSelection?: (scalePercent: number) => void;
@@ -18,9 +20,15 @@ interface PropertyPanelProps {
   syncPanel?: ReactNode;
 }
 
+const CANVAS_PRESETS = [
+  { label: "모바일 세로 (400×520)", width: 400, height: 520 },
+  { label: "모바일 컴팩트 (400×380)", width: 400, height: 380 },
+  { label: "가로·태블릿 (720×420)", width: 720, height: 420 },
+] as const;
+
 export type { AnswerBindingOption } from "./answerReview";
 
-export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], saveStatus, onChange, onScaleSelection, onTextRoleChange, syncPanel }: PropertyPanelProps) {
+export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], canvas, onCanvasChange, saveStatus, onChange, onScaleSelection, onTextRoleChange, syncPanel }: PropertyPanelProps) {
   if (!shape) {
     if (selectedShapes.length > 1) {
       return (
@@ -40,6 +48,36 @@ export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], 
         <PropertyPanelTitle saveStatus={saveStatus} />
         <div className="konva-field-grid">
           {syncPanel && <div className="konva-field-wide">{syncPanel}</div>}
+          {canvas && onCanvasChange && (
+            <details className="konva-property-details konva-accordion-group konva-field-wide" open>
+              <summary>캔버스 크기 (모바일 세로 기준)</summary>
+              <div className="konva-property-detail-grid">
+                <NumberField
+                  label="너비 (px)"
+                  value={Math.round(canvas.width)}
+                  onChange={(width) => onCanvasChange({ width: Math.max(240, Math.min(1600, Math.round(width))), height: canvas.height })}
+                />
+                <NumberField
+                  label="높이 (px)"
+                  value={Math.round(canvas.height)}
+                  onChange={(height) => onCanvasChange({ width: canvas.width, height: Math.max(200, Math.min(2000, Math.round(height))) })}
+                />
+                <div className="konva-field-wide" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {CANVAS_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className="inspector-lock-toggle"
+                      aria-pressed={Math.round(canvas.width) === preset.width && Math.round(canvas.height) === preset.height}
+                      onClick={() => onCanvasChange({ width: preset.width, height: preset.height })}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </details>
+          )}
           <div className="konva-empty-state konva-field-wide">편집할 글자나 도형을 클릭하세요. 글자를 두 번 클릭하면 바로 수정할 수 있습니다. Shift를 누른 채 클릭하면 여러 요소를 함께 선택합니다.</div>
         </div>
       </section>

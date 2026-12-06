@@ -376,6 +376,17 @@ export function EditorKonva() {
     [selectedShapes, updateShapes],
   );
 
+  const updateCanvasSize = useCallback((nextCanvas: { width: number; height: number }) => {
+    setSaveStatus("unsaved");
+    setDocument((current) => ({
+      ...current,
+      canvas: {
+        width: Math.max(240, Math.min(1600, Math.round(nextCanvas.width))),
+        height: Math.max(200, Math.min(2000, Math.round(nextCanvas.height))),
+      },
+    }));
+  }, []);
+
   const setSelectedTextRole = useCallback((role: string) => {
     updateShapes(selectedShapes.filter((shape) => shape.type === "text").map((shape) => ({
       ...shape,
@@ -1543,6 +1554,8 @@ export function EditorKonva() {
             shape={selectedShape}
             selectedShapes={selectedShapes}
             answerOptions={answerBindingOptions}
+            canvas={document.canvas}
+            onCanvasChange={updateCanvasSize}
             saveStatus={saveStatus}
             onChange={patchSelectedShape}
             onScaleSelection={scaleSelectedShapes}
