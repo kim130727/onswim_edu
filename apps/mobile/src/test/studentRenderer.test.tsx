@@ -362,8 +362,8 @@ describe("shared student-renderer", () => {
     expect(mobileMetrics.renderedFontSize).toBeLessThan(16);
     expect(mobileMetrics.overflowX).toBe(false);
 
-    // Narrow vertical multiplication diagrams (e.g. 18 x 3 = 54 or multiplication tool output)
-    // must respect maxScale instead of stretching up to 320px and ballooning digits.
+    // Compact vertical multiplication diagrams (e.g. 18 x 3 = 54) scale up comfortably
+    // on both mobile and desktop while staying well inside the viewport without overflowing.
     const verticalMulRenderer = {
       view_box: { x: 0, y: 0, width: 886, height: 360 },
       presentation_viewport: { x: 96, y: 51, width: 128, height: 173 },
@@ -378,16 +378,42 @@ describe("shared student-renderer", () => {
       ],
     };
     const verticalMulMetrics = computeCanvasMetrics(verticalMulRenderer, 340);
-    expect(verticalMulMetrics.scale).toBeLessThanOrEqual(1);
-    expect(verticalMulMetrics.canvasWidth).toBeLessThan(200);
-    expect(verticalMulMetrics.canvasHeight).toBeLessThan(220);
-    expect(verticalMulMetrics.renderedFontSize).toBeLessThanOrEqual(20.5);
+    expect(verticalMulMetrics.overflowX).toBe(false);
+    expect(verticalMulMetrics.scale).toBeGreaterThan(1.2);
+    expect(verticalMulMetrics.canvasWidth).toBeGreaterThanOrEqual(170);
+    expect(verticalMulMetrics.canvasWidth).toBeLessThanOrEqual(240);
+    expect(verticalMulMetrics.canvasHeight).toBeLessThanOrEqual(280);
+    expect(verticalMulMetrics.renderedFontSize).toBeGreaterThanOrEqual(30);
+    expect(verticalMulMetrics.renderedFontSize).toBeLessThanOrEqual(34.5);
 
     // On desktop, compact vertical arithmetic diagrams scale up comfortably without looking tiny.
     const verticalMulDesktop = computeCanvasMetrics(verticalMulRenderer, 820);
-    expect(verticalMulDesktop.scale).toBeGreaterThan(1.1);
-    expect(verticalMulDesktop.renderedFontSize).toBeGreaterThanOrEqual(26);
-    expect(verticalMulDesktop.renderedFontSize).toBeLessThanOrEqual(30.5);
+    expect(verticalMulDesktop.scale).toBeGreaterThan(1.3);
+    expect(verticalMulDesktop.renderedFontSize).toBeGreaterThanOrEqual(34);
+    expect(verticalMulDesktop.renderedFontSize).toBeLessThanOrEqual(38.5);
+
+    // Single-digit text_box vertical addition (e.g. 664 + 257) must be treated as compact,
+    // not body text, so digits and input boxes upscale comfortably on mobile and desktop.
+    const verticalAddBoxRenderer = {
+      view_box: { x: 0, y: 0, width: 400, height: 260 },
+      presentation_viewport: { x: 112, y: 54, width: 176, height: 194 },
+      elements: [
+        { id: "d1", type: "text_box", text: "6", attributes: { x: 170, y: 100, width: 34, height: 36, "font-size": 28 } },
+        { id: "d2", type: "text_box", text: "6", attributes: { x: 204, y: 100, width: 34, height: 36, "font-size": 28 } },
+        { id: "d3", type: "text_box", text: "4", attributes: { x: 238, y: 100, width: 34, height: 36, "font-size": 28 } },
+        { id: "op", type: "text_box", text: "+", attributes: { x: 136, y: 140, width: 34, height: 36, "font-size": 28 } },
+        { id: "d4", type: "text_box", text: "2", attributes: { x: 170, y: 140, width: 34, height: 36, "font-size": 28 } },
+        { id: "d5", type: "text_box", text: "5", attributes: { x: 204, y: 140, width: 34, height: 36, "font-size": 28 } },
+        { id: "d6", type: "text_box", text: "7", attributes: { x: 238, y: 140, width: 34, height: 36, "font-size": 28 } },
+      ],
+    };
+    const verticalAddMobile = computeCanvasMetrics(verticalAddBoxRenderer, 340);
+    expect(verticalAddMobile.overflowX).toBe(false);
+    expect(verticalAddMobile.scale).toBeGreaterThan(1.15);
+    expect(verticalAddMobile.canvasWidth).toBeGreaterThanOrEqual(205);
+    const verticalAddDesktop = computeCanvasMetrics(verticalAddBoxRenderer, 820);
+    expect(verticalAddDesktop.scale).toBeGreaterThan(1.3);
+    expect(verticalAddDesktop.canvasWidth).toBeGreaterThanOrEqual(230);
 
     // A diagram with many small labels (14px) and one body sentence (26px) must cap upscaling
     // using the body sentence size so the sentence never balloons on tablet/desktop viewports.

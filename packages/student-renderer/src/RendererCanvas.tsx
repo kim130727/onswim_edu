@@ -203,7 +203,7 @@ export interface RendererCanvasProps {
   assetBaseUrl?: string;
   maxCanvasHeight?: number;
   onCanvasWidthChange?: (width: number) => void;
-  onRenderedFontSizeChange?: (fontSize: number | null) => void;
+  onRenderedFontSizeChange?: (fontSize: number | null, containerWidth?: number) => void;
 }
 
 export const RendererCanvas: React.FC<RendererCanvasProps> = ({
@@ -302,9 +302,10 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         metrics.renderedFontSize && Number.isFinite(metrics.renderedFontSize)
           ? metrics.renderedFontSize
           : null,
+        containerWidth,
       );
     }
-  }, [metrics.renderedFontSize, onRenderedFontSizeChange]);
+  }, [metrics.renderedFontSize, containerWidth, onRenderedFontSizeChange]);
 
   const bindings = renderer.field_bindings;
   const externalSlotTexts = useMemo(() => {

@@ -40,10 +40,12 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const preparedRenderer = useMemo(() => prepareCanvasRenderer(item), [item]);
   const [canvasWidth, setCanvasWidth] = useState<number | null>(null);
   const [renderedCanvasFontSize, setRenderedCanvasFontSize] = useState<number | null>(null);
+  const [canvasContainerWidth, setCanvasContainerWidth] = useState<number | null>(null);
 
   useEffect(() => {
     setCanvasWidth(null);
     setRenderedCanvasFontSize(null);
+    setCanvasContainerWidth(null);
   }, [item.id, item.revision]);
 
   const fieldValues = useMemo(() => {
@@ -102,9 +104,10 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const syncedPromptSize = useMemo(() => {
     if (compact || !showCanvas || !renderedCanvasFontSize) return null;
     // Match prompt and choice typography to rendered canvas body text:
-    // compact 14~18px on mobile, prominent 20~23px on tablet/desktop.
-    return Math.round(Math.max(14, Math.min(23, renderedCanvasFontSize * 0.96)) * 10) / 10;
-  }, [compact, showCanvas, renderedCanvasFontSize]);
+    // compact 14~19.5px on mobile, prominent 20~23px on tablet/desktop.
+    const maxPromptSize = canvasContainerWidth && canvasContainerWidth <= 600 ? 19.5 : 23;
+    return Math.round(Math.max(14, Math.min(maxPromptSize, renderedCanvasFontSize * 0.96)) * 10) / 10;
+  }, [compact, showCanvas, renderedCanvasFontSize, canvasContainerWidth]);
   const rootStyle = syncedPromptSize
     ? ({ "--mm-synced-prompt-size": `${syncedPromptSize}px` } as React.CSSProperties)
     : undefined;
@@ -135,7 +138,12 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
               assetBaseUrl={assetBaseUrl}
               maxCanvasHeight={maxCanvasHeight ?? (compact ? 210 : undefined)}
               onCanvasWidthChange={setCanvasWidth}
-              onRenderedFontSizeChange={setRenderedCanvasFontSize}
+              onRenderedFontSizeChange={(fontSize, containerW) => {
+                setRenderedCanvasFontSize(fontSize);
+                if (typeof containerW === "number" && containerW > 0) {
+                  setCanvasContainerWidth(containerW);
+                }
+              }}
             />
           )}
 
