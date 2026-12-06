@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_4_007720",
   "title": "9월 16일의 지혜의 몸무게 예상하기",
   "canvas": {
-    "width": 886,
-    "height": 330,
+    "width": 400,
+    "height": 380,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -81,13 +81,13 @@
       "content": {
         "text": "10. 지혜의 몸무게를 매월 1일에 조사하여 나타낸 꺾은선그래프입니다. 9월 16일의 지혜의 몸무게는 몇 kg이었을까요?",
         "style_role": "body",
-        "x": 32.0,
-        "y": 20.0,
-        "width": 820.0,
-        "height": 52.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 96.0,
         "align": "left",
         "valign": "top",
-        "font_size": 21,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.45,
         "fill": "#202124",
@@ -102,9 +102,9 @@
       "content": {
         "text": "지혜의 몸무게",
         "style_role": "body",
-        "x": 443.0,
-        "y": 78.0,
-        "font_size": 18,
+        "x": 200.0,
+        "y": 120.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -115,9 +115,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 233.0,
-        "y": 104.0,
-        "width": 420.0,
+        "x": 16.0,
+        "y": 146.0,
+        "width": 368.0,
         "height": 156.0,
         "stroke": "#6b7280",
         "stroke_width": 1.2,
@@ -129,9 +129,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 233.0,
-        "y": 104.0,
-        "width": 96.0,
+        "x": 16.0,
+        "y": 146.0,
+        "width": 76.0,
         "height": 124.0,
         "stroke": "#6b7280",
         "stroke_width": 1.0,
@@ -143,9 +143,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 329.0,
-        "y": 228.0,
-        "width": 324.0,
+        "x": 92.0,
+        "y": 270.0,
+        "width": 292.0,
         "height": 32.0,
         "stroke": "#6b7280",
         "stroke_width": 1.0,
@@ -157,10 +157,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 233.0,
-        "y1": 260.0,
-        "x2": 329.0,
-        "y2": 228.0,
+        "x1": 16.0,
+        "y1": 302.0,
+        "x2": 92.0,
+        "y2": 270.0,
         "stroke": "#6b7280",
         "stroke_width": 1.0
       }
@@ -172,9 +172,9 @@
       "content": {
         "text": "(kg)",
         "style_role": "body",
-        "x": 258.0,
-        "y": 110.0,
-        "font_size": 13,
+        "x": 40.0,
+        "y": 152.0,
+        "font_size": 12,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -185,7 +185,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 233 212 Q 338 204, 443 212 T 653 212",
+        "d": "M 16 254 Q 108 246, 200 254 T 384 254",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6b7280",
@@ -198,10 +198,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 329.0,
-        "y1": 196.0,
-        "x2": 653.0,
-        "y2": 196.0,
+        "x1": 92.0,
+        "y1": 238.0,
+        "x2": 384.0,
+        "y2": 238.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -213,8 +213,8 @@
       "content": {
         "text": "32",
         "style_role": "body",
-        "x": 320.0,
-        "y": 190.0,
+        "x": 84.0,
+        "y": 232.0,
         "font_size": 11,
         "align": "end",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -226,10 +226,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 329.0,
-        "y1": 168.0,
-        "x2": 653.0,
-        "y2": 168.0,
+        "x1": 92.0,
+        "y1": 210.0,
+        "x2": 384.0,
+        "y2": 210.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -241,8 +241,8 @@
       "content": {
         "text": "32.5",
         "style_role": "body",
-        "x": 320.0,
-        "y": 162.0,
+        "x": 84.0,
+        "y": 204.0,
         "font_size": 11,
         "align": "end",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -254,10 +254,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 329.0,
-        "y1": 140.0,
-        "x2": 653.0,
-        "y2": 140.0,
+        "x1": 92.0,
+        "y1": 182.0,
+        "x2": 384.0,
+        "y2": 182.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -269,8 +269,8 @@
       "content": {
         "text": "33",
         "style_role": "body",
-        "x": 320.0,
-        "y": 134.0,
+        "x": 84.0,
+        "y": 176.0,
         "font_size": 11,
         "align": "end",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -282,10 +282,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 329.0,
-        "y1": 112.0,
-        "x2": 653.0,
-        "y2": 112.0,
+        "x1": 92.0,
+        "y1": 154.0,
+        "x2": 384.0,
+        "y2": 154.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -297,8 +297,8 @@
       "content": {
         "text": "33.5",
         "style_role": "body",
-        "x": 320.0,
-        "y": 106.0,
+        "x": 84.0,
+        "y": 148.0,
         "font_size": 11,
         "align": "end",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -310,10 +310,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 378.0,
-        "y1": 104.0,
-        "x2": 378.0,
-        "y2": 228.0,
+        "x1": 128.0,
+        "y1": 146.0,
+        "x2": 128.0,
+        "y2": 270.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -325,8 +325,8 @@
       "content": {
         "text": "7",
         "style_role": "body",
-        "x": 378.0,
-        "y": 234.0,
+        "x": 128.0,
+        "y": 276.0,
         "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -338,10 +338,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 432.0,
-        "y1": 104.0,
-        "x2": 432.0,
-        "y2": 228.0,
+        "x1": 183.0,
+        "y1": 146.0,
+        "x2": 183.0,
+        "y2": 270.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -353,8 +353,8 @@
       "content": {
         "text": "8",
         "style_role": "body",
-        "x": 432.0,
-        "y": 234.0,
+        "x": 183.0,
+        "y": 276.0,
         "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -366,10 +366,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 486.0,
-        "y1": 104.0,
-        "x2": 486.0,
-        "y2": 228.0,
+        "x1": 238.0,
+        "y1": 146.0,
+        "x2": 238.0,
+        "y2": 270.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -381,8 +381,8 @@
       "content": {
         "text": "9",
         "style_role": "body",
-        "x": 486.0,
-        "y": 234.0,
+        "x": 238.0,
+        "y": 276.0,
         "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -394,10 +394,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 540.0,
-        "y1": 104.0,
-        "x2": 540.0,
-        "y2": 228.0,
+        "x1": 293.0,
+        "y1": 146.0,
+        "x2": 293.0,
+        "y2": 270.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -409,8 +409,8 @@
       "content": {
         "text": "10",
         "style_role": "body",
-        "x": 540.0,
-        "y": 234.0,
+        "x": 293.0,
+        "y": 276.0,
         "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -422,10 +422,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 594.0,
-        "y1": 104.0,
-        "x2": 594.0,
-        "y2": 228.0,
+        "x1": 348.0,
+        "y1": 146.0,
+        "x2": 348.0,
+        "y2": 270.0,
         "stroke": "#9ca3af",
         "stroke_width": 0.9
       }
@@ -437,8 +437,8 @@
       "content": {
         "text": "11",
         "style_role": "body",
-        "x": 594.0,
-        "y": 234.0,
+        "x": 348.0,
+        "y": 276.0,
         "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -450,10 +450,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 378.0,
-        "y1": 184.8,
-        "x2": 432.0,
-        "y2": 173.6,
+        "x1": 128.0,
+        "y1": 226.8,
+        "x2": 183.0,
+        "y2": 215.6,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -463,10 +463,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 432.0,
-        "y1": 173.6,
-        "x2": 486.0,
-        "y2": 140.0,
+        "x1": 183.0,
+        "y1": 215.6,
+        "x2": 238.0,
+        "y2": 182.0,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -476,10 +476,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 486.0,
-        "y1": 140.0,
-        "x2": 540.0,
-        "y2": 128.8,
+        "x1": 238.0,
+        "y1": 182.0,
+        "x2": 293.0,
+        "y2": 170.8,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -489,10 +489,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 540.0,
-        "y1": 128.8,
-        "x2": 594.0,
-        "y2": 123.2,
+        "x1": 293.0,
+        "y1": 170.8,
+        "x2": 348.0,
+        "y2": 165.2,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -502,9 +502,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 378.0,
-        "cy": 184.8,
-        "r": 3.0,
+        "cx": 128.0,
+        "cy": 226.8,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -515,9 +515,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 432.0,
-        "cy": 173.6,
-        "r": 3.0,
+        "cx": 183.0,
+        "cy": 215.6,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -528,9 +528,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 486.0,
-        "cy": 140.0,
-        "r": 3.0,
+        "cx": 238.0,
+        "cy": 182.0,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -541,9 +541,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 540.0,
-        "cy": 128.8,
-        "r": 3.0,
+        "cx": 293.0,
+        "cy": 170.8,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -554,9 +554,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 594.0,
-        "cy": 123.2,
-        "r": 3.0,
+        "cx": 348.0,
+        "cy": 165.2,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -564,30 +564,36 @@
     },
     {
       "id": "slot.choice.p_l",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "(",
         "style_role": "body",
-        "x": 470.0,
-        "y": 280.0,
-        "font_size": 22,
+        "x": 20.0,
+        "y": 320.0,
+        "width": 18.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "33 kg",
         "style_role": "body",
-        "x": 520.0,
-        "y": 280.0,
-        "font_size": 20,
+        "x": 40.0,
+        "y": 320.0,
+        "width": 90.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -604,30 +610,36 @@
     },
     {
       "id": "slot.choice.cm0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 562.0,
-        "y": 280.0,
-        "font_size": 20,
+        "x": 132.0,
+        "y": 320.0,
+        "width": 14.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "33.1 kg",
         "style_role": "body",
-        "x": 612.0,
-        "y": 280.0,
-        "font_size": 20,
+        "x": 148.0,
+        "y": 320.0,
+        "width": 96.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -644,30 +656,36 @@
     },
     {
       "id": "slot.choice.cm1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 662.0,
-        "y": 280.0,
-        "font_size": 20,
+        "x": 246.0,
+        "y": 320.0,
+        "width": 14.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_2",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "33.2 kg",
         "style_role": "body",
-        "x": 712.0,
-        "y": 280.0,
-        "font_size": 20,
+        "x": 262.0,
+        "y": 320.0,
+        "width": 96.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -684,15 +702,18 @@
     },
     {
       "id": "slot.choice.p_r",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ")",
         "style_role": "body",
-        "x": 764.0,
-        "y": 280.0,
-        "font_size": 22,
+        "x": 360.0,
+        "y": 320.0,
+        "width": 18.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }

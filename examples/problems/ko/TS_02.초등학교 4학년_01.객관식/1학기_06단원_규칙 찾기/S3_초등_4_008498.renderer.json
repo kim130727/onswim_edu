@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_4_008498",
   "view_box": {
-    "width": 886.0,
-    "height": 336.0,
+    "width": 400.0,
+    "height": 390.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,19 +10,19 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 20.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
-        "width": 820.0,
-        "height": 52.0,
-        "max_width": 820.0,
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 82.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 20.0,
-        "data-box-width": 820.0,
-        "data-box-height": 52.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
+        "data-box-height": 82.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
         "data-line-height": 1.45,
@@ -39,9 +39,9 @@
       "id": "slot.diagram.eq_box.rect",
       "type": "rect",
       "attributes": {
-        "x": 293.0,
-        "y": 82.0,
-        "width": 300.0,
+        "x": 36.0,
+        "y": 108.0,
+        "width": 328.0,
         "height": 138.0,
         "fill": "#ffffff",
         "stroke": "#84cc16",
@@ -56,11 +56,11 @@
       "id": "slot.diagram.eq_0.text",
       "type": "text",
       "attributes": {
-        "x": 443.0,
-        "y": 94.0,
+        "x": 200.0,
+        "y": 120.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.diagram.eq_0",
       "refs": {
@@ -72,11 +72,11 @@
       "id": "slot.diagram.eq_1.text",
       "type": "text",
       "attributes": {
-        "x": 443.0,
-        "y": 124.0,
+        "x": 200.0,
+        "y": 150.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.diagram.eq_1",
       "refs": {
@@ -88,11 +88,11 @@
       "id": "slot.diagram.eq_2.text",
       "type": "text",
       "attributes": {
-        "x": 443.0,
-        "y": 154.0,
+        "x": 200.0,
+        "y": 180.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.diagram.eq_2",
       "refs": {
@@ -104,11 +104,11 @@
       "id": "slot.diagram.eq_3.text",
       "type": "text",
       "attributes": {
-        "x": 443.0,
-        "y": 184.0,
+        "x": 200.0,
+        "y": 210.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.diagram.eq_3",
       "refs": {
@@ -120,21 +120,22 @@
       "id": "slot.diagram.desc.text",
       "type": "text_box",
       "attributes": {
-        "x": 80.0,
-        "y": 234.0,
+        "x": 16.0,
+        "y": 260.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0,
-        "width": 726.0,
-        "height": 34.0,
-        "max_width": 726.0,
+        "font-size": 17.0,
+        "width": 368.0,
+        "height": 52.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 80.0,
-        "data-box-y": 234.0,
-        "data-box-width": 726.0,
-        "data-box-height": 34.0,
+        "data-box-x": 16.0,
+        "data-box-y": 260.0,
+        "data-box-width": 368.0,
+        "data-box-height": 52.0,
         "data-text-align": "center",
-        "data-vertical-align": "middle"
+        "data-vertical-align": "middle",
+        "data-line-height": 1.4
       },
       "source_ref": "slot.diagram.desc",
       "refs": {
@@ -144,13 +145,23 @@
     },
     {
       "id": "slot.choice.option_0.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 186.0,
-        "y": 282.0,
+        "x": 16.0,
+        "y": 326.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 17.0,
+        "width": 116.0,
+        "height": 44.0,
+        "max_width": 116.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 16.0,
+        "data-box-y": 326.0,
+        "data-box-width": 116.0,
+        "data-box-height": 44.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -170,13 +181,23 @@
     },
     {
       "id": "slot.choice.option_1.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 443.0,
-        "y": 282.0,
+        "x": 142.0,
+        "y": 326.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 17.0,
+        "width": 116.0,
+        "height": 44.0,
+        "max_width": 116.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 142.0,
+        "data-box-y": 326.0,
+        "data-box-width": 116.0,
+        "data-box-height": 44.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -196,13 +217,23 @@
     },
     {
       "id": "slot.choice.option_2.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 700.0,
-        "y": 282.0,
+        "x": 268.0,
+        "y": 326.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 17.0,
+        "width": 116.0,
+        "height": 44.0,
+        "max_width": 116.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 268.0,
+        "data-box-y": 326.0,
+        "data-box-width": 116.0,
+        "data-box-height": 44.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },

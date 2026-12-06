@@ -74,63 +74,63 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="70. 3가지 모양 조각 중 1가지 모양을 사용하여 지현, 동민, 수아가 정육각형 모양을 채웠습니다. 지현, 동민, 수아의 모양 채우기를 보고 알맞은 말을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=72,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=112,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     diagram_slots = [
         # 표
-        RectSlot(id="slot.diagram.th0", prompt="", x=98, y=106, width=210, height=38, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
-        RectSlot(id="slot.diagram.th1", prompt="", x=308, y=106, width=160, height=38, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
-        RectSlot(id="slot.diagram.th2", prompt="", x=468, y=106, width=160, height=38, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
-        RectSlot(id="slot.diagram.th3", prompt="", x=628, y=106, width=160, height=38, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
-        TextSlot(id="slot.diagram.th0_t", prompt="", text="이름", x=203, y=115, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.th1_t", prompt="", text="지현", x=388, y=115, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.th2_t", prompt="", text="동민", x=548, y=115, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.th3_t", prompt="", text="수아", x=708, y=115, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.th0", prompt="", x=16, y=138, width=80, height=34, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
+        RectSlot(id="slot.diagram.th1", prompt="", x=96, y=138, width=96, height=34, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
+        RectSlot(id="slot.diagram.th2", prompt="", x=192, y=138, width=96, height=34, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
+        RectSlot(id="slot.diagram.th3", prompt="", x=288, y=138, width=96, height=34, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
+        TextSlot(id="slot.diagram.th0_t", prompt="", text="이름", x=56, y=146, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.th1_t", prompt="", text="지현", x=144, y=146, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.th2_t", prompt="", text="동민", x=240, y=146, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.th3_t", prompt="", text="수아", x=336, y=146, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
 
-        RectSlot(id="slot.diagram.tb0", prompt="", x=98, y=144, width=210, height=94, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
-        RectSlot(id="slot.diagram.tb1", prompt="", x=308, y=144, width=160, height=94, fill="#ffffff", stroke="#db2777", stroke_width=1.4),
-        RectSlot(id="slot.diagram.tb2", prompt="", x=468, y=144, width=160, height=94, fill="#ffffff", stroke="#db2777", stroke_width=1.4),
-        RectSlot(id="slot.diagram.tb3", prompt="", x=628, y=144, width=160, height=94, fill="#ffffff", stroke="#db2777", stroke_width=1.4),
-        TextBoxSlot(id="slot.diagram.tb0_t", prompt="", text="정육각형 모양을\n채운 방법", x=108, y=162, width=190, height=58, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.4),
+        RectSlot(id="slot.diagram.tb0", prompt="", x=16, y=172, width=80, height=84, fill="#fdf2f8", stroke="#db2777", stroke_width=1.4),
+        RectSlot(id="slot.diagram.tb1", prompt="", x=96, y=172, width=96, height=84, fill="#ffffff", stroke="#db2777", stroke_width=1.4),
+        RectSlot(id="slot.diagram.tb2", prompt="", x=192, y=172, width=96, height=84, fill="#ffffff", stroke="#db2777", stroke_width=1.4),
+        RectSlot(id="slot.diagram.tb3", prompt="", x=288, y=172, width=96, height=84, fill="#ffffff", stroke="#db2777", stroke_width=1.4),
+        TextBoxSlot(id="slot.diagram.tb0_t", prompt="", text="정육각형 모양을\n채운 방법", x=19, y=176, width=74, height=76, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35),
 
         # 지현: 사다리꼴 2개
-        PolygonSlot(id="slot.diagram.hex1", prompt="", points=[(368, 155), (408, 155), (428, 191), (408, 227), (368, 227), (348, 191)], fill="#fb7185", stroke="#be123c", stroke_width=1.4),
-        LineSlot(id="slot.diagram.hex1_l", prompt="", x1=348, y1=191, x2=428, y2=191, stroke="#be123c", stroke_width=1.2),
+        PolygonSlot(id="slot.diagram.hex1", prompt="", points=[(128, 185), (160, 185), (176, 214), (160, 243), (128, 243), (112, 214)], fill="#fb7185", stroke="#be123c", stroke_width=1.4),
+        LineSlot(id="slot.diagram.hex1_l", prompt="", x1=112, y1=214, x2=176, y2=214, stroke="#be123c", stroke_width=1.2),
 
         # 동민: 평행사변형 3개
-        PolygonSlot(id="slot.diagram.hex2", prompt="", points=[(528, 155), (568, 155), (588, 191), (568, 227), (528, 227), (508, 191)], fill="#38bdf8", stroke="#0369a1", stroke_width=1.4),
-        LineSlot(id="slot.diagram.hex2_l1", prompt="", x1=548, y1=191, x2=508, y2=191, stroke="#0369a1", stroke_width=1.2),
-        LineSlot(id="slot.diagram.hex2_l2", prompt="", x1=548, y1=191, x2=568, y2=155, stroke="#0369a1", stroke_width=1.2),
-        LineSlot(id="slot.diagram.hex2_l3", prompt="", x1=548, y1=191, x2=568, y2=227, stroke="#0369a1", stroke_width=1.2),
+        PolygonSlot(id="slot.diagram.hex2", prompt="", points=[(224, 185), (256, 185), (272, 214), (256, 243), (224, 243), (208, 214)], fill="#38bdf8", stroke="#0369a1", stroke_width=1.4),
+        LineSlot(id="slot.diagram.hex2_l1", prompt="", x1=240, y1=214, x2=208, y2=214, stroke="#0369a1", stroke_width=1.2),
+        LineSlot(id="slot.diagram.hex2_l2", prompt="", x1=240, y1=214, x2=256, y2=185, stroke="#0369a1", stroke_width=1.2),
+        LineSlot(id="slot.diagram.hex2_l3", prompt="", x1=240, y1=214, x2=256, y2=243, stroke="#0369a1", stroke_width=1.2),
 
         # 수아: 정삼각형 6개
-        PolygonSlot(id="slot.diagram.hex3", prompt="", points=[(688, 155), (728, 155), (748, 191), (728, 227), (688, 227), (668, 191)], fill="#4ade80", stroke="#15803d", stroke_width=1.4),
-        LineSlot(id="slot.diagram.hex3_l1", prompt="", x1=668, y1=191, x2=748, y2=191, stroke="#15803d", stroke_width=1.2),
-        LineSlot(id="slot.diagram.hex3_l2", prompt="", x1=688, y1=155, x2=728, y2=227, stroke="#15803d", stroke_width=1.2),
-        LineSlot(id="slot.diagram.hex3_l3", prompt="", x1=728, y1=155, x2=688, y2=227, stroke="#15803d", stroke_width=1.2),
+        PolygonSlot(id="slot.diagram.hex3", prompt="", points=[(320, 185), (352, 185), (368, 214), (352, 243), (320, 243), (304, 214)], fill="#4ade80", stroke="#15803d", stroke_width=1.4),
+        LineSlot(id="slot.diagram.hex3_l1", prompt="", x1=304, y1=214, x2=368, y2=214, stroke="#15803d", stroke_width=1.2),
+        LineSlot(id="slot.diagram.hex3_l2", prompt="", x1=320, y1=185, x2=352, y2=243, stroke="#15803d", stroke_width=1.2),
+        LineSlot(id="slot.diagram.hex3_l3", prompt="", x1=352, y1=185, x2=320, y2=243, stroke="#15803d", stroke_width=1.2),
 
         # 말풍선 & 캐릭터
-        CircleSlot(id="slot.diagram.boy", prompt="", cx=256, cy=292, r=24, fill="#fde68a", stroke="#92400e", stroke_width=1.4),
-        RectSlot(id="slot.diagram.bubble", prompt="", x=316, y=252, width=424, height=82, fill="#ffffff", stroke="#111827", stroke_width=1.5, rx=28, ry=28),
+        CircleSlot(id="slot.diagram.boy", prompt="", cx=38, cy=312, r=20, fill="#fde68a", stroke="#92400e", stroke_width=1.4),
+        RectSlot(id="slot.diagram.bubble", prompt="", x=68, y=274, width=316, height=78, fill="#ffffff", stroke="#111827", stroke_width=1.5, rx=20, ry=20),
         TextBoxSlot(
             id="slot.diagram.bubble_txt",
             prompt="",
             text="모양 조각을 서로 ( 겹치게 , 겹치지 않게 )\n빈틈없이 이어 붙여서 모양을 채웠어.",
-            x=332,
-            y=266,
-            width=392,
-            height=54,
-            font_size=18,
+            x=78,
+            y=282,
+            width=296,
+            height=62,
+            font_size=14,
             font_family='"Noto Sans KR", sans-serif',
             fill="#111827",
             align="center",
@@ -139,16 +139,16 @@ def build_problem_template() -> ProblemTemplate:
         ),
     ]
 
-    choice_0 = RectSlot(id="slot.choice.option_0", prompt="", x=238, y=354, width=176, height=46, fill="#f8fafc", stroke="#94a3b8", stroke_width=1.5, rx=8, ry=8, interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "겹치게", "group_id": "slot.choice.group", "include_in_submission": True})
-    diagram_slots.append(TextSlot(id="slot.diagram.c0_t", prompt="", text="겹치게", x=326, y=366, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+    choice_0 = RectSlot(id="slot.choice.option_0", prompt="", x=16, y=370, width=176, height=48, fill="#f8fafc", stroke="#94a3b8", stroke_width=1.5, rx=8, ry=8, interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "겹치게", "group_id": "slot.choice.group", "include_in_submission": True})
+    diagram_slots.append(TextSlot(id="slot.diagram.c0_t", prompt="", text="겹치게", x=104, y=384, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
-    choice_1 = RectSlot(id="slot.choice.option_1", prompt="", x=472, y=354, width=176, height=46, fill="#f8fafc", stroke="#94a3b8", stroke_width=1.5, rx=8, ry=8, interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "겹치지 않게", "group_id": "slot.choice.group", "include_in_submission": True})
-    diagram_slots.append(TextSlot(id="slot.diagram.c1_t", prompt="", text="겹치지 않게", x=560, y=366, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+    choice_1 = RectSlot(id="slot.choice.option_1", prompt="", x=208, y=370, width=176, height=48, fill="#f8fafc", stroke="#94a3b8", stroke_width=1.5, rx=8, ry=8, interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "겹치지 않게", "group_id": "slot.choice.group", "include_in_submission": True})
+    diagram_slots.append(TextSlot(id="slot.diagram.c1_t", prompt="", text="겹치지 않게", x=296, y=384, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
-        canvas=Canvas(width=886, height=424, coordinate_mode="logical"),
+        canvas=Canvas(width=400, height=440, coordinate_mode="logical"),
         regions=(
             Region(id="region.stem", role="stem", flow="absolute", slot_ids=("slot.stem.question",)),
             Region(id="region.choices", role="choices", flow="absolute", slot_ids=("slot.choice.option_0", "slot.choice.option_1")),

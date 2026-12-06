@@ -33,7 +33,9 @@
         "id": "slot.choice.cm",
         "type": "text",
         "properties": {
-          "text": ","
+          "text": ",",
+          "width": 16,
+          "height": 40
         },
         "refs": [
           {
@@ -51,7 +53,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "같은"
+          "text": "같은",
+          "width": 96,
+          "height": 40
         },
         "refs": [
           {
@@ -69,7 +73,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "다른"
+          "text": "다른",
+          "width": 96,
+          "height": 40
         },
         "refs": [
           {
@@ -87,7 +93,9 @@
         "id": "slot.choice.pre",
         "type": "text",
         "properties": {
-          "text": "백의 자리 수와 일의 자리 수가 ("
+          "text": "백의 자리 수와 일의 자리 수가 (",
+          "width": 368,
+          "height": 30
         },
         "refs": [
           {
@@ -105,7 +113,9 @@
         "id": "slot.choice.suf",
         "type": "text",
         "properties": {
-          "text": ") 세 자리 수가 나옵니다."
+          "text": ") 세 자리 수가 나옵니다.",
+          "width": 368,
+          "height": 30
         },
         "refs": [
           {
@@ -123,7 +133,9 @@
         "id": "slot.diagram.desc",
         "type": "text",
         "properties": {
-          "text": "11, 22, 33, 44에 각각 11을 곱하면"
+          "text": "11, 22, 33, 44에 각각 11을 곱하면",
+          "width": 368,
+          "height": 32
         },
         "refs": [
           {
@@ -213,9 +225,9 @@
         "id": "slot.diagram.eq_box",
         "type": "rect_slot",
         "properties": {
-          "x": 293,
-          "y": 76,
-          "width": 300,
+          "x": 46,
+          "y": 82,
+          "width": 308,
           "height": 138,
           "stroke": "#8b5cf6",
           "stroke_width": 1.6,
@@ -242,8 +254,8 @@
         "type": "question",
         "properties": {
           "text": "26. 곱셈식에서 규칙을 찾아 알맞은 것을 선택하세요.",
-          "width": 820,
-          "height": 44
+          "width": 368,
+          "height": 56
         },
         "refs": [
           {

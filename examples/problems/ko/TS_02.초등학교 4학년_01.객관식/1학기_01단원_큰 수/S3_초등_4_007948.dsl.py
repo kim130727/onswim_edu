@@ -90,39 +90,39 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="8. 수직선을 보고 28300과 28600의 크기를 비교하여 알맞은 수를 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=58,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     # 왼쪽 '작은 수' / 오른쪽 '큰 수' 배지
     left_badge_bg = RectSlot(
         id="slot.diagram.left_badge_bg",
         prompt="",
-        x=36,
-        y=114,
-        width=88,
-        height=38,
+        x=16,
+        y=86,
+        width=72,
+        height=30,
         fill="#fef3c7",
         stroke="#f59e0b",
         stroke_width=1.5,
-        rx=16,
-        ry=16,
+        rx=14,
+        ry=14,
     )
     left_badge_text = TextSlot(
         id="slot.diagram.left_badge_text",
         prompt="",
         text="작은 수",
-        x=80,
-        y=121,
-        font_size=18,
+        x=52,
+        y=91,
+        font_size=14,
         font_family='"Noto Sans KR", sans-serif',
         fill="#1f2937",
         align="center",
@@ -130,94 +130,98 @@ def build_problem_template() -> ProblemTemplate:
     right_badge_bg = RectSlot(
         id="slot.diagram.right_badge_bg",
         prompt="",
-        x=762,
-        y=114,
-        width=88,
-        height=38,
+        x=312,
+        y=86,
+        width=72,
+        height=30,
         fill="#fef3c7",
         stroke="#f59e0b",
         stroke_width=1.5,
-        rx=16,
-        ry=16,
+        rx=14,
+        ry=14,
     )
     right_badge_text = TextSlot(
         id="slot.diagram.right_badge_text",
         prompt="",
         text="큰 수",
-        x=806,
-        y=121,
-        font_size=18,
+        x=348,
+        y=91,
+        font_size=14,
         font_family='"Noto Sans KR", sans-serif',
         fill="#1f2937",
         align="center",
     )
 
-    # 수직선 본선 (x=136..750, y=133)
+    # 수직선 본선 (x=20..380, y=164)
     axis_line = LineSlot(
         id="slot.diagram.axis_line",
         prompt="",
-        x1=136,
-        y1=133,
-        x2=750,
-        y2=133,
+        x1=20,
+        y1=164,
+        x2=380,
+        y2=164,
         stroke="#111827",
         stroke_width=2,
     )
 
-    # 10개 눈금 (28100 ~ 29000, 간격 60px: x=173 + i*60)
+    # 10개 눈금 (28100 ~ 29000, 간격 35px: x=42 + i*35)
     ticks = []
     for i in range(10):
-        tx = 173 + i * 60
+        tx = 42 + i * 35
         ticks.append(
             LineSlot(
                 id=f"slot.diagram.tick_{i}",
                 prompt="",
                 x1=tx,
-                y1=125,
+                y1=156,
                 x2=tx,
-                y2=141,
+                y2=172,
                 stroke="#111827",
                 stroke_width=1.5,
             )
         )
 
-    label_28100 = TextSlot(id="slot.diagram.label_28100", prompt="", text="28100", x=173, y=148, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    label_28500 = TextSlot(id="slot.diagram.label_28500", prompt="", text="28500", x=413, y=148, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    label_29000 = TextSlot(id="slot.diagram.label_29000", prompt="", text="29000", x=713, y=148, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    label_28100 = TextSlot(id="slot.diagram.label_28100", prompt="", text="28100", x=42, y=178, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    label_28500 = TextSlot(id="slot.diagram.label_28500", prompt="", text="28500", x=182, y=178, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    label_29000 = TextSlot(id="slot.diagram.label_29000", prompt="", text="29000", x=357, y=178, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
-    dot_28300 = CircleSlot(id="slot.diagram.dot_28300", prompt="", cx=293, cy=133, r=5, fill="#ec4899", stroke="#ec4899", stroke_width=1)
-    dot_28600 = CircleSlot(id="slot.diagram.dot_28600", prompt="", cx=473, cy=133, r=5, fill="#ec4899", stroke="#ec4899", stroke_width=1)
+    dot_28300 = CircleSlot(id="slot.diagram.dot_28300", prompt="", cx=112, cy=164, r=5, fill="#ec4899", stroke="#ec4899", stroke_width=1)
+    dot_28600 = CircleSlot(id="slot.diagram.dot_28600", prompt="", cx=217, cy=164, r=5, fill="#ec4899", stroke="#ec4899", stroke_width=1)
 
-    top_28300 = TextSlot(id="slot.diagram.top_28300", prompt="", text="28300", x=293, y=96, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#ec4899", align="center")
-    top_28600 = TextSlot(id="slot.diagram.top_28600", prompt="", text="28600", x=473, y=96, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#ec4899", align="center")
+    top_28300 = TextSlot(id="slot.diagram.top_28300", prompt="", text="28300", x=112, y=132, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#ec4899", align="center")
+    top_28600 = TextSlot(id="slot.diagram.top_28600", prompt="", text="28600", x=217, y=132, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#ec4899", align="center")
 
     # 설명 문장 및 선택 영역
     desc_text = TextBoxSlot(
         id="slot.diagram.desc_text",
         prompt="",
         text="수직선에서 오른쪽에 위치한 수가 왼쪽에 위치한 수보다 더 큰 수이므로",
-        x=60,
-        y=200,
-        width=766,
-        height=36,
-        font_size=21,
+        x=16,
+        y=214,
+        width=368,
+        height=50,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
+        line_height=1.4,
     )
 
-    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=265, y=252, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=78, y=282, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="28300",
-        x=320,
-        y=252,
-        font_size=22,
+        x=92,
+        y=274,
+        width=92,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -227,17 +231,20 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=375, y=252, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=196, y=282, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="28600",
-        x=430,
-        y=252,
-        font_size=22,
+        x=208,
+        y=274,
+        width=92,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -247,7 +254,20 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=")이 더 큰 수입니다.", x=575, y=252, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    paren_right = TextBoxSlot(
+        id="slot.choice.paren_right",
+        prompt="",
+        text=")이 더 큰 수입니다.",
+        x=16,
+        y=320,
+        width=368,
+        height=32,
+        font_size=18,
+        font_family='"Noto Sans KR", sans-serif',
+        fill="#111827",
+        align="center",
+        valign="middle",
+    )
 
     diagram_slot_ids = (
         "slot.diagram.left_badge_bg",
@@ -270,8 +290,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=320,
+            width=400,
+            height=368,
             coordinate_mode="logical",
         ),
         regions=(

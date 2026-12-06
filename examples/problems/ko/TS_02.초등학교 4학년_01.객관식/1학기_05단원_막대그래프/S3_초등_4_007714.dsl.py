@@ -86,35 +86,35 @@ SEMANTIC = {
 # ==============================================================================
 def _build_temp_chart() -> list:
     slots = [
-        TextSlot(id="slot.diagram.title", prompt="", text="교실의 온도", x=443, y=82, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        RectSlot(id="slot.diagram.frame", prompt="", x=243, y=108, width=400, height=136, fill="#ffffff", stroke="#6b7280", stroke_width=1.2),
-        RectSlot(id="slot.diagram.ybox", prompt="", x=243, y=108, width=96, height=104, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        RectSlot(id="slot.diagram.xbox", prompt="", x=339, y=212, width=304, height=32, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        LineSlot(id="slot.diagram.diag", prompt="", x1=243, y1=244, x2=339, y2=212, stroke="#6b7280", stroke_width=1),
-        TextSlot(id="slot.diagram.unit", prompt="", text="(℃)", x=268, y=114, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.wy", prompt="", text="온도", x=264, y=218, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.wx", prompt="", text="시각", x=318, y=224, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.title", prompt="", text="교실의 온도", x=200, y=108, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.frame", prompt="", x=16, y=134, width=368, height=156, fill="#ffffff", stroke="#6b7280", stroke_width=1.2),
+        RectSlot(id="slot.diagram.ybox", prompt="", x=16, y=134, width=76, height=120, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        RectSlot(id="slot.diagram.xbox", prompt="", x=92, y=254, width=292, height=36, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        LineSlot(id="slot.diagram.diag", prompt="", x1=16, y1=290, x2=92, y2=254, stroke="#6b7280", stroke_width=1),
+        TextSlot(id="slot.diagram.unit", prompt="", text="(℃)", x=42, y=140, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.wy", prompt="", text="온도", x=36, y=260, font_size=11, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.wx", prompt="", text="시각", x=74, y=270, font_size=11, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
     ]
 
     for v in range(0, 16, 5):
-        gy = round(212 - (v / 18) * 96, 1)
-        slots.append(LineSlot(id=f"slot.diagram.grid_{v}", prompt="", x1=339, y1=gy, x2=643, y2=gy, stroke="#9ca3af", stroke_width=0.9))
-        slots.append(TextSlot(id=f"slot.diagram.ylbl_{v}", prompt="", text=str(v), x=328, y=gy - 6, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="end"))
+        gy = round(254 - (v / 18) * 110, 1)
+        slots.append(LineSlot(id=f"slot.diagram.grid_{v}", prompt="", x1=92, y1=gy, x2=384, y2=gy, stroke="#9ca3af", stroke_width=0.9))
+        slots.append(TextSlot(id=f"slot.diagram.ylbl_{v}", prompt="", text=str(v), x=84, y=gy - 6, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="end"))
 
     times = ["11", "12", "1", "2", "3"]
     vals = [9, 11, 15, 16, 14]
     pts = []
     for i, (tm, val) in enumerate(zip(times, vals)):
-        px = 382 + i * 54
-        py = round(212 - (val / 18) * 96, 1)
+        px = 128 + i * 55
+        py = round(254 - (val / 18) * 110, 1)
         pts.append((px, py))
-        slots.append(LineSlot(id=f"slot.diagram.vgrid_{i}", prompt="", x1=px, y1=108, x2=px, y2=212, stroke="#9ca3af", stroke_width=0.9))
-        slots.append(TextSlot(id=f"slot.diagram.xlbl_{i}", prompt="", text=tm, x=px, y=216, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        slots.append(LineSlot(id=f"slot.diagram.vgrid_{i}", prompt="", x1=px, y1=134, x2=px, y2=254, stroke="#9ca3af", stroke_width=0.9))
+        slots.append(TextSlot(id=f"slot.diagram.xlbl_{i}", prompt="", text=tm, x=px, y=262, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     for i in range(len(pts) - 1):
         slots.append(LineSlot(id=f"slot.diagram.seg_{i}", prompt="", x1=pts[i][0], y1=pts[i][1], x2=pts[i + 1][0], y2=pts[i + 1][1], stroke="#ec4899", stroke_width=2))
     for i, (px, py) in enumerate(pts):
-        slots.append(CircleSlot(id=f"slot.diagram.dot_{i}", prompt="", cx=px, cy=py, r=3, fill="#111827", stroke="#111827", stroke_width=1))
+        slots.append(CircleSlot(id=f"slot.diagram.dot_{i}", prompt="", cx=px, cy=py, r=3.5, fill="#111827", stroke="#111827", stroke_width=1))
 
     return slots
 
@@ -126,11 +126,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="3. 교실의 온도를 조사하여 나타낸 꺾은선그래프입니다. 교실의 온도가 어떻게 변하는지 알맞은 말을 선택하세요.",
-        x=32,
-        y=20,
-        width=820,
-        height=52,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=82,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -140,11 +140,11 @@ def build_problem_template() -> ProblemTemplate:
 
     diagram_slots = _build_temp_chart()
 
-    c_pre = TextSlot(id="slot.choice.pre", prompt="", text="교실의 온도가 (", x=156, y=268, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="높아지다가 낮아지고", x=338, y=268, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "높아지다가 낮아지고", "group_id": "slot.choice.group", "include_in_submission": True})
-    cm = TextSlot(id="slot.choice.cm", prompt="", text=",", x=448, y=268, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="낮아지다가 높아지고", x=558, y=268, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "낮아지다가 높아지고", "group_id": "slot.choice.group", "include_in_submission": True})
-    c_suf = TextSlot(id="slot.choice.suf", prompt="", text=") 있습니다.", x=720, y=268, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    c_pre = TextBoxSlot(id="slot.choice.pre", prompt="", text="교실의 온도가 (", x=16, y=306, width=368, height=30, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="높아지다가 낮아지고", x=44, y=344, width=312, height=42, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "높아지다가 낮아지고", "group_id": "slot.choice.group", "include_in_submission": True})
+    cm = TextBoxSlot(id="slot.choice.cm", prompt="", text=",", x=184, y=388, width=32, height=20, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="낮아지다가 높아지고", x=44, y=410, width=312, height=42, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "낮아지다가 높아지고", "group_id": "slot.choice.group", "include_in_submission": True})
+    c_suf = TextBoxSlot(id="slot.choice.suf", prompt="", text=") 있습니다.", x=16, y=458, width=368, height=30, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
     choice_slots = (c_pre, c0, cm, c1, c_suf)
 
@@ -152,8 +152,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=320,
+            width=400,
+            height=508,
             coordinate_mode="logical",
         ),
         regions=(

@@ -54,7 +54,9 @@
         "id": "slot.choice.cm",
         "type": "text",
         "properties": {
-          "text": ","
+          "text": ",",
+          "width": 32,
+          "height": 20
         },
         "refs": [
           {
@@ -72,7 +74,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "높아지다가 낮아지고"
+          "text": "높아지다가 낮아지고",
+          "width": 312,
+          "height": 42
         },
         "refs": [
           {
@@ -90,7 +94,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "낮아지다가 높아지고"
+          "text": "낮아지다가 높아지고",
+          "width": 312,
+          "height": 42
         },
         "refs": [
           {
@@ -108,7 +114,9 @@
         "id": "slot.choice.pre",
         "type": "text",
         "properties": {
-          "text": "교실의 온도가 ("
+          "text": "교실의 온도가 (",
+          "width": 368,
+          "height": 30
         },
         "refs": [
           {
@@ -126,7 +134,9 @@
         "id": "slot.choice.suf",
         "type": "text",
         "properties": {
-          "text": ") 있습니다."
+          "text": ") 있습니다.",
+          "width": 368,
+          "height": 30
         },
         "refs": [
           {
@@ -144,10 +154,10 @@
         "id": "slot.diagram.diag",
         "type": "line_slot",
         "properties": {
-          "x1": 243,
-          "y1": 244,
-          "x2": 339,
-          "y2": 212,
+          "x1": 16,
+          "y1": 290,
+          "x2": 92,
+          "y2": 254,
           "stroke": "#6b7280",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -170,9 +180,9 @@
         "id": "slot.diagram.dot_0",
         "type": "circle_slot",
         "properties": {
-          "cx": 382,
-          "cy": 164.0,
-          "r": 3,
+          "cx": 128,
+          "cy": 199.0,
+          "r": 3.5,
           "stroke": "#111827",
           "stroke_width": 1,
           "fill": "#111827",
@@ -195,9 +205,9 @@
         "id": "slot.diagram.dot_1",
         "type": "circle_slot",
         "properties": {
-          "cx": 436,
-          "cy": 153.3,
-          "r": 3,
+          "cx": 183,
+          "cy": 186.8,
+          "r": 3.5,
           "stroke": "#111827",
           "stroke_width": 1,
           "fill": "#111827",
@@ -220,9 +230,9 @@
         "id": "slot.diagram.dot_2",
         "type": "circle_slot",
         "properties": {
-          "cx": 490,
-          "cy": 132.0,
-          "r": 3,
+          "cx": 238,
+          "cy": 162.3,
+          "r": 3.5,
           "stroke": "#111827",
           "stroke_width": 1,
           "fill": "#111827",
@@ -245,9 +255,9 @@
         "id": "slot.diagram.dot_3",
         "type": "circle_slot",
         "properties": {
-          "cx": 544,
-          "cy": 126.7,
-          "r": 3,
+          "cx": 293,
+          "cy": 156.2,
+          "r": 3.5,
           "stroke": "#111827",
           "stroke_width": 1,
           "fill": "#111827",
@@ -270,9 +280,9 @@
         "id": "slot.diagram.dot_4",
         "type": "circle_slot",
         "properties": {
-          "cx": 598,
-          "cy": 137.3,
-          "r": 3,
+          "cx": 348,
+          "cy": 168.4,
+          "r": 3.5,
           "stroke": "#111827",
           "stroke_width": 1,
           "fill": "#111827",
@@ -295,10 +305,10 @@
         "id": "slot.diagram.frame",
         "type": "rect_slot",
         "properties": {
-          "x": 243,
-          "y": 108,
-          "width": 400,
-          "height": 136,
+          "x": 16,
+          "y": 134,
+          "width": 368,
+          "height": 156,
           "stroke": "#6b7280",
           "stroke_width": 1.2,
           "rx": null,
@@ -323,10 +333,10 @@
         "id": "slot.diagram.grid_0",
         "type": "line_slot",
         "properties": {
-          "x1": 339,
-          "y1": 212.0,
-          "x2": 643,
-          "y2": 212.0,
+          "x1": 92,
+          "y1": 254.0,
+          "x2": 384,
+          "y2": 254.0,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -349,10 +359,10 @@
         "id": "slot.diagram.grid_10",
         "type": "line_slot",
         "properties": {
-          "x1": 339,
-          "y1": 158.7,
-          "x2": 643,
-          "y2": 158.7,
+          "x1": 92,
+          "y1": 192.9,
+          "x2": 384,
+          "y2": 192.9,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -375,10 +385,10 @@
         "id": "slot.diagram.grid_15",
         "type": "line_slot",
         "properties": {
-          "x1": 339,
-          "y1": 132.0,
-          "x2": 643,
-          "y2": 132.0,
+          "x1": 92,
+          "y1": 162.3,
+          "x2": 384,
+          "y2": 162.3,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -401,10 +411,10 @@
         "id": "slot.diagram.grid_5",
         "type": "line_slot",
         "properties": {
-          "x1": 339,
-          "y1": 185.3,
-          "x2": 643,
-          "y2": 185.3,
+          "x1": 92,
+          "y1": 223.4,
+          "x2": 384,
+          "y2": 223.4,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -427,10 +437,10 @@
         "id": "slot.diagram.seg_0",
         "type": "line_slot",
         "properties": {
-          "x1": 382,
-          "y1": 164.0,
-          "x2": 436,
-          "y2": 153.3,
+          "x1": 128,
+          "y1": 199.0,
+          "x2": 183,
+          "y2": 186.8,
           "stroke": "#ec4899",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -453,10 +463,10 @@
         "id": "slot.diagram.seg_1",
         "type": "line_slot",
         "properties": {
-          "x1": 436,
-          "y1": 153.3,
-          "x2": 490,
-          "y2": 132.0,
+          "x1": 183,
+          "y1": 186.8,
+          "x2": 238,
+          "y2": 162.3,
           "stroke": "#ec4899",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -479,10 +489,10 @@
         "id": "slot.diagram.seg_2",
         "type": "line_slot",
         "properties": {
-          "x1": 490,
-          "y1": 132.0,
-          "x2": 544,
-          "y2": 126.7,
+          "x1": 238,
+          "y1": 162.3,
+          "x2": 293,
+          "y2": 156.2,
           "stroke": "#ec4899",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -505,10 +515,10 @@
         "id": "slot.diagram.seg_3",
         "type": "line_slot",
         "properties": {
-          "x1": 544,
-          "y1": 126.7,
-          "x2": 598,
-          "y2": 137.3,
+          "x1": 293,
+          "y1": 156.2,
+          "x2": 348,
+          "y2": 168.4,
           "stroke": "#ec4899",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -567,10 +577,10 @@
         "id": "slot.diagram.vgrid_0",
         "type": "line_slot",
         "properties": {
-          "x1": 382,
-          "y1": 108,
-          "x2": 382,
-          "y2": 212,
+          "x1": 128,
+          "y1": 134,
+          "x2": 128,
+          "y2": 254,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -593,10 +603,10 @@
         "id": "slot.diagram.vgrid_1",
         "type": "line_slot",
         "properties": {
-          "x1": 436,
-          "y1": 108,
-          "x2": 436,
-          "y2": 212,
+          "x1": 183,
+          "y1": 134,
+          "x2": 183,
+          "y2": 254,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -619,10 +629,10 @@
         "id": "slot.diagram.vgrid_2",
         "type": "line_slot",
         "properties": {
-          "x1": 490,
-          "y1": 108,
-          "x2": 490,
-          "y2": 212,
+          "x1": 238,
+          "y1": 134,
+          "x2": 238,
+          "y2": 254,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -645,10 +655,10 @@
         "id": "slot.diagram.vgrid_3",
         "type": "line_slot",
         "properties": {
-          "x1": 544,
-          "y1": 108,
-          "x2": 544,
-          "y2": 212,
+          "x1": 293,
+          "y1": 134,
+          "x2": 293,
+          "y2": 254,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -671,10 +681,10 @@
         "id": "slot.diagram.vgrid_4",
         "type": "line_slot",
         "properties": {
-          "x1": 598,
-          "y1": 108,
-          "x2": 598,
-          "y2": 212,
+          "x1": 348,
+          "y1": 134,
+          "x2": 348,
+          "y2": 254,
           "stroke": "#9ca3af",
           "stroke_width": 0.9,
           "stroke_dasharray": null,
@@ -733,10 +743,10 @@
         "id": "slot.diagram.xbox",
         "type": "rect_slot",
         "properties": {
-          "x": 339,
-          "y": 212,
-          "width": 304,
-          "height": 32,
+          "x": 92,
+          "y": 254,
+          "width": 292,
+          "height": 36,
           "stroke": "#6b7280",
           "stroke_width": 1,
           "rx": null,
@@ -851,10 +861,10 @@
         "id": "slot.diagram.ybox",
         "type": "rect_slot",
         "properties": {
-          "x": 243,
-          "y": 108,
-          "width": 96,
-          "height": 104,
+          "x": 16,
+          "y": 134,
+          "width": 76,
+          "height": 120,
           "stroke": "#6b7280",
           "stroke_width": 1,
           "rx": null,
@@ -952,8 +962,8 @@
         "type": "question",
         "properties": {
           "text": "3. 교실의 온도를 조사하여 나타낸 꺾은선그래프입니다. 교실의 온도가 어떻게 변하는지 알맞은 말을 선택하세요.",
-          "width": 820,
-          "height": 52
+          "width": 368,
+          "height": 82
         },
         "refs": [
           {

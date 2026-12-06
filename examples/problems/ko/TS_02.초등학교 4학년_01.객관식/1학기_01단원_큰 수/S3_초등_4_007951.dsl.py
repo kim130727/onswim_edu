@@ -89,29 +89,32 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="9. 가격이 더 낮은 휴대 전화를 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=48,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     # 휴대 전화 '가'
-    choice_ga = TextSlot(
+    choice_ga = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="가",
-        x=265,
-        y=96,
-        font_size=24,
+        x=48,
+        y=76,
+        width=128,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -121,23 +124,26 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    phone_ga_body = RectSlot(id="slot.diagram.phone_ga_body", prompt="", x=295, y=88, width=88, height=156, fill="#1f2937", stroke="#111827", stroke_width=2, rx=12, ry=12)
-    phone_ga_screen = RectSlot(id="slot.diagram.phone_ga_screen", prompt="", x=303, y=108, width=72, height=112, fill="#ecfccb", stroke="#4b5563", stroke_width=1, rx=4, ry=4)
-    phone_ga_time = TextSlot(id="slot.diagram.phone_ga_time", prompt="", text="2:45", x=339, y=120, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    phone_ga_btn = CircleSlot(id="slot.diagram.phone_ga_btn", prompt="", cx=339, cy=232, r=7, fill="#374151", stroke="#9ca3af", stroke_width=1)
-    price_ga = TextSlot(id="slot.diagram.price_ga", prompt="", text="865000원", x=339, y=262, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    phone_ga_body = RectSlot(id="slot.diagram.phone_ga_body", prompt="", x=72, y=124, width=80, height=140, fill="#1f2937", stroke="#111827", stroke_width=2, rx=10, ry=10)
+    phone_ga_screen = RectSlot(id="slot.diagram.phone_ga_screen", prompt="", x=80, y=140, width=64, height=100, fill="#ecfccb", stroke="#4b5563", stroke_width=1, rx=4, ry=4)
+    phone_ga_time = TextSlot(id="slot.diagram.phone_ga_time", prompt="", text="2:45", x=112, y=154, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    phone_ga_btn = CircleSlot(id="slot.diagram.phone_ga_btn", prompt="", cx=112, cy=252, r=6, fill="#374151", stroke="#9ca3af", stroke_width=1)
+    price_ga = TextSlot(id="slot.diagram.price_ga", prompt="", text="865000원", x=112, y=276, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     # 휴대 전화 '나'
-    choice_na = TextSlot(
+    choice_na = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="나",
-        x=565,
-        y=96,
-        font_size=24,
+        x=224,
+        y=76,
+        width=128,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -147,16 +153,16 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    phone_na_body = RectSlot(id="slot.diagram.phone_na_body", prompt="", x=595, y=88, width=88, height=156, fill="#1f2937", stroke="#111827", stroke_width=2, rx=12, ry=12)
-    phone_na_screen = RectSlot(id="slot.diagram.phone_na_screen", prompt="", x=603, y=108, width=72, height=112, fill="#e0f2fe", stroke="#4b5563", stroke_width=1, rx=4, ry=4)
-    phone_na_btn = CircleSlot(id="slot.diagram.phone_na_btn", prompt="", cx=639, cy=232, r=7, fill="#374151", stroke="#9ca3af", stroke_width=1)
-    price_na = TextSlot(id="slot.diagram.price_na", prompt="", text="1020000원", x=639, y=262, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    phone_na_body = RectSlot(id="slot.diagram.phone_na_body", prompt="", x=248, y=124, width=80, height=140, fill="#1f2937", stroke="#111827", stroke_width=2, rx=10, ry=10)
+    phone_na_screen = RectSlot(id="slot.diagram.phone_na_screen", prompt="", x=256, y=140, width=64, height=100, fill="#e0f2fe", stroke="#4b5563", stroke_width=1, rx=4, ry=4)
+    phone_na_btn = CircleSlot(id="slot.diagram.phone_na_btn", prompt="", cx=288, cy=252, r=6, fill="#374151", stroke="#9ca3af", stroke_width=1)
+    price_na = TextSlot(id="slot.diagram.price_na", prompt="", text="1020000원", x=288, y=276, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
+            width=400,
             height=320,
             coordinate_mode="logical",
         ),

@@ -89,72 +89,75 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="18. 1억을 바르게 설명한 사람의 이름을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=54,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    # 규리 (왼쪽)
-    gr_bubble = RectSlot(id="slot.diagram.gr_bubble", prompt="", x=116, y=88, width=210, height=96, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=18, ry=18)
+    # 규리 (위쪽)
+    gr_bubble = RectSlot(id="slot.diagram.gr_bubble", prompt="", x=114, y=84, width=264, height=84, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=16, ry=16)
     gr_text = TextBoxSlot(
         id="slot.diagram.gr_text",
         prompt="",
         text="1000만이\n10개인 수야.",
         x=126,
-        y=102,
-        width=190,
-        height=68,
-        font_size=20,
+        y=94,
+        width=240,
+        height=64,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
-        line_height=1.4,
+        line_height=1.35,
     )
-    gr_head = CircleSlot(id="slot.diagram.gr_head", prompt="", cx=382, cy=136, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    gr_badge = RectSlot(id="slot.diagram.gr_badge", prompt="", x=346, y=172, width=72, height=32, fill="#ecfdf5", stroke="#22c55e", stroke_width=1.2, rx=6, ry=6)
-    gr_name = TextSlot(id="slot.diagram.gr_name", prompt="", text="규리", x=382, y=177, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    gr_head = CircleSlot(id="slot.diagram.gr_head", prompt="", cx=64, cy=112, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    gr_badge = RectSlot(id="slot.diagram.gr_badge", prompt="", x=30, y=142, width=68, height=28, fill="#ecfdf5", stroke="#22c55e", stroke_width=1.2, rx=6, ry=6)
+    gr_name = TextSlot(id="slot.diagram.gr_name", prompt="", text="규리", x=64, y=146, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
-    # 동준 (오른쪽)
-    dj_head = CircleSlot(id="slot.diagram.dj_head", prompt="", cx=504, cy=136, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    dj_badge = RectSlot(id="slot.diagram.dj_badge", prompt="", x=468, y=172, width=72, height=32, fill="#ecfdf5", stroke="#22c55e", stroke_width=1.2, rx=6, ry=6)
-    dj_name = TextSlot(id="slot.diagram.dj_name", prompt="", text="동준", x=504, y=177, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    dj_bubble = RectSlot(id="slot.diagram.dj_bubble", prompt="", x=560, y=88, width=220, height=96, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=18, ry=18)
+    # 동준 (아래쪽)
+    dj_head = CircleSlot(id="slot.diagram.dj_head", prompt="", cx=64, cy=216, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    dj_badge = RectSlot(id="slot.diagram.dj_badge", prompt="", x=30, y=246, width=68, height=28, fill="#ecfdf5", stroke="#22c55e", stroke_width=1.2, rx=6, ry=6)
+    dj_name = TextSlot(id="slot.diagram.dj_name", prompt="", text="동준", x=64, y=250, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    dj_bubble = RectSlot(id="slot.diagram.dj_bubble", prompt="", x=114, y=188, width=264, height=84, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=16, ry=16)
     dj_text = TextBoxSlot(
         id="slot.diagram.dj_text",
         prompt="",
         text="9999만보다\n10만 큰 수야.",
-        x=570,
-        y=102,
-        width=200,
-        height=68,
+        x=126,
+        y=198,
+        width=240,
+        height=64,
+        font_size=18,
+        font_family='"Noto Sans KR", sans-serif',
+        fill="#111827",
+        align="center",
+        valign="middle",
+        line_height=1.35,
+    )
+
+    # 선택 영역: ( 규리 , 동준 )
+    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=76, y=300, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
+        id="slot.choice.option_0",
+        prompt="",
+        text="규리",
+        x=94,
+        y=292,
+        width=90,
+        height=40,
         font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
-        line_height=1.4,
-    )
-
-    # 선택 영역: ( 규리 , 동준 )
-    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=356, y=236, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
-        id="slot.choice.option_0",
-        prompt="",
-        text="규리",
-        x=402,
-        y=236,
-        font_size=22,
-        font_family='"Noto Sans KR", sans-serif',
-        fill="#111827",
-        align="center",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -164,17 +167,20 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=443, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=200, y=300, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="동준",
-        x=484,
-        y=236,
-        font_size=22,
+        x=216,
+        y=292,
+        width=90,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -184,14 +190,14 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=")", x=530, y=236, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=")", x=324, y=300, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=300,
+            width=400,
+            height=352,
             coordinate_mode="logical",
         ),
         regions=(

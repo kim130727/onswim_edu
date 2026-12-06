@@ -88,11 +88,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="25. 덧셈식에서 규칙을 찾아 바르게 설명한 것을 선택하세요.",
-        x=32,
-        y=20,
-        width=820,
-        height=44,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=56,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -100,7 +100,7 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.45,
     )
 
-    eq_box = RectSlot(id="slot.diagram.eq_box", prompt="", x=206, y=76, width=474, height=138, fill="#ffffff", stroke="#f87171", stroke_width=1.6)
+    eq_box = RectSlot(id="slot.diagram.eq_box", prompt="", x=16, y=82, width=368, height=136, fill="#ffffff", stroke="#f87171", stroke_width=1.6)
     eqs = [
         "1 + 2 + 1 = 4",
         "1 + 2 + 3 + 2 + 1 = 9",
@@ -108,35 +108,43 @@ def build_problem_template() -> ProblemTemplate:
         "1 + 2 + 3 + 4 + 5 + 4 + 3 + 2 + 1 = 25",
     ]
     eq_slots = [
-        TextSlot(id=f"slot.diagram.eq_{i}", prompt="", text=eq, x=443, y=88 + i * 30, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+        TextSlot(id=f"slot.diagram.eq_{i}", prompt="", text=eq, x=200, y=94 + i * 30, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
         for i, eq in enumerate(eqs)
     ]
 
-    card_0 = RectSlot(id="slot.diagram.card_0", prompt="", x=116, y=228, width=654, height=44, fill="#fce7f3", stroke="#f472b6", stroke_width=1.2)
-    c0 = TextSlot(
+    card_0 = RectSlot(id="slot.diagram.card_0", prompt="", x=16, y=234, width=368, height=52, fill="#fce7f3", stroke="#f472b6", stroke_width=1.2)
+    c0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="덧셈식의 가운데 수가 2씩 커져요.",
-        x=443,
-        y=238,
-        font_size=19,
+        x=24,
+        y=234,
+        width=352,
+        height=52,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
+        line_height=1.35,
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "덧셈식의 가운데 수가 2씩 커져요.", "group_id": "slot.choice.group", "include_in_submission": True},
     )
 
-    card_1 = RectSlot(id="slot.diagram.card_1", prompt="", x=116, y=284, width=654, height=44, fill="#fce7f3", stroke="#f472b6", stroke_width=1.2)
-    c1 = TextSlot(
+    card_1 = RectSlot(id="slot.diagram.card_1", prompt="", x=16, y=298, width=368, height=64, fill="#fce7f3", stroke="#f472b6", stroke_width=1.2)
+    c1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="계산 결과는 덧셈식의 가운데 수를 두 번 곱한 것과 같아요.",
-        x=443,
-        y=294,
-        font_size=19,
+        x=24,
+        y=298,
+        width=352,
+        height=64,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
+        line_height=1.35,
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "계산 결과는 덧셈식의 가운데 수를 두 번 곱한 것과 같아요.", "group_id": "slot.choice.group", "include_in_submission": True},
     )
 
@@ -144,8 +152,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=352,
+            width=400,
+            height=382,
             coordinate_mode="logical",
         ),
         regions=(

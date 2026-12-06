@@ -87,11 +87,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="19. 몫이 더 큰 것을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
+        x=16,
+        y=16,
+        width=368,
         height=44,
-        font_size=22,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -99,31 +99,37 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.5,
     )
 
-    card_0 = RectSlot(id="slot.diagram.card_0", prompt="", x=180, y=96, width=230, height=72, fill="#d8dcf0", stroke="#b8bfe3", stroke_width=1.2, rx=4, ry=4)
-    choice_0 = TextSlot(
+    card_0 = RectSlot(id="slot.diagram.card_0", prompt="", x=40, y=76, width=320, height=64, fill="#d8dcf0", stroke="#b8bfe3", stroke_width=1.2, rx=6, ry=6)
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="360 ÷ 40",
-        x=295,
-        y=118,
-        font_size=24,
+        x=40,
+        y=76,
+        width=320,
+        height=64,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "360 ÷ 40", "group_id": "slot.choice.group", "include_in_submission": True},
     )
 
-    card_1 = RectSlot(id="slot.diagram.card_1", prompt="", x=476, y=96, width=230, height=72, fill="#d8dcf0", stroke="#b8bfe3", stroke_width=1.2, rx=4, ry=4)
-    choice_1 = TextSlot(
+    card_1 = RectSlot(id="slot.diagram.card_1", prompt="", x=40, y=156, width=320, height=64, fill="#d8dcf0", stroke="#b8bfe3", stroke_width=1.2, rx=6, ry=6)
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="420 ÷ 60",
-        x=591,
-        y=118,
-        font_size=24,
+        x=40,
+        y=156,
+        width=320,
+        height=64,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "420 ÷ 60", "group_id": "slot.choice.group", "include_in_submission": True},
     )
 
@@ -131,8 +137,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=220,
+            width=400,
+            height=244,
             coordinate_mode="logical",
         ),
         regions=(

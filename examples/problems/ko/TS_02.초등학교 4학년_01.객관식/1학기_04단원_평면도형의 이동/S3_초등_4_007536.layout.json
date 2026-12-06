@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_4_007536",
   "title": "삼각자 2개로 평행한 직선을 긋는 이유 알기",
   "canvas": {
-    "width": 886,
-    "height": 390,
+    "width": 400,
+    "height": 674,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -60,15 +60,15 @@
       "content": {
         "text": "72. 삼각자를 사용하여 주어진 직선과 평행한 직선을 긋는 방법입니다. 주어진 직선과 그은 직선이 서로 평행한 이유에 맞게 알맞은 말을 선택하세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 24.0,
-        "width": 820.0,
-        "height": 56.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 96.0,
         "align": "left",
         "valign": "top",
-        "font_size": 22,
+        "font_size": 16,
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "line_height": 1.5,
+        "line_height": 1.45,
         "fill": "#202124",
         "semantic_role": "question",
         "semantic_role_source": "inferred"
@@ -81,16 +81,16 @@
       "content": {
         "points": [
           [
-            184.0,
-            176.0
+            99.0,
+            206.0
           ],
           [
-            242.0,
-            176.0
+            157.0,
+            206.0
           ],
           [
-            242.0,
-            94.0
+            157.0,
+            124.0
           ]
         ],
         "stroke": "#0284c7",
@@ -105,16 +105,16 @@
       "content": {
         "points": [
           [
-            242.0,
-            94.0
+            157.0,
+            124.0
           ],
           [
-            360.0,
-            94.0
+            275.0,
+            124.0
           ],
           [
-            242.0,
-            152.0
+            157.0,
+            182.0
           ]
         ],
         "stroke": "#0284c7",
@@ -127,10 +127,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 242.0,
-        "y1": 94.0,
-        "x2": 386.0,
-        "y2": 94.0,
+        "x1": 157.0,
+        "y1": 124.0,
+        "x2": 301.0,
+        "y2": 124.0,
         "stroke": "#111827",
         "stroke_width": 1.8
       }
@@ -140,10 +140,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 144.0,
-        "y": 194.0,
-        "width": 250.0,
-        "height": 74.0,
+        "x": 36.0,
+        "y": 218.0,
+        "width": 328.0,
+        "height": 60.0,
         "stroke": "#f9a8d4",
         "stroke_width": 1.0,
         "rx": 8.0,
@@ -158,13 +158,13 @@
       "content": {
         "text": "삼각자 2개를 직각을 낀\n변끼리 맞닿게 놓습니다.",
         "style_role": "body",
-        "x": 154.0,
-        "y": 202.0,
-        "width": 230.0,
-        "height": 58.0,
+        "x": 44.0,
+        "y": 222.0,
+        "width": 312.0,
+        "height": 52.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 17,
+        "font_size": 15,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.35,
         "fill": "#111827"
@@ -175,11 +175,11 @@
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "➡",
+        "text": "⬇",
         "style_role": "body",
-        "x": 443.0,
-        "y": 126.0,
-        "font_size": 24,
+        "x": 200.0,
+        "y": 286.0,
+        "font_size": 22,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#6b7280"
@@ -192,16 +192,16 @@
       "content": {
         "points": [
           [
-            524.0,
-            176.0
+            99.0,
+            404.0
           ],
           [
-            582.0,
-            176.0
+            157.0,
+            404.0
           ],
           [
-            582.0,
-            94.0
+            157.0,
+            322.0
           ]
         ],
         "stroke": "#0284c7",
@@ -216,16 +216,16 @@
       "content": {
         "points": [
           [
-            582.0,
-            122.0
+            157.0,
+            350.0
           ],
           [
-            700.0,
-            122.0
+            275.0,
+            350.0
           ],
           [
-            582.0,
-            176.0
+            157.0,
+            404.0
           ]
         ],
         "stroke": "#0284c7",
@@ -238,10 +238,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 582.0,
-        "y1": 94.0,
-        "x2": 726.0,
-        "y2": 94.0,
+        "x1": 157.0,
+        "y1": 322.0,
+        "x2": 301.0,
+        "y2": 322.0,
         "stroke": "#111827",
         "stroke_width": 1.8
       }
@@ -251,10 +251,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 582.0,
-        "y1": 122.0,
-        "x2": 726.0,
-        "y2": 122.0,
+        "x1": 157.0,
+        "y1": 350.0,
+        "x2": 301.0,
+        "y2": 350.0,
         "stroke": "#111827",
         "stroke_width": 1.8
       }
@@ -264,10 +264,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 486.0,
-        "y": 194.0,
-        "width": 264.0,
-        "height": 74.0,
+        "x": 36.0,
+        "y": 416.0,
+        "width": 328.0,
+        "height": 72.0,
         "stroke": "#f9a8d4",
         "stroke_width": 1.0,
         "rx": 8.0,
@@ -282,13 +282,13 @@
       "content": {
         "text": "왼쪽 삼각자를 고정시키고\n오른쪽 삼각자를 움직여\n평행한 직선을 긋습니다.",
         "style_role": "body",
-        "x": 496.0,
-        "y": 198.0,
-        "width": 244.0,
-        "height": 66.0,
+        "x": 44.0,
+        "y": 420.0,
+        "width": 312.0,
+        "height": 64.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 16,
+        "font_size": 15,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.3,
         "fill": "#111827"
@@ -299,29 +299,33 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 156.0,
-        "y": 288.0,
-        "width": 510.0,
-        "height": 84.0,
+        "x": 16.0,
+        "y": 506.0,
+        "width": 368.0,
+        "height": 104.0,
         "stroke": "#374151",
         "stroke_width": 1.4,
-        "rx": 24.0,
-        "ry": 24.0,
+        "rx": 20.0,
+        "ry": 20.0,
         "fill": "#ffffff"
       }
     },
     {
       "id": "slot.diagram.b_line1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "움직이지 않은 삼각자의 한 변에 대해 주어진 직선과",
         "style_role": "body",
-        "x": 411.0,
-        "y": 304.0,
-        "font_size": 18,
+        "x": 24.0,
+        "y": 514.0,
+        "width": 352.0,
+        "height": 42.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 14,
         "font_family": "\"Noto Sans KR\", sans-serif",
+        "line_height": 1.35,
         "fill": "#111827"
       }
     },
@@ -330,9 +334,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 726.0,
-        "cy": 330.0,
-        "r": 28.0,
+        "cx": 354.0,
+        "cy": 636.0,
+        "r": 20.0,
         "stroke": "#78350f",
         "stroke_width": 1.5,
         "fill": "#fde68a"
@@ -345,9 +349,9 @@
       "content": {
         "text": "그은 직선이 각각 서로 (",
         "style_role": "body",
-        "x": 292.0,
-        "y": 336.0,
-        "font_size": 18,
+        "x": 96.0,
+        "y": 571.0,
+        "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -355,15 +359,18 @@
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "수직",
         "style_role": "body",
-        "x": 414.0,
-        "y": 336.0,
-        "font_size": 18,
+        "x": 166.0,
+        "y": 558.0,
+        "width": 44.0,
+        "height": 42.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 15,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -385,9 +392,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 444.0,
-        "y": 336.0,
-        "font_size": 18,
+        "x": 214.0,
+        "y": 571.0,
+        "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -395,15 +402,18 @@
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "평행",
         "style_role": "body",
-        "x": 474.0,
-        "y": 336.0,
-        "font_size": 18,
+        "x": 218.0,
+        "y": 558.0,
+        "width": 44.0,
+        "height": 42.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 15,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -425,9 +435,9 @@
       "content": {
         "text": ")이 되기 때문이야.",
         "style_role": "body",
-        "x": 568.0,
-        "y": 336.0,
-        "font_size": 18,
+        "x": 316.0,
+        "y": 571.0,
+        "font_size": 14,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"

@@ -1,7 +1,7 @@
 {
   "problem_id": "S3_초등_4_007951",
   "view_box": {
-    "width": 886.0,
+    "width": 400.0,
     "height": 320.0,
     "background": "#FFFFFF"
   },
@@ -10,22 +10,22 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 24.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
-        "width": 820.0,
-        "height": 44.0,
-        "max_width": 820.0,
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 48.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 24.0,
-        "data-box-width": 820.0,
-        "data-box-height": 44.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
+        "data-box-height": 48.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.5,
+        "data-line-height": 1.45,
         "data-semantic-role": "question",
         "data-semantic-role-source": "explicit"
       },
@@ -39,15 +39,15 @@
       "id": "slot.diagram.phone_ga_body.rect",
       "type": "rect",
       "attributes": {
-        "x": 295.0,
-        "y": 88.0,
-        "width": 88.0,
-        "height": 156.0,
+        "x": 72.0,
+        "y": 124.0,
+        "width": 80.0,
+        "height": 140.0,
         "fill": "#1f2937",
         "stroke": "#111827",
         "stroke-width": 2.0,
-        "rx": 12.0,
-        "ry": 12.0
+        "rx": 10.0,
+        "ry": 10.0
       },
       "source_ref": "slot.diagram.phone_ga_body",
       "refs": {
@@ -58,10 +58,10 @@
       "id": "slot.diagram.phone_ga_screen.rect",
       "type": "rect",
       "attributes": {
-        "x": 303.0,
-        "y": 108.0,
-        "width": 72.0,
-        "height": 112.0,
+        "x": 80.0,
+        "y": 140.0,
+        "width": 64.0,
+        "height": 100.0,
         "fill": "#ecfccb",
         "stroke": "#4b5563",
         "stroke-width": 1.0,
@@ -77,15 +77,15 @@
       "id": "slot.diagram.phone_na_body.rect",
       "type": "rect",
       "attributes": {
-        "x": 595.0,
-        "y": 88.0,
-        "width": 88.0,
-        "height": 156.0,
+        "x": 248.0,
+        "y": 124.0,
+        "width": 80.0,
+        "height": 140.0,
         "fill": "#1f2937",
         "stroke": "#111827",
         "stroke-width": 2.0,
-        "rx": 12.0,
-        "ry": 12.0
+        "rx": 10.0,
+        "ry": 10.0
       },
       "source_ref": "slot.diagram.phone_na_body",
       "refs": {
@@ -96,10 +96,10 @@
       "id": "slot.diagram.phone_na_screen.rect",
       "type": "rect",
       "attributes": {
-        "x": 603.0,
-        "y": 108.0,
-        "width": 72.0,
-        "height": 112.0,
+        "x": 256.0,
+        "y": 140.0,
+        "width": 64.0,
+        "height": 100.0,
         "fill": "#e0f2fe",
         "stroke": "#4b5563",
         "stroke-width": 1.0,
@@ -115,9 +115,9 @@
       "id": "slot.diagram.phone_ga_btn.circle",
       "type": "circle",
       "attributes": {
-        "cx": 339.0,
-        "cy": 232.0,
-        "r": 7.0,
+        "cx": 112.0,
+        "cy": 252.0,
+        "r": 6.0,
         "stroke": "#9ca3af",
         "stroke-width": 1.0,
         "fill": "#374151"
@@ -131,9 +131,9 @@
       "id": "slot.diagram.phone_na_btn.circle",
       "type": "circle",
       "attributes": {
-        "cx": 639.0,
-        "cy": 232.0,
-        "r": 7.0,
+        "cx": 288.0,
+        "cy": 252.0,
+        "r": 6.0,
         "stroke": "#9ca3af",
         "stroke-width": 1.0,
         "fill": "#374151"
@@ -147,11 +147,11 @@
       "id": "slot.diagram.phone_ga_time.text",
       "type": "text",
       "attributes": {
-        "x": 339.0,
-        "y": 120.0,
+        "x": 112.0,
+        "y": 154.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 18.0
+        "font-size": 16.0
       },
       "source_ref": "slot.diagram.phone_ga_time",
       "refs": {
@@ -163,11 +163,11 @@
       "id": "slot.diagram.price_ga.text",
       "type": "text",
       "attributes": {
-        "x": 339.0,
-        "y": 262.0,
+        "x": 112.0,
+        "y": 276.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 19.0
       },
       "source_ref": "slot.diagram.price_ga",
       "refs": {
@@ -179,11 +179,11 @@
       "id": "slot.diagram.price_na.text",
       "type": "text",
       "attributes": {
-        "x": 639.0,
-        "y": 262.0,
+        "x": 288.0,
+        "y": 276.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 19.0
       },
       "source_ref": "slot.diagram.price_na",
       "refs": {
@@ -193,13 +193,23 @@
     },
     {
       "id": "slot.choice.option_0.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 265.0,
-        "y": 96.0,
+        "x": 48.0,
+        "y": 76.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
+        "font-size": 20.0,
+        "width": 128.0,
+        "height": 40.0,
+        "max_width": 128.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 48.0,
+        "data-box-y": 76.0,
+        "data-box-width": 128.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -219,13 +229,23 @@
     },
     {
       "id": "slot.choice.option_1.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 565.0,
-        "y": 96.0,
+        "x": 224.0,
+        "y": 76.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
+        "font-size": 20.0,
+        "width": 128.0,
+        "height": 40.0,
+        "max_width": 128.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 224.0,
+        "data-box-y": 76.0,
+        "data-box-width": 128.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },

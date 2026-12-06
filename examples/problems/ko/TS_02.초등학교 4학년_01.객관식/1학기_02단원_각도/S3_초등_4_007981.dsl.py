@@ -98,77 +98,86 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="89. 세 각 중에서 가장 큰 각을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
+        x=16,
+        y=16,
+        width=368,
         height=44,
-        font_size=22,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    outer_box = RectSlot(id="slot.diagram.outer_box", prompt="", x=46, y=82, width=794, height=180, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.8, rx=4, ry=4)
+    outer_box = RectSlot(id="slot.diagram.outer_box", prompt="", x=16, y=72, width=368, height=404, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.8, rx=6, ry=6)
 
-    # 각 가
-    choice_ga = TextSlot(
+    # 각 가 (원래 비율 1:1 유지)
+    choice_ga = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="가",
-        x=88,
-        y=102,
-        font_size=24,
+        x=32,
+        y=94,
+        width=64,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "가", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    ga_l = LineSlot(id="slot.diagram.ga_l", prompt="", x1=196, y1=224, x2=114, y2=124, stroke="#111827", stroke_width=2)
-    ga_r = LineSlot(id="slot.diagram.ga_r", prompt="", x1=196, y1=224, x2=282, y2=124, stroke="#111827", stroke_width=2)
-    ga_arc = PathSlot(id="slot.diagram.ga_arc", prompt="", d="M 182 207 A 22 22 0 0 1 210 207", fill="none", stroke="#ec4899", stroke_width=1.6)
+    ga_l = LineSlot(id="slot.diagram.ga_l", prompt="", x1=220, y1=200, x2=138, y2=100, stroke="#111827", stroke_width=2)
+    ga_r = LineSlot(id="slot.diagram.ga_r", prompt="", x1=220, y1=200, x2=306, y2=100, stroke="#111827", stroke_width=2)
+    ga_arc = PathSlot(id="slot.diagram.ga_arc", prompt="", d="M 206 183 A 22 22 0 0 1 234 183", fill="none", stroke="#ec4899", stroke_width=1.6)
 
-    # 각 나
-    choice_na = TextSlot(
+    # 각 나 (원래 비율 1:1 유지)
+    choice_na = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="나",
-        x=356,
-        y=102,
-        font_size=24,
+        x=32,
+        y=234,
+        width=64,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "나", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    na_h = LineSlot(id="slot.diagram.na_h", prompt="", x1=390, y1=224, x2=532, y2=224, stroke="#111827", stroke_width=2)
-    na_s = LineSlot(id="slot.diagram.na_s", prompt="", x1=532, y1=224, x2=426, y2=128, stroke="#111827", stroke_width=2)
-    na_arc = PathSlot(id="slot.diagram.na_arc", prompt="", d="M 508 224 A 24 24 0 0 1 514 208", fill="none", stroke="#ec4899", stroke_width=1.6)
+    na_h = LineSlot(id="slot.diagram.na_h", prompt="", x1=150, y1=336, x2=292, y2=336, stroke="#111827", stroke_width=2)
+    na_s = LineSlot(id="slot.diagram.na_s", prompt="", x1=292, y1=336, x2=186, y2=240, stroke="#111827", stroke_width=2)
+    na_arc = PathSlot(id="slot.diagram.na_arc", prompt="", d="M 268 336 A 24 24 0 0 1 274 320", fill="none", stroke="#ec4899", stroke_width=1.6)
 
-    # 각 다 (둔각 ~124도)
-    choice_da = TextSlot(
+    # 각 다 (둔각 ~124도, 원래 비율 1:1 유지)
+    choice_da = TextBoxSlot(
         id="slot.choice.option_2",
         prompt="",
         text="다",
-        x=612,
-        y=102,
-        font_size=24,
+        x=32,
+        y=384,
+        width=64,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "다", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    da_l = LineSlot(id="slot.diagram.da_l", prompt="", x1=718, y1=142, x2=620, y2=202, stroke="#111827", stroke_width=2)
-    da_r = LineSlot(id="slot.diagram.da_r", prompt="", x1=718, y1=142, x2=818, y2=202, stroke="#111827", stroke_width=2)
-    da_arc = PathSlot(id="slot.diagram.da_arc", prompt="", d="M 699 154 A 22 22 0 0 0 737 154", fill="none", stroke="#ec4899", stroke_width=1.6)
+    da_l = LineSlot(id="slot.diagram.da_l", prompt="", x1=228, y1=392, x2=130, y2=452, stroke="#111827", stroke_width=2)
+    da_r = LineSlot(id="slot.diagram.da_r", prompt="", x1=228, y1=392, x2=328, y2=452, stroke="#111827", stroke_width=2)
+    da_arc = PathSlot(id="slot.diagram.da_arc", prompt="", d="M 209 404 A 22 22 0 0 0 247 404", fill="none", stroke="#ec4899", stroke_width=1.6)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=290,
+            width=400,
+            height=496,
             coordinate_mode="logical",
         ),
         regions=(

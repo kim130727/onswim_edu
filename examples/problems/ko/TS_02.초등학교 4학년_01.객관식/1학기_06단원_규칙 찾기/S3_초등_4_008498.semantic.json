@@ -34,7 +34,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "① 일, 20"
+          "text": "① 일, 20",
+          "width": 116,
+          "height": 44
         },
         "refs": [
           {
@@ -52,7 +54,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "② 십, 20"
+          "text": "② 십, 20",
+          "width": 116,
+          "height": 44
         },
         "refs": [
           {
@@ -70,7 +74,9 @@
         "id": "slot.choice.option_2",
         "type": "text",
         "properties": {
-          "text": "③ 백, 100"
+          "text": "③ 백, 100",
+          "width": 116,
+          "height": 44
         },
         "refs": [
           {
@@ -89,8 +95,8 @@
         "type": "text",
         "properties": {
           "text": "㉠의 자리 수가 각각 1씩 커지면 두 수의 합은 ㉡씩 커집니다.",
-          "width": 726,
-          "height": 34
+          "width": 368,
+          "height": 52
         },
         "refs": [
           {
@@ -180,9 +186,9 @@
         "id": "slot.diagram.eq_box",
         "type": "rect_slot",
         "properties": {
-          "x": 293,
-          "y": 82,
-          "width": 300,
+          "x": 36,
+          "y": 108,
+          "width": 328,
           "height": 138,
           "stroke": "#84cc16",
           "stroke_width": 1.6,
@@ -209,8 +215,8 @@
         "type": "question",
         "properties": {
           "text": "24. 덧셈식에서 규칙을 찾아 ㉠, ㉡에 알맞은 것을 차례로 쓴 것은 어느 것인지 고르세요.",
-          "width": 820,
-          "height": 52
+          "width": 368,
+          "height": 82
         },
         "refs": [
           {

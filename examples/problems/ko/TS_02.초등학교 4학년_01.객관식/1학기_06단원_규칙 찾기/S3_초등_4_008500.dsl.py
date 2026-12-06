@@ -88,11 +88,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="26. 곱셈식에서 규칙을 찾아 알맞은 것을 선택하세요.",
-        x=32,
-        y=20,
-        width=820,
-        height=44,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=56,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -100,7 +100,7 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.45,
     )
 
-    eq_box = RectSlot(id="slot.diagram.eq_box", prompt="", x=293, y=76, width=300, height=138, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.6)
+    eq_box = RectSlot(id="slot.diagram.eq_box", prompt="", x=46, y=82, width=308, height=138, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.6)
     eqs = [
         "11 × 11 = 121",
         "22 × 11 = 242",
@@ -108,24 +108,24 @@ def build_problem_template() -> ProblemTemplate:
         "44 × 11 = 484",
     ]
     eq_slots = [
-        TextSlot(id=f"slot.diagram.eq_{i}", prompt="", text=eq, x=443, y=88 + i * 30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+        TextSlot(id=f"slot.diagram.eq_{i}", prompt="", text=eq, x=200, y=94 + i * 30, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
         for i, eq in enumerate(eqs)
     ]
 
-    desc = TextSlot(id="slot.diagram.desc", prompt="", text="11, 22, 33, 44에 각각 11을 곱하면", x=443, y=228, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    desc = TextBoxSlot(id="slot.diagram.desc", prompt="", text="11, 22, 33, 44에 각각 11을 곱하면", x=16, y=234, width=368, height=32, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
-    c_pre = TextSlot(id="slot.choice.pre", prompt="", text="백의 자리 수와 일의 자리 수가 (", x=250, y=268, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="같은", x=422, y=268, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "같은", "group_id": "slot.choice.group", "include_in_submission": True})
-    cm = TextSlot(id="slot.choice.cm", prompt="", text=",", x=450, y=268, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="다른", x=478, y=268, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "다른", "group_id": "slot.choice.group", "include_in_submission": True})
-    c_suf = TextSlot(id="slot.choice.suf", prompt="", text=") 세 자리 수가 나옵니다.", x=618, y=268, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    c_pre = TextBoxSlot(id="slot.choice.pre", prompt="", text="백의 자리 수와 일의 자리 수가 (", x=16, y=270, width=368, height=30, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="같은", x=92, y=306, width=96, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "같은", "group_id": "slot.choice.group", "include_in_submission": True})
+    cm = TextBoxSlot(id="slot.choice.cm", prompt="", text=",", x=192, y=306, width=16, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="다른", x=212, y=306, width=96, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "다른", "group_id": "slot.choice.group", "include_in_submission": True})
+    c_suf = TextBoxSlot(id="slot.choice.suf", prompt="", text=") 세 자리 수가 나옵니다.", x=16, y=352, width=368, height=30, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=320,
+            width=400,
+            height=402,
             coordinate_mode="logical",
         ),
         regions=(

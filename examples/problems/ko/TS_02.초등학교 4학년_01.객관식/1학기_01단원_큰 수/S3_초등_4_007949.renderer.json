@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_4_007949",
   "view_box": {
-    "width": 886.0,
-    "height": 330.0,
+    "width": 400.0,
+    "height": 388.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,22 +10,22 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 24.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
-        "width": 820.0,
-        "height": 44.0,
-        "max_width": 820.0,
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 48.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 24.0,
-        "data-box-width": 820.0,
-        "data-box-height": 44.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
+        "data-box-height": 48.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.5,
+        "data-line-height": 1.45,
         "data-semantic-role": "question",
         "data-semantic-role-source": "inferred"
       },
@@ -39,10 +39,10 @@
       "id": "slot.diagram.loco_chimney.rect",
       "type": "rect",
       "attributes": {
-        "x": 165.0,
+        "x": 84.0,
         "y": 82.0,
-        "width": 22.0,
-        "height": 30.0,
+        "width": 16.0,
+        "height": 20.0,
         "fill": "#d9f99d",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
@@ -60,24 +60,24 @@
       "attributes": {
         "points": [
           [
-            85.0,
-            200.0
+            26.0,
+            152.0
           ],
           [
-            105.0,
-            130.0
+            40.0,
+            108.0
           ],
           [
-            155.0,
-            112.0
+            74.0,
+            98.0
           ],
           [
-            200.0,
-            112.0
+            108.0,
+            98.0
           ],
           [
-            200.0,
-            200.0
+            108.0,
+            152.0
           ]
         ],
         "stroke": "#4d7c0f",
@@ -93,15 +93,15 @@
       "id": "slot.diagram.loco_window.rect",
       "type": "rect",
       "attributes": {
-        "x": 162.0,
-        "y": 126.0,
-        "width": 28.0,
-        "height": 34.0,
+        "x": 82.0,
+        "y": 106.0,
+        "width": 20.0,
+        "height": 24.0,
         "fill": "#e0f2fe",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
-        "rx": 4.0,
-        "ry": 4.0
+        "rx": 3.0,
+        "ry": 3.0
       },
       "source_ref": "slot.diagram.loco_window",
       "refs": {
@@ -112,15 +112,15 @@
       "id": "slot.diagram.loco_base.rect",
       "type": "rect",
       "attributes": {
-        "x": 74.0,
-        "y": 200.0,
-        "width": 130.0,
-        "height": 16.0,
+        "x": 20.0,
+        "y": 152.0,
+        "width": 92.0,
+        "height": 11.0,
         "fill": "#fdba74",
         "stroke": "#c2410c",
         "stroke-width": 1.5,
-        "rx": 6.0,
-        "ry": 6.0
+        "rx": 5.0,
+        "ry": 5.0
       },
       "source_ref": "slot.diagram.loco_base",
       "refs": {
@@ -131,9 +131,9 @@
       "id": "slot.diagram.loco_w1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 100.0,
-        "cy": 224.0,
-        "r": 14.0,
+        "cx": 38.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -147,9 +147,9 @@
       "id": "slot.diagram.loco_w2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 140.0,
-        "cy": 224.0,
-        "r": 14.0,
+        "cx": 66.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -163,9 +163,9 @@
       "id": "slot.diagram.loco_w3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 182.0,
-        "cy": 224.0,
-        "r": 14.0,
+        "cx": 94.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -179,10 +179,10 @@
       "id": "slot.diagram.car_body_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 222.0,
-        "y": 114.0,
-        "width": 108.0,
-        "height": 86.0,
+        "x": 128.0,
+        "y": 96.0,
+        "width": 110.0,
+        "height": 56.0,
         "fill": "#bef264",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
@@ -198,10 +198,10 @@
       "id": "slot.diagram.car_panel_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 232.0,
-        "y": 130.0,
-        "width": 88.0,
-        "height": 52.0,
+        "x": 136.0,
+        "y": 106.0,
+        "width": 94.0,
+        "height": 36.0,
         "fill": "#d9f99d",
         "stroke": "#4d7c0f",
         "stroke-width": 1.2,
@@ -217,15 +217,15 @@
       "id": "slot.diagram.car_base_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 220.0,
-        "y": 200.0,
-        "width": 112.0,
-        "height": 16.0,
+        "x": 126.0,
+        "y": 152.0,
+        "width": 114.0,
+        "height": 11.0,
         "fill": "#fdba74",
         "stroke": "#c2410c",
         "stroke-width": 1.5,
-        "rx": 6.0,
-        "ry": 6.0
+        "rx": 5.0,
+        "ry": 5.0
       },
       "source_ref": "slot.diagram.car_base_0",
       "refs": {
@@ -236,9 +236,9 @@
       "id": "slot.diagram.car_w1_0.circle",
       "type": "circle",
       "attributes": {
-        "cx": 248.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 152.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -252,9 +252,9 @@
       "id": "slot.diagram.car_w2_0.circle",
       "type": "circle",
       "attributes": {
-        "cx": 304.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 214.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -268,10 +268,10 @@
       "id": "slot.diagram.car_body_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 348.0,
-        "y": 114.0,
-        "width": 108.0,
-        "height": 86.0,
+        "x": 254.0,
+        "y": 96.0,
+        "width": 110.0,
+        "height": 56.0,
         "fill": "#bef264",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
@@ -287,10 +287,10 @@
       "id": "slot.diagram.car_panel_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 358.0,
-        "y": 130.0,
-        "width": 88.0,
-        "height": 52.0,
+        "x": 262.0,
+        "y": 106.0,
+        "width": 94.0,
+        "height": 36.0,
         "fill": "#d9f99d",
         "stroke": "#4d7c0f",
         "stroke-width": 1.2,
@@ -306,15 +306,15 @@
       "id": "slot.diagram.car_base_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 346.0,
-        "y": 200.0,
-        "width": 112.0,
-        "height": 16.0,
+        "x": 252.0,
+        "y": 152.0,
+        "width": 114.0,
+        "height": 11.0,
         "fill": "#fdba74",
         "stroke": "#c2410c",
         "stroke-width": 1.5,
-        "rx": 6.0,
-        "ry": 6.0
+        "rx": 5.0,
+        "ry": 5.0
       },
       "source_ref": "slot.diagram.car_base_1",
       "refs": {
@@ -325,9 +325,9 @@
       "id": "slot.diagram.car_w1_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 374.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 278.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -341,9 +341,9 @@
       "id": "slot.diagram.car_w2_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 430.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 340.0,
+        "cy": 169.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -357,10 +357,10 @@
       "id": "slot.diagram.car_body_2.rect",
       "type": "rect",
       "attributes": {
-        "x": 474.0,
-        "y": 114.0,
-        "width": 108.0,
-        "height": 86.0,
+        "x": 26.0,
+        "y": 198.0,
+        "width": 106.0,
+        "height": 56.0,
         "fill": "#bef264",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
@@ -376,10 +376,10 @@
       "id": "slot.diagram.car_panel_2.rect",
       "type": "rect",
       "attributes": {
-        "x": 484.0,
-        "y": 130.0,
-        "width": 88.0,
-        "height": 52.0,
+        "x": 34.0,
+        "y": 208.0,
+        "width": 90.0,
+        "height": 36.0,
         "fill": "#d9f99d",
         "stroke": "#4d7c0f",
         "stroke-width": 1.2,
@@ -395,15 +395,15 @@
       "id": "slot.diagram.car_base_2.rect",
       "type": "rect",
       "attributes": {
-        "x": 472.0,
-        "y": 200.0,
-        "width": 112.0,
-        "height": 16.0,
+        "x": 24.0,
+        "y": 254.0,
+        "width": 110.0,
+        "height": 11.0,
         "fill": "#fdba74",
         "stroke": "#c2410c",
         "stroke-width": 1.5,
-        "rx": 6.0,
-        "ry": 6.0
+        "rx": 5.0,
+        "ry": 5.0
       },
       "source_ref": "slot.diagram.car_base_2",
       "refs": {
@@ -414,9 +414,9 @@
       "id": "slot.diagram.car_w1_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 500.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 50.0,
+        "cy": 271.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -430,9 +430,9 @@
       "id": "slot.diagram.car_w2_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 556.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 108.0,
+        "cy": 271.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -446,10 +446,10 @@
       "id": "slot.diagram.car_body_3.rect",
       "type": "rect",
       "attributes": {
-        "x": 600.0,
-        "y": 114.0,
-        "width": 108.0,
-        "height": 86.0,
+        "x": 148.0,
+        "y": 198.0,
+        "width": 106.0,
+        "height": 56.0,
         "fill": "#bef264",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
@@ -465,10 +465,10 @@
       "id": "slot.diagram.car_panel_3.rect",
       "type": "rect",
       "attributes": {
-        "x": 610.0,
-        "y": 130.0,
-        "width": 88.0,
-        "height": 52.0,
+        "x": 156.0,
+        "y": 208.0,
+        "width": 90.0,
+        "height": 36.0,
         "fill": "#ffffff",
         "stroke": "#4d7c0f",
         "stroke-width": 1.2,
@@ -484,15 +484,15 @@
       "id": "slot.diagram.car_base_3.rect",
       "type": "rect",
       "attributes": {
-        "x": 598.0,
-        "y": 200.0,
-        "width": 112.0,
-        "height": 16.0,
+        "x": 146.0,
+        "y": 254.0,
+        "width": 110.0,
+        "height": 11.0,
         "fill": "#fdba74",
         "stroke": "#c2410c",
         "stroke-width": 1.5,
-        "rx": 6.0,
-        "ry": 6.0
+        "rx": 5.0,
+        "ry": 5.0
       },
       "source_ref": "slot.diagram.car_base_3",
       "refs": {
@@ -503,9 +503,9 @@
       "id": "slot.diagram.car_w1_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 626.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 172.0,
+        "cy": 271.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -519,9 +519,9 @@
       "id": "slot.diagram.car_w2_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 682.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 230.0,
+        "cy": 271.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -535,10 +535,10 @@
       "id": "slot.diagram.car_body_4.rect",
       "type": "rect",
       "attributes": {
-        "x": 726.0,
-        "y": 114.0,
-        "width": 108.0,
-        "height": 86.0,
+        "x": 270.0,
+        "y": 198.0,
+        "width": 106.0,
+        "height": 56.0,
         "fill": "#bef264",
         "stroke": "#4d7c0f",
         "stroke-width": 1.5,
@@ -554,10 +554,10 @@
       "id": "slot.diagram.car_panel_4.rect",
       "type": "rect",
       "attributes": {
-        "x": 736.0,
-        "y": 130.0,
-        "width": 88.0,
-        "height": 52.0,
+        "x": 278.0,
+        "y": 208.0,
+        "width": 90.0,
+        "height": 36.0,
         "fill": "#ffffff",
         "stroke": "#4d7c0f",
         "stroke-width": 1.2,
@@ -573,15 +573,15 @@
       "id": "slot.diagram.car_base_4.rect",
       "type": "rect",
       "attributes": {
-        "x": 724.0,
-        "y": 200.0,
-        "width": 112.0,
-        "height": 16.0,
+        "x": 268.0,
+        "y": 254.0,
+        "width": 110.0,
+        "height": 11.0,
         "fill": "#fdba74",
         "stroke": "#c2410c",
         "stroke-width": 1.5,
-        "rx": 6.0,
-        "ry": 6.0
+        "rx": 5.0,
+        "ry": 5.0
       },
       "source_ref": "slot.diagram.car_base_4",
       "refs": {
@@ -592,9 +592,9 @@
       "id": "slot.diagram.car_w1_4.circle",
       "type": "circle",
       "attributes": {
-        "cx": 752.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 294.0,
+        "cy": 271.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -608,9 +608,9 @@
       "id": "slot.diagram.car_w2_4.circle",
       "type": "circle",
       "attributes": {
-        "cx": 808.0,
-        "cy": 224.0,
-        "r": 13.0,
+        "cx": 352.0,
+        "cy": 271.0,
+        "r": 9.0,
         "stroke": "#374151",
         "stroke-width": 1.5,
         "fill": "#9ca3af"
@@ -624,12 +624,12 @@
       "id": "slot.diagram.link_0.line",
       "type": "line",
       "attributes": {
-        "x1": 204.0,
-        "y1": 168.0,
-        "x2": 222.0,
-        "y2": 168.0,
+        "x1": 112.0,
+        "y1": 132.0,
+        "x2": 128.0,
+        "y2": 132.0,
         "stroke": "#374151",
-        "stroke-width": 3.0
+        "stroke-width": 2.5
       },
       "source_ref": "slot.diagram.link_0",
       "refs": {
@@ -640,12 +640,12 @@
       "id": "slot.diagram.link_1.line",
       "type": "line",
       "attributes": {
-        "x1": 330.0,
-        "y1": 168.0,
-        "x2": 348.0,
-        "y2": 168.0,
+        "x1": 238.0,
+        "y1": 132.0,
+        "x2": 254.0,
+        "y2": 132.0,
         "stroke": "#374151",
-        "stroke-width": 3.0
+        "stroke-width": 2.5
       },
       "source_ref": "slot.diagram.link_1",
       "refs": {
@@ -656,12 +656,12 @@
       "id": "slot.diagram.link_2.line",
       "type": "line",
       "attributes": {
-        "x1": 456.0,
-        "y1": 168.0,
-        "x2": 474.0,
-        "y2": 168.0,
+        "x1": 16.0,
+        "y1": 234.0,
+        "x2": 26.0,
+        "y2": 234.0,
         "stroke": "#374151",
-        "stroke-width": 3.0
+        "stroke-width": 2.5
       },
       "source_ref": "slot.diagram.link_2",
       "refs": {
@@ -672,12 +672,12 @@
       "id": "slot.diagram.link_3.line",
       "type": "line",
       "attributes": {
-        "x1": 582.0,
-        "y1": 168.0,
-        "x2": 600.0,
-        "y2": 168.0,
+        "x1": 132.0,
+        "y1": 234.0,
+        "x2": 148.0,
+        "y2": 234.0,
         "stroke": "#374151",
-        "stroke-width": 3.0
+        "stroke-width": 2.5
       },
       "source_ref": "slot.diagram.link_3",
       "refs": {
@@ -688,12 +688,12 @@
       "id": "slot.diagram.link_4.line",
       "type": "line",
       "attributes": {
-        "x1": 708.0,
-        "y1": 168.0,
-        "x2": 726.0,
-        "y2": 168.0,
+        "x1": 254.0,
+        "y1": 234.0,
+        "x2": 270.0,
+        "y2": 234.0,
         "stroke": "#374151",
-        "stroke-width": 3.0
+        "stroke-width": 2.5
       },
       "source_ref": "slot.diagram.link_4",
       "refs": {
@@ -704,11 +704,11 @@
       "id": "slot.diagram.car_text_0.text",
       "type": "text",
       "attributes": {
-        "x": 276.0,
-        "y": 144.0,
+        "x": 183.0,
+        "y": 114.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0
+        "font-size": 17.0
       },
       "source_ref": "slot.diagram.car_text_0",
       "refs": {
@@ -720,11 +720,11 @@
       "id": "slot.diagram.car_text_1.text",
       "type": "text",
       "attributes": {
-        "x": 402.0,
-        "y": 144.0,
+        "x": 309.0,
+        "y": 114.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0
+        "font-size": 17.0
       },
       "source_ref": "slot.diagram.car_text_1",
       "refs": {
@@ -736,11 +736,11 @@
       "id": "slot.diagram.car_text_2.text",
       "type": "text",
       "attributes": {
-        "x": 528.0,
-        "y": 144.0,
+        "x": 79.0,
+        "y": 216.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0
+        "font-size": 17.0
       },
       "source_ref": "slot.diagram.car_text_2",
       "refs": {
@@ -752,11 +752,11 @@
       "id": "slot.choice.paren_left.text",
       "type": "text",
       "attributes": {
-        "x": 200.0,
-        "y": 268.0,
+        "x": 26.0,
+        "y": 302.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0
+        "font-size": 20.0
       },
       "source_ref": "slot.choice.paren_left",
       "refs": {
@@ -766,13 +766,23 @@
     },
     {
       "id": "slot.choice.option_0.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 248.0,
-        "y": 268.0,
+        "x": 40.0,
+        "y": 294.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 18.0,
+        "width": 82.0,
+        "height": 40.0,
+        "max_width": 82.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 40.0,
+        "data-box-y": 294.0,
+        "data-box-width": 82.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -794,11 +804,11 @@
       "id": "slot.choice.comma_0.text",
       "type": "text",
       "attributes": {
-        "x": 290.0,
-        "y": 268.0,
+        "x": 132.0,
+        "y": 302.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.choice.comma_0",
       "refs": {
@@ -808,13 +818,23 @@
     },
     {
       "id": "slot.choice.option_1.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 340.0,
-        "y": 268.0,
+        "x": 144.0,
+        "y": 294.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 18.0,
+        "width": 94.0,
+        "height": 40.0,
+        "max_width": 94.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 144.0,
+        "data-box-y": 294.0,
+        "data-box-width": 94.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -836,11 +856,11 @@
       "id": "slot.choice.comma_1.text",
       "type": "text",
       "attributes": {
-        "x": 390.0,
-        "y": 268.0,
+        "x": 248.0,
+        "y": 302.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.choice.comma_1",
       "refs": {
@@ -850,13 +870,23 @@
     },
     {
       "id": "slot.choice.option_2.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 445.0,
-        "y": 268.0,
+        "x": 260.0,
+        "y": 294.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 18.0,
+        "width": 108.0,
+        "height": 40.0,
+        "max_width": 108.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 260.0,
+        "data-box-y": 294.0,
+        "data-box-width": 108.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -876,13 +906,23 @@
     },
     {
       "id": "slot.choice.paren_right.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 600.0,
-        "y": 268.0,
+        "x": 16.0,
+        "y": 342.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 32.0,
+        "max_width": 368.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 16.0,
+        "data-box-y": 342.0,
+        "data-box-width": 368.0,
+        "data-box-height": 32.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
       },
       "source_ref": "slot.choice.paren_right",
       "refs": {

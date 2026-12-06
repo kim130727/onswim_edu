@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_4_007981",
   "title": "세 각 중에서 가장 큰 각 선택하기",
   "canvas": {
-    "width": 886,
-    "height": 290,
+    "width": 400,
+    "height": 496,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -53,15 +53,15 @@
       "content": {
         "text": "세 각 중에서 가장 큰 각을 선택하세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 24.0,
-        "width": 820.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
         "height": 44.0,
         "align": "left",
         "valign": "top",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "line_height": 1.5,
+        "line_height": 1.45,
         "fill": "#202124",
         "semantic_role": "question",
         "semantic_role_source": "inferred"
@@ -72,28 +72,31 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 46.0,
-        "y": 82.0,
-        "width": 794.0,
-        "height": 180.0,
+        "x": 16.0,
+        "y": 72.0,
+        "width": 368.0,
+        "height": 404.0,
         "stroke": "#8b5cf6",
         "stroke_width": 1.8,
-        "rx": 4.0,
-        "ry": 4.0,
+        "rx": 6.0,
+        "ry": 6.0,
         "fill": "#ffffff"
       }
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "가",
         "style_role": "body",
-        "x": 88.0,
-        "y": 102.0,
-        "font_size": 24,
+        "x": 32.0,
+        "y": 94.0,
+        "width": 64.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "choice",
@@ -113,10 +116,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 196.0,
-        "y1": 224.0,
-        "x2": 114.0,
-        "y2": 124.0,
+        "x1": 220.0,
+        "y1": 200.0,
+        "x2": 138.0,
+        "y2": 100.0,
         "stroke": "#111827",
         "stroke_width": 2.0
       }
@@ -126,10 +129,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 196.0,
-        "y1": 224.0,
-        "x2": 282.0,
-        "y2": 124.0,
+        "x1": 220.0,
+        "y1": 200.0,
+        "x2": 306.0,
+        "y2": 100.0,
         "stroke": "#111827",
         "stroke_width": 2.0
       }
@@ -139,7 +142,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 182 207 A 22 22 0 0 1 210 207",
+        "d": "M 206 183 A 22 22 0 0 1 234 183",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#ec4899",
@@ -149,15 +152,18 @@
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "나",
         "style_role": "body",
-        "x": 356.0,
-        "y": 102.0,
-        "font_size": 24,
+        "x": 32.0,
+        "y": 234.0,
+        "width": 64.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "choice",
@@ -177,10 +183,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 390.0,
-        "y1": 224.0,
-        "x2": 532.0,
-        "y2": 224.0,
+        "x1": 150.0,
+        "y1": 336.0,
+        "x2": 292.0,
+        "y2": 336.0,
         "stroke": "#111827",
         "stroke_width": 2.0
       }
@@ -190,10 +196,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 532.0,
-        "y1": 224.0,
-        "x2": 426.0,
-        "y2": 128.0,
+        "x1": 292.0,
+        "y1": 336.0,
+        "x2": 186.0,
+        "y2": 240.0,
         "stroke": "#111827",
         "stroke_width": 2.0
       }
@@ -203,7 +209,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 508 224 A 24 24 0 0 1 514 208",
+        "d": "M 268 336 A 24 24 0 0 1 274 320",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#ec4899",
@@ -213,15 +219,18 @@
     },
     {
       "id": "slot.choice.option_2",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "다",
         "style_role": "body",
-        "x": 612.0,
-        "y": 102.0,
-        "font_size": 24,
+        "x": 32.0,
+        "y": 384.0,
+        "width": 64.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "choice",
@@ -241,10 +250,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 718.0,
-        "y1": 142.0,
-        "x2": 620.0,
-        "y2": 202.0,
+        "x1": 228.0,
+        "y1": 392.0,
+        "x2": 130.0,
+        "y2": 452.0,
         "stroke": "#111827",
         "stroke_width": 2.0
       }
@@ -254,10 +263,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 718.0,
-        "y1": 142.0,
-        "x2": 818.0,
-        "y2": 202.0,
+        "x1": 228.0,
+        "y1": 392.0,
+        "x2": 328.0,
+        "y2": 452.0,
         "stroke": "#111827",
         "stroke_width": 2.0
       }
@@ -267,7 +276,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 699 154 A 22 22 0 0 0 737 154",
+        "d": "M 209 404 A 22 22 0 0 0 247 404",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#ec4899",

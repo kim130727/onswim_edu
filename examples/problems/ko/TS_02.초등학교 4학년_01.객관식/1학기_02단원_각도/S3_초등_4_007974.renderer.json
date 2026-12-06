@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_4_007974",
   "view_box": {
-    "width": 886.0,
-    "height": 300.0,
+    "width": 400.0,
+    "height": 472.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,22 +10,22 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 24.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
-        "width": 820.0,
-        "height": 44.0,
-        "max_width": 820.0,
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 58.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 24.0,
-        "data-box-width": 820.0,
-        "data-box-height": 44.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
+        "data-box-height": 58.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.5,
+        "data-line-height": 1.45,
         "data-semantic-role": "question",
         "data-semantic-role-source": "inferred"
       },
@@ -33,13 +33,13 @@
       "refs": {
         "layout_slot_id": "slot.stem.question"
       },
-      "text": "나무 막대로 각을 만든 후 가를 나에 겹쳐 보았습니다. 알맞은 것을 선택하세요."
+      "text": "82. 나무 막대로 각을 만든 후 가를 나에 겹쳐 보았습니다. 알맞은 것을 선택하세요."
     },
     {
       "id": "slot.diagram.ga_arc.path",
       "type": "path",
       "attributes": {
-        "d": "M 164 200 A 28 28 0 0 0 159 185",
+        "d": "M 72 196 A 28 28 0 0 0 67 181",
         "stroke": "#ec4899",
         "stroke-width": 1.8,
         "fill": "none"
@@ -53,7 +53,7 @@
       "id": "slot.diagram.na_arc.path",
       "type": "path",
       "attributes": {
-        "d": "M 332 200 A 28 28 0 0 0 311 173",
+        "d": "M 258 196 A 28 28 0 0 0 237 169",
         "stroke": "#ec4899",
         "stroke-width": 1.8,
         "fill": "none"
@@ -67,7 +67,7 @@
       "id": "slot.diagram.ov_arc_1.path",
       "type": "path",
       "attributes": {
-        "d": "M 554 200 A 32 32 0 0 0 549 182",
+        "d": "M 172 356 A 32 32 0 0 0 167 338",
         "stroke": "#ec4899",
         "stroke-width": 1.6,
         "fill": "none"
@@ -81,7 +81,7 @@
       "id": "slot.diagram.ov_arc_2.path",
       "type": "path",
       "attributes": {
-        "d": "M 546 200 A 24 24 0 0 0 528 177",
+        "d": "M 164 356 A 24 24 0 0 0 146 333",
         "stroke": "#ec4899",
         "stroke-width": 1.6,
         "fill": "none"
@@ -95,10 +95,10 @@
       "id": "slot.diagram.ga_h.line",
       "type": "line",
       "attributes": {
-        "x1": 136.0,
-        "y1": 200.0,
-        "x2": 256.0,
-        "y2": 200.0,
+        "x1": 44.0,
+        "y1": 196.0,
+        "x2": 164.0,
+        "y2": 196.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -111,10 +111,10 @@
       "id": "slot.diagram.ga_s.line",
       "type": "line",
       "attributes": {
-        "x1": 136.0,
-        "y1": 200.0,
-        "x2": 236.0,
-        "y2": 134.0,
+        "x1": 44.0,
+        "y1": 196.0,
+        "x2": 144.0,
+        "y2": 130.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -127,10 +127,10 @@
       "id": "slot.diagram.na_h.line",
       "type": "line",
       "attributes": {
-        "x1": 304.0,
-        "y1": 200.0,
-        "x2": 424.0,
-        "y2": 200.0,
+        "x1": 230.0,
+        "y1": 196.0,
+        "x2": 350.0,
+        "y2": 196.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -143,10 +143,10 @@
       "id": "slot.diagram.na_s.line",
       "type": "line",
       "attributes": {
-        "x1": 304.0,
-        "y1": 200.0,
-        "x2": 328.0,
-        "y2": 100.0,
+        "x1": 230.0,
+        "y1": 196.0,
+        "x2": 254.0,
+        "y2": 96.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -159,10 +159,10 @@
       "id": "slot.diagram.ov_h.line",
       "type": "line",
       "attributes": {
-        "x1": 522.0,
-        "y1": 200.0,
-        "x2": 642.0,
-        "y2": 200.0,
+        "x1": 140.0,
+        "y1": 356.0,
+        "x2": 260.0,
+        "y2": 356.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -175,10 +175,10 @@
       "id": "slot.diagram.ov_ga_s.line",
       "type": "line",
       "attributes": {
-        "x1": 522.0,
-        "y1": 200.0,
-        "x2": 622.0,
-        "y2": 134.0,
+        "x1": 140.0,
+        "y1": 356.0,
+        "x2": 240.0,
+        "y2": 290.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -191,10 +191,10 @@
       "id": "slot.diagram.ov_na_s.line",
       "type": "line",
       "attributes": {
-        "x1": 522.0,
-        "y1": 200.0,
-        "x2": 546.0,
-        "y2": 100.0,
+        "x1": 140.0,
+        "y1": 356.0,
+        "x2": 164.0,
+        "y2": 256.0,
         "stroke": "#d97706",
         "stroke-width": 6.0
       },
@@ -207,11 +207,11 @@
       "id": "slot.diagram.label_ga.text",
       "type": "text",
       "attributes": {
-        "x": 129.0,
-        "y": 94.0,
+        "x": 44.0,
+        "y": 102.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 20.0,
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -225,11 +225,11 @@
       "id": "slot.diagram.label_na.text",
       "type": "text",
       "attributes": {
-        "x": 288.0,
-        "y": 94.0,
+        "x": 218.0,
+        "y": 96.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 20.0,
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -243,27 +243,27 @@
       "id": "slot.diagram.arrow.text",
       "type": "text",
       "attributes": {
-        "x": 451.0,
-        "y": 144.0,
+        "x": 200.0,
+        "y": 212.0,
         "fill": "#6b7280",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 26.0
+        "font-size": 24.0
       },
       "source_ref": "slot.diagram.arrow",
       "refs": {
         "layout_slot_id": "slot.diagram.arrow"
       },
-      "text": "➡"
+      "text": "⬇"
     },
     {
       "id": "slot.diagram.ov_na_label.text",
       "type": "text",
       "attributes": {
-        "x": 546.0,
-        "y": 82.0,
+        "x": 164.0,
+        "y": 236.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 19.0,
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -277,11 +277,11 @@
       "id": "slot.diagram.ov_ga_label.text",
       "type": "text",
       "attributes": {
-        "x": 642.0,
-        "y": 126.0,
+        "x": 260.0,
+        "y": 282.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 19.0,
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -295,11 +295,11 @@
       "id": "slot.choice.paren_left.text",
       "type": "text",
       "attributes": {
-        "x": 255.0,
-        "y": 242.0,
+        "x": 108.0,
+        "y": 388.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0
+        "font-size": 22.0
       },
       "source_ref": "slot.choice.paren_left",
       "refs": {
@@ -309,13 +309,23 @@
     },
     {
       "id": "slot.choice.option_0.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 288.0,
-        "y": 242.0,
+        "x": 122.0,
+        "y": 380.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 20.0,
+        "width": 64.0,
+        "height": 40.0,
+        "max_width": 64.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 122.0,
+        "data-box-y": 380.0,
+        "data-box-width": 64.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -337,11 +347,11 @@
       "id": "slot.choice.comma.text",
       "type": "text",
       "attributes": {
-        "x": 318.0,
-        "y": 242.0,
+        "x": 200.0,
+        "y": 388.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 20.0
       },
       "source_ref": "slot.choice.comma",
       "refs": {
@@ -351,13 +361,23 @@
     },
     {
       "id": "slot.choice.option_1.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 348.0,
-        "y": 242.0,
+        "x": 214.0,
+        "y": 380.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
+        "font-size": 20.0,
+        "width": 64.0,
+        "height": 40.0,
+        "max_width": 64.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 214.0,
+        "data-box-y": 380.0,
+        "data-box-width": 64.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -377,13 +397,23 @@
     },
     {
       "id": "slot.choice.paren_right.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 409.0,
-        "y": 242.0,
+        "x": 16.0,
+        "y": 426.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 32.0,
+        "max_width": 368.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 16.0,
+        "data-box-y": 426.0,
+        "data-box-width": 368.0,
+        "data-box-height": 32.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
       },
       "source_ref": "slot.choice.paren_right",
       "refs": {

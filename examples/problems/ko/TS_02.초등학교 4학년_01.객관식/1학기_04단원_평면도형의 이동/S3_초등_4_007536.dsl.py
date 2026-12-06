@@ -90,74 +90,80 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="72. 삼각자를 사용하여 주어진 직선과 평행한 직선을 긋는 방법입니다. 주어진 직선과 그은 직선이 서로 평행한 이유에 맞게 알맞은 말을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=56,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=96,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    # 왼쪽 단계
-    s1_t1 = PolygonSlot(id="slot.diagram.s1_t1", prompt="", points=[(184, 176), (242, 176), (242, 94)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s1_t2 = PolygonSlot(id="slot.diagram.s1_t2", prompt="", points=[(242, 94), (360, 94), (242, 152)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s1_l1 = LineSlot(id="slot.diagram.s1_l1", prompt="", x1=242, y1=94, x2=386, y2=94, stroke="#111827", stroke_width=1.8)
-    s1_box = RectSlot(id="slot.diagram.s1_box", prompt="", x=144, y=194, width=250, height=74, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
-    s1_txt = TextBoxSlot(id="slot.diagram.s1_txt", prompt="", text="삼각자 2개를 직각을 낀\n변끼리 맞닿게 놓습니다.", x=154, y=202, width=230, height=58, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35)
+    # 위쪽 단계 (1단계)
+    s1_t1 = PolygonSlot(id="slot.diagram.s1_t1", prompt="", points=[(99, 206), (157, 206), (157, 124)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s1_t2 = PolygonSlot(id="slot.diagram.s1_t2", prompt="", points=[(157, 124), (275, 124), (157, 182)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s1_l1 = LineSlot(id="slot.diagram.s1_l1", prompt="", x1=157, y1=124, x2=301, y2=124, stroke="#111827", stroke_width=1.8)
+    s1_box = RectSlot(id="slot.diagram.s1_box", prompt="", x=36, y=218, width=328, height=60, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
+    s1_txt = TextBoxSlot(id="slot.diagram.s1_txt", prompt="", text="삼각자 2개를 직각을 낀\n변끼리 맞닿게 놓습니다.", x=44, y=222, width=312, height=52, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35)
 
-    arrow = TextSlot(id="slot.diagram.arrow", prompt="", text="➡", x=443, y=126, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#6b7280", align="center")
+    arrow = TextSlot(id="slot.diagram.arrow", prompt="", text="⬇", x=200, y=286, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#6b7280", align="center")
 
-    # 오른쪽 단계
-    s2_t1 = PolygonSlot(id="slot.diagram.s2_t1", prompt="", points=[(524, 176), (582, 176), (582, 94)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s2_t2 = PolygonSlot(id="slot.diagram.s2_t2", prompt="", points=[(582, 122), (700, 122), (582, 176)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s2_l1 = LineSlot(id="slot.diagram.s2_l1", prompt="", x1=582, y1=94, x2=726, y2=94, stroke="#111827", stroke_width=1.8)
-    s2_l2 = LineSlot(id="slot.diagram.s2_l2", prompt="", x1=582, y1=122, x2=726, y2=122, stroke="#111827", stroke_width=1.8)
-    s2_box = RectSlot(id="slot.diagram.s2_box", prompt="", x=486, y=194, width=264, height=74, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
-    s2_txt = TextBoxSlot(id="slot.diagram.s2_txt", prompt="", text="왼쪽 삼각자를 고정시키고\n오른쪽 삼각자를 움직여\n평행한 직선을 긋습니다.", x=496, y=198, width=244, height=66, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.3)
+    # 아래쪽 단계 (2단계)
+    s2_t1 = PolygonSlot(id="slot.diagram.s2_t1", prompt="", points=[(99, 404), (157, 404), (157, 322)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s2_t2 = PolygonSlot(id="slot.diagram.s2_t2", prompt="", points=[(157, 350), (275, 350), (157, 404)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s2_l1 = LineSlot(id="slot.diagram.s2_l1", prompt="", x1=157, y1=322, x2=301, y2=322, stroke="#111827", stroke_width=1.8)
+    s2_l2 = LineSlot(id="slot.diagram.s2_l2", prompt="", x1=157, y1=350, x2=301, y2=350, stroke="#111827", stroke_width=1.8)
+    s2_box = RectSlot(id="slot.diagram.s2_box", prompt="", x=36, y=416, width=328, height=72, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
+    s2_txt = TextBoxSlot(id="slot.diagram.s2_txt", prompt="", text="왼쪽 삼각자를 고정시키고\n오른쪽 삼각자를 움직여\n평행한 직선을 긋습니다.", x=44, y=420, width=312, height=64, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.3)
 
     # 말풍선 및 선택지
-    bubble = RectSlot(id="slot.diagram.bubble", prompt="", x=156, y=288, width=510, height=84, fill="#ffffff", stroke="#374151", stroke_width=1.4, rx=24, ry=24)
-    b_line1 = TextSlot(id="slot.diagram.b_line1", prompt="", text="움직이지 않은 삼각자의 한 변에 대해 주어진 직선과", x=411, y=304, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    boy_head = CircleSlot(id="slot.diagram.boy_head", prompt="", cx=726, cy=330, r=28, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    bubble = RectSlot(id="slot.diagram.bubble", prompt="", x=16, y=506, width=368, height=104, fill="#ffffff", stroke="#374151", stroke_width=1.4, rx=20, ry=20)
+    b_line1 = TextBoxSlot(id="slot.diagram.b_line1", prompt="", text="움직이지 않은 삼각자의 한 변에 대해 주어진 직선과", x=24, y=514, width=352, height=42, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35)
+    boy_head = CircleSlot(id="slot.diagram.boy_head", prompt="", cx=354, cy=636, r=20, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
 
-    c_pre = TextSlot(id="slot.choice.prefix", prompt="", text="그은 직선이 각각 서로 (", x=292, y=336, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    c_pre = TextSlot(id="slot.choice.prefix", prompt="", text="그은 직선이 각각 서로 (", x=96, y=571, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="수직",
-        x=414,
-        y=336,
-        font_size=18,
+        x=166,
+        y=558,
+        width=44,
+        height=42,
+        font_size=15,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "수직", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=444, y=336, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=214, y=571, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="평행",
-        x=474,
-        y=336,
-        font_size=18,
+        x=218,
+        y=558,
+        width=44,
+        height=42,
+        font_size=15,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "평행", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    c_suf = TextSlot(id="slot.choice.suffix", prompt="", text=")이 되기 때문이야.", x=568, y=336, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    c_suf = TextSlot(id="slot.choice.suffix", prompt="", text=")이 되기 때문이야.", x=316, y=571, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=390,
+            width=400,
+            height=674,
             coordinate_mode="logical",
         ),
         regions=(

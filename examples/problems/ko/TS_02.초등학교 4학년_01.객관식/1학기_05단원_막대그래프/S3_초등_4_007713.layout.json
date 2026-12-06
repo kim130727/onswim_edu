@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_4_007713",
   "title": "변화를 한눈에 알아보기 쉬운 그래프 선택하기",
   "canvas": {
-    "width": 886,
-    "height": 350,
+    "width": 400,
+    "height": 560,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -69,13 +69,13 @@
       "content": {
         "text": "2. 염소의 무게를 매월 1일에 조사하여 나타낸 막대그래프와 꺾은선그래프입니다. 알맞은 그래프를 선택하세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 20.0,
-        "width": 820.0,
-        "height": 52.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 82.0,
         "align": "left",
         "valign": "top",
-        "font_size": 21,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.45,
         "fill": "#202124",
@@ -90,8 +90,8 @@
       "content": {
         "text": "염소의 무게",
         "style_role": "body",
-        "x": 236.0,
-        "y": 80.0,
+        "x": 200.0,
+        "y": 106.0,
         "font_size": 15,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -103,9 +103,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 96.0,
-        "y": 102.0,
-        "width": 280.0,
+        "x": 36.0,
+        "y": 128.0,
+        "width": 328.0,
         "height": 130.0,
         "stroke": "#6b7280",
         "stroke_width": 1.0,
@@ -119,8 +119,8 @@
       "content": {
         "text": "염소의 무게",
         "style_role": "body",
-        "x": 650.0,
-        "y": 80.0,
+        "x": 200.0,
+        "y": 272.0,
         "font_size": 15,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
@@ -132,9 +132,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 510.0,
-        "y": 102.0,
-        "width": 280.0,
+        "x": 36.0,
+        "y": 294.0,
+        "width": 328.0,
         "height": 130.0,
         "stroke": "#6b7280",
         "stroke_width": 1.0,
@@ -146,9 +146,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 126.0,
-        "y": 170.0,
-        "width": 20.0,
+        "x": 74.0,
+        "y": 196.0,
+        "width": 24.0,
         "height": 36.0,
         "stroke": "#f97316",
         "stroke_width": 1.2,
@@ -162,9 +162,9 @@
       "content": {
         "text": "8",
         "style_role": "body",
-        "x": 136.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 86.0,
+        "y": 238.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -175,9 +175,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 182.0,
-        "y": 161.0,
-        "width": 20.0,
+        "x": 150.0,
+        "y": 187.0,
+        "width": 24.0,
         "height": 45.0,
         "stroke": "#f97316",
         "stroke_width": 1.2,
@@ -191,9 +191,9 @@
       "content": {
         "text": "9",
         "style_role": "body",
-        "x": 192.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 162.0,
+        "y": 238.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -204,9 +204,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 238.0,
-        "y": 143.0,
-        "width": 20.0,
+        "x": 226.0,
+        "y": 169.0,
+        "width": 24.0,
         "height": 63.0,
         "stroke": "#f97316",
         "stroke_width": 1.2,
@@ -220,9 +220,9 @@
       "content": {
         "text": "10",
         "style_role": "body",
-        "x": 248.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 238.0,
+        "y": 238.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -233,9 +233,9 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 294.0,
-        "y": 116.0,
-        "width": 20.0,
+        "x": 302.0,
+        "y": 142.0,
+        "width": 24.0,
         "height": 90.0,
         "stroke": "#f97316",
         "stroke_width": 1.2,
@@ -249,9 +249,9 @@
       "content": {
         "text": "11",
         "style_role": "body",
-        "x": 304.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 314.0,
+        "y": 238.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -264,9 +264,9 @@
       "content": {
         "text": "8",
         "style_role": "body",
-        "x": 550.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 86.0,
+        "y": 404.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -279,9 +279,9 @@
       "content": {
         "text": "9",
         "style_role": "body",
-        "x": 606.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 162.0,
+        "y": 404.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -294,9 +294,9 @@
       "content": {
         "text": "10",
         "style_role": "body",
-        "x": 662.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 238.0,
+        "y": 404.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -309,9 +309,9 @@
       "content": {
         "text": "11",
         "style_role": "body",
-        "x": 718.0,
-        "y": 212.0,
-        "font_size": 12,
+        "x": 314.0,
+        "y": 404.0,
+        "font_size": 13,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -322,10 +322,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 550.0,
-        "y1": 170.0,
-        "x2": 606.0,
-        "y2": 161.0,
+        "x1": 86.0,
+        "y1": 362.0,
+        "x2": 162.0,
+        "y2": 353.0,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -335,10 +335,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 606.0,
-        "y1": 161.0,
-        "x2": 662.0,
-        "y2": 143.0,
+        "x1": 162.0,
+        "y1": 353.0,
+        "x2": 238.0,
+        "y2": 335.0,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -348,10 +348,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 662.0,
-        "y1": 143.0,
-        "x2": 718.0,
-        "y2": 116.0,
+        "x1": 238.0,
+        "y1": 335.0,
+        "x2": 314.0,
+        "y2": 308.0,
         "stroke": "#ec4899",
         "stroke_width": 2.0
       }
@@ -361,9 +361,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 550.0,
-        "cy": 170.0,
-        "r": 3.0,
+        "cx": 86.0,
+        "cy": 362.0,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -374,9 +374,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 606.0,
-        "cy": 161.0,
-        "r": 3.0,
+        "cx": 162.0,
+        "cy": 353.0,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -387,9 +387,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 662.0,
-        "cy": 143.0,
-        "r": 3.0,
+        "cx": 238.0,
+        "cy": 335.0,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -400,9 +400,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 718.0,
-        "cy": 116.0,
-        "r": 3.0,
+        "cx": 314.0,
+        "cy": 308.0,
+        "r": 3.5,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -415,43 +415,50 @@
       "content": {
         "text": "염소의 무게의 변화를 한눈에 알아보기 쉬운 그래프는",
         "style_role": "body",
-        "x": 120.0,
-        "y": 252.0,
-        "width": 646.0,
-        "height": 32.0,
+        "x": 16.0,
+        "y": 438.0,
+        "width": 368.0,
+        "height": 52.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 21,
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
+        "line_height": 1.4,
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.p_l",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "(",
         "style_role": "body",
-        "x": 246.0,
-        "y": 296.0,
-        "font_size": 22,
+        "x": 16.0,
+        "y": 500.0,
+        "width": 20.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "막대그래프",
         "style_role": "body",
-        "x": 316.0,
-        "y": 296.0,
-        "font_size": 21,
+        "x": 38.0,
+        "y": 500.0,
+        "width": 116.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -468,30 +475,36 @@
     },
     {
       "id": "slot.choice.cm",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 382.0,
-        "y": 296.0,
-        "font_size": 21,
+        "x": 156.0,
+        "y": 500.0,
+        "width": 16.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "꺾은선그래프",
         "style_role": "body",
-        "x": 456.0,
-        "y": 296.0,
-        "font_size": 21,
+        "x": 174.0,
+        "y": 500.0,
+        "width": 132.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -508,15 +521,18 @@
     },
     {
       "id": "slot.choice.p_r",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ")입니다.",
         "style_role": "body",
-        "x": 562.0,
-        "y": 296.0,
-        "font_size": 21,
-        "align": "center",
+        "x": 308.0,
+        "y": 500.0,
+        "width": 76.0,
+        "height": 40.0,
+        "align": "left",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }

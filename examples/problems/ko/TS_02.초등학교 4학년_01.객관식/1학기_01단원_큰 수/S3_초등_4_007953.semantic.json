@@ -40,7 +40,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "현준"
+          "text": "현준",
+          "width": 100,
+          "height": 40
         },
         "refs": [
           {
@@ -58,7 +60,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "유정"
+          "text": "유정",
+          "width": 100,
+          "height": 40
         },
         "refs": [
           {
@@ -76,10 +80,10 @@
         "id": "slot.diagram.hj_badge",
         "type": "rect_slot",
         "properties": {
-          "x": 272,
-          "y": 220,
-          "width": 76,
-          "height": 34,
+          "x": 58,
+          "y": 212,
+          "width": 100,
+          "height": 40,
           "stroke": "#f43f5e",
           "stroke_width": 1.2,
           "rx": 6,
@@ -104,10 +108,10 @@
         "id": "slot.diagram.hj_board",
         "type": "rect_slot",
         "properties": {
-          "x": 230,
-          "y": 148,
-          "width": 160,
-          "height": 58,
+          "x": 32,
+          "y": 144,
+          "width": 152,
+          "height": 54,
           "stroke": "#a16207",
           "stroke_width": 1.5,
           "rx": 4,
@@ -150,9 +154,9 @@
         "id": "slot.diagram.hj_hair",
         "type": "circle_slot",
         "properties": {
-          "cx": 310,
-          "cy": 110,
-          "r": 20,
+          "cx": 108,
+          "cy": 108,
+          "r": 19,
           "stroke": "#374151",
           "stroke_width": 1,
           "fill": "#4b5563",
@@ -175,9 +179,9 @@
         "id": "slot.diagram.hj_head",
         "type": "circle_slot",
         "properties": {
-          "cx": 310,
-          "cy": 124,
-          "r": 24,
+          "cx": 108,
+          "cy": 120,
+          "r": 22,
           "stroke": "#78350f",
           "stroke_width": 1.5,
           "fill": "#fde68a",
@@ -200,10 +204,10 @@
         "id": "slot.diagram.yj_badge",
         "type": "rect_slot",
         "properties": {
-          "x": 538,
-          "y": 220,
-          "width": 76,
-          "height": 34,
+          "x": 242,
+          "y": 212,
+          "width": 100,
+          "height": 40,
           "stroke": "#f43f5e",
           "stroke_width": 1.2,
           "rx": 6,
@@ -228,10 +232,10 @@
         "id": "slot.diagram.yj_board",
         "type": "rect_slot",
         "properties": {
-          "x": 496,
-          "y": 148,
-          "width": 160,
-          "height": 58,
+          "x": 216,
+          "y": 144,
+          "width": 152,
+          "height": 54,
           "stroke": "#a16207",
           "stroke_width": 1.5,
           "rx": 4,
@@ -274,9 +278,9 @@
         "id": "slot.diagram.yj_hair",
         "type": "circle_slot",
         "properties": {
-          "cx": 576,
-          "cy": 110,
-          "r": 21,
+          "cx": 292,
+          "cy": 108,
+          "r": 20,
           "stroke": "#78350f",
           "stroke_width": 1,
           "fill": "#92400e",
@@ -299,9 +303,9 @@
         "id": "slot.diagram.yj_head",
         "type": "circle_slot",
         "properties": {
-          "cx": 576,
-          "cy": 124,
-          "r": 24,
+          "cx": 292,
+          "cy": 120,
+          "r": 22,
           "stroke": "#78350f",
           "stroke_width": 1.5,
           "fill": "#fde68a",
@@ -325,8 +329,8 @@
         "type": "question",
         "properties": {
           "text": "14. 수로 나타냈을 때 0의 개수가 더 적은 것을 들고 있는 사람을 선택해 보세요.",
-          "width": 820,
-          "height": 44
+          "width": 368,
+          "height": 58
         },
         "refs": [
           {

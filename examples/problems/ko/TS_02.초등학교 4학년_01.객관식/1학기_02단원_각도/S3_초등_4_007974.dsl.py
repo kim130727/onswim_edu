@@ -88,77 +88,96 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="82. 나무 막대로 각을 만든 후 가를 나에 겹쳐 보았습니다. 알맞은 것을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=58,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    # 각 가 (왼쪽)
-    label_ga = TextSlot(id="slot.diagram.label_ga", prompt="", text="가", x=120, y=94, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    ga_h = LineSlot(id="slot.diagram.ga_h", prompt="", x1=136, y1=200, x2=256, y2=200, stroke="#d97706", stroke_width=6)
-    ga_s = LineSlot(id="slot.diagram.ga_s", prompt="", x1=136, y1=200, x2=236, y2=134, stroke="#d97706", stroke_width=6)
-    ga_arc = PathSlot(id="slot.diagram.ga_arc", prompt="", d="M 164 200 A 28 28 0 0 0 159 185", fill="none", stroke="#ec4899", stroke_width=1.8)
+    # 각 가 (왼쪽, 원래 비율 1:1 유지)
+    label_ga = TextSlot(id="slot.diagram.label_ga", prompt="", text="가", x=44, y=102, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    ga_h = LineSlot(id="slot.diagram.ga_h", prompt="", x1=44, y1=196, x2=164, y2=196, stroke="#d97706", stroke_width=6)
+    ga_s = LineSlot(id="slot.diagram.ga_s", prompt="", x1=44, y1=196, x2=144, y2=130, stroke="#d97706", stroke_width=6)
+    ga_arc = PathSlot(id="slot.diagram.ga_arc", prompt="", d="M 72 196 A 28 28 0 0 0 67 181", fill="none", stroke="#ec4899", stroke_width=1.8)
 
-    # 각 나 (가운데)
-    label_na = TextSlot(id="slot.diagram.label_na", prompt="", text="나", x=330, y=94, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    na_h = LineSlot(id="slot.diagram.na_h", prompt="", x1=346, y1=200, x2=466, y2=200, stroke="#d97706", stroke_width=6)
-    na_s = LineSlot(id="slot.diagram.na_s", prompt="", x1=346, y1=200, x2=370, y2=100, stroke="#d97706", stroke_width=6)
-    na_arc = PathSlot(id="slot.diagram.na_arc", prompt="", d="M 374 200 A 28 28 0 0 0 353 173", fill="none", stroke="#ec4899", stroke_width=1.8)
+    # 각 나 (오른쪽, 원래 비율 1:1 유지)
+    label_na = TextSlot(id="slot.diagram.label_na", prompt="", text="나", x=218, y=96, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    na_h = LineSlot(id="slot.diagram.na_h", prompt="", x1=230, y1=196, x2=350, y2=196, stroke="#d97706", stroke_width=6)
+    na_s = LineSlot(id="slot.diagram.na_s", prompt="", x1=230, y1=196, x2=254, y2=96, stroke="#d97706", stroke_width=6)
+    na_arc = PathSlot(id="slot.diagram.na_arc", prompt="", d="M 258 196 A 28 28 0 0 0 237 169", fill="none", stroke="#ec4899", stroke_width=1.8)
 
     # 화살표
-    arrow = TextSlot(id="slot.diagram.arrow", prompt="", text="➡", x=546, y=144, font_size=26, font_family='"Noto Sans KR", sans-serif', fill="#6b7280", align="center")
+    arrow = TextSlot(id="slot.diagram.arrow", prompt="", text="⬇", x=200, y=212, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#6b7280", align="center")
 
-    # 겹친 그림 (오른쪽)
-    ov_na_label = TextSlot(id="slot.diagram.ov_na_label", prompt="", text="나", x=664, y=82, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    ov_ga_label = TextSlot(id="slot.diagram.ov_ga_label", prompt="", text="가", x=760, y=126, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    ov_h = LineSlot(id="slot.diagram.ov_h", prompt="", x1=640, y1=200, x2=760, y2=200, stroke="#d97706", stroke_width=6)
-    ov_ga_s = LineSlot(id="slot.diagram.ov_ga_s", prompt="", x1=640, y1=200, x2=740, y2=134, stroke="#d97706", stroke_width=6)
-    ov_na_s = LineSlot(id="slot.diagram.ov_na_s", prompt="", x1=640, y1=200, x2=664, y2=100, stroke="#d97706", stroke_width=6)
-    ov_arc_1 = PathSlot(id="slot.diagram.ov_arc_1", prompt="", d="M 672 200 A 32 32 0 0 0 667 182", fill="none", stroke="#ec4899", stroke_width=1.6)
-    ov_arc_2 = PathSlot(id="slot.diagram.ov_arc_2", prompt="", d="M 664 200 A 24 24 0 0 0 646 177", fill="none", stroke="#ec4899", stroke_width=1.6)
+    # 겹친 그림 (아래쪽, 원래 비율 1:1 유지)
+    ov_na_label = TextSlot(id="slot.diagram.ov_na_label", prompt="", text="나", x=164, y=236, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    ov_ga_label = TextSlot(id="slot.diagram.ov_ga_label", prompt="", text="가", x=260, y=282, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    ov_h = LineSlot(id="slot.diagram.ov_h", prompt="", x1=140, y1=356, x2=260, y2=356, stroke="#d97706", stroke_width=6)
+    ov_ga_s = LineSlot(id="slot.diagram.ov_ga_s", prompt="", x1=140, y1=356, x2=240, y2=290, stroke="#d97706", stroke_width=6)
+    ov_na_s = LineSlot(id="slot.diagram.ov_na_s", prompt="", x1=140, y1=356, x2=164, y2=256, stroke="#d97706", stroke_width=6)
+    ov_arc_1 = PathSlot(id="slot.diagram.ov_arc_1", prompt="", d="M 172 356 A 32 32 0 0 0 167 338", fill="none", stroke="#ec4899", stroke_width=1.6)
+    ov_arc_2 = PathSlot(id="slot.diagram.ov_arc_2", prompt="", d="M 164 356 A 24 24 0 0 0 146 333", fill="none", stroke="#ec4899", stroke_width=1.6)
 
     # 선택 영역: ( 가 , 나 )의 각의 크기가 더 큽니다.
-    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=255, y=242, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=108, y=388, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="가",
-        x=288,
-        y=242,
-        font_size=22,
+        x=122,
+        y=380,
+        width=64,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "가", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=318, y=242, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=200, y=388, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="나",
-        x=348,
-        y=242,
-        font_size=22,
+        x=214,
+        y=380,
+        width=64,
+        height=40,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "나", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=")의 각의 크기가 더 큽니다.", x=508, y=242, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    paren_right = TextBoxSlot(
+        id="slot.choice.paren_right",
+        prompt="",
+        text=")의 각의 크기가 더 큽니다.",
+        x=16,
+        y=426,
+        width=368,
+        height=32,
+        font_size=18,
+        font_family='"Noto Sans KR", sans-serif',
+        fill="#111827",
+        align="center",
+        valign="middle",
+    )
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=300,
+            width=400,
+            height=472,
             coordinate_mode="logical",
         ),
         regions=(

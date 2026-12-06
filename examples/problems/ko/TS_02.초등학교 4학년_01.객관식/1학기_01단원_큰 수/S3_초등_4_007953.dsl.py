@@ -88,34 +88,37 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="14. 수로 나타냈을 때 0의 개수가 더 적은 것을 들고 있는 사람을 선택해 보세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=58,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     # 현준 (왼쪽)
-    hj_head = CircleSlot(id="slot.diagram.hj_head", prompt="", cx=310, cy=124, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    hj_hair = CircleSlot(id="slot.diagram.hj_hair", prompt="", cx=310, cy=110, r=20, fill="#4b5563", stroke="#374151", stroke_width=1)
-    hj_board = RectSlot(id="slot.diagram.hj_board", prompt="", x=230, y=148, width=160, height=58, fill="#e7cfa8", stroke="#a16207", stroke_width=1.5, rx=4, ry=4)
-    hj_board_text = TextSlot(id="slot.diagram.hj_board_text", prompt="", text="사만 십구", x=310, y=164, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    hj_badge = RectSlot(id="slot.diagram.hj_badge", prompt="", x=272, y=220, width=76, height=34, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
-    choice_0 = TextSlot(
+    hj_head = CircleSlot(id="slot.diagram.hj_head", prompt="", cx=108, cy=120, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    hj_hair = CircleSlot(id="slot.diagram.hj_hair", prompt="", cx=108, cy=108, r=19, fill="#4b5563", stroke="#374151", stroke_width=1)
+    hj_board = RectSlot(id="slot.diagram.hj_board", prompt="", x=32, y=144, width=152, height=54, fill="#e7cfa8", stroke="#a16207", stroke_width=1.5, rx=4, ry=4)
+    hj_board_text = TextSlot(id="slot.diagram.hj_board_text", prompt="", text="사만 십구", x=108, y=158, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    hj_badge = RectSlot(id="slot.diagram.hj_badge", prompt="", x=58, y=212, width=100, height=40, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="현준",
-        x=310,
-        y=225,
-        font_size=20,
+        x=58,
+        y=212,
+        width=100,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -127,21 +130,24 @@ def build_problem_template() -> ProblemTemplate:
     )
 
     # 유정 (오른쪽)
-    yj_head = CircleSlot(id="slot.diagram.yj_head", prompt="", cx=576, cy=124, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    yj_hair = CircleSlot(id="slot.diagram.yj_hair", prompt="", cx=576, cy=110, r=21, fill="#92400e", stroke="#78350f", stroke_width=1)
-    yj_board = RectSlot(id="slot.diagram.yj_board", prompt="", x=496, y=148, width=160, height=58, fill="#e7cfa8", stroke="#a16207", stroke_width=1.5, rx=4, ry=4)
-    yj_board_text = TextSlot(id="slot.diagram.yj_board_text", prompt="", text="육만 구", x=576, y=164, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    yj_badge = RectSlot(id="slot.diagram.yj_badge", prompt="", x=538, y=220, width=76, height=34, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
-    choice_1 = TextSlot(
+    yj_head = CircleSlot(id="slot.diagram.yj_head", prompt="", cx=292, cy=120, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    yj_hair = CircleSlot(id="slot.diagram.yj_hair", prompt="", cx=292, cy=108, r=20, fill="#92400e", stroke="#78350f", stroke_width=1)
+    yj_board = RectSlot(id="slot.diagram.yj_board", prompt="", x=216, y=144, width=152, height=54, fill="#e7cfa8", stroke="#a16207", stroke_width=1.5, rx=4, ry=4)
+    yj_board_text = TextSlot(id="slot.diagram.yj_board_text", prompt="", text="육만 구", x=292, y=158, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    yj_badge = RectSlot(id="slot.diagram.yj_badge", prompt="", x=242, y=212, width=100, height=40, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="유정",
-        x=576,
-        y=225,
-        font_size=20,
+        x=242,
+        y=212,
+        width=100,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -156,8 +162,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=290,
+            width=400,
+            height=276,
             coordinate_mode="logical",
         ),
         regions=(

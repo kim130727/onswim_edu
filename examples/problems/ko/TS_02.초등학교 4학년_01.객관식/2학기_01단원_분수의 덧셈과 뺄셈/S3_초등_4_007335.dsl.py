@@ -98,41 +98,41 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="6. 바르게 계산한 것을 찾아 선택해 보세요.",
-        x=32,
-        y=24,
-        width=820,
+        x=16,
+        y=16,
+        width=368,
         height=44,
-        font_size=22,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    outer_box = RectSlot(id="slot.diagram.outer_box", prompt="", x=116, y=88, width=654, height=118, fill="#ffffff", stroke="#f59e0b", stroke_width=1.8)
+    outer_box = RectSlot(id="slot.diagram.outer_box", prompt="", x=16, y=72, width=368, height=204, fill="#ffffff", stroke="#f59e0b", stroke_width=1.8)
     diagram_slots = [outer_box]
 
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="㉠", x=166, y=134, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "㉠", "group_id": "slot.choice.group", "include_in_submission": True})
-    _add_frac(diagram_slots, "g1", 230, 148, "2", "", "")
-    diagram_slots.append(TextSlot(id="slot.diagram.g_op", prompt="", text="−", x=250, y=134, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
-    _add_frac(diagram_slots, "g2", 282, 148, "", "3", "4")
-    diagram_slots.append(TextSlot(id="slot.diagram.g_eq", prompt="", text="=", x=316, y=134, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
-    _add_frac(diagram_slots, "g3", 364, 148, "1", "3", "4")
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="㉠", x=34, y=105, width=44, height=42, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "㉠", "group_id": "slot.choice.group", "include_in_submission": True})
+    _add_frac(diagram_slots, "g1", 120, 126, "2", "", "")
+    diagram_slots.append(TextSlot(id="slot.diagram.g_op", prompt="", text="−", x=140, y=112, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+    _add_frac(diagram_slots, "g2", 176, 126, "", "3", "4")
+    diagram_slots.append(TextSlot(id="slot.diagram.g_eq", prompt="", text="=", x=214, y=112, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+    _add_frac(diagram_slots, "g3", 266, 126, "1", "3", "4")
 
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="㉡", x=470, y=134, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "㉡", "group_id": "slot.choice.group", "include_in_submission": True})
-    _add_frac(diagram_slots, "n1", 530, 148, "5", "", "")
-    diagram_slots.append(TextSlot(id="slot.diagram.n_op", prompt="", text="−", x=550, y=134, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
-    _add_frac(diagram_slots, "n2", 596, 148, "1", "4", "7")
-    diagram_slots.append(TextSlot(id="slot.diagram.n_eq", prompt="", text="=", x=642, y=134, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
-    _add_frac(diagram_slots, "n3", 690, 148, "3", "3", "7")
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="㉡", x=34, y=201, width=44, height=42, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "㉡", "group_id": "slot.choice.group", "include_in_submission": True})
+    _add_frac(diagram_slots, "n1", 120, 222, "5", "", "")
+    diagram_slots.append(TextSlot(id="slot.diagram.n_op", prompt="", text="−", x=140, y=208, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+    _add_frac(diagram_slots, "n2", 192, 222, "1", "4", "7")
+    diagram_slots.append(TextSlot(id="slot.diagram.n_eq", prompt="", text="=", x=242, y=208, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+    _add_frac(diagram_slots, "n3", 294, 222, "3", "3", "7")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=240,
+            width=400,
+            height=300,
             coordinate_mode="logical",
         ),
         regions=(

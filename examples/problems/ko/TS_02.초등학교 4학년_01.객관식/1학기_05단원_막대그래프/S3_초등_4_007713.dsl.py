@@ -89,11 +89,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="2. 염소의 무게를 매월 1일에 조사하여 나타낸 막대그래프와 꺾은선그래프입니다. 알맞은 그래프를 선택하세요.",
-        x=32,
-        y=20,
-        width=820,
-        height=52,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=82,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -102,52 +102,53 @@ def build_problem_template() -> ProblemTemplate:
     )
 
     diagram_slots = [
-        TextSlot(id="slot.diagram.t_left", prompt="", text="염소의 무게", x=236, y=80, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        RectSlot(id="slot.diagram.bg_l", prompt="", x=96, y=102, width=280, height=130, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        TextSlot(id="slot.diagram.t_right", prompt="", text="염소의 무게", x=650, y=80, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        RectSlot(id="slot.diagram.bg_r", prompt="", x=510, y=102, width=280, height=130, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        TextSlot(id="slot.diagram.t_left", prompt="", text="염소의 무게", x=200, y=106, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.bg_l", prompt="", x=36, y=128, width=328, height=130, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        TextSlot(id="slot.diagram.t_right", prompt="", text="염소의 무게", x=200, y=272, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.bg_r", prompt="", x=36, y=294, width=328, height=130, fill="#ffffff", stroke="#6b7280", stroke_width=1),
     ]
 
     months = ["8", "9", "10", "11"]
     vals = [8, 10, 14, 20]
     for i, (m, val) in enumerate(zip(months, vals)):
-        bx = 136 + i * 56
+        bx = 86 + i * 76
         bh = round((val / 20) * 90, 1)
-        diagram_slots.append(RectSlot(id=f"slot.diagram.l_bar_{i}", prompt="", x=bx - 10, y=round(206 - bh, 1), width=20, height=bh, fill="#fed7aa", stroke="#f97316", stroke_width=1.2))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.l_m_{i}", prompt="", text=m, x=bx, y=212, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        diagram_slots.append(RectSlot(id=f"slot.diagram.l_bar_{i}", prompt="", x=bx - 12, y=round(232 - bh, 1), width=24, height=bh, fill="#fed7aa", stroke="#f97316", stroke_width=1.2))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.l_m_{i}", prompt="", text=m, x=bx, y=238, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     pts = []
     for i, (m, val) in enumerate(zip(months, vals)):
-        px = 550 + i * 56
-        py = round(206 - (val / 20) * 90, 1)
+        px = 86 + i * 76
+        py = round(398 - (val / 20) * 90, 1)
         pts.append((px, py))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.r_m_{i}", prompt="", text=m, x=px, y=212, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.r_m_{i}", prompt="", text=m, x=px, y=404, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
     for i in range(len(pts) - 1):
         diagram_slots.append(LineSlot(id=f"slot.diagram.r_seg_{i}", prompt="", x1=pts[i][0], y1=pts[i][1], x2=pts[i + 1][0], y2=pts[i + 1][1], stroke="#ec4899", stroke_width=2))
     for i, (px, py) in enumerate(pts):
-        diagram_slots.append(CircleSlot(id=f"slot.diagram.r_dot_{i}", prompt="", cx=px, cy=py, r=3, fill="#111827", stroke="#111827", stroke_width=1))
+        diagram_slots.append(CircleSlot(id=f"slot.diagram.r_dot_{i}", prompt="", cx=px, cy=py, r=3.5, fill="#111827", stroke="#111827", stroke_width=1))
 
     desc = TextBoxSlot(
         id="slot.diagram.desc",
         prompt="",
         text="염소의 무게의 변화를 한눈에 알아보기 쉬운 그래프는",
-        x=120,
-        y=252,
-        width=646,
-        height=32,
-        font_size=21,
+        x=16,
+        y=438,
+        width=368,
+        height=52,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
+        line_height=1.4,
     )
     diagram_slots.append(desc)
 
-    p_l = TextSlot(id="slot.choice.p_l", prompt="", text="(", x=246, y=296, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="막대그래프", x=316, y=296, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "막대그래프", "group_id": "slot.choice.group", "include_in_submission": True})
-    cm = TextSlot(id="slot.choice.cm", prompt="", text=",", x=382, y=296, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="꺾은선그래프", x=456, y=296, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "꺾은선그래프", "group_id": "slot.choice.group", "include_in_submission": True})
-    p_r = TextSlot(id="slot.choice.p_r", prompt="", text=")입니다.", x=562, y=296, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    p_l = TextBoxSlot(id="slot.choice.p_l", prompt="", text="(", x=16, y=500, width=20, height=40, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="막대그래프", x=38, y=500, width=116, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "막대그래프", "group_id": "slot.choice.group", "include_in_submission": True})
+    cm = TextBoxSlot(id="slot.choice.cm", prompt="", text=",", x=156, y=500, width=16, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="꺾은선그래프", x=174, y=500, width=132, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "꺾은선그래프", "group_id": "slot.choice.group", "include_in_submission": True})
+    p_r = TextBoxSlot(id="slot.choice.p_r", prompt="", text=")입니다.", x=308, y=500, width=76, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", valign="middle")
 
     choice_slots = (p_l, c0, cm, c1, p_r)
 
@@ -155,8 +156,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=350,
+            width=400,
+            height=560,
             coordinate_mode="logical",
         ),
         regions=(

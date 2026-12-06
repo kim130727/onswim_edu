@@ -89,7 +89,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "2"
+          "text": "2",
+          "width": 56,
+          "height": 44
         },
         "refs": [
           {
@@ -107,7 +109,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "3"
+          "text": "3",
+          "width": 56,
+          "height": 44
         },
         "refs": [
           {
@@ -125,7 +129,9 @@
         "id": "slot.choice.option_2",
         "type": "text",
         "properties": {
-          "text": "20"
+          "text": "20",
+          "width": 60,
+          "height": 44
         },
         "refs": [
           {
@@ -143,7 +149,9 @@
         "id": "slot.choice.option_3",
         "type": "text",
         "properties": {
-          "text": "30"
+          "text": "30",
+          "width": 60,
+          "height": 44
         },
         "refs": [
           {
@@ -197,14 +205,14 @@
         "id": "slot.diagram.expr_card",
         "type": "rect_slot",
         "properties": {
-          "x": 176,
-          "y": 96,
+          "x": 90,
+          "y": 92,
           "width": 220,
-          "height": 70,
+          "height": 64,
           "stroke": "#d8d0ec",
           "stroke_width": 1.2,
-          "rx": 4,
-          "ry": 4,
+          "rx": 6,
+          "ry": 6,
           "fill": "#e8e4f3",
           "semantic_role": null
         },
@@ -225,7 +233,9 @@
         "id": "slot.diagram.expr_text",
         "type": "text",
         "properties": {
-          "text": "91 ÷ 28"
+          "text": "91 ÷ 28",
+          "width": 220,
+          "height": 64
         },
         "refs": [
           {
@@ -244,8 +254,8 @@
         "type": "question",
         "properties": {
           "text": "20. 어림한 나눗셈의 몫으로 가장 적절한 것을 선택하세요.",
-          "width": 820,
-          "height": 44
+          "width": 368,
+          "height": 64
         },
         "refs": [
           {

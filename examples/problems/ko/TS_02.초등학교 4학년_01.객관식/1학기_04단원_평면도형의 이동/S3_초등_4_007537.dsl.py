@@ -90,76 +90,82 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="73. 삼각자를 사용하여 점 ㄱ을 지나고 주어진 직선과 평행한 직선을 긋는 방법입니다. 주어진 직선과 그은 직선이 서로 평행한 이유에 맞게 알맞은 말을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=56,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=100,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    # 왼쪽 단계
-    s1_base = LineSlot(id="slot.diagram.s1_base", prompt="", x1=156, y1=174, x2=386, y2=174, stroke="#111827", stroke_width=1.8)
-    s1_t1 = PolygonSlot(id="slot.diagram.s1_t1", prompt="", points=[(196, 174), (254, 174), (254, 92)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s1_pt = CircleSlot(id="slot.diagram.s1_pt", prompt="", cx=254, cy=118, r=3, fill="#111827", stroke="#111827", stroke_width=1)
-    s1_pt_l = TextSlot(id="slot.diagram.s1_pt_l", prompt="", text="ㄱ", x=268, y=110, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    s1_box = RectSlot(id="slot.diagram.s1_box", prompt="", x=144, y=194, width=250, height=78, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
-    s1_txt = TextBoxSlot(id="slot.diagram.s1_txt", prompt="", text="삼각자에서 직각을 낀 변 중\n한 변을 주어진 직선에 맞추고\n다른 한 변이 점 ㄱ을 지나도록\n놓습니다.", x=150, y=198, width=238, height=70, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.25)
+    # 위쪽 단계 (1단계)
+    s1_base = LineSlot(id="slot.diagram.s1_base", prompt="", x1=85, y1=210, x2=315, y2=210, stroke="#111827", stroke_width=1.8)
+    s1_t1 = PolygonSlot(id="slot.diagram.s1_t1", prompt="", points=[(125, 210), (183, 210), (183, 128)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s1_pt = CircleSlot(id="slot.diagram.s1_pt", prompt="", cx=183, cy=154, r=3, fill="#111827", stroke="#111827", stroke_width=1)
+    s1_pt_l = TextSlot(id="slot.diagram.s1_pt_l", prompt="", text="ㄱ", x=197, y=146, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    s1_box = RectSlot(id="slot.diagram.s1_box", prompt="", x=32, y=222, width=336, height=76, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
+    s1_txt = TextBoxSlot(id="slot.diagram.s1_txt", prompt="", text="삼각자에서 직각을 낀 변 중\n한 변을 주어진 직선에 맞추고\n다른 한 변이 점 ㄱ을 지나도록\n놓습니다.", x=40, y=226, width=320, height=68, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.28)
 
-    arrow = TextSlot(id="slot.diagram.arrow", prompt="", text="➡", x=443, y=126, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#6b7280", align="center")
+    arrow = TextSlot(id="slot.diagram.arrow", prompt="", text="⬇", x=200, y=306, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#6b7280", align="center")
 
-    # 오른쪽 단계
-    s2_base = LineSlot(id="slot.diagram.s2_base", prompt="", x1=496, y1=174, x2=746, y2=174, stroke="#111827", stroke_width=1.8)
-    s2_t1 = PolygonSlot(id="slot.diagram.s2_t1", prompt="", points=[(536, 174), (594, 174), (594, 92)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s2_t2 = PolygonSlot(id="slot.diagram.s2_t2", prompt="", points=[(594, 118), (710, 118), (594, 174)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
-    s2_l2 = LineSlot(id="slot.diagram.s2_l2", prompt="", x1=594, y1=118, x2=736, y2=118, stroke="#111827", stroke_width=1.8)
-    s2_pt = CircleSlot(id="slot.diagram.s2_pt", prompt="", cx=594, cy=118, r=3, fill="#111827", stroke="#111827", stroke_width=1)
-    s2_box = RectSlot(id="slot.diagram.s2_box", prompt="", x=486, y=194, width=264, height=78, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
-    s2_txt = TextBoxSlot(id="slot.diagram.s2_txt", prompt="", text="다른 삼각자를 사용하여\n점 ㄱ을 지나고 주어진 직선과\n평행한 직선을 긋습니다.", x=496, y=200, width=244, height=66, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.3)
+    # 아래쪽 단계 (2단계)
+    s2_base = LineSlot(id="slot.diagram.s2_base", prompt="", x1=75, y1=424, x2=325, y2=424, stroke="#111827", stroke_width=1.8)
+    s2_t1 = PolygonSlot(id="slot.diagram.s2_t1", prompt="", points=[(115, 424), (173, 424), (173, 342)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s2_t2 = PolygonSlot(id="slot.diagram.s2_t2", prompt="", points=[(173, 368), (289, 368), (173, 424)], fill="#e0f2fe", stroke="#0284c7", stroke_width=1.4)
+    s2_l2 = LineSlot(id="slot.diagram.s2_l2", prompt="", x1=173, y1=368, x2=315, y2=368, stroke="#111827", stroke_width=1.8)
+    s2_pt = CircleSlot(id="slot.diagram.s2_pt", prompt="", cx=173, cy=368, r=3, fill="#111827", stroke="#111827", stroke_width=1)
+    s2_box = RectSlot(id="slot.diagram.s2_box", prompt="", x=32, y=436, width=336, height=70, fill="#fce7f3", stroke="#f9a8d4", stroke_width=1, rx=8, ry=8)
+    s2_txt = TextBoxSlot(id="slot.diagram.s2_txt", prompt="", text="다른 삼각자를 사용하여\n점 ㄱ을 지나고 주어진 직선과\n평행한 직선을 긋습니다.", x=40, y=440, width=320, height=62, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.3)
 
     # 말풍선 및 선택지
-    bubble = RectSlot(id="slot.diagram.bubble", prompt="", x=156, y=290, width=510, height=84, fill="#ffffff", stroke="#374151", stroke_width=1.4, rx=24, ry=24)
-    b_line1 = TextSlot(id="slot.diagram.b_line1", prompt="", text="먼저 놓은 삼각자의 한 변에 대해 주어진 직선과", x=411, y=306, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    girl_head = CircleSlot(id="slot.diagram.girl_head", prompt="", cx=726, cy=332, r=28, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    bubble = RectSlot(id="slot.diagram.bubble", prompt="", x=16, y=522, width=368, height=104, fill="#ffffff", stroke="#374151", stroke_width=1.4, rx=20, ry=20)
+    b_line1 = TextBoxSlot(id="slot.diagram.b_line1", prompt="", text="먼저 놓은 삼각자의 한 변에 대해 주어진 직선과", x=24, y=530, width=352, height=42, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35)
+    girl_head = CircleSlot(id="slot.diagram.girl_head", prompt="", cx=354, cy=652, r=20, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
 
-    c_pre = TextSlot(id="slot.choice.prefix", prompt="", text="그은 직선이 각각 서로 (", x=292, y=338, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    c_pre = TextSlot(id="slot.choice.prefix", prompt="", text="그은 직선이 각각 서로 (", x=96, y=587, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="수직",
-        x=414,
-        y=338,
-        font_size=18,
+        x=166,
+        y=574,
+        width=44,
+        height=42,
+        font_size=15,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "수직", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=444, y=338, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=214, y=587, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="평행",
-        x=474,
-        y=338,
-        font_size=18,
+        x=218,
+        y=574,
+        width=44,
+        height=42,
+        font_size=15,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "평행", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    c_suf = TextSlot(id="slot.choice.suffix", prompt="", text=")이 되기 때문이야.", x=568, y=338, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    c_suf = TextSlot(id="slot.choice.suffix", prompt="", text=")이 되기 때문이야.", x=316, y=587, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=392,
+            width=400,
+            height=690,
             coordinate_mode="logical",
         ),
         regions=(

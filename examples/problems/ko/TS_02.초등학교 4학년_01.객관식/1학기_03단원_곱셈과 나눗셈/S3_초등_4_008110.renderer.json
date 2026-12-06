@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_4_008110",
   "view_box": {
-    "width": 886.0,
-    "height": 220.0,
+    "width": 400.0,
+    "height": 318.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,18 +10,18 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 24.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
-        "width": 820.0,
+        "font-size": 18.0,
+        "width": 368.0,
         "height": 44.0,
-        "max_width": 820.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 24.0,
-        "data-box-width": 820.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
         "data-box-height": 44.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
@@ -33,21 +33,21 @@
       "refs": {
         "layout_slot_id": "slot.stem.question"
       },
-      "text": "계산 결과가 다른 것을 선택하세요."
+      "text": "18. 계산 결과가 다른 것을 선택하세요."
     },
     {
       "id": "slot.diagram.card_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 64.0,
-        "y": 96.0,
-        "width": 222.0,
-        "height": 74.0,
+        "x": 40.0,
+        "y": 76.0,
+        "width": 320.0,
+        "height": 62.0,
         "fill": "#e2ebd6",
         "stroke": "#9ab778",
         "stroke-width": 1.5,
-        "rx": 4.0,
-        "ry": 4.0
+        "rx": 6.0,
+        "ry": 6.0
       },
       "source_ref": "slot.diagram.card_0",
       "refs": {
@@ -58,15 +58,15 @@
       "id": "slot.diagram.card_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 332.0,
-        "y": 96.0,
-        "width": 222.0,
-        "height": 74.0,
+        "x": 40.0,
+        "y": 154.0,
+        "width": 320.0,
+        "height": 62.0,
         "fill": "#e2ebd6",
         "stroke": "#9ab778",
         "stroke-width": 1.5,
-        "rx": 4.0,
-        "ry": 4.0
+        "rx": 6.0,
+        "ry": 6.0
       },
       "source_ref": "slot.diagram.card_1",
       "refs": {
@@ -77,15 +77,15 @@
       "id": "slot.diagram.card_2.rect",
       "type": "rect",
       "attributes": {
-        "x": 600.0,
-        "y": 96.0,
-        "width": 222.0,
-        "height": 74.0,
+        "x": 40.0,
+        "y": 232.0,
+        "width": 320.0,
+        "height": 62.0,
         "fill": "#e2ebd6",
         "stroke": "#9ab778",
         "stroke-width": 1.5,
-        "rx": 4.0,
-        "ry": 4.0
+        "rx": 6.0,
+        "ry": 6.0
       },
       "source_ref": "slot.diagram.card_2",
       "refs": {
@@ -94,13 +94,23 @@
     },
     {
       "id": "slot.choice.option_0.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 119.38,
-        "y": 143.38,
+        "x": 40.0,
+        "y": 76.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
+        "font-size": 22.0,
+        "width": 320.0,
+        "height": 62.0,
+        "max_width": 320.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 40.0,
+        "data-box-y": 76.0,
+        "data-box-width": 320.0,
+        "data-box-height": 62.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -120,13 +130,23 @@
     },
     {
       "id": "slot.choice.option_1.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 393.02,
-        "y": 140.96,
+        "x": 40.0,
+        "y": 154.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
+        "font-size": 22.0,
+        "width": 320.0,
+        "height": 62.0,
+        "max_width": 320.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 40.0,
+        "data-box-y": 154.0,
+        "data-box-width": 320.0,
+        "data-box-height": 62.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },
@@ -146,13 +166,23 @@
     },
     {
       "id": "slot.choice.option_2.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 662.64,
-        "y": 142.57,
+        "x": 40.0,
+        "y": 232.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
+        "font-size": 22.0,
+        "width": 320.0,
+        "height": 62.0,
+        "max_width": 320.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 40.0,
+        "data-box-y": 232.0,
+        "data-box-width": 320.0,
+        "data-box-height": 62.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "choice",
         "data-semantic-role-source": "inferred"
       },

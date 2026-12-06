@@ -37,7 +37,9 @@
         "id": "slot.choice.option_0",
         "type": "choice_marker",
         "properties": {
-          "text": "㉠"
+          "text": "㉠",
+          "width": 42,
+          "height": 42
         },
         "refs": [
           {
@@ -55,7 +57,9 @@
         "id": "slot.choice.option_1",
         "type": "choice_marker",
         "properties": {
-          "text": "㉡"
+          "text": "㉡",
+          "width": 42,
+          "height": 42
         },
         "refs": [
           {
@@ -73,7 +77,9 @@
         "id": "slot.choice.option_2",
         "type": "choice_marker",
         "properties": {
-          "text": "㉢"
+          "text": "㉢",
+          "width": 42,
+          "height": 42
         },
         "refs": [
           {
@@ -91,10 +97,10 @@
         "id": "slot.diagram.outer_box",
         "type": "rect_slot",
         "properties": {
-          "x": 116,
-          "y": 82,
-          "width": 730,
-          "height": 174,
+          "x": 16,
+          "y": 84,
+          "width": 368,
+          "height": 292,
           "stroke": "#8b5cf6",
           "stroke_width": 1.6,
           "rx": null,
@@ -121,16 +127,16 @@
         "properties": {
           "points": [
             [
-              184,
-              226
+              64,
+              214
             ],
             [
-              330,
-              226
+              181,
+              214
             ],
             [
-              274,
-              108
+              136,
+              120
             ]
           ],
           "stroke": "#111827",
@@ -157,20 +163,20 @@
         "properties": {
           "points": [
             [
-              476,
-              118
+              264,
+              131
             ],
             [
-              566,
-              118
+              336,
+              131
             ],
             [
-              608,
-              222
+              369,
+              214
             ],
             [
-              434,
-              222
+              230,
+              214
             ]
           ],
           "stroke": "#111827",
@@ -195,10 +201,10 @@
         "id": "slot.diagram.poly_2",
         "type": "rect_slot",
         "properties": {
-          "x": 706,
-          "y": 108,
-          "width": 106,
-          "height": 114,
+          "x": 162,
+          "y": 262,
+          "width": 85,
+          "height": 91,
           "stroke": "#111827",
           "stroke_width": 2,
           "rx": null,
@@ -224,8 +230,8 @@
         "type": "question",
         "properties": {
           "text": "71. 서로 평행한 변이 있는 도형을 모두 선택해 보세요.",
-          "width": 820,
-          "height": 44
+          "width": 368,
+          "height": 56
         },
         "refs": [
           {

@@ -48,7 +48,9 @@
         "id": "slot.choice.option_0",
         "type": "choice_marker",
         "properties": {
-          "text": "㉠"
+          "text": "㉠",
+          "width": 40,
+          "height": 44
         },
         "refs": [
           {
@@ -66,7 +68,9 @@
         "id": "slot.choice.option_1",
         "type": "choice_marker",
         "properties": {
-          "text": "㉡"
+          "text": "㉡",
+          "width": 40,
+          "height": 44
         },
         "refs": [
           {
@@ -84,7 +88,9 @@
         "id": "slot.choice.option_2",
         "type": "choice_marker",
         "properties": {
-          "text": "㉢"
+          "text": "㉢",
+          "width": 40,
+          "height": 44
         },
         "refs": [
           {
@@ -102,7 +108,9 @@
         "id": "slot.choice.option_3",
         "type": "choice_marker",
         "properties": {
-          "text": "㉣"
+          "text": "㉣",
+          "width": 40,
+          "height": 44
         },
         "refs": [
           {
@@ -120,7 +128,9 @@
         "id": "slot.choice.option_4",
         "type": "choice_marker",
         "properties": {
-          "text": "㉤"
+          "text": "㉤",
+          "width": 40,
+          "height": 44
         },
         "refs": [
           {
@@ -138,10 +148,10 @@
         "id": "slot.diagram.cbox_0",
         "type": "rect_slot",
         "properties": {
-          "x": 315,
-          "y": 208,
+          "x": 72,
+          "y": 242,
           "width": 40,
-          "height": 38,
+          "height": 44,
           "stroke": "#111827",
           "stroke_width": 1.2,
           "rx": null,
@@ -166,10 +176,10 @@
         "id": "slot.diagram.cbox_1",
         "type": "rect_slot",
         "properties": {
-          "x": 369,
-          "y": 208,
+          "x": 126,
+          "y": 242,
           "width": 40,
-          "height": 38,
+          "height": 44,
           "stroke": "#111827",
           "stroke_width": 1.2,
           "rx": null,
@@ -194,10 +204,10 @@
         "id": "slot.diagram.cbox_2",
         "type": "rect_slot",
         "properties": {
-          "x": 423,
-          "y": 208,
+          "x": 180,
+          "y": 242,
           "width": 40,
-          "height": 38,
+          "height": 44,
           "stroke": "#111827",
           "stroke_width": 1.2,
           "rx": null,
@@ -222,10 +232,10 @@
         "id": "slot.diagram.cbox_3",
         "type": "rect_slot",
         "properties": {
-          "x": 477,
-          "y": 208,
+          "x": 234,
+          "y": 242,
           "width": 40,
-          "height": 38,
+          "height": 44,
           "stroke": "#111827",
           "stroke_width": 1.2,
           "rx": null,
@@ -250,10 +260,10 @@
         "id": "slot.diagram.cbox_4",
         "type": "rect_slot",
         "properties": {
-          "x": 531,
-          "y": 208,
+          "x": 288,
+          "y": 242,
           "width": 40,
-          "height": 38,
+          "height": 44,
           "stroke": "#111827",
           "stroke_width": 1.2,
           "rx": null,
@@ -278,10 +288,10 @@
         "id": "slot.diagram.h_line",
         "type": "line_slot",
         "properties": {
-          "x1": 308,
-          "y1": 196,
-          "x2": 578,
-          "y2": 196,
+          "x1": 65,
+          "y1": 228,
+          "x2": 335,
+          "y2": 228,
           "stroke": "#111827",
           "stroke_width": 1.8,
           "stroke_dasharray": null,
@@ -412,10 +422,10 @@
         "id": "slot.diagram.outer_box",
         "type": "rect_slot",
         "properties": {
-          "x": 283,
-          "y": 94,
+          "x": 40,
+          "y": 124,
           "width": 320,
-          "height": 176,
+          "height": 188,
           "stroke": "#8b5cf6",
           "stroke_width": 1.8,
           "rx": 4,
@@ -440,10 +450,10 @@
         "id": "slot.diagram.v_line_0",
         "type": "line_slot",
         "properties": {
-          "x1": 308,
-          "y1": 108,
-          "x2": 308,
-          "y2": 254,
+          "x1": 65,
+          "y1": 138,
+          "x2": 65,
+          "y2": 296,
           "stroke": "#9ca3af",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -466,10 +476,10 @@
         "id": "slot.diagram.v_line_1",
         "type": "line_slot",
         "properties": {
-          "x1": 362,
-          "y1": 108,
-          "x2": 362,
-          "y2": 254,
+          "x1": 119,
+          "y1": 138,
+          "x2": 119,
+          "y2": 296,
           "stroke": "#9ca3af",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -492,10 +502,10 @@
         "id": "slot.diagram.v_line_2",
         "type": "line_slot",
         "properties": {
-          "x1": 416,
-          "y1": 108,
-          "x2": 416,
-          "y2": 254,
+          "x1": 173,
+          "y1": 138,
+          "x2": 173,
+          "y2": 296,
           "stroke": "#9ca3af",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -518,10 +528,10 @@
         "id": "slot.diagram.v_line_3",
         "type": "line_slot",
         "properties": {
-          "x1": 470,
-          "y1": 108,
-          "x2": 470,
-          "y2": 254,
+          "x1": 227,
+          "y1": 138,
+          "x2": 227,
+          "y2": 296,
           "stroke": "#9ca3af",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -544,10 +554,10 @@
         "id": "slot.diagram.v_line_4",
         "type": "line_slot",
         "properties": {
-          "x1": 524,
-          "y1": 108,
-          "x2": 524,
-          "y2": 254,
+          "x1": 281,
+          "y1": 138,
+          "x2": 281,
+          "y2": 296,
           "stroke": "#9ca3af",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -570,10 +580,10 @@
         "id": "slot.diagram.v_line_5",
         "type": "line_slot",
         "properties": {
-          "x1": 578,
-          "y1": 108,
-          "x2": 578,
-          "y2": 254,
+          "x1": 335,
+          "y1": 138,
+          "x2": 335,
+          "y2": 296,
           "stroke": "#9ca3af",
           "stroke_width": 1,
           "stroke_dasharray": null,
@@ -597,8 +607,8 @@
         "type": "question",
         "properties": {
           "text": "16. 700 × 40을 계산하려고 합니다. 7 × 4 = 28에서 숫자 8은 어느 자리에 써야 하는지 알맞은 기호를 찾아 선택하세요.",
-          "width": 820,
-          "height": 56
+          "width": 368,
+          "height": 96
         },
         "refs": [
           {

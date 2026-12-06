@@ -99,11 +99,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="10. 지혜의 몸무게를 매월 1일에 조사하여 나타낸 꺾은선그래프입니다. 9월 16일의 지혜의 몸무게는 몇 kg이었을까요?",
-        x=32,
-        y=20,
-        width=820,
-        height=52,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=96,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -112,41 +112,41 @@ def build_problem_template() -> ProblemTemplate:
     )
 
     diagram_slots = [
-        TextSlot(id="slot.diagram.title", prompt="", text="지혜의 몸무게", x=443, y=78, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        RectSlot(id="slot.diagram.frame", prompt="", x=233, y=104, width=420, height=156, fill="#ffffff", stroke="#6b7280", stroke_width=1.2),
-        RectSlot(id="slot.diagram.ybox", prompt="", x=233, y=104, width=96, height=124, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        RectSlot(id="slot.diagram.xbox", prompt="", x=329, y=228, width=324, height=32, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        LineSlot(id="slot.diagram.diag", prompt="", x1=233, y1=260, x2=329, y2=228, stroke="#6b7280", stroke_width=1),
-        TextSlot(id="slot.diagram.unit", prompt="", text="(kg)", x=258, y=110, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        PathSlot(id="slot.diagram.wavy", prompt="", d="M 233 212 Q 338 204, 443 212 T 653 212", fill="none", stroke="#6b7280", stroke_width=1.4),
+        TextSlot(id="slot.diagram.title", prompt="", text="지혜의 몸무게", x=200, y=120, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.frame", prompt="", x=16, y=146, width=368, height=156, fill="#ffffff", stroke="#6b7280", stroke_width=1.2),
+        RectSlot(id="slot.diagram.ybox", prompt="", x=16, y=146, width=76, height=124, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        RectSlot(id="slot.diagram.xbox", prompt="", x=92, y=270, width=292, height=32, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        LineSlot(id="slot.diagram.diag", prompt="", x1=16, y1=302, x2=92, y2=270, stroke="#6b7280", stroke_width=1),
+        TextSlot(id="slot.diagram.unit", prompt="", text="(kg)", x=40, y=152, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        PathSlot(id="slot.diagram.wavy", prompt="", d="M 16 254 Q 108 246, 200 254 T 384 254", fill="none", stroke="#6b7280", stroke_width=1.4),
     ]
 
-    for lbl, gy in [("32", 196), ("32.5", 168), ("33", 140), ("33.5", 112)]:
-        diagram_slots.append(LineSlot(id=f"slot.diagram.grid_{lbl}", prompt="", x1=329, y1=gy, x2=653, y2=gy, stroke="#9ca3af", stroke_width=0.9))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.ylbl_{lbl}", prompt="", text=lbl, x=320, y=gy - 6, font_size=11, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="end"))
+    for lbl, gy in [("32", 238), ("32.5", 210), ("33", 182), ("33.5", 154)]:
+        diagram_slots.append(LineSlot(id=f"slot.diagram.grid_{lbl}", prompt="", x1=92, y1=gy, x2=384, y2=gy, stroke="#9ca3af", stroke_width=0.9))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.ylbl_{lbl}", prompt="", text=lbl, x=84, y=gy - 6, font_size=11, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="end"))
 
     months = ["7", "8", "9", "10", "11"]
     vals = [32.2, 32.4, 33.0, 33.2, 33.3]
     pts = []
     for i, (m, val) in enumerate(zip(months, vals)):
-        px = 378 + i * 54
-        py = round(196 - (val - 32.0) * 56, 1)
+        px = 128 + i * 55
+        py = round(238 - (val - 32.0) * 56, 1)
         pts.append((px, py))
-        diagram_slots.append(LineSlot(id=f"slot.diagram.vgrid_{i}", prompt="", x1=px, y1=104, x2=px, y2=228, stroke="#9ca3af", stroke_width=0.9))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.xlbl_{i}", prompt="", text=m, x=px, y=234, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        diagram_slots.append(LineSlot(id=f"slot.diagram.vgrid_{i}", prompt="", x1=px, y1=146, x2=px, y2=270, stroke="#9ca3af", stroke_width=0.9))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.xlbl_{i}", prompt="", text=m, x=px, y=276, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     for i in range(len(pts) - 1):
         diagram_slots.append(LineSlot(id=f"slot.diagram.seg_{i}", prompt="", x1=pts[i][0], y1=pts[i][1], x2=pts[i + 1][0], y2=pts[i + 1][1], stroke="#ec4899", stroke_width=2))
     for i, (px, py) in enumerate(pts):
-        diagram_slots.append(CircleSlot(id=f"slot.diagram.dot_{i}", prompt="", cx=px, cy=py, r=3, fill="#111827", stroke="#111827", stroke_width=1))
+        diagram_slots.append(CircleSlot(id=f"slot.diagram.dot_{i}", prompt="", cx=px, cy=py, r=3.5, fill="#111827", stroke="#111827", stroke_width=1))
 
-    p_l = TextSlot(id="slot.choice.p_l", prompt="", text="(", x=470, y=280, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="33 kg", x=520, y=280, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "33 kg", "group_id": "slot.choice.group", "include_in_submission": True})
-    cm0 = TextSlot(id="slot.choice.cm0", prompt="", text=",", x=562, y=280, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="33.1 kg", x=612, y=280, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "33.1 kg", "group_id": "slot.choice.group", "include_in_submission": True})
-    cm1 = TextSlot(id="slot.choice.cm1", prompt="", text=",", x=662, y=280, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c2 = TextSlot(id="slot.choice.option_2", prompt="", text="33.2 kg", x=712, y=280, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "33.2 kg", "group_id": "slot.choice.group", "include_in_submission": True})
-    p_r = TextSlot(id="slot.choice.p_r", prompt="", text=")", x=764, y=280, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    p_l = TextBoxSlot(id="slot.choice.p_l", prompt="", text="(", x=20, y=320, width=18, height=40, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="33 kg", x=40, y=320, width=90, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "33 kg", "group_id": "slot.choice.group", "include_in_submission": True})
+    cm0 = TextBoxSlot(id="slot.choice.cm0", prompt="", text=",", x=132, y=320, width=14, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="33.1 kg", x=148, y=320, width=96, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "33.1 kg", "group_id": "slot.choice.group", "include_in_submission": True})
+    cm1 = TextBoxSlot(id="slot.choice.cm1", prompt="", text=",", x=246, y=320, width=14, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c2 = TextBoxSlot(id="slot.choice.option_2", prompt="", text="33.2 kg", x=262, y=320, width=96, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "33.2 kg", "group_id": "slot.choice.group", "include_in_submission": True})
+    p_r = TextBoxSlot(id="slot.choice.p_r", prompt="", text=")", x=360, y=320, width=18, height=40, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
     choice_slots = (p_l, c0, cm0, c1, cm1, c2, p_r)
 
@@ -154,8 +154,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=330,
+            width=400,
+            height=380,
             coordinate_mode="logical",
         ),
         regions=(

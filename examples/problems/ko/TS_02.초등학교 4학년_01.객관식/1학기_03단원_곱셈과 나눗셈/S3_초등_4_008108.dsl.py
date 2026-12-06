@@ -100,11 +100,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="16. 700 × 40을 계산하려고 합니다. 7 × 4 = 28에서 숫자 8은 어느 자리에 써야 하는지 알맞은 기호를 찾아 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=56,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=96,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -113,26 +113,26 @@ def build_problem_template() -> ProblemTemplate:
     )
 
     diagram_slots = [
-        RectSlot(id="slot.diagram.outer_box", prompt="", x=283, y=94, width=320, height=176, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.8, rx=4, ry=4),
-        LineSlot(id="slot.diagram.h_line", prompt="", x1=308, y1=196, x2=578, y2=196, stroke="#111827", stroke_width=1.8),
-        TextSlot(id="slot.diagram.n7", prompt="", text="7", x=443, y=114, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.n0_1", prompt="", text="0", x=497, y=114, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.n0_2", prompt="", text="0", x=551, y=114, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.mul_sign", prompt="", text="×", x=389, y=156, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.n4", prompt="", text="4", x=497, y=156, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        TextSlot(id="slot.diagram.n0_3", prompt="", text="0", x=551, y=156, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.outer_box", prompt="", x=40, y=124, width=320, height=188, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.8, rx=4, ry=4),
+        LineSlot(id="slot.diagram.h_line", prompt="", x1=65, y1=228, x2=335, y2=228, stroke="#111827", stroke_width=1.8),
+        TextSlot(id="slot.diagram.n7", prompt="", text="7", x=200, y=146, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.n0_1", prompt="", text="0", x=254, y=146, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.n0_2", prompt="", text="0", x=308, y=146, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.mul_sign", prompt="", text="×", x=146, y=188, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.n4", prompt="", text="4", x=254, y=188, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.n0_3", prompt="", text="0", x=308, y=188, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
     ]
 
     for idx in range(6):
-        vx = 308 + idx * 54
+        vx = 65 + idx * 54
         diagram_slots.append(
             LineSlot(
                 id=f"slot.diagram.v_line_{idx}",
                 prompt="",
                 x1=vx,
-                y1=108,
+                y1=138,
                 x2=vx,
-                y2=254,
+                y2=296,
                 stroke="#9ca3af",
                 stroke_width=1,
             )
@@ -141,31 +141,34 @@ def build_problem_template() -> ProblemTemplate:
     labels = ["㉠", "㉡", "㉢", "㉣", "㉤"]
     choice_slots = []
     for idx, label in enumerate(labels):
-        bx = 315 + idx * 54
+        bx = 72 + idx * 54
         diagram_slots.append(
             RectSlot(
                 id=f"slot.diagram.cbox_{idx}",
                 prompt="",
                 x=bx,
-                y=208,
+                y=242,
                 width=40,
-                height=38,
+                height=44,
                 fill="#ffffff",
                 stroke="#111827",
                 stroke_width=1.2,
             )
         )
         choice_slots.append(
-            TextSlot(
+            TextBoxSlot(
                 id=f"slot.choice.option_{idx}",
                 prompt="",
                 text=label,
-                x=bx + 20,
-                y=214,
+                x=bx,
+                y=242,
+                width=40,
+                height=44,
                 font_size=22,
                 font_family='"Noto Sans KR", sans-serif',
                 fill="#111827",
                 align="center",
+                valign="middle",
                 interaction={
                     "type": "choice",
                     "role": "answer",
@@ -184,8 +187,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=300,
+            width=400,
+            height=336,
             coordinate_mode="logical",
         ),
         regions=(

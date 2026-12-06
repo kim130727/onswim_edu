@@ -97,11 +97,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="24. 덧셈식에서 규칙을 찾아 ㉠, ㉡에 알맞은 것을 차례로 쓴 것은 어느 것인지 고르세요.",
-        x=32,
-        y=20,
-        width=820,
-        height=52,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=82,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -109,7 +109,7 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.45,
     )
 
-    eq_box = RectSlot(id="slot.diagram.eq_box", prompt="", x=293, y=82, width=300, height=138, fill="#ffffff", stroke="#84cc16", stroke_width=1.6)
+    eq_box = RectSlot(id="slot.diagram.eq_box", prompt="", x=36, y=108, width=328, height=138, fill="#ffffff", stroke="#84cc16", stroke_width=1.6)
     eqs = [
         "200 + 108 = 308",
         "210 + 118 = 328",
@@ -117,7 +117,7 @@ def build_problem_template() -> ProblemTemplate:
         "230 + 138 = 368",
     ]
     eq_slots = [
-        TextSlot(id=f"slot.diagram.eq_{i}", prompt="", text=eq, x=443, y=94 + i * 30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+        TextSlot(id=f"slot.diagram.eq_{i}", prompt="", text=eq, x=200, y=120 + i * 30, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
         for i, eq in enumerate(eqs)
     ]
 
@@ -125,27 +125,28 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.diagram.desc",
         prompt="",
         text="㉠의 자리 수가 각각 1씩 커지면 두 수의 합은 ㉡씩 커집니다.",
-        x=80,
-        y=234,
-        width=726,
-        height=34,
-        font_size=20,
+        x=16,
+        y=260,
+        width=368,
+        height=52,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
+        line_height=1.4,
     )
 
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="① 일, 20", x=186, y=282, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "①", "group_id": "slot.choice.group", "include_in_submission": True})
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="② 십, 20", x=443, y=282, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "②", "group_id": "slot.choice.group", "include_in_submission": True})
-    c2 = TextSlot(id="slot.choice.option_2", prompt="", text="③ 백, 100", x=700, y=282, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "③", "group_id": "slot.choice.group", "include_in_submission": True})
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="① 일, 20", x=16, y=326, width=116, height=44, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "①", "group_id": "slot.choice.group", "include_in_submission": True})
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="② 십, 20", x=142, y=326, width=116, height=44, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "②", "group_id": "slot.choice.group", "include_in_submission": True})
+    c2 = TextBoxSlot(id="slot.choice.option_2", prompt="", text="③ 백, 100", x=268, y=326, width=116, height=44, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "③", "group_id": "slot.choice.group", "include_in_submission": True})
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=336,
+            width=400,
+            height=390,
             coordinate_mode="logical",
         ),
         regions=(

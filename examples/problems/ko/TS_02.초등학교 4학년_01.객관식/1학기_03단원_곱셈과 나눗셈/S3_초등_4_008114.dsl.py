@@ -91,11 +91,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="22. 482 ÷ 18의 몫과 나머지를 바르게 말한 사람을 선택해 보세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=64,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -103,63 +103,69 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.5,
     )
 
-    # 채아 (왼쪽)
-    ca_bubble = RectSlot(id="slot.diagram.ca_bubble", prompt="", x=116, y=88, width=210, height=96, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=18, ry=18)
+    # 채아 (위쪽 행)
+    ca_bubble = RectSlot(id="slot.diagram.ca_bubble", prompt="", x=136, y=100, width=248, height=92, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=16, ry=16)
     ca_text = TextBoxSlot(
         id="slot.diagram.ca_text",
         prompt="",
         text="몫은 25이고\n나머지는 12야.",
-        x=126,
-        y=102,
-        width=190,
-        height=68,
-        font_size=20,
+        x=146,
+        y=110,
+        width=228,
+        height=72,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
         line_height=1.4,
     )
-    ca_head = CircleSlot(id="slot.diagram.ca_head", prompt="", cx=382, cy=132, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    ca_badge = RectSlot(id="slot.diagram.ca_badge", prompt="", x=344, y=172, width=76, height=34, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
-    choice_0 = TextSlot(
+    ca_head = CircleSlot(id="slot.diagram.ca_head", prompt="", cx=72, cy=124, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    ca_badge = RectSlot(id="slot.diagram.ca_badge", prompt="", x=24, y=154, width=96, height=42, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="채아",
-        x=382,
-        y=177,
-        font_size=20,
+        x=24,
+        y=154,
+        width=96,
+        height=42,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "채아", "group_id": "slot.choice.group", "include_in_submission": True},
     )
 
-    # 민기 (오른쪽)
-    mg_head = CircleSlot(id="slot.diagram.mg_head", prompt="", cx=504, cy=132, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    mg_badge = RectSlot(id="slot.diagram.mg_badge", prompt="", x=466, y=172, width=76, height=34, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
-    choice_1 = TextSlot(
+    # 민기 (아래쪽 행)
+    mg_head = CircleSlot(id="slot.diagram.mg_head", prompt="", cx=72, cy=244, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    mg_badge = RectSlot(id="slot.diagram.mg_badge", prompt="", x=24, y=274, width=96, height=42, fill="#fff1f2", stroke="#f43f5e", stroke_width=1.2, rx=6, ry=6)
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="민기",
-        x=504,
-        y=177,
-        font_size=20,
+        x=24,
+        y=274,
+        width=96,
+        height=42,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "민기", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    mg_bubble = RectSlot(id="slot.diagram.mg_bubble", prompt="", x=560, y=88, width=220, height=96, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=18, ry=18)
+    mg_bubble = RectSlot(id="slot.diagram.mg_bubble", prompt="", x=136, y=220, width=248, height=92, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=16, ry=16)
     mg_text = TextBoxSlot(
         id="slot.diagram.mg_text",
         prompt="",
         text="몫은 26이고\n나머지는 14야.",
-        x=570,
-        y=102,
-        width=200,
-        height=68,
-        font_size=20,
+        x=146,
+        y=230,
+        width=228,
+        height=72,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -171,8 +177,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=240,
+            width=400,
+            height=340,
             coordinate_mode="logical",
         ),
         regions=(

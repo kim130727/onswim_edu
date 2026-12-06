@@ -88,11 +88,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="22. 수의 배열에서 규칙을 찾아 알맞은 말을 선택하세요.",
-        x=32,
-        y=20,
-        width=820,
-        height=44,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=56,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -104,36 +104,36 @@ def build_problem_template() -> ProblemTemplate:
     cols = ["+", "101", "102", "103", "104", "105"]
     rows = ["11", "12", "13", "14", "15"]
     for c_idx, c_lbl in enumerate(cols):
-        cx = 76 + c_idx * 72
-        diagram_slots.append(RectSlot(id=f"slot.diagram.h_{c_idx}", prompt="", x=cx, y=76, width=72, height=30, fill="#ffedd5", stroke="#f59e0b", stroke_width=1))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.ht_{c_idx}", prompt="", text=c_lbl, x=cx + 36, y=82, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        cx = 20 + c_idx * 60
+        diagram_slots.append(RectSlot(id=f"slot.diagram.h_{c_idx}", prompt="", x=cx, y=82, width=60, height=30, fill="#ffedd5", stroke="#f59e0b", stroke_width=1))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.ht_{c_idx}", prompt="", text=c_lbl, x=cx + 30, y=88, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     for r_idx, r_lbl in enumerate(rows):
-        ry = 106 + r_idx * 28
-        diagram_slots.append(RectSlot(id=f"slot.diagram.r_{r_idx}", prompt="", x=76, y=ry, width=72, height=28, fill="#ffedd5", stroke="#f59e0b", stroke_width=1))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.rt_{r_idx}", prompt="", text=r_lbl, x=112, y=ry + 5, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        ry = 112 + r_idx * 28
+        diagram_slots.append(RectSlot(id=f"slot.diagram.r_{r_idx}", prompt="", x=20, y=ry, width=60, height=28, fill="#ffedd5", stroke="#f59e0b", stroke_width=1))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.rt_{r_idx}", prompt="", text=r_lbl, x=50, y=ry + 5, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
         for c_idx in range(1, 6):
-            cx = 76 + c_idx * 72
-            diagram_slots.append(RectSlot(id=f"slot.diagram.c_{r_idx}_{c_idx}", prompt="", x=cx, y=ry, width=72, height=28, fill="#ffffff", stroke="#f59e0b", stroke_width=1))
+            cx = 20 + c_idx * 60
+            diagram_slots.append(RectSlot(id=f"slot.diagram.c_{r_idx}_{c_idx}", prompt="", x=cx, y=ry, width=60, height=28, fill="#ffffff", stroke="#f59e0b", stroke_width=1))
             if r_idx == 3 and c_idx == 4:
-                diagram_slots.append(PolygonSlot(id="slot.diagram.tri_mark", prompt="", points=[(cx + 36, ry + 6), (cx + 44, ry + 22), (cx + 28, ry + 22)], fill="#a855f7", stroke="#a855f7", stroke_width=1))
+                diagram_slots.append(PolygonSlot(id="slot.diagram.tri_mark", prompt="", points=[(cx + 30, ry + 6), (cx + 38, ry + 22), (cx + 22, ry + 22)], fill="#a855f7", stroke="#a855f7", stroke_width=1))
             else:
                 val = (int(cols[c_idx]) + int(r_lbl)) % 10
-                diagram_slots.append(TextSlot(id=f"slot.diagram.ct_{r_idx}_{c_idx}", prompt="", text=str(val), x=cx + 36, y=ry + 5, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+                diagram_slots.append(TextSlot(id=f"slot.diagram.ct_{r_idx}_{c_idx}", prompt="", text=str(val), x=cx + 30, y=ry + 5, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     diagram_slots.extend([
-        CircleSlot(id="slot.diagram.girl_head", prompt="", cx=586, cy=148, r=24, fill="#fde68a", stroke="#78350f", stroke_width=1.5),
-        RectSlot(id="slot.diagram.bubble", prompt="", x=636, y=104, width=200, height=76, fill="#ffffff", stroke="#374151", stroke_width=1.3, rx=22, ry=22),
-        TextBoxSlot(id="slot.diagram.bubble_txt", prompt="", text="101+11=112이면\n2를 쓰는 거야.", x=646, y=114, width=180, height=56, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35),
-        RectSlot(id="slot.diagram.rule_box", prompt="", x=116, y=260, width=654, height=78, fill="#ffffff", stroke="#65a30d", stroke_width=1.6),
-        TextSlot(id="slot.diagram.rule_1", prompt="", text="가로줄에 있는 세 자리 수와 세로줄에 있는 두 자리 수의", x=443, y=272, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        CircleSlot(id="slot.diagram.girl_head", prompt="", cx=56, cy=300, r=22, fill="#fde68a", stroke="#78350f", stroke_width=1.5),
+        RectSlot(id="slot.diagram.bubble", prompt="", x=94, y=266, width=286, height=68, fill="#ffffff", stroke="#374151", stroke_width=1.3, rx=18, ry=18),
+        TextBoxSlot(id="slot.diagram.bubble_txt", prompt="", text="101+11=112이면\n2를 쓰는 거야.", x=104, y=274, width=266, height=52, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35),
+        RectSlot(id="slot.diagram.rule_box", prompt="", x=16, y=348, width=368, height=150, fill="#ffffff", stroke="#65a30d", stroke_width=1.6),
+        TextBoxSlot(id="slot.diagram.rule_1", prompt="", text="가로줄에 있는 세 자리 수와 세로줄에 있는 두 자리 수의", x=26, y=358, width=348, height=44, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", line_height=1.35),
     ])
 
-    c_pre = TextSlot(id="slot.choice.pre", prompt="", text="덧셈의 결과에서 (", x=250, y=306, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c0 = TextSlot(id="slot.choice.option_0", prompt="", text="십", x=352, y=306, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "십", "group_id": "slot.choice.group", "include_in_submission": True})
-    cm = TextSlot(id="slot.choice.cm", prompt="", text=",", x=376, y=306, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    c1 = TextSlot(id="slot.choice.option_1", prompt="", text="일", x=400, y=306, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "일", "group_id": "slot.choice.group", "include_in_submission": True})
-    c_suf = TextSlot(id="slot.choice.suf", prompt="", text=")의 자리 수만 쓰는 규칙입니다.", x=562, y=306, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    c_pre = TextBoxSlot(id="slot.choice.pre", prompt="", text="덧셈의 결과에서 (", x=24, y=406, width=152, height=40, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="right", valign="middle")
+    c0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="십", x=180, y=406, width=54, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "십", "group_id": "slot.choice.group", "include_in_submission": True})
+    cm = TextBoxSlot(id="slot.choice.cm", prompt="", text=",", x=236, y=406, width=14, height=40, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    c1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="일", x=252, y=406, width=54, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "일", "group_id": "slot.choice.group", "include_in_submission": True})
+    c_suf = TextBoxSlot(id="slot.choice.suf", prompt="", text=")의 자리 수만 쓰는 규칙입니다.", x=26, y=450, width=348, height=36, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
     choice_slots = (c_pre, c0, cm, c1, c_suf)
 
@@ -141,8 +141,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=364,
+            width=400,
+            height=518,
             coordinate_mode="logical",
         ),
         regions=(

@@ -94,11 +94,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="4. 교실의 온도를 조사하여 나타낸 꺾은선그래프입니다. 교실의 온도가 가장 높은 때는 몇 시인가요?",
-        x=32,
-        y=20,
-        width=820,
-        height=52,
-        font_size=21,
+        x=16,
+        y=16,
+        width=368,
+        height=82,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -107,63 +107,71 @@ def build_problem_template() -> ProblemTemplate:
     )
 
     diagram_slots = [
-        TextSlot(id="slot.diagram.title", prompt="", text="교실의 온도", x=443, y=82, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
-        RectSlot(id="slot.diagram.frame", prompt="", x=243, y=108, width=400, height=136, fill="#ffffff", stroke="#6b7280", stroke_width=1.2),
-        RectSlot(id="slot.diagram.ybox", prompt="", x=243, y=108, width=96, height=104, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        RectSlot(id="slot.diagram.xbox", prompt="", x=339, y=212, width=304, height=32, fill="#ffffff", stroke="#6b7280", stroke_width=1),
-        LineSlot(id="slot.diagram.diag", prompt="", x1=243, y1=244, x2=339, y2=212, stroke="#6b7280", stroke_width=1),
-        TextSlot(id="slot.diagram.unit", prompt="", text="(℃)", x=268, y=114, font_size=14, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        TextSlot(id="slot.diagram.title", prompt="", text="교실의 온도", x=200, y=108, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
+        RectSlot(id="slot.diagram.frame", prompt="", x=16, y=134, width=368, height=156, fill="#ffffff", stroke="#6b7280", stroke_width=1.2),
+        RectSlot(id="slot.diagram.ybox", prompt="", x=16, y=134, width=76, height=120, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        RectSlot(id="slot.diagram.xbox", prompt="", x=92, y=254, width=292, height=36, fill="#ffffff", stroke="#6b7280", stroke_width=1),
+        LineSlot(id="slot.diagram.diag", prompt="", x1=16, y1=290, x2=92, y2=254, stroke="#6b7280", stroke_width=1),
+        TextSlot(id="slot.diagram.unit", prompt="", text="(℃)", x=42, y=140, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"),
     ]
 
     for v in range(0, 16, 5):
-        gy = round(212 - (v / 18) * 96, 1)
-        diagram_slots.append(LineSlot(id=f"slot.diagram.grid_{v}", prompt="", x1=339, y1=gy, x2=643, y2=gy, stroke="#9ca3af", stroke_width=0.9))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.ylbl_{v}", prompt="", text=str(v), x=328, y=gy - 6, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="end"))
+        gy = round(254 - (v / 18) * 110, 1)
+        diagram_slots.append(LineSlot(id=f"slot.diagram.grid_{v}", prompt="", x1=92, y1=gy, x2=384, y2=gy, stroke="#9ca3af", stroke_width=0.9))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.ylbl_{v}", prompt="", text=str(v), x=84, y=gy - 6, font_size=12, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="end"))
 
     times = ["11", "12", "1", "2", "3"]
     vals = [9, 11, 15, 16, 14]
     pts = []
     for i, (tm, val) in enumerate(zip(times, vals)):
-        px = 382 + i * 54
-        py = round(212 - (val / 18) * 96, 1)
+        px = 128 + i * 55
+        py = round(254 - (val / 18) * 110, 1)
         pts.append((px, py))
-        diagram_slots.append(LineSlot(id=f"slot.diagram.vgrid_{i}", prompt="", x1=px, y1=108, x2=px, y2=212, stroke="#9ca3af", stroke_width=0.9))
-        diagram_slots.append(TextSlot(id=f"slot.diagram.xlbl_{i}", prompt="", text=tm, x=px, y=216, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        diagram_slots.append(LineSlot(id=f"slot.diagram.vgrid_{i}", prompt="", x1=px, y1=134, x2=px, y2=254, stroke="#9ca3af", stroke_width=0.9))
+        diagram_slots.append(TextSlot(id=f"slot.diagram.xlbl_{i}", prompt="", text=tm, x=px, y=262, font_size=13, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
 
     for i in range(len(pts) - 1):
         diagram_slots.append(LineSlot(id=f"slot.diagram.seg_{i}", prompt="", x1=pts[i][0], y1=pts[i][1], x2=pts[i + 1][0], y2=pts[i + 1][1], stroke="#ec4899", stroke_width=2))
     for i, (px, py) in enumerate(pts):
-        diagram_slots.append(CircleSlot(id=f"slot.diagram.dot_{i}", prompt="", cx=px, cy=py, r=3, fill="#111827", stroke="#111827", stroke_width=1))
+        diagram_slots.append(CircleSlot(id=f"slot.diagram.dot_{i}", prompt="", cx=px, cy=py, r=3.5, fill="#111827", stroke="#111827", stroke_width=1))
 
-    labels = ["오전 11시", "낮 12시", "오후 1시", "오후 2시", "오후 3시"]
-    p_l = TextSlot(id="slot.choice.p_l", prompt="", text="(", x=196, y=268, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_layout = [
+        ("오전 11시", 34, 310, 104, 138, 310),
+        ("낮 12시", 152, 310, 96, 248, 310),
+        ("오후 1시", 262, 310, 96, 358, 310),
+        ("오후 2시", 78, 360, 104, 184, 360),
+        ("오후 3시", 202, 360, 104, None, None),
+    ]
+    p_l = TextBoxSlot(id="slot.choice.p_l", prompt="", text="(", x=16, y=310, width=16, height=40, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
     choice_slots = [p_l]
-    for i, lbl in enumerate(labels):
-        cx = 256 + i * 104
+    for i, (lbl, ox, oy, ow, cmx, cmy) in enumerate(choice_layout):
         choice_slots.append(
-            TextSlot(
+            TextBoxSlot(
                 id=f"slot.choice.option_{i}",
                 prompt="",
                 text=lbl,
-                x=cx,
-                y=268,
-                font_size=19,
+                x=ox,
+                y=oy,
+                width=ow,
+                height=40,
+                font_size=17,
                 font_family='"Noto Sans KR", sans-serif',
                 fill="#111827",
                 align="center",
+                valign="middle",
                 interaction={"type": "choice", "role": "answer", "choice_index": i, "value": lbl, "group_id": "slot.choice.group", "include_in_submission": True},
             )
         )
-        if i < 4:
-            choice_slots.append(TextSlot(id=f"slot.choice.c_{i}", prompt="", text=",", x=cx + 52, y=268, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
-    choice_slots.append(TextSlot(id="slot.choice.p_r", prompt="", text=")", x=734, y=268, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center"))
+        if cmx is not None and cmy is not None:
+            choice_slots.append(TextBoxSlot(id=f"slot.choice.c_{i}", prompt="", text=",", x=cmx, y=cmy, width=14, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle"))
+    choice_slots.append(TextBoxSlot(id="slot.choice.p_r", prompt="", text=")", x=308, y=360, width=18, height=40, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle"))
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=320,
+            width=400,
+            height=420,
             coordinate_mode="logical",
         ),
         regions=(

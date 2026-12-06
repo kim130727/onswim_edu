@@ -4,7 +4,7 @@
   "metadata": {
     "title": "계산 결과가 다른 곱셈식 선택하기",
     "tags": [],
-    "question": "계산 결과가 다른 것을 선택하세요.",
+    "question": "18. 계산 결과가 다른 것을 선택하세요.",
     "required_layout_ids": [
       "slot.diagram.card_0",
       "slot.diagram.card_1",
@@ -28,7 +28,7 @@
       ],
       "answer_prompt": []
     },
-    "presentation_prompt": "계산 결과가 다른 것을 선택하세요."
+    "presentation_prompt": "18. 계산 결과가 다른 것을 선택하세요."
   },
   "domain": {
     "objects": [
@@ -36,7 +36,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "200 × 90"
+          "text": "200 × 90",
+          "width": 320,
+          "height": 62
         },
         "refs": [
           {
@@ -54,7 +56,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "30 × 800"
+          "text": "30 × 800",
+          "width": 320,
+          "height": 62
         },
         "refs": [
           {
@@ -72,7 +76,9 @@
         "id": "slot.choice.option_2",
         "type": "text",
         "properties": {
-          "text": "400 × 60"
+          "text": "400 × 60",
+          "width": 320,
+          "height": 62
         },
         "refs": [
           {
@@ -90,14 +96,14 @@
         "id": "slot.diagram.card_0",
         "type": "rect_slot",
         "properties": {
-          "x": 64,
-          "y": 96,
-          "width": 222,
-          "height": 74,
+          "x": 40,
+          "y": 76,
+          "width": 320,
+          "height": 62,
           "stroke": "#9ab778",
           "stroke_width": 1.5,
-          "rx": 4,
-          "ry": 4,
+          "rx": 6,
+          "ry": 6,
           "fill": "#e2ebd6",
           "semantic_role": null
         },
@@ -118,14 +124,14 @@
         "id": "slot.diagram.card_1",
         "type": "rect_slot",
         "properties": {
-          "x": 332,
-          "y": 96,
-          "width": 222,
-          "height": 74,
+          "x": 40,
+          "y": 154,
+          "width": 320,
+          "height": 62,
           "stroke": "#9ab778",
           "stroke_width": 1.5,
-          "rx": 4,
-          "ry": 4,
+          "rx": 6,
+          "ry": 6,
           "fill": "#e2ebd6",
           "semantic_role": null
         },
@@ -146,14 +152,14 @@
         "id": "slot.diagram.card_2",
         "type": "rect_slot",
         "properties": {
-          "x": 600,
-          "y": 96,
-          "width": 222,
-          "height": 74,
+          "x": 40,
+          "y": 232,
+          "width": 320,
+          "height": 62,
           "stroke": "#9ab778",
           "stroke_width": 1.5,
-          "rx": 4,
-          "ry": 4,
+          "rx": 6,
+          "ry": 6,
           "fill": "#e2ebd6",
           "semantic_role": null
         },
@@ -175,7 +181,7 @@
         "type": "question",
         "properties": {
           "text": "18. 계산 결과가 다른 것을 선택하세요.",
-          "width": 820,
+          "width": 368,
           "height": 44
         },
         "refs": [

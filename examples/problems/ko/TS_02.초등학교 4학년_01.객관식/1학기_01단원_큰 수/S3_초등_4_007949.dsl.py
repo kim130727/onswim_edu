@@ -100,45 +100,52 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="7. 뛰어 센 것을 보고 알맞은 것을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=48,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     diagram_slots = []
 
-    # 기관차 (x=70..200, y=100..220)
+    # 기관차 (1행 왼쪽: x=20..112, y=82..178)
     diagram_slots.extend([
-        RectSlot(id="slot.diagram.loco_chimney", prompt="", x=165, y=82, width=22, height=30, fill="#d9f99d", stroke="#4d7c0f", stroke_width=1.5, rx=3, ry=3),
-        PolygonSlot(id="slot.diagram.loco_body", prompt="", points=[(85, 200), (105, 130), (155, 112), (200, 112), (200, 200)], fill="#bef264", stroke="#4d7c0f", stroke_width=1.5),
-        RectSlot(id="slot.diagram.loco_window", prompt="", x=162, y=126, width=28, height=34, fill="#e0f2fe", stroke="#4d7c0f", stroke_width=1.5, rx=4, ry=4),
-        RectSlot(id="slot.diagram.loco_base", prompt="", x=74, y=200, width=130, height=16, fill="#fdba74", stroke="#c2410c", stroke_width=1.5, rx=6, ry=6),
-        CircleSlot(id="slot.diagram.loco_w1", prompt="", cx=100, cy=224, r=14, fill="#9ca3af", stroke="#374151", stroke_width=1.5),
-        CircleSlot(id="slot.diagram.loco_w2", prompt="", cx=140, cy=224, r=14, fill="#9ca3af", stroke="#374151", stroke_width=1.5),
-        CircleSlot(id="slot.diagram.loco_w3", prompt="", cx=182, cy=224, r=14, fill="#9ca3af", stroke="#374151", stroke_width=1.5),
+        RectSlot(id="slot.diagram.loco_chimney", prompt="", x=84, y=82, width=16, height=20, fill="#d9f99d", stroke="#4d7c0f", stroke_width=1.5, rx=3, ry=3),
+        PolygonSlot(id="slot.diagram.loco_body", prompt="", points=[(26, 152), (40, 108), (74, 98), (108, 98), (108, 152)], fill="#bef264", stroke="#4d7c0f", stroke_width=1.5),
+        RectSlot(id="slot.diagram.loco_window", prompt="", x=82, y=106, width=20, height=24, fill="#e0f2fe", stroke="#4d7c0f", stroke_width=1.5, rx=3, ry=3),
+        RectSlot(id="slot.diagram.loco_base", prompt="", x=20, y=152, width=92, height=11, fill="#fdba74", stroke="#c2410c", stroke_width=1.5, rx=5, ry=5),
+        CircleSlot(id="slot.diagram.loco_w1", prompt="", cx=38, cy=169, r=9, fill="#9ca3af", stroke="#374151", stroke_width=1.5),
+        CircleSlot(id="slot.diagram.loco_w2", prompt="", cx=66, cy=169, r=9, fill="#9ca3af", stroke="#374151", stroke_width=1.5),
+        CircleSlot(id="slot.diagram.loco_w3", prompt="", cx=94, cy=169, r=9, fill="#9ca3af", stroke="#374151", stroke_width=1.5),
     ])
 
     car_texts = ["6390조", "6490조", "6590조", "", ""]
+    car_layouts = [
+        (128, 96, 110),
+        (254, 96, 110),
+        (26, 198, 106),
+        (148, 198, 106),
+        (270, 198, 106),
+    ]
     for idx, label in enumerate(car_texts):
-        cx = 222 + idx * 126
-        # 연결선
+        cx, cy, cw = car_layouts[idx]
+        link_len = 16 if idx != 2 else 10
         diagram_slots.append(
             LineSlot(
                 id=f"slot.diagram.link_{idx}",
                 prompt="",
-                x1=cx - 18,
-                y1=168,
+                x1=cx - link_len,
+                y1=cy + 36,
                 x2=cx,
-                y2=168,
+                y2=cy + 36,
                 stroke="#374151",
-                stroke_width=3,
+                stroke_width=2.5,
             )
         )
         diagram_slots.append(
@@ -146,9 +153,9 @@ def build_problem_template() -> ProblemTemplate:
                 id=f"slot.diagram.car_body_{idx}",
                 prompt="",
                 x=cx,
-                y=114,
-                width=108,
-                height=86,
+                y=cy,
+                width=cw,
+                height=56,
                 fill="#bef264",
                 stroke="#4d7c0f",
                 stroke_width=1.5,
@@ -160,10 +167,10 @@ def build_problem_template() -> ProblemTemplate:
             RectSlot(
                 id=f"slot.diagram.car_panel_{idx}",
                 prompt="",
-                x=cx + 10,
-                y=130,
-                width=88,
-                height=52,
+                x=cx + 8,
+                y=cy + 10,
+                width=cw - 16,
+                height=36,
                 fill="#ffffff" if not label else "#d9f99d",
                 stroke="#4d7c0f",
                 stroke_width=1.2,
@@ -177,9 +184,9 @@ def build_problem_template() -> ProblemTemplate:
                     id=f"slot.diagram.car_text_{idx}",
                     prompt="",
                     text=label,
-                    x=cx + 54,
-                    y=144,
-                    font_size=20,
+                    x=cx + cw // 2,
+                    y=cy + 18,
+                    font_size=17,
                     font_family='"Noto Sans KR", sans-serif',
                     fill="#111827",
                     align="center",
@@ -190,23 +197,23 @@ def build_problem_template() -> ProblemTemplate:
                 id=f"slot.diagram.car_base_{idx}",
                 prompt="",
                 x=cx - 2,
-                y=200,
-                width=112,
-                height=16,
+                y=cy + 56,
+                width=cw + 4,
+                height=11,
                 fill="#fdba74",
                 stroke="#c2410c",
                 stroke_width=1.5,
-                rx=6,
-                ry=6,
+                rx=5,
+                ry=5,
             )
         )
         diagram_slots.append(
             CircleSlot(
                 id=f"slot.diagram.car_w1_{idx}",
                 prompt="",
-                cx=cx + 26,
-                cy=224,
-                r=13,
+                cx=cx + 24,
+                cy=cy + 73,
+                r=9,
                 fill="#9ca3af",
                 stroke="#374151",
                 stroke_width=1.5,
@@ -216,9 +223,9 @@ def build_problem_template() -> ProblemTemplate:
             CircleSlot(
                 id=f"slot.diagram.car_w2_{idx}",
                 prompt="",
-                cx=cx + 82,
-                cy=224,
-                r=13,
+                cx=cx + cw - 24,
+                cy=cy + 73,
+                r=9,
                 fill="#9ca3af",
                 stroke="#374151",
                 stroke_width=1.5,
@@ -226,17 +233,20 @@ def build_problem_template() -> ProblemTemplate:
         )
 
     # 선택 영역: ( 10조 , 100조 , 1000조 )씩 뛰어 세었습니다.
-    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=200, y=268, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=26, y=302, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="10조",
-        x=248,
-        y=268,
-        font_size=22,
+        x=40,
+        y=294,
+        width=82,
+        height=40,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -246,17 +256,20 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    comma_0 = TextSlot(id="slot.choice.comma_0", prompt="", text=",", x=290, y=268, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma_0 = TextSlot(id="slot.choice.comma_0", prompt="", text=",", x=132, y=302, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="100조",
-        x=340,
-        y=268,
-        font_size=22,
+        x=144,
+        y=294,
+        width=94,
+        height=40,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -266,17 +279,20 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=390, y=268, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_2 = TextSlot(
+    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=248, y=302, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_2 = TextBoxSlot(
         id="slot.choice.option_2",
         prompt="",
         text="1000조",
-        x=445,
-        y=268,
-        font_size=22,
+        x=260,
+        y=294,
+        width=108,
+        height=40,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={
             "type": "choice",
             "role": "answer",
@@ -286,7 +302,20 @@ def build_problem_template() -> ProblemTemplate:
             "include_in_submission": True,
         },
     )
-    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=")씩 뛰어 세었습니다.", x=600, y=268, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    paren_right = TextBoxSlot(
+        id="slot.choice.paren_right",
+        prompt="",
+        text=")씩 뛰어 세었습니다.",
+        x=16,
+        y=342,
+        width=368,
+        height=32,
+        font_size=18,
+        font_family='"Noto Sans KR", sans-serif',
+        fill="#111827",
+        align="center",
+        valign="middle",
+    )
 
     diagram_slot_ids = tuple(s.id for s in diagram_slots)
 
@@ -294,8 +323,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=330,
+            width=400,
+            height=388,
             coordinate_mode="logical",
         ),
         regions=(

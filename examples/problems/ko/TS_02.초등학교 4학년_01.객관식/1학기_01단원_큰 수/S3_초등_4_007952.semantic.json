@@ -4,7 +4,7 @@
   "metadata": {
     "title": "조와 억 단위의 큰 수에서 더 작은 수 선택하기",
     "tags": [],
-    "question": "더 작은 수를 선택하세요.",
+    "question": "11. 더 작은 수를 선택하세요.",
     "required_layout_ids": [
       "slot.diagram.card_0_bg",
       "slot.diagram.card_1_bg"
@@ -26,7 +26,7 @@
       ],
       "answer_prompt": []
     },
-    "presentation_prompt": "더 작은 수를 선택하세요."
+    "presentation_prompt": "11. 더 작은 수를 선택하세요."
   },
   "domain": {
     "objects": [
@@ -34,7 +34,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "41조 7320억"
+          "text": "41조 7320억",
+          "width": 336,
+          "height": 64
         },
         "refs": [
           {
@@ -52,7 +54,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "41조 6985억"
+          "text": "41조 6985억",
+          "width": 336,
+          "height": 64
         },
         "refs": [
           {
@@ -70,14 +74,14 @@
         "id": "slot.diagram.card_0_bg",
         "type": "rect_slot",
         "properties": {
-          "x": 180,
-          "y": 96,
-          "width": 230,
-          "height": 72,
+          "x": 32,
+          "y": 72,
+          "width": 336,
+          "height": 64,
           "stroke": "#d8d0ec",
           "stroke_width": 1.2,
-          "rx": 4,
-          "ry": 4,
+          "rx": 8,
+          "ry": 8,
           "fill": "#e8e4f3",
           "semantic_role": null
         },
@@ -98,14 +102,14 @@
         "id": "slot.diagram.card_1_bg",
         "type": "rect_slot",
         "properties": {
-          "x": 476,
-          "y": 96,
-          "width": 230,
-          "height": 72,
+          "x": 32,
+          "y": 152,
+          "width": 336,
+          "height": 64,
           "stroke": "#d8d0ec",
           "stroke_width": 1.2,
-          "rx": 4,
-          "ry": 4,
+          "rx": 8,
+          "ry": 8,
           "fill": "#e8e4f3",
           "semantic_role": null
         },
@@ -127,8 +131,8 @@
         "type": "question",
         "properties": {
           "text": "11. 더 작은 수를 선택하세요.",
-          "width": 820,
-          "height": 44
+          "width": 368,
+          "height": 40
         },
         "refs": [
           {

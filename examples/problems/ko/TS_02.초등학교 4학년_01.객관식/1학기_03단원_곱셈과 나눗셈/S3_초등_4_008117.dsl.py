@@ -89,11 +89,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="25. 186 × 40을 어림하려고 합니다. 알맞은 말을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=64,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -101,47 +101,53 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.5,
     )
 
-    boy_head = CircleSlot(id="slot.diagram.boy_head", prompt="", cx=336, cy=148, r=32, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
-    boy_hair = CircleSlot(id="slot.diagram.boy_hair", prompt="", cx=336, cy=128, r=28, fill="#451a03", stroke="#451a03", stroke_width=1)
-    bubble = RectSlot(id="slot.diagram.bubble", prompt="", x=402, y=88, width=360, height=136, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=28, ry=28)
+    boy_head = CircleSlot(id="slot.diagram.boy_head", prompt="", cx=200, cy=124, r=26, fill="#fde68a", stroke="#78350f", stroke_width=1.5)
+    boy_hair = CircleSlot(id="slot.diagram.boy_hair", prompt="", cx=200, cy=108, r=24, fill="#451a03", stroke="#451a03", stroke_width=1)
+    bubble = RectSlot(id="slot.diagram.bubble", prompt="", x=16, y=164, width=368, height=156, fill="#ffffff", stroke="#374151", stroke_width=1.5, rx=22, ry=22)
 
-    line1 = TextSlot(id="slot.diagram.line1", prompt="", text="200 × 40 = 8000이므로", x=582, y=106, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    line2 = TextSlot(id="slot.diagram.line2", prompt="", text="186 × 40은 8000보다", x=582, y=140, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    line1 = TextSlot(id="slot.diagram.line1", prompt="", text="200 × 40 = 8000이므로", x=200, y=184, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    line2 = TextSlot(id="slot.diagram.line2", prompt="", text="186 × 40은 8000보다", x=200, y=218, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
-    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=446, y=176, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    paren_left = TextSlot(id="slot.choice.paren_left", prompt="", text="(", x=44, y=266, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="클 거야",
-        x=502,
-        y=176,
-        font_size=21,
+        x=62,
+        y=256,
+        width=116,
+        height=44,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "클 거야", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=556, y=176, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=190, y=266, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="작을 거야",
-        x=622,
-        y=176,
-        font_size=21,
+        x=202,
+        y=256,
+        width=128,
+        height=44,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "작을 거야", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=").", x=690, y=176, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    paren_right = TextSlot(id="slot.choice.paren_right", prompt="", text=").", x=350, y=266, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=260,
+            width=400,
+            height=344,
             coordinate_mode="logical",
         ),
         regions=(

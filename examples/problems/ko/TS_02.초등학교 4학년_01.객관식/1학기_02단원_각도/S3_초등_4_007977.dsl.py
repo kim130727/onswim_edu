@@ -90,19 +90,19 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="85. 각도를 읽으려고 합니다. 알맞은 것을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=54,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    cx, cy, r_outer, r_inner = 443, 214, 118, 86
+    cx, cy, r_outer, r_inner = 200, 224, 124, 90
     diagram_slots = [
         RectSlot(id="slot.diagram.prot_base", prompt="", x=cx - r_outer - 8, y=cy, width=(r_outer + 8) * 2, height=14, fill="#e0f2fe", stroke="#0284c7", stroke_width=1.2),
         PathSlot(id="slot.diagram.prot_arc", prompt="", d=f"M {cx - r_outer} {cy} A {r_outer} {r_outer} 0 0 1 {cx + r_outer} {cy} Z", fill="#f0f9ff", stroke="#0284c7", stroke_width=1.5),
@@ -136,46 +136,66 @@ def build_problem_template() -> ProblemTemplate:
             id="slot.diagram.desc",
             prompt="",
             text="각의 한 변이 안쪽 눈금 0에 맞춰져 있으므로",
-            x=120,
-            y=244,
-            width=646,
-            height=34,
-            font_size=21,
+            x=16,
+            y=252,
+            width=368,
+            height=46,
+            font_size=17,
             font_family='"Noto Sans KR", sans-serif',
             fill="#111827",
             align="center",
             valign="middle",
+            line_height=1.4,
         ),
     ])
 
     # 선택 영역: 안쪽 눈금을 읽으면 ( 60° , 120° )입니다.
-    choice_prefix = TextSlot(id="slot.choice.prefix", prompt="", text="안쪽 눈금을 읽으면 (", x=290, y=288, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_0 = TextSlot(
+    choice_prefix = TextBoxSlot(
+        id="slot.choice.prefix",
+        prompt="",
+        text="안쪽 눈금을 읽으면 (",
+        x=16,
+        y=302,
+        width=368,
+        height=30,
+        font_size=18,
+        font_family='"Noto Sans KR", sans-serif',
+        fill="#111827",
+        align="center",
+        valign="middle",
+    )
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="60°",
-        x=435,
-        y=288,
-        font_size=22,
+        x=66,
+        y=338,
+        width=84,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "60°", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=468, y=288, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    choice_1 = TextSlot(
+    comma = TextSlot(id="slot.choice.comma", prompt="", text=",", x=164, y=346, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="120°",
-        x=508,
-        y=288,
-        font_size=22,
+        x=178,
+        y=338,
+        width=84,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "120°", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    choice_suffix = TextSlot(id="slot.choice.suffix", prompt="", text=")입니다.", x=578, y=288, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    choice_suffix = TextSlot(id="slot.choice.suffix", prompt="", text=")입니다.", x=304, y=346, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     diagram_slot_ids = tuple(s.id for s in diagram_slots)
 
@@ -183,8 +203,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=345,
+            width=400,
+            height=396,
             coordinate_mode="logical",
         ),
         regions=(

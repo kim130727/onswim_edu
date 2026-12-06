@@ -55,7 +55,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "평행합니다"
+          "text": "평행합니다",
+          "width": 100,
+          "height": 42
         },
         "refs": [
           {
@@ -73,7 +75,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "수직입니다"
+          "text": "수직입니다",
+          "width": 100,
+          "height": 42
         },
         "refs": [
           {
@@ -128,8 +132,8 @@
         "type": "text",
         "properties": {
           "text": "→ 직선 가에 수직인 직선 나와 직선 다는 만나지 않으므로",
-          "width": 726,
-          "height": 34
+          "width": 368,
+          "height": 50
         },
         "refs": [
           {
@@ -201,10 +205,10 @@
         "id": "slot.diagram.line_da",
         "type": "line_slot",
         "properties": {
-          "x1": 346,
-          "y1": 198,
-          "x2": 546,
-          "y2": 198,
+          "x1": 90,
+          "y1": 220,
+          "x2": 290,
+          "y2": 220,
           "stroke": "#111827",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -227,10 +231,10 @@
         "id": "slot.diagram.line_ga",
         "type": "line_slot",
         "properties": {
-          "x1": 346,
-          "y1": 114,
-          "x2": 346,
-          "y2": 228,
+          "x1": 90,
+          "y1": 136,
+          "x2": 90,
+          "y2": 250,
           "stroke": "#111827",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -253,10 +257,10 @@
         "id": "slot.diagram.line_na",
         "type": "line_slot",
         "properties": {
-          "x1": 346,
-          "y1": 142,
-          "x2": 546,
-          "y2": 142,
+          "x1": 90,
+          "y1": 164,
+          "x2": 290,
+          "y2": 164,
           "stroke": "#111827",
           "stroke_width": 2,
           "stroke_dasharray": null,
@@ -279,7 +283,7 @@
         "id": "slot.diagram.ra_da",
         "type": "path_slot",
         "properties": {
-          "d": "M 346 184 L 360 184 L 360 198",
+          "d": "M 90 206 L 104 206 L 104 220",
           "stroke": "#ec4899",
           "stroke_width": 1.5,
           "stroke_dasharray": null,
@@ -303,7 +307,7 @@
         "id": "slot.diagram.ra_na",
         "type": "path_slot",
         "properties": {
-          "d": "M 346 128 L 360 128 L 360 142",
+          "d": "M 90 150 L 104 150 L 104 164",
           "stroke": "#ec4899",
           "stroke_width": 1.5,
           "stroke_dasharray": null,
@@ -328,8 +332,8 @@
         "type": "question",
         "properties": {
           "text": "70. 삼각자를 사용하여 직선 가에 수직인 두 직선을 그었습니다. 알맞은 말을 선택하세요.",
-          "width": 820,
-          "height": 56
+          "width": 368,
+          "height": 80
         },
         "refs": [
           {

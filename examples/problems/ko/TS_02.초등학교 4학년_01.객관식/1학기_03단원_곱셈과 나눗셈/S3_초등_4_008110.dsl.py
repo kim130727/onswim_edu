@@ -96,11 +96,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="18. 계산 결과가 다른 것을 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
+        x=16,
+        y=16,
+        width=368,
         height=44,
-        font_size=22,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -112,33 +112,36 @@ def build_problem_template() -> ProblemTemplate:
     cards = []
     choices = []
     for idx, expr in enumerate(exprs):
-        bx = 64 + idx * 268
+        by = 76 + idx * 78
         cards.append(
             RectSlot(
                 id=f"slot.diagram.card_{idx}",
                 prompt="",
-                x=bx,
-                y=96,
-                width=222,
-                height=74,
+                x=40,
+                y=by,
+                width=320,
+                height=62,
                 fill="#e2ebd6",
                 stroke="#9ab778",
                 stroke_width=1.5,
-                rx=4,
-                ry=4,
+                rx=6,
+                ry=6,
             )
         )
         choices.append(
-            TextSlot(
+            TextBoxSlot(
                 id=f"slot.choice.option_{idx}",
                 prompt="",
                 text=expr,
-                x=bx + 111,
-                y=120,
-                font_size=24,
+                x=40,
+                y=by,
+                width=320,
+                height=62,
+                font_size=22,
                 font_family='"Noto Sans KR", sans-serif',
                 fill="#111827",
                 align="center",
+                valign="middle",
                 interaction={"type": "choice", "role": "answer", "choice_index": idx, "value": expr, "group_id": "slot.choice.group", "include_in_submission": True},
             )
         )
@@ -147,8 +150,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=220,
+            width=400,
+            height=318,
             coordinate_mode="logical",
         ),
         regions=(

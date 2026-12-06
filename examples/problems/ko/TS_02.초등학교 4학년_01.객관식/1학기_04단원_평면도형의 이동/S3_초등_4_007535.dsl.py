@@ -93,68 +93,77 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="71. 서로 평행한 변이 있는 도형을 모두 선택해 보세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=56,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    outer_box = RectSlot(id="slot.diagram.outer_box", prompt="", x=116, y=82, width=730, height=174, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.6)
+    outer_box = RectSlot(id="slot.diagram.outer_box", prompt="", x=16, y=84, width=368, height=292, fill="#ffffff", stroke="#8b5cf6", stroke_width=1.6)
 
-    choice_0 = TextSlot(
+    choice_0 = TextBoxSlot(
         id="slot.choice.option_0",
         prompt="",
         text="㉠",
-        x=152,
-        y=102,
-        font_size=24,
+        x=24,
+        y=90,
+        width=42,
+        height=42,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "㉠", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    poly_0 = PolygonSlot(id="slot.diagram.poly_0", prompt="", points=[(184, 226), (330, 226), (274, 108)], fill="none", stroke="#111827", stroke_width=2)
+    poly_0 = PolygonSlot(id="slot.diagram.poly_0", prompt="", points=[(64, 214), (181, 214), (136, 120)], fill="none", stroke="#111827", stroke_width=2)
 
-    choice_1 = TextSlot(
+    choice_1 = TextBoxSlot(
         id="slot.choice.option_1",
         prompt="",
         text="㉡",
-        x=402,
-        y=102,
-        font_size=24,
+        x=199,
+        y=90,
+        width=42,
+        height=42,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "㉡", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    poly_1 = PolygonSlot(id="slot.diagram.poly_1", prompt="", points=[(476, 118), (566, 118), (608, 222), (434, 222)], fill="none", stroke="#111827", stroke_width=2)
+    poly_1 = PolygonSlot(id="slot.diagram.poly_1", prompt="", points=[(264, 131), (336, 131), (369, 214), (230, 214)], fill="none", stroke="#111827", stroke_width=2)
 
-    choice_2 = TextSlot(
+    choice_2 = TextBoxSlot(
         id="slot.choice.option_2",
         prompt="",
         text="㉢",
-        x=672,
-        y=102,
-        font_size=24,
+        x=113,
+        y=246,
+        width=42,
+        height=42,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
         interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "㉢", "group_id": "slot.choice.group", "include_in_submission": True},
     )
-    poly_2 = RectSlot(id="slot.diagram.poly_2", prompt="", x=706, y=108, width=106, height=114, fill="none", stroke="#111827", stroke_width=2)
+    poly_2 = RectSlot(id="slot.diagram.poly_2", prompt="", x=162, y=262, width=85, height=91, fill="none", stroke="#111827", stroke_width=2)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=280,
+            width=400,
+            height=396,
             coordinate_mode="logical",
         ),
         regions=(

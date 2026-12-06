@@ -4,7 +4,7 @@
   "metadata": {
     "title": "229 × 36의 계산 결과에 맞는 길 찾기",
     "tags": [],
-    "question": "다람쥐는 밤과 도토리 중에서 어느 것을 먹게 될까요?",
+    "question": "17. 다람쥐는 밤과 도토리 중에서 어느 것을 먹게 될까요?",
     "required_layout_ids": [
       "slot.diagram.bubble",
       "slot.diagram.sq_head",
@@ -31,7 +31,7 @@
       ],
       "answer_prompt": []
     },
-    "presentation_prompt": "다람쥐는 밤과 도토리 중에서 어느 것을 먹게 될까요?"
+    "presentation_prompt": "17. 다람쥐는 밤과 도토리 중에서 어느 것을 먹게 될까요?"
   },
   "domain": {
     "objects": [
@@ -57,7 +57,9 @@
         "id": "slot.choice.option_0",
         "type": "text",
         "properties": {
-          "text": "밤"
+          "text": "밤",
+          "width": 92,
+          "height": 42
         },
         "refs": [
           {
@@ -75,7 +77,9 @@
         "id": "slot.choice.option_1",
         "type": "text",
         "properties": {
-          "text": "도토리"
+          "text": "도토리",
+          "width": 116,
+          "height": 42
         },
         "refs": [
           {
@@ -129,14 +133,14 @@
         "id": "slot.diagram.bubble",
         "type": "rect_slot",
         "properties": {
-          "x": 40,
-          "y": 88,
-          "width": 250,
-          "height": 106,
+          "x": 16,
+          "y": 92,
+          "width": 220,
+          "height": 96,
           "stroke": "#374151",
           "stroke_width": 1.5,
-          "rx": 24,
-          "ry": 24,
+          "rx": 20,
+          "ry": 20,
           "fill": "#ffffff",
           "semantic_role": null
         },
@@ -158,8 +162,8 @@
         "type": "text",
         "properties": {
           "text": "곱셈식의 계산 결과가\n쓰여 있는 길을 따라 가면\n무엇을 먹게 될까?",
-          "width": 230,
-          "height": 86
+          "width": 204,
+          "height": 84
         },
         "refs": [
           {
@@ -213,7 +217,7 @@
         "id": "slot.diagram.path_bot",
         "type": "path_slot",
         "properties": {
-          "d": "M 462 169 L 550 169 Q 640 238 790 232",
+          "d": "M 32 268 L 108 268 Q 182 310 296 310",
           "stroke": "#ca8a04",
           "stroke_width": 24,
           "stroke_dasharray": null,
@@ -237,7 +241,7 @@
         "id": "slot.diagram.path_bot_in",
         "type": "path_slot",
         "properties": {
-          "d": "M 462 169 L 550 169 Q 640 238 790 232",
+          "d": "M 32 268 L 108 268 Q 182 310 296 310",
           "stroke": "#fef3c7",
           "stroke_width": 20,
           "stroke_dasharray": null,
@@ -261,7 +265,7 @@
         "id": "slot.diagram.path_top",
         "type": "path_slot",
         "properties": {
-          "d": "M 462 169 L 550 169 Q 640 100 790 106",
+          "d": "M 32 268 L 108 268 Q 182 226 296 226",
           "stroke": "#ca8a04",
           "stroke_width": 24,
           "stroke_dasharray": null,
@@ -285,7 +289,7 @@
         "id": "slot.diagram.path_top_in",
         "type": "path_slot",
         "properties": {
-          "d": "M 462 169 L 550 169 Q 640 100 790 106",
+          "d": "M 32 268 L 108 268 Q 182 226 296 226",
           "stroke": "#fef3c7",
           "stroke_width": 20,
           "stroke_dasharray": null,
@@ -309,10 +313,10 @@
         "id": "slot.diagram.sign_board",
         "type": "rect_slot",
         "properties": {
-          "x": 306,
-          "y": 144,
-          "width": 156,
-          "height": 50,
+          "x": 248,
+          "y": 140,
+          "width": 136,
+          "height": 46,
           "stroke": "#b45309",
           "stroke_width": 1.5,
           "rx": 4,
@@ -355,9 +359,9 @@
         "id": "slot.diagram.sq_head",
         "type": "circle_slot",
         "properties": {
-          "cx": 365,
-          "cy": 114,
-          "r": 20,
+          "cx": 316,
+          "cy": 112,
+          "r": 18,
           "stroke": "#92400e",
           "stroke_width": 1.5,
           "fill": "#d97706",
@@ -435,8 +439,8 @@
         "type": "question",
         "properties": {
           "text": "17. 다람쥐는 밤과 도토리 중에서 어느 것을 먹게 될까요?",
-          "width": 820,
-          "height": 44
+          "width": 368,
+          "height": 64
         },
         "refs": [
           {
