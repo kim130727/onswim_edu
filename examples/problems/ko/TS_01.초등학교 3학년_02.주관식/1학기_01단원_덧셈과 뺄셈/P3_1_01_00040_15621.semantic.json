@@ -31,7 +31,8 @@
       "instruction": [
         "slot.instruction"
       ],
-      "choice": []
+      "choice": [],
+      "answer_prompt": []
     },
     "presentation_prompt": "빈칸에 알맞은 수를 써넣으시오."
   },

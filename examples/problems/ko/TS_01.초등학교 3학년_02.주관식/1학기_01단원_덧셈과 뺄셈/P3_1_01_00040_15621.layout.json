@@ -4,7 +4,7 @@
   "title": "자리값을 이용한 265와 432의 덧셈",
   "canvas": {
     "width": 400,
-    "height": 120,
+    "height": 214,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -45,13 +45,13 @@
       "content": {
         "text": "빈칸에 알맞은 수를 써넣으시오.",
         "style_role": "body",
-        "x": 20.0,
-        "y": 2.0,
-        "width": 300.0,
-        "height": 26,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 38.0,
         "align": "left",
         "valign": "top",
-        "font_size": 14,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111111",
         "semantic_role": "instruction",
@@ -63,10 +63,10 @@
       "kind": "rect",
       "prompt": "자리값으로 덧셈하는 과정이 제시된 회색 영역",
       "content": {
-        "x": 22.508,
-        "y": 22.746,
-        "width": 300.24,
-        "height": 69.0,
+        "x": 16.0,
+        "y": 64.0,
+        "width": 368.0,
+        "height": 130.0,
         "stroke": "#111111",
         "stroke_width": 1.0,
         "fill": "#eeeeee",
@@ -80,13 +80,13 @@
       "content": {
         "text": "265+432=(200+400)+(",
         "style_role": "body",
-        "x": 26.0,
-        "y": 48.0,
-        "font_size": 14,
+        "x": 24.0,
+        "y": 104.0,
+        "font_size": 15,
+        "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#333333",
         "semantic_role": "expression",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -94,10 +94,10 @@
       "kind": "rect",
       "prompt": "265의 십의 자리 수를 쓰는 첫 번째 빈칸",
       "content": {
-        "x": 160.4,
-        "y": 33.0,
-        "width": 47.6,
-        "height": 24.0,
+        "x": 186.0,
+        "y": 78.0,
+        "width": 44.0,
+        "height": 40.0,
         "stroke": "#111111",
         "stroke_width": 1.0,
         "fill": "#ffffff",
@@ -125,8 +125,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 47.6,
-          "height": 24.0
+          "width": 44.0,
+          "height": 40.0
         }
       }
     },
@@ -137,13 +137,13 @@
       "content": {
         "text": "+30)+(5+",
         "style_role": "body",
-        "x": 210.0,
-        "y": 48.0,
-        "font_size": 14,
+        "x": 232.0,
+        "y": 104.0,
+        "font_size": 15,
+        "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#333333",
         "semantic_role": "expression",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -151,10 +151,10 @@
       "kind": "rect",
       "prompt": "432의 일의 자리 수를 쓰는 두 번째 빈칸",
       "content": {
-        "x": 269.0,
-        "y": 33.0,
-        "width": 28.0,
-        "height": 24.0,
+        "x": 302.0,
+        "y": 78.0,
+        "width": 40.0,
+        "height": 40.0,
         "stroke": "#111111",
         "stroke_width": 1.0,
         "fill": "#ffffff",
@@ -182,8 +182,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 28.0,
-          "height": 24.0
+          "width": 40.0,
+          "height": 40.0
         }
       }
     },
@@ -194,13 +194,13 @@
       "content": {
         "text": ")",
         "style_role": "body",
-        "x": 299.0,
-        "y": 48.0,
-        "font_size": 14,
+        "x": 344.0,
+        "y": 104.0,
+        "font_size": 15,
+        "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#333333",
         "semantic_role": "expression",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -210,13 +210,13 @@
       "content": {
         "text": "=600+",
         "style_role": "body",
-        "x": 72.0,
-        "y": 77.0,
-        "font_size": 14,
+        "x": 52.0,
+        "y": 164.0,
+        "font_size": 16,
+        "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#333333",
         "semantic_role": "expression",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -224,10 +224,10 @@
       "kind": "rect",
       "prompt": "십의 자리끼리 더한 수를 쓰는 세 번째 빈칸",
       "content": {
-        "x": 117.0,
-        "y": 62.0,
-        "width": 37.0,
-        "height": 24.0,
+        "x": 104.0,
+        "y": 138.0,
+        "width": 52.0,
+        "height": 40.0,
         "stroke": "#111111",
         "stroke_width": 1.0,
         "fill": "#ffffff",
@@ -255,8 +255,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 37.0,
-          "height": 24.0
+          "width": 52.0,
+          "height": 40.0
         }
       }
     },
@@ -267,13 +267,13 @@
       "content": {
         "text": "+",
         "style_role": "body",
-        "x": 156.0,
-        "y": 77.0,
-        "font_size": 14,
+        "x": 164.0,
+        "y": 164.0,
+        "font_size": 16,
+        "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#333333",
         "semantic_role": "operator",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -281,10 +281,10 @@
       "kind": "rect",
       "prompt": "일의 자리끼리 더한 수를 쓰는 네 번째 빈칸",
       "content": {
-        "x": 166.0,
-        "y": 62.0,
-        "width": 28.0,
-        "height": 24.0,
+        "x": 182.0,
+        "y": 138.0,
+        "width": 44.0,
+        "height": 40.0,
         "stroke": "#111111",
         "stroke_width": 1.0,
         "fill": "#ffffff",
@@ -312,8 +312,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 28.0,
-          "height": 24.0
+          "width": 44.0,
+          "height": 40.0
         }
       }
     },
@@ -324,13 +324,13 @@
       "content": {
         "text": "=",
         "style_role": "body",
-        "x": 196.0,
-        "y": 77.0,
-        "font_size": 14,
+        "x": 234.0,
+        "y": 164.0,
+        "font_size": 16,
+        "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#333333",
         "semantic_role": "operator",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
+        "semantic_role_source": "explicit"
       }
     },
     {
@@ -338,10 +338,10 @@
       "kind": "rect",
       "prompt": "265와 432의 합을 쓰는 마지막 빈칸",
       "content": {
-        "x": 205.0,
-        "y": 62.0,
-        "width": 42.0,
-        "height": 24.0,
+        "x": 252.0,
+        "y": 138.0,
+        "width": 64.0,
+        "height": 40.0,
         "stroke": "#111111",
         "stroke_width": 1.0,
         "fill": "#ffffff",
@@ -369,8 +369,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 42.0,
-          "height": 24.0
+          "width": 64.0,
+          "height": 40.0
         }
       }
     }

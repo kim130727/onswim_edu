@@ -116,27 +116,27 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="8. 곧은 선을 찾아 기호를 선택하세요.",
-        x=32,
-        y=24,
-        width=820,
+        x=16,
+        y=16,
+        width=368,
         height=44,
-        font_size=22,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     # --------------------------------------------------------------------------
     # 4-2. 도형 영역: 두 끝점과 4개의 선 (Diagram Slots)
     # --------------------------------------------------------------------------
-    # 왼쪽 끝점 (360, 155) & 오른쪽 끝점 (815, 175)
+    # 왼쪽 끝점 (30, 175) & 오른쪽 끝점 (371.2, 190) — 원본 0.75 균일 축소
     left_dot_slot = CircleSlot(
         id="slot.diagram.point_left",
         prompt="",
-        cx=360,
-        cy=155,
+        cx=30,
+        cy=175,
         r=3.5,
         fill="#111827",
         stroke="#111827",
@@ -146,8 +146,8 @@ def build_problem_template() -> ProblemTemplate:
     right_dot_slot = CircleSlot(
         id="slot.diagram.point_right",
         prompt="",
-        cx=815,
-        cy=175,
+        cx=371.2,
+        cy=190,
         r=3.5,
         fill="#111827",
         stroke="#111827",
@@ -159,12 +159,12 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.diagram.line_ga",
         prompt="",
         d=(
-            "M 360 155 "
-            "C 405 100, 480 65, 535 90 "
-            "C 575 110, 595 112, 625 95 "
-            "C 665 72, 685 82, 695 110 "
-            "C 705 135, 725 120, 750 125 "
-            "C 780 132, 795 162, 815 175"
+            "M 30 175 "
+            "C 63.8 133.8, 120 107.5, 161.2 126.2 "
+            "C 191.2 141.2, 206.2 142.8, 228.8 130 "
+            "C 258.8 112.8, 273.8 120.2, 281.2 141.2 "
+            "C 288.8 160, 303.8 148.8, 322.5 152.5 "
+            "C 345 157.8, 356.2 180.2, 371.2 190"
         ),
         fill="none",
         stroke="#111827",
@@ -175,7 +175,7 @@ def build_problem_template() -> ProblemTemplate:
     line_na_slot = PathSlot(
         id="slot.diagram.line_na",
         prompt="",
-        d="M 360 155 Q 525 75, 815 175",
+        d="M 30 175 Q 153.8 115, 371.2 190",
         fill="none",
         stroke="#111827",
         stroke_width=1.6,
@@ -185,10 +185,10 @@ def build_problem_template() -> ProblemTemplate:
     line_da_slot = LineSlot(
         id="slot.diagram.line_da",
         prompt="",
-        x1=360,
-        y1=155,
-        x2=815,
-        y2=175,
+        x1=30,
+        y1=175,
+        x2=371.2,
+        y2=190,
         stroke="#111827",
         stroke_width=1.6,
     )
@@ -197,59 +197,71 @@ def build_problem_template() -> ProblemTemplate:
     line_ra_slot = PathSlot(
         id="slot.diagram.line_ra",
         prompt="",
-        d="M 360 155 Q 545 245, 815 175",
+        d="M 30 175 Q 168.8 242.5, 371.2 190",
         fill="none",
         stroke="#111827",
         stroke_width=1.6,
     )
 
-    # 도형 내부 기호 라벨 ('가', '나', '다', '라')
-    label_ga_slot = TextSlot(
+    # 도형 내부 기호 라벨 ('가', '나', '다', '라') — canvas_select 터치 영역(height=40)
+    label_ga_slot = TextBoxSlot(
         id="slot.diagram.label_ga",
         prompt="",
         text="가",
-        x=522,
-        y=62,
-        font_size=21,
+        x=132,
+        y=72,
+        width=40,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
     )
 
-    label_na_slot = TextSlot(
+    label_na_slot = TextBoxSlot(
         id="slot.diagram.label_na",
         prompt="",
         text="나",
-        x=492,
-        y=102,
-        font_size=21,
+        x=92,
+        y=116,
+        width=40,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
     )
 
-    label_da_slot = TextSlot(
+    label_da_slot = TextBoxSlot(
         id="slot.diagram.label_da",
         prompt="",
         text="다",
-        x=538,
-        y=148,
-        font_size=21,
+        x=168,
+        y=156,
+        width=40,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
     )
 
-    label_ra_slot = TextSlot(
+    label_ra_slot = TextBoxSlot(
         id="slot.diagram.label_ra",
         prompt="",
         text="라",
-        x=552,
-        y=194,
-        font_size=21,
+        x=176,
+        y=214,
+        width=40,
+        height=40,
+        font_size=19,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
+        valign="middle",
     )
 
     # --------------------------------------------------------------------------
@@ -259,9 +271,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.paren_left",
         prompt="",
         text="(",
-        x=475,
-        y=252,
-        font_size=24,
+        x=88,
+        y=276,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -271,9 +283,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.option_0",
         prompt="",
         text="가",
-        x=505,
-        y=252,
-        font_size=22,
+        x=118,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -291,9 +303,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.comma_1",
         prompt="",
         text=",",
-        x=532,
-        y=252,
-        font_size=22,
+        x=145,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -303,9 +315,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.option_1",
         prompt="",
         text="나",
-        x=560,
-        y=252,
-        font_size=22,
+        x=172,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -323,9 +335,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.comma_2",
         prompt="",
         text=",",
-        x=587,
-        y=252,
-        font_size=22,
+        x=199,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -335,9 +347,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.option_2",
         prompt="",
         text="다",
-        x=615,
-        y=252,
-        font_size=22,
+        x=226,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -355,9 +367,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.comma_3",
         prompt="",
         text=",",
-        x=642,
-        y=252,
-        font_size=22,
+        x=253,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -367,9 +379,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.option_3",
         prompt="",
         text="라",
-        x=670,
-        y=252,
-        font_size=22,
+        x=280,
+        y=276,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -387,9 +399,9 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.choice.paren_right",
         prompt="",
         text=")",
-        x=700,
-        y=252,
-        font_size=24,
+        x=310,
+        y=276,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
@@ -402,8 +414,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=886,
-            height=300,
+            width=400,
+            height=324,
             coordinate_mode="logical",
         ),
         regions=(

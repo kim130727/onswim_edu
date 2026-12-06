@@ -129,52 +129,52 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="전체에 대하여 색칠한 부분의 크기를 분수로 나타낼 때 다른 것을 찾아 기호를 쓰세요.",
-        x=32,
-        y=24,
-        width=836,
-        height=88,
-        font_size=26,
+        x=16,
+        y=16,
+        width=368,
+        height=78,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     box_outer = RectSlot(
         id="slot.diagram.box_outer",
         prompt="",
-        x=70,
-        y=124,
-        width=760,
-        height=174,
+        x=16,
+        y=104,
+        width=368,
+        height=256,
         fill="#ffffff",
         stroke="#7dd3fc",
         stroke_width=2.0,
     )
 
-    ga_lbl = TextBoxSlot(id="slot.diagram.ga_lbl", prompt="", text="가", x=106, y=148, width=36, height=34, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    ga_slots = _hex_6_slots(228.0, 210.0, 62.0)
+    ga_lbl = TextBoxSlot(id="slot.diagram.ga_lbl", prompt="", text="가", x=24, y=118, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    ga_slots = _hex_6_slots(116.0, 174.0, 48.0)
 
-    na_lbl = TextBoxSlot(id="slot.diagram.na_lbl", prompt="", text="나", x=366, y=148, width=36, height=34, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    na_slots = _circle_6_slots(470.0, 210.0, 56.0)
+    na_lbl = TextBoxSlot(id="slot.diagram.na_lbl", prompt="", text="나", x=208, y=118, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    na_slots = _circle_6_slots(298.0, 174.0, 46.0)
 
-    da_lbl = TextBoxSlot(id="slot.diagram.da_lbl", prompt="", text="다", x=596, y=148, width=36, height=34, font_size=24, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    da_lbl = TextBoxSlot(id="slot.diagram.da_lbl", prompt="", text="다", x=114, y=242, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
     # 다: 4등분 직각삼각형 중 3조각 색칠
-    da_t1 = PolygonSlot(id="slot.diagram.da_t1", prompt="", points=((656, 152), (714, 210), (656, 210)), fill="#fca5a5", stroke="#dc2626", stroke_width=1.1)
-    da_t2 = PolygonSlot(id="slot.diagram.da_t2", prompt="", points=((656, 210), (714, 268), (656, 268)), fill="#fca5a5", stroke="#dc2626", stroke_width=1.1)
-    da_t3 = PolygonSlot(id="slot.diagram.da_t3", prompt="", points=((714, 210), (772, 268), (714, 268)), fill="#fca5a5", stroke="#dc2626", stroke_width=1.1)
-    da_t4 = PolygonSlot(id="slot.diagram.da_t4", prompt="", points=((656, 210), (714, 210), (714, 268)), fill="#ffffff", stroke="#dc2626", stroke_width=1.1)
+    da_t1 = PolygonSlot(id="slot.diagram.da_t1", prompt="", points=((156, 248), (204, 296), (156, 296)), fill="#fca5a5", stroke="#dc2626", stroke_width=1.1)
+    da_t2 = PolygonSlot(id="slot.diagram.da_t2", prompt="", points=((156, 296), (204, 344), (156, 344)), fill="#fca5a5", stroke="#dc2626", stroke_width=1.1)
+    da_t3 = PolygonSlot(id="slot.diagram.da_t3", prompt="", points=((204, 296), (252, 344), (204, 344)), fill="#fca5a5", stroke="#dc2626", stroke_width=1.1)
+    da_t4 = PolygonSlot(id="slot.diagram.da_t4", prompt="", points=((156, 296), (204, 296), (204, 344)), fill="#ffffff", stroke="#dc2626", stroke_width=1.1)
 
     paren_left = TextBoxSlot(
         id="slot.answer.paren_left",
         prompt="",
         text="(",
-        x=560,
-        y=324,
-        width=28,
-        height=54,
-        font_size=28,
+        x=184,
+        y=380,
+        width=22,
+        height=44,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -184,10 +184,10 @@ def build_problem_template() -> ProblemTemplate:
     answer_input = RectSlot(
         id="slot.answer.input",
         prompt="",
-        x=594,
-        y=324,
-        width=170,
-        height=54,
+        x=210,
+        y=380,
+        width=148,
+        height=44,
         fill="#ffffff",
         stroke="#111827",
         stroke_width=1.4,
@@ -206,7 +206,7 @@ def build_problem_template() -> ProblemTemplate:
             "font_size_mode": "auto",
             "font_size_adjust": 0,
             "min_font_size": 16,
-            "max_font_size": 26,
+            "max_font_size": 24,
             "font_weight": 700,
             "horizontal_align": "center",
             "vertical_align": "middle",
@@ -219,11 +219,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_right",
         prompt="",
         text=")",
-        x=770,
-        y=324,
-        width=28,
-        height=54,
-        font_size=28,
+        x=362,
+        y=380,
+        width=22,
+        height=44,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -245,8 +245,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=900,
-            height=404,
+            width=400,
+            height=446,
             coordinate_mode="logical",
         ),
         regions=(

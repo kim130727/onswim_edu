@@ -114,11 +114,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="그림을 보고 물음에 답하세요.",
-        x=32,
-        y=22,
-        width=820,
-        height=40,
-        font_size=26,
+        x=16,
+        y=16,
+        width=368,
+        height=32,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -129,50 +129,50 @@ def build_problem_template() -> ProblemTemplate:
     box_outer = RectSlot(
         id="slot.diagram.box_outer",
         prompt="",
-        x=70,
-        y=76,
-        width=760,
-        height=248,
+        x=16,
+        y=56,
+        width=368,
+        height=348,
         fill="#ffffff",
         stroke="#9ca3af",
         stroke_width=1.8,
     )
 
     # 가: 8등분 직사각형 중 위쪽 2개 직각삼각형 색칠
-    ga_lbl = TextBoxSlot(id="slot.diagram.ga_lbl", prompt="", text="가", x=104, y=94, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    ga_rect = RectSlot(id="slot.diagram.ga_rect", prompt="", x=150, y=98, width=136, height=84, fill="#ffffff", stroke="#6b7280", stroke_width=1.3)
-    ga_s1 = PolygonSlot(id="slot.diagram.ga_s1", prompt="", points=((150, 140), (218, 98), (218, 140)), fill="#d1d5db", stroke="#6b7280", stroke_width=1.0)
-    ga_s2 = PolygonSlot(id="slot.diagram.ga_s2", prompt="", points=((218, 140), (286, 98), (286, 140)), fill="#d1d5db", stroke="#6b7280", stroke_width=1.0)
-    ga_l1 = LineSlot(id="slot.diagram.ga_l1", prompt="", x1=218, y1=98, x2=218, y2=182, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
-    ga_l2 = LineSlot(id="slot.diagram.ga_l2", prompt="", x1=150, y1=140, x2=286, y2=140, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
-    ga_l3 = LineSlot(id="slot.diagram.ga_l3", prompt="", x1=150, y1=140, x2=218, y2=182, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
-    ga_l4 = LineSlot(id="slot.diagram.ga_l4", prompt="", x1=218, y1=140, x2=286, y2=182, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
+    ga_lbl = TextBoxSlot(id="slot.diagram.ga_lbl", prompt="", text="가", x=24, y=72, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    ga_rect = RectSlot(id="slot.diagram.ga_rect", prompt="", x=58, y=82, width=116, height=72, fill="#ffffff", stroke="#6b7280", stroke_width=1.3)
+    ga_s1 = PolygonSlot(id="slot.diagram.ga_s1", prompt="", points=((58, 118), (116, 82), (116, 118)), fill="#d1d5db", stroke="#6b7280", stroke_width=1.0)
+    ga_s2 = PolygonSlot(id="slot.diagram.ga_s2", prompt="", points=((116, 118), (174, 82), (174, 118)), fill="#d1d5db", stroke="#6b7280", stroke_width=1.0)
+    ga_l1 = LineSlot(id="slot.diagram.ga_l1", prompt="", x1=116, y1=82, x2=116, y2=154, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
+    ga_l2 = LineSlot(id="slot.diagram.ga_l2", prompt="", x1=58, y1=118, x2=174, y2=118, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
+    ga_l3 = LineSlot(id="slot.diagram.ga_l3", prompt="", x1=58, y1=118, x2=116, y2=154, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
+    ga_l4 = LineSlot(id="slot.diagram.ga_l4", prompt="", x1=116, y1=118, x2=174, y2=154, stroke="#6b7280", stroke_width=1.0, stroke_dasharray="3 3")
 
     # 나: 9등분 정삼각형 중 왼쪽 아래 2개 색칠
-    na_lbl = TextBoxSlot(id="slot.diagram.na_lbl", prompt="", text="나", x=336, y=94, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    na_tri = PolygonSlot(id="slot.diagram.na_tri", prompt="", points=((445, 92), (508, 190), (382, 190)), fill="#ffffff", stroke="#9ca3af", stroke_width=1.2)
-    na_s1 = PolygonSlot(id="slot.diagram.na_s1", prompt="", points=((403, 157), (424, 190), (382, 190)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=0.8)
-    na_s2 = PolygonSlot(id="slot.diagram.na_s2", prompt="", points=((403, 157), (445, 157), (424, 190)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=0.8)
+    na_lbl = TextBoxSlot(id="slot.diagram.na_lbl", prompt="", text="나", x=208, y=72, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    na_tri = PolygonSlot(id="slot.diagram.na_tri", prompt="", points=((304, 76), (358, 160), (250, 160)), fill="#ffffff", stroke="#9ca3af", stroke_width=1.2)
+    na_s1 = PolygonSlot(id="slot.diagram.na_s1", prompt="", points=((268, 132), (286, 160), (250, 160)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=0.8)
+    na_s2 = PolygonSlot(id="slot.diagram.na_s2", prompt="", points=((268, 132), (304, 132), (286, 160)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=0.8)
 
     # 다: 5등분 원 중 2조각 색칠
-    da_lbl = TextBoxSlot(id="slot.diagram.da_lbl", prompt="", text="다", x=566, y=94, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    da_slots = _pie_5_slots(680.0, 142.0, 48.0)
+    da_lbl = TextBoxSlot(id="slot.diagram.da_lbl", prompt="", text="다", x=24, y=184, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    da_slots = _pie_5_slots(116.0, 232.0, 42.0)
 
     # 라: 정육면체
-    ra_lbl = TextBoxSlot(id="slot.diagram.ra_lbl", prompt="", text="라", x=104, y=214, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    ra_hex = PolygonSlot(id="slot.diagram.ra_hex", prompt="", points=((218, 206), (266, 232), (266, 286), (218, 312), (170, 286), (170, 232)), fill="#e5e7eb", stroke="#6b7280", stroke_width=1.3)
-    ra_l1 = LineSlot(id="slot.diagram.ra_l1", prompt="", x1=218, y1=258, x2=170, y2=232, stroke="#6b7280", stroke_width=1.2, stroke_dasharray="3 3")
-    ra_l2 = LineSlot(id="slot.diagram.ra_l2", prompt="", x1=218, y1=258, x2=266, y2=232, stroke="#6b7280", stroke_width=1.2, stroke_dasharray="3 3")
-    ra_l3 = LineSlot(id="slot.diagram.ra_l3", prompt="", x1=218, y1=258, x2=218, y2=312, stroke="#6b7280", stroke_width=1.2, stroke_dasharray="3 3")
+    ra_lbl = TextBoxSlot(id="slot.diagram.ra_lbl", prompt="", text="라", x=208, y=184, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    ra_hex = PolygonSlot(id="slot.diagram.ra_hex", prompt="", points=((304, 187), (345, 209), (345, 255), (304, 277), (263, 255), (263, 209)), fill="#e5e7eb", stroke="#6b7280", stroke_width=1.3)
+    ra_l1 = LineSlot(id="slot.diagram.ra_l1", prompt="", x1=304, y1=232, x2=263, y2=209, stroke="#6b7280", stroke_width=1.2, stroke_dasharray="3 3")
+    ra_l2 = LineSlot(id="slot.diagram.ra_l2", prompt="", x1=304, y1=232, x2=345, y2=209, stroke="#6b7280", stroke_width=1.2, stroke_dasharray="3 3")
+    ra_l3 = LineSlot(id="slot.diagram.ra_l3", prompt="", x1=304, y1=232, x2=304, y2=277, stroke="#6b7280", stroke_width=1.2, stroke_dasharray="3 3")
 
     # 마: 역삼각형 3분할 중 양쪽 2조각 색칠
-    ma_lbl = TextBoxSlot(id="slot.diagram.ma_lbl", prompt="", text="마", x=336, y=214, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    ma_tri = PolygonSlot(id="slot.diagram.ma_tri", prompt="", points=((388, 214), (502, 214), (445, 306)), fill="#ffffff", stroke="#9ca3af", stroke_width=1.2)
-    ma_s1 = PolygonSlot(id="slot.diagram.ma_s1", prompt="", points=((388, 214), (422, 214), (422, 268)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=1.0)
-    ma_s2 = PolygonSlot(id="slot.diagram.ma_s2", prompt="", points=((468, 214), (502, 214), (468, 268)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=1.0)
+    ma_lbl = TextBoxSlot(id="slot.diagram.ma_lbl", prompt="", text="마", x=24, y=296, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    ma_tri = PolygonSlot(id="slot.diagram.ma_tri", prompt="", points=((68, 304), (164, 304), (116, 382)), fill="#ffffff", stroke="#9ca3af", stroke_width=1.2)
+    ma_s1 = PolygonSlot(id="slot.diagram.ma_s1", prompt="", points=((68, 304), (96, 304), (96, 350)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=1.0)
+    ma_s2 = PolygonSlot(id="slot.diagram.ma_s2", prompt="", points=((136, 304), (164, 304), (136, 350)), fill="#e5e7eb", stroke="#9ca3af", stroke_width=1.0)
 
     # 바: ㄷ자 7칸 중 3칸 색칠
-    ba_lbl = TextBoxSlot(id="slot.diagram.ba_lbl", prompt="", text="바", x=566, y=214, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    ba_lbl = TextBoxSlot(id="slot.diagram.ba_lbl", prompt="", text="바", x=208, y=296, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
     ba_cells = [
         (0, 0, False), (1, 0, False), (2, 0, True),
         (0, 1, False), (1, 1, True),
@@ -184,10 +184,10 @@ def build_problem_template() -> ProblemTemplate:
             RectSlot(
                 id=f"slot.diagram.ba_cell_{row}_{col}",
                 prompt="",
-                x=628 + col * 32,
-                y=210 + row * 32,
-                width=32,
-                height=32,
+                x=262 + col * 28,
+                y=300 + row * 28,
+                width=28,
+                height=28,
                 fill="#d1d5db" if shaded else "#ffffff",
                 stroke="#6b7280",
                 stroke_width=1.1,
@@ -198,11 +198,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.subquestion",
         prompt="",
         text="2/5를 나타내는 것을 찾아 기호를 쓰세요.",
-        x=48,
-        y=344,
-        width=760,
-        height=40,
-        font_size=25,
+        x=16,
+        y=420,
+        width=368,
+        height=32,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -214,11 +214,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_left",
         prompt="",
         text="(",
-        x=560,
-        y=394,
-        width=28,
-        height=52,
-        font_size=28,
+        x=184,
+        y=464,
+        width=22,
+        height=44,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -228,10 +228,10 @@ def build_problem_template() -> ProblemTemplate:
     answer_input = RectSlot(
         id="slot.answer.input",
         prompt="",
-        x=594,
-        y=394,
-        width=170,
-        height=52,
+        x=210,
+        y=464,
+        width=148,
+        height=44,
         fill="#ffffff",
         stroke="#111827",
         stroke_width=1.4,
@@ -250,7 +250,7 @@ def build_problem_template() -> ProblemTemplate:
             "font_size_mode": "auto",
             "font_size_adjust": 0,
             "min_font_size": 16,
-            "max_font_size": 26,
+            "max_font_size": 24,
             "font_weight": 700,
             "horizontal_align": "center",
             "vertical_align": "middle",
@@ -263,11 +263,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_right",
         prompt="",
         text=")",
-        x=770,
-        y=394,
-        width=28,
-        height=52,
-        font_size=28,
+        x=362,
+        y=464,
+        width=22,
+        height=44,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -293,8 +293,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=900,
-            height=470,
+            width=400,
+            height=530,
             coordinate_mode="logical",
         ),
         regions=(

@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_3_011974",
   "view_box": {
-    "width": 900.0,
-    "height": 468.0,
+    "width": 400.0,
+    "height": 392.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,10 +10,10 @@
       "id": "slot.diagram.box_outer.rect",
       "type": "rect",
       "attributes": {
-        "x": 70.0,
-        "y": 84.0,
-        "width": 760.0,
-        "height": 278.0,
+        "x": 16.0,
+        "y": 82.0,
+        "width": 368.0,
+        "height": 224.0,
         "fill": "#ffffff",
         "stroke": "#7dd3fc",
         "stroke-width": 2.0
@@ -27,7 +27,7 @@
       "id": "slot.diagram.plate_1.path",
       "type": "path",
       "attributes": {
-        "d": "M 125 152 Q 220 176 315 152 Q 220 136 125 152 Z",
+        "d": "M 48 136 Q 112 152 176 136 Q 112 126 48 136 Z",
         "stroke": "#0284c7",
         "stroke-width": 1.4,
         "fill": "#bae6fd"
@@ -41,11 +41,11 @@
       "id": "slot.diagram.plate_1_apple_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 178.0,
-        "cy": 130.0,
-        "r": 18.0,
+        "cx": 84.0,
+        "cy": 121.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_1_apple_1",
@@ -57,11 +57,11 @@
       "id": "slot.diagram.plate_1_apple_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 220.0,
-        "cy": 130.0,
-        "r": 18.0,
+        "cx": 112.0,
+        "cy": 121.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_1_apple_2",
@@ -73,11 +73,11 @@
       "id": "slot.diagram.plate_1_apple_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 262.0,
-        "cy": 130.0,
-        "r": 18.0,
+        "cx": 140.0,
+        "cy": 121.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_1_apple_3",
@@ -89,7 +89,7 @@
       "id": "slot.diagram.plate_2.path",
       "type": "path",
       "attributes": {
-        "d": "M 395 152 Q 490 176 585 152 Q 490 136 395 152 Z",
+        "d": "M 224 136 Q 288 152 352 136 Q 288 126 224 136 Z",
         "stroke": "#0284c7",
         "stroke-width": 1.4,
         "fill": "#bae6fd"
@@ -103,11 +103,11 @@
       "id": "slot.diagram.plate_2_apple_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 448.0,
-        "cy": 130.0,
-        "r": 18.0,
+        "cx": 260.0,
+        "cy": 121.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_2_apple_1",
@@ -119,11 +119,11 @@
       "id": "slot.diagram.plate_2_apple_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 490.0,
-        "cy": 130.0,
-        "r": 18.0,
+        "cx": 288.0,
+        "cy": 121.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_2_apple_2",
@@ -135,11 +135,11 @@
       "id": "slot.diagram.plate_2_apple_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 532.0,
-        "cy": 130.0,
-        "r": 18.0,
+        "cx": 316.0,
+        "cy": 121.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_2_apple_3",
@@ -151,7 +151,7 @@
       "id": "slot.diagram.plate_3.path",
       "type": "path",
       "attributes": {
-        "d": "M 265 242 Q 360 266 455 242 Q 360 226 265 242 Z",
+        "d": "M 48 206 Q 112 222 176 206 Q 112 196 48 206 Z",
         "stroke": "#0284c7",
         "stroke-width": 1.4,
         "fill": "#bae6fd"
@@ -165,11 +165,11 @@
       "id": "slot.diagram.plate_3_apple_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 318.0,
-        "cy": 220.0,
-        "r": 18.0,
+        "cx": 84.0,
+        "cy": 191.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_3_apple_1",
@@ -181,11 +181,11 @@
       "id": "slot.diagram.plate_3_apple_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 360.0,
-        "cy": 220.0,
-        "r": 18.0,
+        "cx": 112.0,
+        "cy": 191.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_3_apple_2",
@@ -197,11 +197,11 @@
       "id": "slot.diagram.plate_3_apple_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 402.0,
-        "cy": 220.0,
-        "r": 18.0,
+        "cx": 140.0,
+        "cy": 191.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_3_apple_3",
@@ -213,7 +213,7 @@
       "id": "slot.diagram.plate_4.path",
       "type": "path",
       "attributes": {
-        "d": "M 545 242 Q 640 266 735 242 Q 640 226 545 242 Z",
+        "d": "M 224 206 Q 288 222 352 206 Q 288 196 224 206 Z",
         "stroke": "#0284c7",
         "stroke-width": 1.4,
         "fill": "#bae6fd"
@@ -227,11 +227,11 @@
       "id": "slot.diagram.plate_4_apple_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 598.0,
-        "cy": 220.0,
-        "r": 18.0,
+        "cx": 260.0,
+        "cy": 191.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_4_apple_1",
@@ -243,11 +243,11 @@
       "id": "slot.diagram.plate_4_apple_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 640.0,
-        "cy": 220.0,
-        "r": 18.0,
+        "cx": 288.0,
+        "cy": 191.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_4_apple_2",
@@ -259,11 +259,11 @@
       "id": "slot.diagram.plate_4_apple_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 682.0,
-        "cy": 220.0,
-        "r": 18.0,
+        "cx": 316.0,
+        "cy": 191.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_4_apple_3",
@@ -275,7 +275,7 @@
       "id": "slot.diagram.plate_5.path",
       "type": "path",
       "attributes": {
-        "d": "M 125 332 Q 220 356 315 332 Q 220 316 125 332 Z",
+        "d": "M 48 276 Q 112 292 176 276 Q 112 266 48 276 Z",
         "stroke": "#0284c7",
         "stroke-width": 1.4,
         "fill": "#bae6fd"
@@ -289,11 +289,11 @@
       "id": "slot.diagram.plate_5_apple_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 178.0,
-        "cy": 310.0,
-        "r": 18.0,
+        "cx": 84.0,
+        "cy": 261.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_5_apple_1",
@@ -305,11 +305,11 @@
       "id": "slot.diagram.plate_5_apple_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 220.0,
-        "cy": 310.0,
-        "r": 18.0,
+        "cx": 112.0,
+        "cy": 261.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_5_apple_2",
@@ -321,11 +321,11 @@
       "id": "slot.diagram.plate_5_apple_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 262.0,
-        "cy": 310.0,
-        "r": 18.0,
+        "cx": 140.0,
+        "cy": 261.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_5_apple_3",
@@ -337,7 +337,7 @@
       "id": "slot.diagram.plate_6.path",
       "type": "path",
       "attributes": {
-        "d": "M 435 332 Q 530 356 625 332 Q 530 316 435 332 Z",
+        "d": "M 224 276 Q 288 292 352 276 Q 288 266 224 276 Z",
         "stroke": "#0284c7",
         "stroke-width": 1.4,
         "fill": "#bae6fd"
@@ -351,11 +351,11 @@
       "id": "slot.diagram.plate_6_apple_1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 488.0,
-        "cy": 310.0,
-        "r": 18.0,
+        "cx": 260.0,
+        "cy": 261.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_6_apple_1",
@@ -367,11 +367,11 @@
       "id": "slot.diagram.plate_6_apple_2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 530.0,
-        "cy": 310.0,
-        "r": 18.0,
+        "cx": 288.0,
+        "cy": 261.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_6_apple_2",
@@ -383,11 +383,11 @@
       "id": "slot.diagram.plate_6_apple_3.circle",
       "type": "circle",
       "attributes": {
-        "cx": 572.0,
-        "cy": 310.0,
-        "r": 18.0,
+        "cx": 316.0,
+        "cy": 261.0,
+        "r": 12.0,
         "stroke": "#be123c",
-        "stroke-width": 1.3,
+        "stroke-width": 1.2,
         "fill": "#fb7185"
       },
       "source_ref": "slot.diagram.plate_6_apple_3",
@@ -399,10 +399,10 @@
       "id": "slot.answer.input.rect",
       "type": "rect",
       "attributes": {
-        "x": 514.0,
-        "y": 386.0,
-        "width": 250.0,
-        "height": 54.0,
+        "x": 142.0,
+        "y": 324.0,
+        "width": 212.0,
+        "height": 46.0,
         "fill": "#ffffff",
         "stroke": "#111827",
         "stroke-width": 1.4
@@ -426,26 +426,26 @@
         "font_size_mode": "auto",
         "font_size_adjust": 0,
         "min_font_size": 16,
-        "max_font_size": 26,
+        "max_font_size": 24,
         "font_weight": 700,
         "horizontal_align": "center",
         "vertical_align": "middle",
         "padding": 6,
         "text_color": "#222222",
-        "width": 250.0,
-        "height": 54.0
+        "width": 212.0,
+        "height": 46.0
       }
     },
     {
       "id": "slot.diagram.plate_1_stem_1.line",
       "type": "line",
       "attributes": {
-        "x1": 178.0,
-        "y1": 113.0,
-        "x2": 182.0,
-        "y2": 104.0,
+        "x1": 84.0,
+        "y1": 110.0,
+        "x2": 87.0,
+        "y2": 103.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_1_stem_1",
       "refs": {
@@ -456,12 +456,12 @@
       "id": "slot.diagram.plate_1_stem_2.line",
       "type": "line",
       "attributes": {
-        "x1": 220.0,
-        "y1": 113.0,
-        "x2": 224.0,
-        "y2": 104.0,
+        "x1": 112.0,
+        "y1": 110.0,
+        "x2": 115.0,
+        "y2": 103.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_1_stem_2",
       "refs": {
@@ -472,12 +472,12 @@
       "id": "slot.diagram.plate_1_stem_3.line",
       "type": "line",
       "attributes": {
-        "x1": 262.0,
-        "y1": 113.0,
-        "x2": 266.0,
-        "y2": 104.0,
+        "x1": 140.0,
+        "y1": 110.0,
+        "x2": 143.0,
+        "y2": 103.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_1_stem_3",
       "refs": {
@@ -488,12 +488,12 @@
       "id": "slot.diagram.plate_2_stem_1.line",
       "type": "line",
       "attributes": {
-        "x1": 448.0,
-        "y1": 113.0,
-        "x2": 452.0,
-        "y2": 104.0,
+        "x1": 260.0,
+        "y1": 110.0,
+        "x2": 263.0,
+        "y2": 103.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_2_stem_1",
       "refs": {
@@ -504,12 +504,12 @@
       "id": "slot.diagram.plate_2_stem_2.line",
       "type": "line",
       "attributes": {
-        "x1": 490.0,
-        "y1": 113.0,
-        "x2": 494.0,
-        "y2": 104.0,
+        "x1": 288.0,
+        "y1": 110.0,
+        "x2": 291.0,
+        "y2": 103.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_2_stem_2",
       "refs": {
@@ -520,12 +520,12 @@
       "id": "slot.diagram.plate_2_stem_3.line",
       "type": "line",
       "attributes": {
-        "x1": 532.0,
-        "y1": 113.0,
-        "x2": 536.0,
-        "y2": 104.0,
+        "x1": 316.0,
+        "y1": 110.0,
+        "x2": 319.0,
+        "y2": 103.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_2_stem_3",
       "refs": {
@@ -536,12 +536,12 @@
       "id": "slot.diagram.plate_3_stem_1.line",
       "type": "line",
       "attributes": {
-        "x1": 318.0,
-        "y1": 203.0,
-        "x2": 322.0,
-        "y2": 194.0,
+        "x1": 84.0,
+        "y1": 180.0,
+        "x2": 87.0,
+        "y2": 173.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_3_stem_1",
       "refs": {
@@ -552,12 +552,12 @@
       "id": "slot.diagram.plate_3_stem_2.line",
       "type": "line",
       "attributes": {
-        "x1": 360.0,
-        "y1": 203.0,
-        "x2": 364.0,
-        "y2": 194.0,
+        "x1": 112.0,
+        "y1": 180.0,
+        "x2": 115.0,
+        "y2": 173.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_3_stem_2",
       "refs": {
@@ -568,12 +568,12 @@
       "id": "slot.diagram.plate_3_stem_3.line",
       "type": "line",
       "attributes": {
-        "x1": 402.0,
-        "y1": 203.0,
-        "x2": 406.0,
-        "y2": 194.0,
+        "x1": 140.0,
+        "y1": 180.0,
+        "x2": 143.0,
+        "y2": 173.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_3_stem_3",
       "refs": {
@@ -584,12 +584,12 @@
       "id": "slot.diagram.plate_4_stem_1.line",
       "type": "line",
       "attributes": {
-        "x1": 598.0,
-        "y1": 203.0,
-        "x2": 602.0,
-        "y2": 194.0,
+        "x1": 260.0,
+        "y1": 180.0,
+        "x2": 263.0,
+        "y2": 173.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_4_stem_1",
       "refs": {
@@ -600,12 +600,12 @@
       "id": "slot.diagram.plate_4_stem_2.line",
       "type": "line",
       "attributes": {
-        "x1": 640.0,
-        "y1": 203.0,
-        "x2": 644.0,
-        "y2": 194.0,
+        "x1": 288.0,
+        "y1": 180.0,
+        "x2": 291.0,
+        "y2": 173.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_4_stem_2",
       "refs": {
@@ -616,12 +616,12 @@
       "id": "slot.diagram.plate_4_stem_3.line",
       "type": "line",
       "attributes": {
-        "x1": 682.0,
-        "y1": 203.0,
-        "x2": 686.0,
-        "y2": 194.0,
+        "x1": 316.0,
+        "y1": 180.0,
+        "x2": 319.0,
+        "y2": 173.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_4_stem_3",
       "refs": {
@@ -632,12 +632,12 @@
       "id": "slot.diagram.plate_5_stem_1.line",
       "type": "line",
       "attributes": {
-        "x1": 178.0,
-        "y1": 293.0,
-        "x2": 182.0,
-        "y2": 284.0,
+        "x1": 84.0,
+        "y1": 250.0,
+        "x2": 87.0,
+        "y2": 243.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_5_stem_1",
       "refs": {
@@ -648,12 +648,12 @@
       "id": "slot.diagram.plate_5_stem_2.line",
       "type": "line",
       "attributes": {
-        "x1": 220.0,
-        "y1": 293.0,
-        "x2": 224.0,
-        "y2": 284.0,
+        "x1": 112.0,
+        "y1": 250.0,
+        "x2": 115.0,
+        "y2": 243.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_5_stem_2",
       "refs": {
@@ -664,12 +664,12 @@
       "id": "slot.diagram.plate_5_stem_3.line",
       "type": "line",
       "attributes": {
-        "x1": 262.0,
-        "y1": 293.0,
-        "x2": 266.0,
-        "y2": 284.0,
+        "x1": 140.0,
+        "y1": 250.0,
+        "x2": 143.0,
+        "y2": 243.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_5_stem_3",
       "refs": {
@@ -680,12 +680,12 @@
       "id": "slot.diagram.plate_6_stem_1.line",
       "type": "line",
       "attributes": {
-        "x1": 488.0,
-        "y1": 293.0,
-        "x2": 492.0,
-        "y2": 284.0,
+        "x1": 260.0,
+        "y1": 250.0,
+        "x2": 263.0,
+        "y2": 243.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_6_stem_1",
       "refs": {
@@ -696,12 +696,12 @@
       "id": "slot.diagram.plate_6_stem_2.line",
       "type": "line",
       "attributes": {
-        "x1": 530.0,
-        "y1": 293.0,
-        "x2": 534.0,
-        "y2": 284.0,
+        "x1": 288.0,
+        "y1": 250.0,
+        "x2": 291.0,
+        "y2": 243.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_6_stem_2",
       "refs": {
@@ -712,12 +712,12 @@
       "id": "slot.diagram.plate_6_stem_3.line",
       "type": "line",
       "attributes": {
-        "x1": 572.0,
-        "y1": 293.0,
-        "x2": 576.0,
-        "y2": 284.0,
+        "x1": 316.0,
+        "y1": 250.0,
+        "x2": 319.0,
+        "y2": 243.0,
         "stroke": "#111827",
-        "stroke-width": 1.8
+        "stroke-width": 1.6
       },
       "source_ref": "slot.diagram.plate_6_stem_3",
       "refs": {
@@ -728,19 +728,19 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 24.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 26.0,
-        "width": 836.0,
-        "height": 44.0,
-        "max_width": 836.0,
+        "font-size": 18.0,
+        "width": 368.0,
+        "height": 58.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 24.0,
-        "data-box-width": 836.0,
-        "data-box-height": 44.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
+        "data-box-height": 58.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
         "data-line-height": 1.45,
@@ -757,19 +757,19 @@
       "id": "slot.answer.paren_left.text",
       "type": "text_box",
       "attributes": {
-        "x": 480.0,
-        "y": 386.0,
+        "x": 116.0,
+        "y": 324.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 28.0,
-        "width": 28.0,
-        "height": 54.0,
-        "max_width": 28.0,
+        "font-size": 22.0,
+        "width": 22.0,
+        "height": 46.0,
+        "max_width": 22.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 480.0,
-        "data-box-y": 386.0,
-        "data-box-width": 28.0,
-        "data-box-height": 54.0,
+        "data-box-x": 116.0,
+        "data-box-y": 324.0,
+        "data-box-width": 22.0,
+        "data-box-height": 46.0,
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-semantic-role": "canvas",
@@ -785,19 +785,19 @@
       "id": "slot.answer.paren_right.text",
       "type": "text_box",
       "attributes": {
-        "x": 770.0,
-        "y": 386.0,
+        "x": 358.0,
+        "y": 324.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 28.0,
-        "width": 28.0,
-        "height": 54.0,
-        "max_width": 28.0,
+        "font-size": 22.0,
+        "width": 22.0,
+        "height": 46.0,
+        "max_width": 22.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 770.0,
-        "data-box-y": 386.0,
-        "data-box-width": 28.0,
-        "data-box-height": 54.0,
+        "data-box-x": 358.0,
+        "data-box-y": 324.0,
+        "data-box-width": 22.0,
+        "data-box-height": 46.0,
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-semantic-role": "canvas",

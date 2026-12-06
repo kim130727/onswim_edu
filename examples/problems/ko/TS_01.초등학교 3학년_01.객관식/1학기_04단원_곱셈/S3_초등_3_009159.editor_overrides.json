@@ -11,13 +11,13 @@
       "x": 291.35,
       "y": 134.94
     },
-    "slot.diagram.expr_box": {
-      "width": 244.87
-    },
     "slot.diagram.blank_box": {
       "x": 460.44,
       "y": 113.1
     }
   },
-  "version": 1
+  "version": 1,
+  "deleted_slots": [
+    "slot.diagram.expr_box"
+  ]
 }

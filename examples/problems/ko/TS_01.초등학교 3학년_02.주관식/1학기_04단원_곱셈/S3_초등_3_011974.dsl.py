@@ -87,25 +87,25 @@ def _plate_with_apples(idx: int, cx: float, cy: float) -> list[object]:
         PathSlot(
             id=f"slot.diagram.plate_{idx}",
             prompt="",
-            d=f"M {cx - 95} {cy + 18} Q {cx} {cy + 42} {cx + 95} {cy + 18} Q {cx} {cy + 2} {cx - 95} {cy + 18} Z",
+            d=f"M {cx - 64} {cy + 12} Q {cx} {cy + 28} {cx + 64} {cy + 12} Q {cx} {cy + 2} {cx - 64} {cy + 12} Z",
             fill="#bae6fd",
             stroke="#0284c7",
             stroke_width=1.4,
         )
     ]
-    for k, dx in enumerate((-42, 0, 42), start=1):
+    for k, dx in enumerate((-28, 0, 28), start=1):
         ax = cx + dx
-        ay = cy - 4
+        ay = cy - 3
         slots.append(
             CircleSlot(
                 id=f"slot.diagram.plate_{idx}_apple_{k}",
                 prompt="",
                 cx=ax,
                 cy=ay,
-                r=18.0,
+                r=12.0,
                 fill="#fb7185",
                 stroke="#be123c",
-                stroke_width=1.3,
+                stroke_width=1.2,
             )
         )
         slots.append(
@@ -113,11 +113,11 @@ def _plate_with_apples(idx: int, cx: float, cy: float) -> list[object]:
                 id=f"slot.diagram.plate_{idx}_stem_{k}",
                 prompt="",
                 x1=ax,
-                y1=ay - 17,
-                x2=ax + 4,
-                y2=ay - 26,
+                y1=ay - 11,
+                x2=ax + 3,
+                y2=ay - 18,
                 stroke="#111827",
-                stroke_width=1.8,
+                stroke_width=1.6,
             )
         )
     return slots
@@ -128,11 +128,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="그림을 보고 사과는 모두 몇 개인지 곱셈식으로 나타내세요.",
-        x=32,
-        y=24,
-        width=836,
-        height=44,
-        font_size=26,
+        x=16,
+        y=16,
+        width=368,
+        height=58,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -143,22 +143,22 @@ def build_problem_template() -> ProblemTemplate:
     box_outer = RectSlot(
         id="slot.diagram.box_outer",
         prompt="",
-        x=70,
-        y=84,
-        width=760,
-        height=278,
+        x=16,
+        y=82,
+        width=368,
+        height=224,
         fill="#ffffff",
         stroke="#7dd3fc",
         stroke_width=2.0,
     )
 
     plate_coords = (
-        (220, 134),
-        (490, 134),
-        (360, 224),
-        (640, 224),
-        (220, 314),
-        (530, 314),
+        (112, 124),
+        (288, 124),
+        (112, 194),
+        (288, 194),
+        (112, 264),
+        (288, 264),
     )
     plate_slots: list[object] = []
     for idx, (px, py) in enumerate(plate_coords, start=1):
@@ -168,11 +168,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_left",
         prompt="",
         text="(",
-        x=480,
-        y=386,
-        width=28,
-        height=54,
-        font_size=28,
+        x=116,
+        y=324,
+        width=22,
+        height=46,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -182,10 +182,10 @@ def build_problem_template() -> ProblemTemplate:
     answer_input = RectSlot(
         id="slot.answer.input",
         prompt="",
-        x=514,
-        y=386,
-        width=250,
-        height=54,
+        x=142,
+        y=324,
+        width=212,
+        height=46,
         fill="#ffffff",
         stroke="#111827",
         stroke_width=1.4,
@@ -204,7 +204,7 @@ def build_problem_template() -> ProblemTemplate:
             "font_size_mode": "auto",
             "font_size_adjust": 0,
             "min_font_size": 16,
-            "max_font_size": 26,
+            "max_font_size": 24,
             "font_weight": 700,
             "horizontal_align": "center",
             "vertical_align": "middle",
@@ -217,11 +217,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_right",
         prompt="",
         text=")",
-        x=770,
-        y=386,
-        width=28,
-        height=54,
-        font_size=28,
+        x=358,
+        y=324,
+        width=22,
+        height=46,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -241,8 +241,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=900,
-            height=468,
+            width=400,
+            height=392,
             coordinate_mode="logical",
         ),
         regions=(

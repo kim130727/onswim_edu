@@ -11,7 +11,7 @@
       "step-by-step",
       "vertical-calculation"
     ],
-    "question": "□ 안에 알맞은 수를 써넣으시오.",
+    "question": "554와 269를 받아올림하며 차례대로 계산합니다.",
     "required_layout_ids": [
       "slot.stage1.line",
       "slot.stage2.line",
@@ -34,13 +34,14 @@
     "subject": "수학",
     "topic": "세 자리 수의 덧셈",
     "language": "ko-KR",
-    "instruction": "",
+    "instruction": "□ 안에 알맞은 수를 써넣으시오.",
     "presentation_sources": {
-      "question": [
+      "question": [],
+      "instruction": [
         "slot.instruction"
       ],
-      "instruction": [],
-      "choice": []
+      "choice": [],
+      "answer_prompt": []
     },
     "presentation_prompt": "□ 안에 알맞은 수를 써넣으시오."
   },

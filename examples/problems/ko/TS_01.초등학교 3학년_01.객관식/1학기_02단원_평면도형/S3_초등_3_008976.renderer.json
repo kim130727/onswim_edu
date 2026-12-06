@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_3_008976",
   "view_box": {
-    "width": 886.0,
-    "height": 200.0,
+    "width": 400.0,
+    "height": 392.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,22 +10,22 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 22.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 24.0,
+        "font-size": 19.0,
         "width": 190.0,
         "height": 36.0,
         "max_width": 190.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 22.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
         "data-box-width": 190.0,
         "data-box-height": 36.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.5,
+        "data-line-height": 1.45,
         "data-semantic-role": "question",
         "data-semantic-role-source": "explicit"
       },
@@ -39,7 +39,7 @@
       "id": "slot.diagram.fig1_curve.path",
       "type": "path",
       "attributes": {
-        "d": "M 435 78 Q 470 144, 582 137",
+        "d": "M 126.5 187 Q 161.5 253, 273.5 246",
         "stroke": "#111827",
         "stroke-width": 1.8,
         "fill": "none"
@@ -53,10 +53,10 @@
       "id": "slot.diagram.fig0_line.line",
       "type": "line",
       "attributes": {
-        "x1": 180.0,
-        "y1": 114.0,
-        "x2": 325.0,
-        "y2": 114.0,
+        "x1": 127.5,
+        "y1": 116.0,
+        "x2": 272.5,
+        "y2": 116.0,
         "stroke": "#111827",
         "stroke-width": 1.8
       },
@@ -69,10 +69,10 @@
       "id": "slot.diagram.fig2_line.line",
       "type": "line",
       "attributes": {
-        "x1": 682.0,
-        "y1": 136.0,
-        "x2": 842.0,
-        "y2": 86.0,
+        "x1": 120.0,
+        "y1": 353.0,
+        "x2": 280.0,
+        "y2": 303.0,
         "stroke": "#111827",
         "stroke-width": 1.8
       },
@@ -85,8 +85,8 @@
       "id": "slot.diagram.fig0_dot1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 180.0,
-        "cy": 114.0,
+        "cx": 127.5,
+        "cy": 116.0,
         "r": 3.2,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -101,8 +101,8 @@
       "id": "slot.diagram.fig0_dot2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 325.0,
-        "cy": 114.0,
+        "cx": 272.5,
+        "cy": 116.0,
         "r": 3.2,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -117,8 +117,8 @@
       "id": "slot.diagram.fig1_dot1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 445.0,
-        "cy": 94.0,
+        "cx": 136.5,
+        "cy": 203.0,
         "r": 3.2,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -133,8 +133,8 @@
       "id": "slot.diagram.fig1_dot2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 564.0,
-        "cy": 138.0,
+        "cx": 255.5,
+        "cy": 247.0,
         "r": 3.2,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -149,8 +149,8 @@
       "id": "slot.diagram.fig2_dot1.circle",
       "type": "circle",
       "attributes": {
-        "cx": 702.0,
-        "cy": 130.0,
+        "cx": 140.0,
+        "cy": 347.0,
         "r": 3.2,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -165,8 +165,8 @@
       "id": "slot.diagram.fig2_dot2.circle",
       "type": "circle",
       "attributes": {
-        "cx": 822.0,
-        "cy": 92.0,
+        "cx": 260.0,
+        "cy": 309.0,
         "r": 3.2,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -181,10 +181,10 @@
       "id": "slot.choice.option_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 165.0,
-        "y": 76.0,
-        "width": 175.0,
-        "height": 90.0,
+        "x": 50.0,
+        "y": 72.0,
+        "width": 300.0,
+        "height": 88.0,
         "fill": "transparent",
         "stroke": "none",
         "stroke-width": 0.0
@@ -206,10 +206,10 @@
       "id": "slot.choice.option_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 420.0,
-        "y": 72.0,
-        "width": 175.0,
-        "height": 95.0,
+        "x": 50.0,
+        "y": 174.0,
+        "width": 300.0,
+        "height": 96.0,
         "fill": "transparent",
         "stroke": "none",
         "stroke-width": 0.0
@@ -231,10 +231,10 @@
       "id": "slot.choice.option_2.rect",
       "type": "rect",
       "attributes": {
-        "x": 670.0,
-        "y": 76.0,
-        "width": 185.0,
-        "height": 90.0,
+        "x": 50.0,
+        "y": 284.0,
+        "width": 300.0,
+        "height": 88.0,
         "fill": "transparent",
         "stroke": "none",
         "stroke-width": 0.0

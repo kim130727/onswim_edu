@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_011976",
   "title": "3개씩 3묶음인 십 모형 개수 구하기",
   "canvas": {
-    "width": 900,
-    "height": 452,
+    "width": 400,
+    "height": 366,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -125,13 +125,13 @@
       "content": {
         "text": "수 모형을 보고 물음에 답하세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 22.0,
-        "width": 820.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
         "height": 40.0,
         "align": "left",
         "valign": "top",
-        "font_size": 26,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.4,
         "fill": "#202124",
@@ -144,10 +144,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 110.0,
-        "y": 78.0,
-        "width": 680.0,
-        "height": 216.0,
+        "x": 16.0,
+        "y": 64.0,
+        "width": 368.0,
+        "height": 152.0,
         "stroke": "#f472b6",
         "stroke_width": 2.0,
         "fill": "#ffffff"
@@ -158,12 +158,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 135.0,
-        "y": 92.0,
-        "width": 190.0,
-        "height": 188.0,
+        "x": 28.0,
+        "y": 74.0,
+        "width": 108.0,
+        "height": 132.0,
         "stroke": "#ec4899",
-        "stroke_width": 1.6,
+        "stroke_width": 1.5,
         "fill": "#ffffff"
       }
     },
@@ -172,12 +172,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -186,12 +186,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -200,12 +200,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -214,12 +214,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -228,12 +228,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -242,12 +242,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -256,12 +256,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -270,12 +270,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -284,12 +284,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -298,12 +298,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 159.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 42.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -312,12 +312,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -326,12 +326,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -340,12 +340,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -354,12 +354,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -368,12 +368,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -382,12 +382,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -396,12 +396,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -410,12 +410,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -424,12 +424,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -438,12 +438,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 215.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 74.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -452,12 +452,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -466,12 +466,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -480,12 +480,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -494,12 +494,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -508,12 +508,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -522,12 +522,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -536,12 +536,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -550,12 +550,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -564,12 +564,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -578,12 +578,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 271.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 106.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -592,12 +592,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 355.0,
-        "y": 92.0,
-        "width": 190.0,
-        "height": 188.0,
+        "x": 146.0,
+        "y": 74.0,
+        "width": 108.0,
+        "height": 132.0,
         "stroke": "#ec4899",
-        "stroke_width": 1.6,
+        "stroke_width": 1.5,
         "fill": "#ffffff"
       }
     },
@@ -606,12 +606,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -620,12 +620,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -634,12 +634,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -648,12 +648,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -662,12 +662,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -676,12 +676,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -690,12 +690,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -704,12 +704,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -718,12 +718,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -732,12 +732,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 379.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 160.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -746,12 +746,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -760,12 +760,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -774,12 +774,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -788,12 +788,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -802,12 +802,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -816,12 +816,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -830,12 +830,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -844,12 +844,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -858,12 +858,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -872,12 +872,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 435.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 192.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -886,12 +886,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -900,12 +900,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -914,12 +914,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -928,12 +928,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -942,12 +942,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -956,12 +956,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -970,12 +970,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -984,12 +984,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -998,12 +998,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1012,12 +1012,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 491.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 224.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1026,12 +1026,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 575.0,
-        "y": 92.0,
-        "width": 190.0,
-        "height": 188.0,
+        "x": 264.0,
+        "y": 74.0,
+        "width": 108.0,
+        "height": 132.0,
         "stroke": "#ec4899",
-        "stroke_width": 1.6,
+        "stroke_width": 1.5,
         "fill": "#ffffff"
       }
     },
@@ -1040,12 +1040,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1054,12 +1054,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1068,12 +1068,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1082,12 +1082,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1096,12 +1096,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1110,12 +1110,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1124,12 +1124,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1138,12 +1138,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1152,12 +1152,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1166,12 +1166,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 599.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 278.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1180,12 +1180,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1194,12 +1194,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1208,12 +1208,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1222,12 +1222,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1236,12 +1236,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1250,12 +1250,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1264,12 +1264,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1278,12 +1278,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1292,12 +1292,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1306,12 +1306,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 655.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 310.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1320,12 +1320,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 106.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 85.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1334,12 +1334,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 122.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 96.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1348,12 +1348,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 138.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 107.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1362,12 +1362,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 154.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 118.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1376,12 +1376,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 170.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 129.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1390,12 +1390,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 186.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 140.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1404,12 +1404,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 202.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 151.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1418,12 +1418,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 218.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 162.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1432,12 +1432,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 234.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 173.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1446,12 +1446,12 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 711.0,
-        "y": 250.0,
-        "width": 24.0,
-        "height": 16.0,
+        "x": 342.0,
+        "y": 184.0,
+        "width": 16.0,
+        "height": 11.0,
         "stroke": "#0284c7",
-        "stroke_width": 1.0,
+        "stroke_width": 0.9,
         "fill": "#e0f2fe"
       }
     },
@@ -1462,15 +1462,15 @@
       "content": {
         "text": "(1) 3개씩 3묶음인 십 모형은 모두 몇 개일까요?",
         "style_role": "body",
-        "x": 48.0,
-        "y": 316.0,
-        "width": 800.0,
-        "height": 40.0,
+        "x": 16.0,
+        "y": 230.0,
+        "width": 368.0,
+        "height": 56.0,
         "align": "left",
         "valign": "top",
-        "font_size": 24,
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "line_height": 1.4,
+        "line_height": 1.45,
         "fill": "#202124",
         "semantic_role": "question",
         "semantic_role_source": "inferred"
@@ -1483,13 +1483,13 @@
       "content": {
         "text": "(",
         "style_role": "body",
-        "x": 560.0,
-        "y": 372.0,
-        "width": 26.0,
-        "height": 54.0,
+        "x": 176.0,
+        "y": 298.0,
+        "width": 22.0,
+        "height": 46.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 26,
+        "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",
@@ -1501,10 +1501,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 592.0,
-        "y": 372.0,
-        "width": 110.0,
-        "height": 54.0,
+        "x": 202.0,
+        "y": 298.0,
+        "width": 116.0,
+        "height": 46.0,
         "stroke": "#111827",
         "stroke_width": 1.4,
         "fill": "#ffffff",
@@ -1523,14 +1523,14 @@
           "font_size_mode": "auto",
           "font_size_adjust": 0,
           "min_font_size": 16,
-          "max_font_size": 28,
+          "max_font_size": 26,
           "font_weight": 700,
           "horizontal_align": "center",
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 110.0,
-          "height": 54.0
+          "width": 116.0,
+          "height": 46.0
         }
       }
     },
@@ -1541,13 +1541,13 @@
       "content": {
         "text": "개",
         "style_role": "body",
-        "x": 710.0,
-        "y": 372.0,
-        "width": 36.0,
-        "height": 54.0,
+        "x": 324.0,
+        "y": 298.0,
+        "width": 30.0,
+        "height": 46.0,
         "align": "left",
         "valign": "middle",
-        "font_size": 26,
+        "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",
@@ -1561,13 +1561,13 @@
       "content": {
         "text": ")",
         "style_role": "body",
-        "x": 750.0,
-        "y": 372.0,
-        "width": 26.0,
-        "height": 54.0,
+        "x": 358.0,
+        "y": 298.0,
+        "width": 22.0,
+        "height": 46.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 26,
+        "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",

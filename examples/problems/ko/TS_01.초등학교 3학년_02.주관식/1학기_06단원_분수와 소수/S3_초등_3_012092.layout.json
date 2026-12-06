@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_012092",
   "title": "똑같이 나누어진 피자 모두 찾기",
   "canvas": {
-    "width": 900,
-    "height": 420,
+    "width": 400,
+    "height": 506,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -65,13 +65,13 @@
       "content": {
         "text": "똑같이 나누어진 피자를 모두 찾아보세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 24.0,
-        "width": 820.0,
-        "height": 44.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 52.0,
         "align": "left",
         "valign": "top",
-        "font_size": 26,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.45,
         "fill": "#202124",
@@ -84,10 +84,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 48.0,
-        "y": 84.0,
-        "width": 804.0,
-        "height": 230.0,
+        "x": 16.0,
+        "y": 76.0,
+        "width": 368.0,
+        "height": 344.0,
         "stroke": "#f3c6b6",
         "stroke_width": 2.0,
         "fill": "#ffffff"
@@ -100,13 +100,13 @@
       "content": {
         "text": "㉠",
         "style_role": "body",
-        "x": 76.0,
-        "y": 102.0,
-        "width": 32.0,
-        "height": 30.0,
+        "x": 24.0,
+        "y": 94.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -118,10 +118,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 116.0,
-        "y": 108.0,
-        "width": 120.0,
-        "height": 76.0,
+        "x": 58.0,
+        "y": 102.0,
+        "width": 108.0,
+        "height": 68.0,
         "stroke": "#78350f",
         "stroke_width": 1.3,
         "fill": "#eab308"
@@ -132,10 +132,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 123.0,
-        "y": 115.0,
-        "width": 106.0,
-        "height": 62.0,
+        "x": 65.0,
+        "y": 109.0,
+        "width": 94.0,
+        "height": 54.0,
         "stroke": "#ca8a04",
         "stroke_width": 1.0,
         "fill": "#fef08a"
@@ -146,10 +146,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 156.0,
-        "y1": 108.0,
-        "x2": 156.0,
-        "y2": 184.0,
+        "x1": 94.0,
+        "y1": 102.0,
+        "x2": 94.0,
+        "y2": 170.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -159,10 +159,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 196.0,
-        "y1": 108.0,
-        "x2": 196.0,
-        "y2": 184.0,
+        "x1": 130.0,
+        "y1": 102.0,
+        "x2": 130.0,
+        "y2": 170.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -174,13 +174,13 @@
       "content": {
         "text": "㉡",
         "style_role": "body",
-        "x": 316.0,
-        "y": 102.0,
-        "width": 32.0,
-        "height": 30.0,
+        "x": 208.0,
+        "y": 94.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -192,10 +192,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 356.0,
-        "y": 108.0,
-        "width": 120.0,
-        "height": 76.0,
+        "x": 242.0,
+        "y": 102.0,
+        "width": 108.0,
+        "height": 68.0,
         "stroke": "#78350f",
         "stroke_width": 1.3,
         "fill": "#eab308"
@@ -206,10 +206,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 363.0,
-        "y": 115.0,
-        "width": 106.0,
-        "height": 62.0,
+        "x": 249.0,
+        "y": 109.0,
+        "width": 94.0,
+        "height": 54.0,
         "stroke": "#ca8a04",
         "stroke_width": 1.0,
         "fill": "#fef08a"
@@ -220,10 +220,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 416.0,
-        "y1": 108.0,
-        "x2": 416.0,
-        "y2": 184.0,
+        "x1": 296.0,
+        "y1": 102.0,
+        "x2": 296.0,
+        "y2": 170.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -233,10 +233,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 356.0,
-        "y1": 146.0,
-        "x2": 476.0,
-        "y2": 146.0,
+        "x1": 242.0,
+        "y1": 136.0,
+        "x2": 350.0,
+        "y2": 136.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -248,13 +248,13 @@
       "content": {
         "text": "㉢",
         "style_role": "body",
-        "x": 556.0,
-        "y": 102.0,
-        "width": 32.0,
-        "height": 30.0,
+        "x": 24.0,
+        "y": 200.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -266,10 +266,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 596.0,
-        "y": 108.0,
-        "width": 120.0,
-        "height": 76.0,
+        "x": 58.0,
+        "y": 208.0,
+        "width": 108.0,
+        "height": 68.0,
         "stroke": "#78350f",
         "stroke_width": 1.3,
         "fill": "#eab308"
@@ -280,10 +280,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 603.0,
-        "y": 115.0,
-        "width": 106.0,
-        "height": 62.0,
+        "x": 65.0,
+        "y": 215.0,
+        "width": 94.0,
+        "height": 54.0,
         "stroke": "#ca8a04",
         "stroke_width": 1.0,
         "fill": "#fef08a"
@@ -294,10 +294,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 596.0,
-        "y1": 108.0,
-        "x2": 716.0,
-        "y2": 184.0,
+        "x1": 58.0,
+        "y1": 208.0,
+        "x2": 166.0,
+        "y2": 276.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -307,10 +307,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 716.0,
-        "y1": 108.0,
-        "x2": 596.0,
-        "y2": 184.0,
+        "x1": 166.0,
+        "y1": 208.0,
+        "x2": 58.0,
+        "y2": 276.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -322,13 +322,13 @@
       "content": {
         "text": "㉣",
         "style_role": "body",
-        "x": 76.0,
-        "y": 206.0,
-        "width": 32.0,
-        "height": 30.0,
+        "x": 208.0,
+        "y": 200.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -340,9 +340,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 176.0,
-        "cy": 252.0,
-        "r": 44.0,
+        "cx": 296.0,
+        "cy": 244.0,
+        "r": 38.0,
         "stroke": "#78350f",
         "stroke_width": 1.3,
         "fill": "#eab308"
@@ -353,9 +353,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 176.0,
-        "cy": 252.0,
-        "r": 38.0,
+        "cx": 296.0,
+        "cy": 244.0,
+        "r": 32.0,
         "stroke": "#ca8a04",
         "stroke_width": 1.0,
         "fill": "#fef08a"
@@ -366,10 +366,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 176.0,
-        "y1": 208.0,
-        "x2": 138.0,
-        "y2": 274.0,
+        "x1": 296.0,
+        "y1": 206.0,
+        "x2": 263.1,
+        "y2": 263.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -379,10 +379,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 176.0,
-        "y1": 208.0,
-        "x2": 214.0,
-        "y2": 274.0,
+        "x1": 296.0,
+        "y1": 206.0,
+        "x2": 328.9,
+        "y2": 263.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -392,10 +392,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 138.0,
-        "y1": 274.0,
-        "x2": 214.0,
-        "y2": 274.0,
+        "x1": 263.1,
+        "y1": 263.0,
+        "x2": 328.9,
+        "y2": 263.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -407,13 +407,13 @@
       "content": {
         "text": "㉤",
         "style_role": "body",
-        "x": 316.0,
-        "y": 206.0,
-        "width": 32.0,
-        "height": 30.0,
+        "x": 24.0,
+        "y": 310.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -425,9 +425,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 416.0,
-        "cy": 252.0,
-        "r": 44.0,
+        "cx": 112.0,
+        "cy": 356.0,
+        "r": 38.0,
         "stroke": "#78350f",
         "stroke_width": 1.3,
         "fill": "#eab308"
@@ -438,9 +438,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 416.0,
-        "cy": 252.0,
-        "r": 38.0,
+        "cx": 112.0,
+        "cy": 356.0,
+        "r": 32.0,
         "stroke": "#ca8a04",
         "stroke_width": 1.0,
         "fill": "#fef08a"
@@ -451,10 +451,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 416.0,
-        "y1": 208.0,
-        "x2": 416.0,
-        "y2": 296.0,
+        "x1": 112.0,
+        "y1": 318.0,
+        "x2": 112.0,
+        "y2": 394.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -464,10 +464,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 454.1,
-        "y1": 230.0,
-        "x2": 377.9,
-        "y2": 274.0,
+        "x1": 144.9,
+        "y1": 337.0,
+        "x2": 79.1,
+        "y2": 375.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -477,10 +477,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 454.1,
-        "y1": 274.0,
-        "x2": 377.9,
-        "y2": 230.0,
+        "x1": 144.9,
+        "y1": 375.0,
+        "x2": 79.1,
+        "y2": 337.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -492,13 +492,13 @@
       "content": {
         "text": "㉥",
         "style_role": "body",
-        "x": 556.0,
-        "y": 206.0,
-        "width": 32.0,
-        "height": 30.0,
+        "x": 208.0,
+        "y": 310.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 22,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -510,9 +510,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 656.0,
-        "cy": 252.0,
-        "r": 44.0,
+        "cx": 296.0,
+        "cy": 356.0,
+        "r": 38.0,
         "stroke": "#78350f",
         "stroke_width": 1.3,
         "fill": "#eab308"
@@ -523,9 +523,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 656.0,
-        "cy": 252.0,
-        "r": 38.0,
+        "cx": 296.0,
+        "cy": 356.0,
+        "r": 32.0,
         "stroke": "#ca8a04",
         "stroke_width": 1.0,
         "fill": "#fef08a"
@@ -536,10 +536,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 656.0,
-        "y1": 252.0,
-        "x2": 656.0,
-        "y2": 208.0,
+        "x1": 296.0,
+        "y1": 356.0,
+        "x2": 296.0,
+        "y2": 318.0,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -549,10 +549,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 656.0,
-        "y1": 252.0,
-        "x2": 697.8,
-        "y2": 238.4,
+        "x1": 296.0,
+        "y1": 356.0,
+        "x2": 332.1,
+        "y2": 344.3,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -562,10 +562,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 656.0,
-        "y1": 252.0,
-        "x2": 681.9,
-        "y2": 287.6,
+        "x1": 296.0,
+        "y1": 356.0,
+        "x2": 318.3,
+        "y2": 386.7,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -575,10 +575,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 656.0,
-        "y1": 252.0,
-        "x2": 630.1,
-        "y2": 287.6,
+        "x1": 296.0,
+        "y1": 356.0,
+        "x2": 273.7,
+        "y2": 386.7,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -588,10 +588,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 656.0,
-        "y1": 252.0,
-        "x2": 614.2,
-        "y2": 238.4,
+        "x1": 296.0,
+        "y1": 356.0,
+        "x2": 259.9,
+        "y2": 344.3,
         "stroke": "#dc2626",
         "stroke_width": 1.6
       }
@@ -603,13 +603,13 @@
       "content": {
         "text": "(",
         "style_role": "body",
-        "x": 480.0,
-        "y": 340.0,
-        "width": 28.0,
-        "height": 54.0,
+        "x": 104.0,
+        "y": 440.0,
+        "width": 22.0,
+        "height": 44.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 28,
+        "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",
@@ -621,10 +621,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 514.0,
-        "y": 340.0,
-        "width": 250.0,
-        "height": 54.0,
+        "x": 130.0,
+        "y": 440.0,
+        "width": 228.0,
+        "height": 44.0,
         "stroke": "#111827",
         "stroke_width": 1.4,
         "fill": "#ffffff",
@@ -643,14 +643,14 @@
           "font_size_mode": "auto",
           "font_size_adjust": 0,
           "min_font_size": 16,
-          "max_font_size": 26,
+          "max_font_size": 24,
           "font_weight": 700,
           "horizontal_align": "center",
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 250.0,
-          "height": 54.0
+          "width": 228.0,
+          "height": 44.0
         }
       }
     },
@@ -661,13 +661,13 @@
       "content": {
         "text": ")",
         "style_role": "body",
-        "x": 770.0,
-        "y": 340.0,
-        "width": 28.0,
-        "height": 54.0,
+        "x": 362.0,
+        "y": 440.0,
+        "width": 22.0,
+        "height": 44.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 28,
+        "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",

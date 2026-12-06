@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_3_008974",
   "view_box": {
-    "width": 886.0,
-    "height": 300.0,
+    "width": 400.0,
+    "height": 324.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,22 +10,22 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 24.0,
+        "x": 16.0,
+        "y": 16.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 22.0,
-        "width": 820.0,
+        "font-size": 18.0,
+        "width": 368.0,
         "height": 44.0,
-        "max_width": 820.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 24.0,
-        "data-box-width": 820.0,
+        "data-box-x": 16.0,
+        "data-box-y": 16.0,
+        "data-box-width": 368.0,
         "data-box-height": 44.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.5,
+        "data-line-height": 1.45,
         "data-semantic-role": "question",
         "data-semantic-role-source": "inferred"
       },
@@ -33,13 +33,13 @@
       "refs": {
         "layout_slot_id": "slot.stem.question"
       },
-      "text": "곧은 선을 찾아 기호를 선택하세요."
+      "text": "8. 곧은 선을 찾아 기호를 선택하세요."
     },
     {
       "id": "slot.diagram.line_ga.path",
       "type": "path",
       "attributes": {
-        "d": "M 360 155 C 405 100, 480 65, 535 90 C 575 110, 595 112, 625 95 C 665 72, 685 82, 695 110 C 705 135, 725 120, 750 125 C 780 132, 795 162, 815 175",
+        "d": "M 30 175 C 63.8 133.8, 120 107.5, 161.2 126.2 C 191.2 141.2, 206.2 142.8, 228.8 130 C 258.8 112.8, 273.8 120.2, 281.2 141.2 C 288.8 160, 303.8 148.8, 322.5 152.5 C 345 157.8, 356.2 180.2, 371.2 190",
         "stroke": "#111827",
         "stroke-width": 1.6,
         "fill": "none"
@@ -53,7 +53,7 @@
       "id": "slot.diagram.line_na.path",
       "type": "path",
       "attributes": {
-        "d": "M 360 155 Q 525 75, 815 175",
+        "d": "M 30 175 Q 153.8 115, 371.2 190",
         "stroke": "#111827",
         "stroke-width": 1.6,
         "fill": "none"
@@ -67,7 +67,7 @@
       "id": "slot.diagram.line_ra.path",
       "type": "path",
       "attributes": {
-        "d": "M 360 155 Q 545 244.404 815 174.868",
+        "d": "M 30 175 Q 168.8 242.5, 371.2 190",
         "stroke": "#111827",
         "stroke-width": 1.6,
         "fill": "none"
@@ -81,10 +81,10 @@
       "id": "slot.diagram.line_da.line",
       "type": "line",
       "attributes": {
-        "x1": 360.0,
-        "y1": 155.0,
-        "x2": 815.0,
-        "y2": 175.0,
+        "x1": 30.0,
+        "y1": 175.0,
+        "x2": 371.2,
+        "y2": 190.0,
         "stroke": "#111827",
         "stroke-width": 1.6
       },
@@ -97,8 +97,8 @@
       "id": "slot.diagram.point_left.circle",
       "type": "circle",
       "attributes": {
-        "cx": 360.0,
-        "cy": 155.0,
+        "cx": 30.0,
+        "cy": 175.0,
         "r": 3.5,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -113,8 +113,8 @@
       "id": "slot.diagram.point_right.circle",
       "type": "circle",
       "attributes": {
-        "cx": 815.0,
-        "cy": 175.0,
+        "cx": 371.2,
+        "cy": 190.0,
         "r": 3.5,
         "stroke": "#111827",
         "stroke-width": 1.0,
@@ -127,13 +127,23 @@
     },
     {
       "id": "slot.diagram.label_ga.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 522.0,
-        "y": 62.0,
+        "x": 132.0,
+        "y": 72.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 19.0,
+        "width": 40.0,
+        "height": 40.0,
+        "max_width": 40.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 132.0,
+        "data-box-y": 72.0,
+        "data-box-width": 40.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -145,13 +155,23 @@
     },
     {
       "id": "slot.diagram.label_na.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 484.85,
-        "y": 110.94,
+        "x": 92.0,
+        "y": 116.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 19.0,
+        "width": 40.0,
+        "height": 40.0,
+        "max_width": 40.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 92.0,
+        "data-box-y": 116.0,
+        "data-box-width": 40.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -163,13 +183,23 @@
     },
     {
       "id": "slot.diagram.label_da.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 538.0,
-        "y": 148.0,
+        "x": 168.0,
+        "y": 156.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 19.0,
+        "width": 40.0,
+        "height": 40.0,
+        "max_width": 40.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 168.0,
+        "data-box-y": 156.0,
+        "data-box-width": 40.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
@@ -181,13 +211,23 @@
     },
     {
       "id": "slot.diagram.label_ra.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 552.0,
-        "y": 194.0,
+        "x": 176.0,
+        "y": 214.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
+        "font-size": 19.0,
+        "width": 40.0,
+        "height": 40.0,
+        "max_width": 40.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 176.0,
+        "data-box-y": 214.0,
+        "data-box-width": 40.0,
+        "data-box-height": 40.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },

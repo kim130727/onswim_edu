@@ -86,28 +86,28 @@ def _build_bread_group_slots(group_idx: int, gx: float, gy: float) -> list[RectS
             prompt="",
             x=gx,
             y=gy,
-            width=210,
-            height=110,
+            width=176,
+            height=92,
             fill="#ffffff",
             stroke="#86c57a",
-            stroke_width=1.8,
+            stroke_width=1.6,
         )
     ]
     for row in range(2):
         for col in range(3):
-            bx = gx + 18 + col * 62
-            by = gy + 16 + row * 46
+            bx = gx + 14 + col * 52
+            by = gy + 12 + row * 38
             slots.append(
                 RectSlot(
                     id=f"slot.diagram.group_{group_idx}_bread_{row}_{col}_body",
                     prompt="",
                     x=bx,
-                    y=by + 10,
-                    width=48,
-                    height=22,
+                    y=by + 8,
+                    width=42,
+                    height=18,
                     fill="#fef3c7",
                     stroke="#4b5563",
-                    stroke_width=1.1,
+                    stroke_width=1.0,
                 )
             )
             slots.append(
@@ -116,11 +116,11 @@ def _build_bread_group_slots(group_idx: int, gx: float, gy: float) -> list[RectS
                     prompt="",
                     x=bx + 2,
                     y=by,
-                    width=44,
-                    height=12,
+                    width=38,
+                    height=10,
                     fill="#f59e0b",
                     stroke="#4b5563",
-                    stroke_width=1.1,
+                    stroke_width=1.0,
                 )
             )
     return slots
@@ -131,33 +131,33 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="빵 36개를 한 사람에게 6개씩 나누어 주려고 합니다. 모두 몇 명에게 나누어 줄 수 있을까요?",
-        x=32,
-        y=24,
-        width=836,
-        height=88,
-        font_size=26,
+        x=16,
+        y=16,
+        width=368,
+        height=76,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
     diagram_slots: list[RectSlot] = []
     for idx in range(6):
-        r = idx // 3
-        c = idx % 3
-        diagram_slots.extend(_build_bread_group_slots(idx + 1, 95 + c * 250, 124 + r * 130))
+        r = idx // 2
+        c = idx % 2
+        diagram_slots.extend(_build_bread_group_slots(idx + 1, 16 + c * 192, 104 + r * 104))
 
     paren_left = TextBoxSlot(
         id="slot.answer.paren_left",
         prompt="",
         text="(",
-        x=560,
-        y=400,
-        width=26,
-        height=54,
-        font_size=26,
+        x=176,
+        y=424,
+        width=22,
+        height=46,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -167,10 +167,10 @@ def build_problem_template() -> ProblemTemplate:
     answer_input = RectSlot(
         id="slot.answer.input",
         prompt="",
-        x=592,
-        y=400,
-        width=110,
-        height=54,
+        x=202,
+        y=424,
+        width=116,
+        height=46,
         fill="#ffffff",
         stroke="#111827",
         stroke_width=1.4,
@@ -189,7 +189,7 @@ def build_problem_template() -> ProblemTemplate:
             "font_size_mode": "auto",
             "font_size_adjust": 0,
             "min_font_size": 16,
-            "max_font_size": 28,
+            "max_font_size": 26,
             "font_weight": 700,
             "horizontal_align": "center",
             "vertical_align": "middle",
@@ -202,11 +202,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.unit",
         prompt="",
         text="명",
-        x=710,
-        y=400,
-        width=36,
-        height=54,
-        font_size=26,
+        x=324,
+        y=424,
+        width=30,
+        height=46,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -217,11 +217,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_right",
         prompt="",
         text=")",
-        x=750,
-        y=400,
-        width=26,
-        height=54,
-        font_size=26,
+        x=358,
+        y=424,
+        width=22,
+        height=46,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -241,8 +241,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=900,
-            height=480,
+            width=400,
+            height=492,
             coordinate_mode="logical",
         ),
         regions=(

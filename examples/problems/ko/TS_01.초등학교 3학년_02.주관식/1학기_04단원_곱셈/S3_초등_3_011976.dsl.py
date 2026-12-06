@@ -86,28 +86,28 @@ def _ten_rods_group(group_idx: int, gx: float, gy: float) -> list[RectSlot]:
             prompt="",
             x=gx,
             y=gy,
-            width=190,
-            height=188,
+            width=108,
+            height=132,
             fill="#ffffff",
             stroke="#ec4899",
-            stroke_width=1.6,
+            stroke_width=1.5,
         )
     ]
     for rod in range(3):
-        rx = gx + 24 + rod * 56
+        rx = gx + 14 + rod * 32
         for cell in range(10):
-            ry = gy + 14 + cell * 16
+            ry = gy + 11 + cell * 11
             slots.append(
                 RectSlot(
                     id=f"slot.diagram.group_{group_idx}_rod_{rod}_cell_{cell}",
                     prompt="",
                     x=rx,
                     y=ry,
-                    width=24,
-                    height=16,
+                    width=16,
+                    height=11,
                     fill="#e0f2fe",
                     stroke="#0284c7",
-                    stroke_width=1.0,
+                    stroke_width=0.9,
                 )
             )
     return slots
@@ -118,11 +118,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="수 모형을 보고 물음에 답하세요.",
-        x=32,
-        y=22,
-        width=820,
+        x=16,
+        y=16,
+        width=368,
         height=40,
-        font_size=26,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -133,10 +133,10 @@ def build_problem_template() -> ProblemTemplate:
     box_outer = RectSlot(
         id="slot.diagram.box_outer",
         prompt="",
-        x=110,
-        y=78,
-        width=680,
-        height=216,
+        x=16,
+        y=64,
+        width=368,
+        height=152,
         fill="#ffffff",
         stroke="#f472b6",
         stroke_width=2.0,
@@ -144,33 +144,33 @@ def build_problem_template() -> ProblemTemplate:
 
     rod_slots: list[RectSlot] = []
     for idx in range(3):
-        rod_slots.extend(_ten_rods_group(idx + 1, 135 + idx * 220, 92))
+        rod_slots.extend(_ten_rods_group(idx + 1, 28 + idx * 118, 74))
 
     subquestion_slot = TextBoxSlot(
         id="slot.stem.subquestion",
         prompt="",
         text="(1) 3개씩 3묶음인 십 모형은 모두 몇 개일까요?",
-        x=48,
-        y=316,
-        width=800,
-        height=40,
-        font_size=24,
+        x=16,
+        y=230,
+        width=368,
+        height=56,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.4,
+        line_height=1.45,
     )
 
     paren_left = TextBoxSlot(
         id="slot.answer.paren_left",
         prompt="",
         text="(",
-        x=560,
-        y=372,
-        width=26,
-        height=54,
-        font_size=26,
+        x=176,
+        y=298,
+        width=22,
+        height=46,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -180,10 +180,10 @@ def build_problem_template() -> ProblemTemplate:
     answer_input = RectSlot(
         id="slot.answer.input",
         prompt="",
-        x=592,
-        y=372,
-        width=110,
-        height=54,
+        x=202,
+        y=298,
+        width=116,
+        height=46,
         fill="#ffffff",
         stroke="#111827",
         stroke_width=1.4,
@@ -202,7 +202,7 @@ def build_problem_template() -> ProblemTemplate:
             "font_size_mode": "auto",
             "font_size_adjust": 0,
             "min_font_size": 16,
-            "max_font_size": 28,
+            "max_font_size": 26,
             "font_weight": 700,
             "horizontal_align": "center",
             "vertical_align": "middle",
@@ -215,11 +215,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.unit",
         prompt="",
         text="개",
-        x=710,
-        y=372,
-        width=36,
-        height=54,
-        font_size=26,
+        x=324,
+        y=298,
+        width=30,
+        height=46,
+        font_size=20,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -230,11 +230,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_right",
         prompt="",
         text=")",
-        x=750,
-        y=372,
-        width=26,
-        height=54,
-        font_size=26,
+        x=358,
+        y=298,
+        width=22,
+        height=46,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -256,8 +256,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=900,
-            height=452,
+            width=400,
+            height=366,
             coordinate_mode="logical",
         ),
         regions=(

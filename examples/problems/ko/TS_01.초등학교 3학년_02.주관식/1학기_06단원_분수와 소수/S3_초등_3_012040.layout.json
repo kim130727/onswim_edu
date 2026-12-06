@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_012040",
   "title": "분수로 나타낼 때 다른 도형 찾기",
   "canvas": {
-    "width": 900,
-    "height": 404,
+    "width": 400,
+    "height": 446,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -49,15 +49,15 @@
       "content": {
         "text": "전체에 대하여 색칠한 부분의 크기를 분수로 나타낼 때 다른 것을 찾아 기호를 쓰세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 24.0,
-        "width": 836.0,
-        "height": 88.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 78.0,
         "align": "left",
         "valign": "top",
-        "font_size": 26,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "line_height": 1.5,
+        "line_height": 1.45,
         "fill": "#202124",
         "semantic_role": "question",
         "semantic_role_source": "inferred"
@@ -68,10 +68,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 70.0,
-        "y": 124.0,
-        "width": 760.0,
-        "height": 174.0,
+        "x": 16.0,
+        "y": 104.0,
+        "width": 368.0,
+        "height": 256.0,
         "stroke": "#7dd3fc",
         "stroke_width": 2.0,
         "fill": "#ffffff"
@@ -84,13 +84,13 @@
       "content": {
         "text": "가",
         "style_role": "body",
-        "x": 106.0,
-        "y": 148.0,
-        "width": 36.0,
-        "height": 34.0,
+        "x": 24.0,
+        "y": 118.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 24,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -104,16 +104,16 @@
       "content": {
         "points": [
           [
-            228.0,
-            210.0
+            116.0,
+            174.0
           ],
           [
-            290.0,
-            210.0
+            164.0,
+            174.0
           ],
           [
-            259.0,
-            263.7
+            140.0,
+            215.6
           ]
         ],
         "stroke": "#ea580c",
@@ -128,16 +128,16 @@
       "content": {
         "points": [
           [
-            228.0,
-            210.0
+            116.0,
+            174.0
           ],
           [
-            259.0,
-            263.7
+            140.0,
+            215.6
           ],
           [
-            197.0,
-            263.7
+            92.0,
+            215.6
           ]
         ],
         "stroke": "#ea580c",
@@ -152,16 +152,16 @@
       "content": {
         "points": [
           [
-            228.0,
-            210.0
+            116.0,
+            174.0
           ],
           [
-            197.0,
-            263.7
+            92.0,
+            215.6
           ],
           [
-            166.0,
-            210.0
+            68.0,
+            174.0
           ]
         ],
         "stroke": "#ea580c",
@@ -176,16 +176,16 @@
       "content": {
         "points": [
           [
-            228.0,
-            210.0
+            116.0,
+            174.0
           ],
           [
-            166.0,
-            210.0
+            68.0,
+            174.0
           ],
           [
-            197.0,
-            156.3
+            92.0,
+            132.4
           ]
         ],
         "stroke": "#ea580c",
@@ -200,16 +200,16 @@
       "content": {
         "points": [
           [
-            228.0,
-            210.0
+            116.0,
+            174.0
           ],
           [
-            197.0,
-            156.3
+            92.0,
+            132.4
           ],
           [
-            259.0,
-            156.3
+            140.0,
+            132.4
           ]
         ],
         "stroke": "#ea580c",
@@ -224,16 +224,16 @@
       "content": {
         "points": [
           [
-            228.0,
-            210.0
+            116.0,
+            174.0
           ],
           [
-            259.0,
-            156.3
+            140.0,
+            132.4
           ],
           [
-            290.0,
-            210.0
+            164.0,
+            174.0
           ]
         ],
         "stroke": "#ea580c",
@@ -248,13 +248,13 @@
       "content": {
         "text": "나",
         "style_role": "body",
-        "x": 366.0,
-        "y": 148.0,
-        "width": 36.0,
-        "height": 34.0,
+        "x": 208.0,
+        "y": 118.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 24,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -266,7 +266,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 470.0 210.0 L 470.0 154.0 A 56.0 56.0 0 0 1 518.5 182.0 Z",
+        "d": "M 298.0 174.0 L 298.0 128.0 A 46.0 46.0 0 0 1 337.8 151.0 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6aa84f",
@@ -279,7 +279,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 470.0 210.0 L 518.5 182.0 A 56.0 56.0 0 0 1 518.5 238.0 Z",
+        "d": "M 298.0 174.0 L 337.8 151.0 A 46.0 46.0 0 0 1 337.8 197.0 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6aa84f",
@@ -292,7 +292,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 470.0 210.0 L 518.5 238.0 A 56.0 56.0 0 0 1 470.0 266.0 Z",
+        "d": "M 298.0 174.0 L 337.8 197.0 A 46.0 46.0 0 0 1 298.0 220.0 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6aa84f",
@@ -305,7 +305,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 470.0 210.0 L 470.0 266.0 A 56.0 56.0 0 0 1 421.5 238.0 Z",
+        "d": "M 298.0 174.0 L 298.0 220.0 A 46.0 46.0 0 0 1 258.2 197.0 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6aa84f",
@@ -318,7 +318,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 470.0 210.0 L 421.5 238.0 A 56.0 56.0 0 0 1 421.5 182.0 Z",
+        "d": "M 298.0 174.0 L 258.2 197.0 A 46.0 46.0 0 0 1 258.2 151.0 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6aa84f",
@@ -331,7 +331,7 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 470.0 210.0 L 421.5 182.0 A 56.0 56.0 0 0 1 470.0 154.0 Z",
+        "d": "M 298.0 174.0 L 258.2 151.0 A 46.0 46.0 0 0 1 298.0 128.0 Z",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#6aa84f",
@@ -346,13 +346,13 @@
       "content": {
         "text": "다",
         "style_role": "body",
-        "x": 596.0,
-        "y": 148.0,
-        "width": 36.0,
-        "height": 34.0,
+        "x": 114.0,
+        "y": 242.0,
+        "width": 26.0,
+        "height": 26.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 24,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -366,16 +366,16 @@
       "content": {
         "points": [
           [
-            656.0,
-            152.0
+            156.0,
+            248.0
           ],
           [
-            714.0,
-            210.0
+            204.0,
+            296.0
           ],
           [
-            656.0,
-            210.0
+            156.0,
+            296.0
           ]
         ],
         "stroke": "#dc2626",
@@ -390,16 +390,16 @@
       "content": {
         "points": [
           [
-            656.0,
-            210.0
+            156.0,
+            296.0
           ],
           [
-            714.0,
-            268.0
+            204.0,
+            344.0
           ],
           [
-            656.0,
-            268.0
+            156.0,
+            344.0
           ]
         ],
         "stroke": "#dc2626",
@@ -414,16 +414,16 @@
       "content": {
         "points": [
           [
-            714.0,
-            210.0
+            204.0,
+            296.0
           ],
           [
-            772.0,
-            268.0
+            252.0,
+            344.0
           ],
           [
-            714.0,
-            268.0
+            204.0,
+            344.0
           ]
         ],
         "stroke": "#dc2626",
@@ -438,16 +438,16 @@
       "content": {
         "points": [
           [
-            656.0,
-            210.0
+            156.0,
+            296.0
           ],
           [
-            714.0,
-            210.0
+            204.0,
+            296.0
           ],
           [
-            714.0,
-            268.0
+            204.0,
+            344.0
           ]
         ],
         "stroke": "#dc2626",
@@ -462,13 +462,13 @@
       "content": {
         "text": "(",
         "style_role": "body",
-        "x": 560.0,
-        "y": 324.0,
-        "width": 28.0,
-        "height": 54.0,
+        "x": 184.0,
+        "y": 380.0,
+        "width": 22.0,
+        "height": 44.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 28,
+        "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",
@@ -480,10 +480,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 594.0,
-        "y": 324.0,
-        "width": 170.0,
-        "height": 54.0,
+        "x": 210.0,
+        "y": 380.0,
+        "width": 148.0,
+        "height": 44.0,
         "stroke": "#111827",
         "stroke_width": 1.4,
         "fill": "#ffffff",
@@ -502,14 +502,14 @@
           "font_size_mode": "auto",
           "font_size_adjust": 0,
           "min_font_size": 16,
-          "max_font_size": 26,
+          "max_font_size": 24,
           "font_weight": 700,
           "horizontal_align": "center",
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 170.0,
-          "height": 54.0
+          "width": 148.0,
+          "height": 44.0
         }
       }
     },
@@ -520,13 +520,13 @@
       "content": {
         "text": ")",
         "style_role": "body",
-        "x": 770.0,
-        "y": 324.0,
-        "width": 28.0,
-        "height": 54.0,
+        "x": 362.0,
+        "y": 380.0,
+        "width": 22.0,
+        "height": 44.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 28,
+        "font_size": 22,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",

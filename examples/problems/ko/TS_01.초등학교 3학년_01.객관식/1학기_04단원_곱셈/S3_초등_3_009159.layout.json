@@ -22,7 +22,6 @@
       "role": "diagram",
       "flow": "absolute",
       "slot_ids": [
-        "slot.diagram.expr_box",
         "slot.diagram.blank_box",
         "slot.diagram.expr_text"
       ]
@@ -74,20 +73,6 @@
         "fill": "#202124",
         "semantic_role": "question",
         "semantic_role_source": "explicit"
-      }
-    },
-    {
-      "id": "slot.diagram.expr_box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 265.0,
-        "y": 92.0,
-        "width": 244.87,
-        "height": 68.0,
-        "stroke": "none",
-        "stroke_width": 0.0,
-        "fill": "#fff1f0"
       }
     },
     {
@@ -511,7 +496,6 @@
     "region.stem",
     "slot.stem.question",
     "region.diagram",
-    "slot.diagram.expr_box",
     "slot.diagram.blank_box",
     "slot.diagram.expr_text",
     "region.choices",

@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_012004",
   "title": "어림한 거리에 해당하는 장소 찾기",
   "canvas": {
-    "width": 900,
-    "height": 604,
+    "width": 400,
+    "height": 468,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -54,13 +54,13 @@
       "content": {
         "text": "우리집에서 약 600 m 떨어진 곳과 1 km 떨어진 곳에 있는 장소를 적어 보세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 22.0,
-        "width": 836.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
         "height": 80.0,
         "align": "left",
         "valign": "top",
-        "font_size": 26,
+        "font_size": 18,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.45,
         "fill": "#202124",
@@ -73,10 +73,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 170.0,
-        "y": 112.0,
-        "width": 560.0,
-        "height": 340.0,
+        "x": 16.0,
+        "y": 106.0,
+        "width": 368.0,
+        "height": 224.0,
         "stroke": "#9ca3af",
         "stroke_width": 1.4,
         "fill": "#a3d977"
@@ -87,12 +87,12 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 405.0,
-        "y1": 112.0,
-        "x2": 405.0,
-        "y2": 452.0,
+        "x1": 170.0,
+        "y1": 106.0,
+        "x2": 170.0,
+        "y2": 330.0,
         "stroke": "#ffffff",
-        "stroke_width": 12.0
+        "stroke_width": 8.0
       }
     },
     {
@@ -100,12 +100,12 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 535.0,
-        "y1": 112.0,
-        "x2": 535.0,
-        "y2": 452.0,
+        "x1": 256.0,
+        "y1": 106.0,
+        "x2": 256.0,
+        "y2": 330.0,
         "stroke": "#ffffff",
-        "stroke_width": 12.0
+        "stroke_width": 8.0
       }
     },
     {
@@ -113,12 +113,12 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 170.0,
-        "y1": 200.0,
-        "x2": 730.0,
-        "y2": 200.0,
+        "x1": 16.0,
+        "y1": 164.0,
+        "x2": 384.0,
+        "y2": 164.0,
         "stroke": "#ffffff",
-        "stroke_width": 12.0
+        "stroke_width": 8.0
       }
     },
     {
@@ -126,12 +126,12 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 170.0,
-        "y1": 325.0,
-        "x2": 730.0,
-        "y2": 325.0,
+        "x1": 16.0,
+        "y1": 246.0,
+        "x2": 384.0,
+        "y2": 246.0,
         "stroke": "#ffffff",
-        "stroke_width": 12.0
+        "stroke_width": 8.0
       }
     },
     {
@@ -139,12 +139,12 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 355.0,
-        "y1": 325.0,
-        "x2": 410.0,
-        "y2": 452.0,
+        "x1": 138.0,
+        "y1": 246.0,
+        "x2": 174.0,
+        "y2": 330.0,
         "stroke": "#ffffff",
-        "stroke_width": 10.0
+        "stroke_width": 7.0
       }
     },
     {
@@ -152,11 +152,11 @@
       "kind": "path",
       "prompt": "",
       "content": {
-        "d": "M 535 152 Q 515 208 535 262",
+        "d": "M 256 132 Q 240 169 256 205",
         "x": 0.0,
         "y": 0.0,
         "stroke": "#ec4899",
-        "stroke_width": 1.8,
+        "stroke_width": 1.6,
         "stroke_dasharray": "4 4",
         "fill": "none"
       }
@@ -166,10 +166,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 470.0,
-        "y": 192.0,
-        "width": 92.0,
-        "height": 24.0,
+        "x": 196.0,
+        "y": 158.0,
+        "width": 76.0,
+        "height": 22.0,
         "stroke": "#d1d5db",
         "stroke_width": 1.0,
         "fill": "#ffffff"
@@ -182,13 +182,13 @@
       "content": {
         "text": "약 400 m",
         "style_role": "body",
-        "x": 470.0,
-        "y": 192.0,
-        "width": 92.0,
-        "height": 24.0,
+        "x": 196.0,
+        "y": 158.0,
+        "width": 76.0,
+        "height": 22.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 14,
+        "font_size": 12,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -200,10 +200,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 505.0,
-        "y": 120.0,
-        "width": 60.0,
-        "height": 30.0,
+        "x": 236.0,
+        "y": 112.0,
+        "width": 40.0,
+        "height": 20.0,
         "stroke": "#dc2626",
         "stroke_width": 1.2,
         "fill": "#fecaca"
@@ -216,13 +216,13 @@
       "content": {
         "text": "우리 집",
         "style_role": "body",
-        "x": 568.0,
-        "y": 124.0,
-        "width": 70.0,
-        "height": 24.0,
+        "x": 280.0,
+        "y": 112.0,
+        "width": 60.0,
+        "height": 20.0,
         "align": "left",
         "valign": "middle",
-        "font_size": 15,
+        "font_size": 13,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -234,9 +234,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 535.0,
-        "cy": 152.0,
-        "r": 3.2,
+        "cx": 256.0,
+        "cy": 132.0,
+        "r": 3.0,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -247,10 +247,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 560.0,
-        "y": 248.0,
-        "width": 60.0,
-        "height": 30.0,
+        "x": 272.0,
+        "y": 196.0,
+        "width": 42.0,
+        "height": 20.0,
         "stroke": "#db2777",
         "stroke_width": 1.2,
         "fill": "#fbcfe8"
@@ -263,13 +263,13 @@
       "content": {
         "text": "병원",
         "style_role": "body",
-        "x": 565.0,
-        "y": 222.0,
-        "width": 50.0,
-        "height": 24.0,
+        "x": 272.0,
+        "y": 176.0,
+        "width": 42.0,
+        "height": 20.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 15,
+        "font_size": 13,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -281,9 +281,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 535.0,
-        "cy": 262.0,
-        "r": 3.2,
+        "cx": 256.0,
+        "cy": 205.0,
+        "r": 3.0,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -294,10 +294,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 448.0,
-        "y": 286.0,
-        "width": 64.0,
-        "height": 34.0,
+        "x": 198.0,
+        "y": 220.0,
+        "width": 44.0,
+        "height": 22.0,
         "stroke": "#0284c7",
         "stroke_width": 1.2,
         "fill": "#e0f2fe"
@@ -310,13 +310,13 @@
       "content": {
         "text": "도서관",
         "style_role": "body",
-        "x": 448.0,
-        "y": 322.0,
-        "width": 64.0,
-        "height": 24.0,
+        "x": 194.0,
+        "y": 244.0,
+        "width": 52.0,
+        "height": 20.0,
         "align": "center",
         "valign": "middle",
-        "font_size": 15,
+        "font_size": 13,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -328,9 +328,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 535.0,
-        "cy": 304.0,
-        "r": 3.2,
+        "cx": 256.0,
+        "cy": 232.0,
+        "r": 3.0,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -341,10 +341,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 255.0,
-        "y": 366.0,
-        "width": 76.0,
-        "height": 34.0,
+        "x": 72.0,
+        "y": 273.0,
+        "width": 50.0,
+        "height": 22.0,
         "stroke": "#7c3aed",
         "stroke_width": 1.2,
         "fill": "#ddd6fe"
@@ -357,13 +357,13 @@
       "content": {
         "text": "학교",
         "style_role": "body",
-        "x": 200.0,
-        "y": 372.0,
-        "width": 50.0,
-        "height": 24.0,
+        "x": 24.0,
+        "y": 274.0,
+        "width": 44.0,
+        "height": 20.0,
         "align": "right",
         "valign": "middle",
-        "font_size": 15,
+        "font_size": 13,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -375,9 +375,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 340.0,
-        "cy": 366.0,
-        "r": 3.2,
+        "cx": 128.0,
+        "cy": 273.0,
+        "r": 3.0,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -388,10 +388,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 495.0,
-        "y": 404.0,
-        "width": 60.0,
-        "height": 34.0,
+        "x": 230.0,
+        "y": 298.0,
+        "width": 42.0,
+        "height": 22.0,
         "stroke": "#d97706",
         "stroke_width": 1.2,
         "fill": "#fef3c7"
@@ -404,13 +404,13 @@
       "content": {
         "text": "우체국",
         "style_role": "body",
-        "x": 560.0,
-        "y": 410.0,
-        "width": 64.0,
-        "height": 24.0,
+        "x": 276.0,
+        "y": 299.0,
+        "width": 54.0,
+        "height": 20.0,
         "align": "left",
         "valign": "middle",
-        "font_size": 15,
+        "font_size": 13,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "semantic_role": "canvas",
@@ -422,9 +422,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 535.0,
-        "cy": 400.0,
-        "r": 3.2,
+        "cx": 256.0,
+        "cy": 295.0,
+        "r": 3.0,
         "stroke": "#111827",
         "stroke_width": 1.0,
         "fill": "#111827"
@@ -437,13 +437,13 @@
       "content": {
         "text": "약 600 m :",
         "style_role": "body",
-        "x": 180.0,
-        "y": 476.0,
-        "width": 130.0,
-        "height": 46.0,
+        "x": 16.0,
+        "y": 348.0,
+        "width": 102.0,
+        "height": 44.0,
         "align": "right",
         "valign": "middle",
-        "font_size": 24,
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",
@@ -455,10 +455,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 324.0,
-        "y": 476.0,
-        "width": 360.0,
-        "height": 46.0,
+        "x": 126.0,
+        "y": 348.0,
+        "width": 258.0,
+        "height": 44.0,
         "stroke": "#111827",
         "stroke_width": 1.4,
         "fill": "#ffffff",
@@ -483,8 +483,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 360.0,
-          "height": 46.0
+          "width": 258.0,
+          "height": 44.0
         }
       }
     },
@@ -495,13 +495,13 @@
       "content": {
         "text": "약 1 km :",
         "style_role": "body",
-        "x": 180.0,
-        "y": 534.0,
-        "width": 130.0,
-        "height": 46.0,
+        "x": 16.0,
+        "y": 404.0,
+        "width": 102.0,
+        "height": 44.0,
         "align": "right",
         "valign": "middle",
-        "font_size": 24,
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#202124",
         "semantic_role": "canvas",
@@ -513,10 +513,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 324.0,
-        "y": 534.0,
-        "width": 360.0,
-        "height": 46.0,
+        "x": 126.0,
+        "y": 404.0,
+        "width": 258.0,
+        "height": 44.0,
         "stroke": "#111827",
         "stroke_width": 1.4,
         "fill": "#ffffff",
@@ -541,8 +541,8 @@
           "vertical_align": "middle",
           "padding": 6,
           "text_color": "#222222",
-          "width": 360.0,
-          "height": 46.0
+          "width": 258.0,
+          "height": 44.0
         }
       }
     }

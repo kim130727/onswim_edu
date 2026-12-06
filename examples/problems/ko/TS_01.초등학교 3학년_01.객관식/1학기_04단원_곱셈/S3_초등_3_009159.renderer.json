@@ -36,23 +36,6 @@
       "text": "1부터 9까지의 자연수 중에서 □ 안에 들어갈 수 있는 수를 모두 선택하세요."
     },
     {
-      "id": "slot.diagram.expr_box.rect",
-      "type": "rect",
-      "attributes": {
-        "x": 265.0,
-        "y": 92.0,
-        "width": 244.87,
-        "height": 68.0,
-        "fill": "#fff1f0",
-        "stroke": "none",
-        "stroke-width": 0.0
-      },
-      "source_ref": "slot.diagram.expr_box",
-      "refs": {
-        "layout_slot_id": "slot.diagram.expr_box"
-      }
-    },
-    {
       "id": "slot.diagram.blank_box.rect",
       "type": "rect",
       "attributes": {

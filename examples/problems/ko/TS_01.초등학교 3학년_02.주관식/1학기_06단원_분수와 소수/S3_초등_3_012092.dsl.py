@@ -103,11 +103,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="똑같이 나누어진 피자를 모두 찾아보세요.",
-        x=32,
-        y=24,
-        width=820,
-        height=44,
-        font_size=26,
+        x=16,
+        y=16,
+        width=368,
+        height=52,
+        font_size=18,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -118,59 +118,60 @@ def build_problem_template() -> ProblemTemplate:
     box_outer = RectSlot(
         id="slot.diagram.box_outer",
         prompt="",
-        x=48,
-        y=84,
-        width=804,
-        height=230,
+        x=16,
+        y=76,
+        width=368,
+        height=344,
         fill="#ffffff",
         stroke="#f3c6b6",
         stroke_width=2.0,
     )
 
-    # 1행: ㄱ, ㄴ, ㄷ (사각 피자)
-    lbl_g = TextBoxSlot(id="slot.diagram.lbl_g", prompt="", text="㉠", x=76, y=102, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    pz_g = _rect_pizza("g", 116, 108, 120, 76)
-    g_c1 = LineSlot(id="slot.diagram.g_c1", prompt="", x1=156, y1=108, x2=156, y2=184, stroke="#dc2626", stroke_width=1.6)
-    g_c2 = LineSlot(id="slot.diagram.g_c2", prompt="", x1=196, y1=108, x2=196, y2=184, stroke="#dc2626", stroke_width=1.6)
+    # 1행: ㄱ, ㄴ (사각 피자)
+    lbl_g = TextBoxSlot(id="slot.diagram.lbl_g", prompt="", text="㉠", x=24, y=94, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    pz_g = _rect_pizza("g", 58, 102, 108, 68)
+    g_c1 = LineSlot(id="slot.diagram.g_c1", prompt="", x1=94, y1=102, x2=94, y2=170, stroke="#dc2626", stroke_width=1.6)
+    g_c2 = LineSlot(id="slot.diagram.g_c2", prompt="", x1=130, y1=102, x2=130, y2=170, stroke="#dc2626", stroke_width=1.6)
 
-    lbl_n = TextBoxSlot(id="slot.diagram.lbl_n", prompt="", text="㉡", x=316, y=102, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    pz_n = _rect_pizza("n", 356, 108, 120, 76)
-    n_c1 = LineSlot(id="slot.diagram.n_c1", prompt="", x1=416, y1=108, x2=416, y2=184, stroke="#dc2626", stroke_width=1.6)
-    n_c2 = LineSlot(id="slot.diagram.n_c2", prompt="", x1=356, y1=146, x2=476, y2=146, stroke="#dc2626", stroke_width=1.6)
+    lbl_n = TextBoxSlot(id="slot.diagram.lbl_n", prompt="", text="㉡", x=208, y=94, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    pz_n = _rect_pizza("n", 242, 102, 108, 68)
+    n_c1 = LineSlot(id="slot.diagram.n_c1", prompt="", x1=296, y1=102, x2=296, y2=170, stroke="#dc2626", stroke_width=1.6)
+    n_c2 = LineSlot(id="slot.diagram.n_c2", prompt="", x1=242, y1=136, x2=350, y2=136, stroke="#dc2626", stroke_width=1.6)
 
-    lbl_d = TextBoxSlot(id="slot.diagram.lbl_d", prompt="", text="㉢", x=556, y=102, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    pz_d = _rect_pizza("d", 596, 108, 120, 76)
-    d_c1 = LineSlot(id="slot.diagram.d_c1", prompt="", x1=596, y1=108, x2=716, y2=184, stroke="#dc2626", stroke_width=1.6)
-    d_c2 = LineSlot(id="slot.diagram.d_c2", prompt="", x1=716, y1=108, x2=596, y2=184, stroke="#dc2626", stroke_width=1.6)
+    # 2행: ㄷ (사각 피자), ㄹ (원형 피자)
+    lbl_d = TextBoxSlot(id="slot.diagram.lbl_d", prompt="", text="㉢", x=24, y=200, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    pz_d = _rect_pizza("d", 58, 208, 108, 68)
+    d_c1 = LineSlot(id="slot.diagram.d_c1", prompt="", x1=58, y1=208, x2=166, y2=276, stroke="#dc2626", stroke_width=1.6)
+    d_c2 = LineSlot(id="slot.diagram.d_c2", prompt="", x1=166, y1=208, x2=58, y2=276, stroke="#dc2626", stroke_width=1.6)
 
-    # 2행: ㄹ, ㅁ, ㅂ (원형 피자)
-    lbl_r = TextBoxSlot(id="slot.diagram.lbl_r", prompt="", text="㉣", x=76, y=206, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    pz_r = _round_pizza("r", 176.0, 252.0, 44.0)
-    r_c1 = LineSlot(id="slot.diagram.r_c1", prompt="", x1=176, y1=208, x2=138, y2=274, stroke="#dc2626", stroke_width=1.6)
-    r_c2 = LineSlot(id="slot.diagram.r_c2", prompt="", x1=176, y1=208, x2=214, y2=274, stroke="#dc2626", stroke_width=1.6)
-    r_c3 = LineSlot(id="slot.diagram.r_c3", prompt="", x1=138, y1=274, x2=214, y2=274, stroke="#dc2626", stroke_width=1.6)
+    lbl_r = TextBoxSlot(id="slot.diagram.lbl_r", prompt="", text="㉣", x=208, y=200, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    pz_r = _round_pizza("r", 296.0, 244.0, 38.0)
+    r_c1 = LineSlot(id="slot.diagram.r_c1", prompt="", x1=296.0, y1=206.0, x2=263.1, y2=263.0, stroke="#dc2626", stroke_width=1.6)
+    r_c2 = LineSlot(id="slot.diagram.r_c2", prompt="", x1=296.0, y1=206.0, x2=328.9, y2=263.0, stroke="#dc2626", stroke_width=1.6)
+    r_c3 = LineSlot(id="slot.diagram.r_c3", prompt="", x1=263.1, y1=263.0, x2=328.9, y2=263.0, stroke="#dc2626", stroke_width=1.6)
 
-    lbl_m = TextBoxSlot(id="slot.diagram.lbl_m", prompt="", text="㉤", x=316, y=206, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    pz_m = _round_pizza("m", 416.0, 252.0, 44.0)
+    # 3행: ㅁ, ㅂ (원형 피자)
+    lbl_m = TextBoxSlot(id="slot.diagram.lbl_m", prompt="", text="㉤", x=24, y=310, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    pz_m = _round_pizza("m", 112.0, 356.0, 38.0)
     m_cuts: list[LineSlot] = []
     for k in range(3):
         ang = math.radians(k * 60 + 90)
-        dx, dy = 44 * math.cos(ang), 44 * math.sin(ang)
+        dx, dy = 38 * math.cos(ang), 38 * math.sin(ang)
         m_cuts.append(
             LineSlot(
                 id=f"slot.diagram.m_c{k}",
                 prompt="",
-                x1=round(416 - dx, 1),
-                y1=round(252 - dy, 1),
-                x2=round(416 + dx, 1),
-                y2=round(252 + dy, 1),
+                x1=round(112 - dx, 1),
+                y1=round(356 - dy, 1),
+                x2=round(112 + dx, 1),
+                y2=round(356 + dy, 1),
                 stroke="#dc2626",
                 stroke_width=1.6,
             )
         )
 
-    lbl_b = TextBoxSlot(id="slot.diagram.lbl_b", prompt="", text="㉥", x=556, y=206, width=32, height=30, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
-    pz_b = _round_pizza("b", 656.0, 252.0, 44.0)
+    lbl_b = TextBoxSlot(id="slot.diagram.lbl_b", prompt="", text="㉥", x=208, y=310, width=26, height=26, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    pz_b = _round_pizza("b", 296.0, 356.0, 38.0)
     b_cuts: list[LineSlot] = []
     for k in range(5):
         ang = math.radians(k * 72 - 90)
@@ -178,10 +179,10 @@ def build_problem_template() -> ProblemTemplate:
             LineSlot(
                 id=f"slot.diagram.b_c{k}",
                 prompt="",
-                x1=656.0,
-                y1=252.0,
-                x2=round(656 + 44 * math.cos(ang), 1),
-                y2=round(252 + 44 * math.sin(ang), 1),
+                x1=296.0,
+                y1=356.0,
+                x2=round(296 + 38 * math.cos(ang), 1),
+                y2=round(356 + 38 * math.sin(ang), 1),
                 stroke="#dc2626",
                 stroke_width=1.6,
             )
@@ -191,11 +192,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_left",
         prompt="",
         text="(",
-        x=480,
-        y=340,
-        width=28,
-        height=54,
-        font_size=28,
+        x=104,
+        y=440,
+        width=22,
+        height=44,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -205,10 +206,10 @@ def build_problem_template() -> ProblemTemplate:
     answer_input = RectSlot(
         id="slot.answer.input",
         prompt="",
-        x=514,
-        y=340,
-        width=250,
-        height=54,
+        x=130,
+        y=440,
+        width=228,
+        height=44,
         fill="#ffffff",
         stroke="#111827",
         stroke_width=1.4,
@@ -227,7 +228,7 @@ def build_problem_template() -> ProblemTemplate:
             "font_size_mode": "auto",
             "font_size_adjust": 0,
             "min_font_size": 16,
-            "max_font_size": 26,
+            "max_font_size": 24,
             "font_weight": 700,
             "horizontal_align": "center",
             "vertical_align": "middle",
@@ -240,11 +241,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.answer.paren_right",
         prompt="",
         text=")",
-        x=770,
-        y=340,
-        width=28,
-        height=54,
-        font_size=28,
+        x=362,
+        y=440,
+        width=22,
+        height=44,
+        font_size=22,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="center",
@@ -269,8 +270,8 @@ def build_problem_template() -> ProblemTemplate:
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
         canvas=Canvas(
-            width=900,
-            height=420,
+            width=400,
+            height=506,
             coordinate_mode="logical",
         ),
         regions=(

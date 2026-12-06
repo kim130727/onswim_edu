@@ -6,7 +6,6 @@
     "tags": [],
     "question": "1부터 9까지의 자연수 중에서 □ 안에 들어갈 수 있는 수를 모두 선택하세요.",
     "required_layout_ids": [
-      "slot.diagram.expr_box",
       "slot.diagram.blank_box"
     ],
     "extraction_confidence": 1.0,
