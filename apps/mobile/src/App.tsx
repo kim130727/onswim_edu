@@ -8,6 +8,8 @@ import { PracticeLearningScreen, type PracticeSessionContext } from "./screens/P
 import { ProblemLibraryScreen } from "./screens/ProblemLibraryScreen";
 import { StudentPreviewRoute } from "./screens/StudentPreviewRoute";
 import { StudentApiClient, type AuthUser } from "./services/api";
+import { isStaticMode } from "./services/config";
+import { STATIC_GUEST_USER, StaticStudentApiClient } from "./services/staticApi";
 import { getStorageItem, LOCALE_KEY, setStorageItem } from "./services/storage";
 
 export interface AppProps {
@@ -15,7 +17,11 @@ export interface AppProps {
 }
 
 export const App: React.FC<AppProps> = ({ apiClient }) => {
-  const api = useMemo(() => apiClient ?? new StudentApiClient(), [apiClient]);
+  const staticMode = isStaticMode() && !apiClient;
+  const api = useMemo(
+    () => apiClient ?? (staticMode ? new StaticStudentApiClient() : new StudentApiClient()),
+    [apiClient, staticMode],
+  );
   const isStandalonePreview = useMemo(() => {
     try {
       return new URLSearchParams(window.location.search).get("studentPreview") === "1";
@@ -25,8 +31,8 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
   }, []);
 
   const [locale, setLocale] = useState<StudentLocale>("ko");
-  const [restoring, setRestoring] = useState(!isStandalonePreview);
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [restoring, setRestoring] = useState(!isStandalonePreview && !staticMode);
+  const [user, setUser] = useState<AuthUser | null>(staticMode ? STATIC_GUEST_USER : null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"public" | "assignments">("public");
   const [practiceCtx, setPracticeCtx] = useState<PracticeSessionContext | null>(null);
@@ -47,7 +53,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
   };
 
   useEffect(() => {
-    if (isStandalonePreview) return;
+    if (isStandalonePreview || staticMode) return;
     api.setUnauthorizedHandler(() => {
       setUser(null);
       setPracticeCtx(null);
@@ -85,7 +91,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
           <span className="student-brand">{translateStudent(locale, "appName")}</span>
         </div>
         <div className="student-topbar-right">
-          {user && (
+          {user && !staticMode && (
             <>
               <button
                 type="button"
@@ -129,7 +135,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
         />
       ) : (
         <>
-          {!practiceCtx && activeAssignmentId === null && (
+          {!staticMode && !practiceCtx && activeAssignmentId === null && (
             <nav className="student-tabs" role="tablist" aria-label={translateStudent(locale, "learningHome")}>
               <button
                 type="button"

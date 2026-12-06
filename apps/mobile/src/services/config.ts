@@ -44,3 +44,12 @@ export async function openExternalUrl(url: string): Promise<void> {
 export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform();
 }
+
+/**
+ * When VITE_STATIC_MODE=true (e.g. Cloudflare Pages static frontend deploy),
+ * authentication and backend student data screens are skipped without deleting
+ * any existing code, and public problems are served from static JSON files.
+ */
+export function isStaticMode(): boolean {
+  return String(import.meta.env.VITE_STATIC_MODE ?? "").trim().toLowerCase() === "true";
+}

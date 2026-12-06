@@ -1,0 +1,395 @@
+import type { StudentLocale, StudentProblemContent } from "@modu/student-renderer";
+import {
+  StudentApiClient,
+  type AuthUser,
+  type PaginatedProblemsResponse,
+  type ProblemCatalogResponse,
+  type ProblemListItem,
+  type StudentAssignment,
+  type StudentClassroom,
+} from "./api";
+
+const PAGE_SIZE = 50;
+const GOAL_STORAGE_PREFIX = "modu_static_goal_v1_";
+
+export const STATIC_GUEST_USER: AuthUser = {
+  id: 0,
+  username: "guest",
+  email: "",
+  is_staff: false,
+  role: "student",
+};
+
+interface StaticCatalogFile {
+  revision: string;
+  grades: ProblemCatalogResponse["grades"];
+}
+
+type StaticProblemFile = StudentProblemContent & {
+  _answer?: Record<string, unknown>;
+};
+
+function kstDateKey(): string {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${kst.getUTCFullYear()}-${pad(kst.getUTCMonth() + 1)}-${pad(kst.getUTCDate())}`;
+}
+
+function readCompletedIds(): number[] {
+  try {
+    const raw = window.localStorage.getItem(`${GOAL_STORAGE_PREFIX}${kstDateKey()}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is number => typeof v === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordCompletedId(problemId: number): number[] {
+  const existing = new Set(readCompletedIds());
+  existing.add(problemId);
+  const list = Array.from(existing);
+  try {
+    window.localStorage.setItem(`${GOAL_STORAGE_PREFIX}${kstDateKey()}`, JSON.stringify(list));
+  } catch {
+    // Ignore storage quota errors.
+  }
+  return list;
+}
+
+function normalizeText(value: unknown): string {
+  if (typeof value === "string") {
+    return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value).toLowerCase();
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const obj = value as Record<string, unknown>;
+    for (const key of ["value", "answer", "choice_id", "id"]) {
+      if (key in obj && Object.keys(obj).length === 1) {
+        return normalizeText(obj[key]);
+      }
+    }
+    return JSON.stringify(obj);
+  }
+  return "";
+}
+
+function parseNumericToken(raw: unknown): number | null {
+  const s = normalizeText(raw).replace(/,/g, "");
+  if (!s) return null;
+  if (/^[+-]?\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  const frac = s.match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
+  if (frac) {
+    const num = Number(frac[1]);
+    const den = Number(frac[2]);
+    if (den !== 0 && Number.isFinite(num / den)) return num / den;
+  }
+  return null;
+}
+
+function valuesMatch(expected: unknown, submitted: unknown): boolean {
+  if (normalizeText(expected) === normalizeText(submitted)) return true;
+  const a = parseNumericToken(expected);
+  const b = parseNumericToken(submitted);
+  if (a !== null && b !== null && Math.abs(a - b) < 1e-9) return true;
+  return false;
+}
+
+function unwrapSubmittedChoice(value: unknown): unknown {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const obj = value as Record<string, unknown>;
+    return obj.choice_id ?? obj.id ?? obj.value ?? value;
+  }
+  return value;
+}
+
+function resolveChoiceId(
+  value: unknown,
+  choicesById: Map<string, Record<string, unknown>>,
+  orderedIds: string[],
+): string | null {
+  const unwrapped = unwrapSubmittedChoice(value);
+  if (typeof unwrapped === "string" && choicesById.has(unwrapped)) {
+    return unwrapped;
+  }
+  if (typeof unwrapped === "number" && Number.isInteger(unwrapped) && unwrapped > 0 && unwrapped <= orderedIds.length) {
+    return orderedIds[unwrapped - 1];
+  }
+  const norm = normalizeText(unwrapped);
+  const matches: string[] = [];
+  for (const [cid, choice] of choicesById.entries()) {
+    if (["text", "value", "label"].some((k) => k in choice && normalizeText(choice[k]) === norm)) {
+      matches.push(cid);
+    }
+  }
+  if (matches.length === 1) return matches[0];
+  if (typeof unwrapped === "string") {
+    const m = unwrapped.trim().match(/^(?:choice\.|slot\.(?:choice|opt|option)\.)?(\d+)$/);
+    if (m) {
+      const pos = Number(m[1]);
+      if (pos > 0 && pos <= orderedIds.length) return orderedIds[pos - 1];
+    }
+  }
+  return null;
+}
+
+export function gradeStaticAnswer(answer: Record<string, unknown> | undefined, submitted: unknown): boolean {
+  if (!answer || typeof answer !== "object") return false;
+
+  const answerKey = Array.isArray(answer.answer_key) ? answer.answer_key : [];
+  const presentation = (answer.presentation as Record<string, unknown> | undefined) ?? {};
+  const review = (presentation.review as Record<string, unknown> | undefined) ?? {};
+  const rawChoices = Array.isArray(answer.choices)
+    ? answer.choices.filter((c): c is Record<string, unknown> => Boolean(c && typeof c === "object"))
+    : [];
+
+  const choicesById = new Map<string, Record<string, unknown>>();
+  const orderedIds: string[] = [];
+  for (const choice of rawChoices) {
+    if (typeof choice.id === "string") {
+      choicesById.set(choice.id, choice);
+      orderedIds.push(choice.id);
+    }
+  }
+
+  const isMultiChoice =
+    review.mode === "choice_multi" ||
+    (choicesById.size > 0 && answerKey.length > 1 && answerKey.every((k) => {
+      if (!k || typeof k !== "object") return false;
+      const rec = k as Record<string, unknown>;
+      return (typeof rec.id === "string" && choicesById.has(rec.id)) ||
+        (typeof rec.slot_id === "string" && choicesById.has(rec.slot_id));
+    }));
+
+  // 1. Keyed choice matching (single choice, multi choice, canvas_select)
+  if (answerKey.length > 0 && (answerKey.length === 1 || isMultiChoice || review.mode === "canvas_select")) {
+    const expectedIds = answerKey.map((k) => {
+      if (!k || typeof k !== "object") return null;
+      const rec = k as Record<string, unknown>;
+      if (typeof rec.id === "string" && choicesById.has(rec.id)) return rec.id;
+      if (typeof rec.slot_id === "string" && choicesById.has(rec.slot_id)) return rec.slot_id;
+      if (typeof rec.slot_id === "string") {
+        const found = Array.from(choicesById.entries()).filter(([, c]) => c.slot_id === rec.slot_id);
+        if (found.length === 1) return found[0][0];
+      }
+      return null;
+    });
+    if (expectedIds.every((id): id is string => id !== null)) {
+      let values: unknown[];
+      if (expectedIds.length > 1 && typeof submitted === "string" && submitted.includes(",")) {
+        values = submitted.split(",");
+      } else {
+        values = Array.isArray(submitted) ? submitted : [submitted];
+      }
+      if (values.length !== expectedIds.length) return false;
+      const submittedSet = new Set(values.map((v) => resolveChoiceId(v, choicesById, orderedIds)));
+      if (submittedSet.has(null) || submittedSet.size !== expectedIds.length) return false;
+      return expectedIds.every((id) => submittedSet.has(id));
+    }
+  }
+
+  if (review.mode === "canvas_select" && answerKey.length === 0) return false;
+
+  // 2. Multi-field / multi-slot answers
+  if (answerKey.length > 1 || (answerKey.length > 0 && isMultiChoice)) {
+    const expected = answerKey.map((item) =>
+      item && typeof item === "object"
+        ? (item as Record<string, unknown>).value ?? (item as Record<string, unknown>).id
+        : item,
+    );
+    let subArr: unknown[] | null = null;
+    if (Array.isArray(submitted)) {
+      subArr = submitted;
+    } else if (typeof submitted === "string" && submitted.includes(",")) {
+      subArr = submitted.split(",");
+    } else if (submitted && typeof submitted === "object") {
+      const rec = submitted as Record<string, unknown>;
+      const slotIds = answerKey.map((item) =>
+        item && typeof item === "object"
+          ? ((item as Record<string, unknown>).slot_id ?? (item as Record<string, unknown>).id)
+          : null,
+      );
+      if (slotIds.every((s): s is string => typeof s === "string" && s in rec)) {
+        subArr = slotIds.map((s) => rec[s]);
+      }
+    }
+    if (!subArr || subArr.length !== expected.length) return false;
+
+    if (review.mode === "canvas_slots" && review.accept_any_order === true) {
+      const remaining = [...subArr];
+      for (const target of expected) {
+        const idx = remaining.findIndex((actual) => valuesMatch(target, actual));
+        if (idx === -1) return false;
+        remaining.splice(idx, 1);
+      }
+      return remaining.length === 0;
+    }
+    return expected.every((target, i) => valuesMatch(target, subArr![i]));
+  }
+
+  // 3. Single value / candidate matching
+  const candidates: unknown[] = [];
+  if ("value" in answer) candidates.push(answer.value);
+  for (const item of answerKey) {
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      candidates.push(rec.value ?? rec.id);
+    } else {
+      candidates.push(item);
+    }
+  }
+  if (candidates.some((c) => valuesMatch(c, submitted))) return true;
+
+  // 4. Fallback: 1-based choice number matching integer expected value
+  const expectedVal = answer.value;
+  if (typeof expectedVal === "number" && Number.isInteger(expectedVal)) {
+    const subChoice = unwrapSubmittedChoice(submitted);
+    if (typeof subChoice === "string" && choicesById.has(subChoice)) {
+      const idx = orderedIds.indexOf(subChoice);
+      if (idx + 1 === expectedVal) return true;
+    }
+  }
+
+  return false;
+}
+
+export class StaticStudentApiClient extends StudentApiClient {
+  private readonly catalogCache = new Map<string, StaticCatalogFile>();
+  private readonly listCache = new Map<string, ProblemListItem[]>();
+  private readonly answerCache = new Map<number, Record<string, unknown>>();
+  private readonly revisionCache = new Map<number, string>();
+
+  private dataUrl(relPath: string): string {
+    const base = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
+    return `${base}/static-data/${relPath.replace(/^\/+/, "")}`;
+  }
+
+  private async fetchJson<T>(relPath: string): Promise<T> {
+    const res = await fetch(this.dataUrl(relPath), { headers: { Accept: "application/json" } });
+    if (!res.ok) {
+      throw new Error(`정적 문제 데이터를 불러오지 못했습니다. (${res.status})`);
+    }
+    return (await res.json()) as T;
+  }
+
+  override async restoreSession(): Promise<AuthUser | null> {
+    return STATIC_GUEST_USER;
+  }
+
+  override async logout(): Promise<void> {
+    // No-op in static mode.
+  }
+
+  override async getStudentClasses(): Promise<StudentClassroom[]> {
+    return [];
+  }
+
+  override async getProblemCatalog(params: {
+    scope: "public" | "class";
+    language: StudentLocale;
+    classroom?: number | null;
+  }): Promise<ProblemCatalogResponse> {
+    const lang = params.language || "ko";
+    let cached = this.catalogCache.get(lang);
+    if (!cached) {
+      try {
+        cached = await this.fetchJson<StaticCatalogFile>(`catalog-${lang}.json`);
+      } catch {
+        cached = { revision: "static", grades: [] };
+      }
+      this.catalogCache.set(lang, cached);
+    }
+    const total = cached.grades.reduce((sum, g) => sum + g.count, 0);
+    return {
+      revision: cached.revision || "static",
+      grades: cached.grades,
+      goal: {
+        target: Math.min(5, total),
+        completed_ids: readCompletedIds(),
+      },
+    };
+  }
+
+  override async getProblems(params: {
+    scope: "public" | "class";
+    language: StudentLocale;
+    page?: number;
+    classroom?: number | null;
+    grade?: number | string | null;
+    category?: string | null;
+  }): Promise<PaginatedProblemsResponse> {
+    const lang = params.language || "ko";
+    let all = this.listCache.get(lang);
+    if (!all) {
+      try {
+        all = await this.fetchJson<ProblemListItem[]>(`problems-${lang}.json`);
+      } catch {
+        all = [];
+      }
+      this.listCache.set(lang, all);
+    }
+
+    let filtered = all;
+    if (params.grade !== undefined && params.grade !== null && params.grade !== "") {
+      if (params.grade === "null") {
+        filtered = filtered.filter((p) => p.grade === null || p.grade === undefined || p.grade === "");
+      } else {
+        filtered = filtered.filter((p) => String(p.grade) === String(params.grade));
+      }
+    }
+    if (params.category !== undefined && params.category !== null) {
+      filtered = filtered.filter((p) => (p.category ?? "") === params.category);
+    }
+
+    const page = Math.max(1, params.page ?? 1);
+    const start = (page - 1) * PAGE_SIZE;
+    const slice = filtered.slice(start, start + PAGE_SIZE);
+    return {
+      count: filtered.length,
+      previous: page > 1 ? String(page - 1) : null,
+      next: start + PAGE_SIZE < filtered.length ? String(page + 1) : null,
+      results: slice,
+    };
+  }
+
+  override async getStudentProblem(problemId: number): Promise<StudentProblemContent> {
+    const data = await this.fetchJson<StaticProblemFile>(`problems/${problemId}.json`);
+    if (data._answer) {
+      this.answerCache.set(problemId, data._answer);
+    }
+    this.revisionCache.set(problemId, String(data.revision ?? "static"));
+    const { _answer: _unused, ...clean } = data;
+    return clean;
+  }
+
+  override async getProblemVersion(problemId: number): Promise<{ revision: string }> {
+    return { revision: this.revisionCache.get(problemId) ?? "static" };
+  }
+
+  override async submitPracticeAttempt(params: {
+    problem: number;
+    submitted_answer: unknown;
+    content_revision?: string;
+  }): Promise<{ is_correct: boolean }> {
+    let answer = this.answerCache.get(params.problem);
+    if (!answer) {
+      await this.getStudentProblem(params.problem);
+      answer = this.answerCache.get(params.problem);
+    }
+    const is_correct = gradeStaticAnswer(answer, params.submitted_answer);
+    if (is_correct) {
+      recordCompletedId(params.problem);
+    }
+    return { is_correct };
+  }
+
+  override async getAssignments(): Promise<StudentAssignment[]> {
+    return [];
+  }
+}
