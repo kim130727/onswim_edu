@@ -360,6 +360,28 @@ describe("shared student-renderer", () => {
     const mobileMetrics = computeCanvasMetrics(renderer, 310);
     expect(mobileMetrics.scale).toBeLessThan(1);
     expect(mobileMetrics.renderedFontSize).toBeLessThan(16);
+    expect(mobileMetrics.overflowX).toBe(false);
+
+    // Narrow vertical multiplication diagrams (e.g. 18 x 3 = 54 or multiplication tool output)
+    // must respect maxScale instead of stretching up to 320px and ballooning digits.
+    const verticalMulRenderer = {
+      view_box: { x: 0, y: 0, width: 886, height: 360 },
+      presentation_viewport: { x: 96, y: 51, width: 128, height: 173 },
+      elements: [
+        { id: "carry", type: "text", text: "2", attributes: { x: 171, y: 87, "font-size": 20 } },
+        { id: "top1", type: "text", text: "1", attributes: { x: 177, y: 123, "font-size": 24 } },
+        { id: "top0", type: "text", text: "8", attributes: { x: 209, y: 123, "font-size": 24 } },
+        { id: "op", type: "text", text: "×", attributes: { x: 116, y: 157, "font-size": 22 } },
+        { id: "bot0", type: "text", text: "3", attributes: { x: 209, y: 157, "font-size": 24 } },
+        { id: "res1", type: "text", text: "5", attributes: { x: 177, y: 205, "font-size": 24 } },
+        { id: "res0", type: "text", text: "4", attributes: { x: 209, y: 205, "font-size": 24 } },
+      ],
+    };
+    const verticalMulMetrics = computeCanvasMetrics(verticalMulRenderer, 340);
+    expect(verticalMulMetrics.scale).toBeLessThanOrEqual(1);
+    expect(verticalMulMetrics.canvasWidth).toBeLessThan(200);
+    expect(verticalMulMetrics.canvasHeight).toBeLessThan(220);
+    expect(verticalMulMetrics.renderedFontSize).toBeLessThanOrEqual(24);
 
     // A diagram with many small labels (14px) and one body sentence (26px) must cap upscaling
     // using the body sentence size so the sentence never balloons on tablet/desktop viewports.
@@ -377,6 +399,15 @@ describe("shared student-renderer", () => {
     const tabletMetrics = computeCanvasMetrics(mixedRenderer, 768);
     expect(tabletMetrics.scale).toBeLessThanOrEqual(1);
     expect(tabletMetrics.renderedFontSize).toBeLessThanOrEqual(24.5);
+
+    // On mobile (e.g. 9179/9180/9181 map + sentence), small 14px map labels must not
+    // force horizontal overflow or balloon the sentence text.
+    const mixedMobileMetrics = computeCanvasMetrics(mixedRenderer, 340);
+    expect(mixedMobileMetrics.overflowX).toBe(false);
+    expect(mixedMobileMetrics.canvasWidth).toBeLessThanOrEqual(340);
+    expect(mixedMobileMetrics.scale).toBeLessThan(1);
+    expect(mixedMobileMetrics.renderedFontSize).toBeGreaterThanOrEqual(13);
+    expect(mixedMobileMetrics.renderedFontSize).toBeLessThanOrEqual(18);
   });
 
   it("applies Lucian #406 (u406) styling to multi-digit canvas blanks and panel inputs", () => {

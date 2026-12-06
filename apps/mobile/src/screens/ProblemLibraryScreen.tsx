@@ -173,28 +173,32 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   return (
     <div className="student-section">
-      <div className="student-intro-card">
-        <h2>{translateStudent(locale, "library")}</h2>
-        <p>{translateStudent(locale, "libraryWelcome")}</p>
-        <div className="student-chip-row" role="group" aria-label="Scope">
-          <button
-            type="button"
-            className={`student-chip${classroomId === null ? " active" : ""}`}
-            onClick={() => setClassroomId(null)}
-          >
-            {translateStudent(locale, "publicProblems")}
-          </button>
-          {approvedClasses.map((cls) => (
+      <div className="student-intro-card student-library-intro">
+        <h2>{translateStudent(locale, approvedClasses.length > 0 ? "library" : "publicTab")}</h2>
+        {scope === "public" && <p>{translateStudent(locale, "libraryWelcome")}</p>}
+        {approvedClasses.length > 0 && (
+          <div className="student-chip-row" role="group" aria-label={translateStudent(locale, "library")}>
             <button
-              key={cls.id}
               type="button"
-              className={`student-chip${classroomId === cls.id ? " active" : ""}`}
-              onClick={() => setClassroomId(cls.id)}
+              className={`student-chip${classroomId === null ? " active" : ""}`}
+              aria-pressed={classroomId === null}
+              onClick={() => setClassroomId(null)}
             >
-              {cls.name} · {cls.teacher_name}
+              {translateStudent(locale, "publicProblems")}
             </button>
-          ))}
-        </div>
+            {approvedClasses.map((cls) => (
+              <button
+                key={cls.id}
+                type="button"
+                className={`student-chip${classroomId === cls.id ? " active" : ""}`}
+                aria-pressed={classroomId === cls.id}
+                onClick={() => setClassroomId(cls.id)}
+              >
+                {cls.name} · {cls.teacher_name}
+              </button>
+            ))}
+          </div>
+        )}
         {pendingClasses.length > 0 && (
           <p className="student-muted">
             {translateStudent(locale, "classPending")}: {pendingClasses.map((c) => c.name).join(", ")}
@@ -206,29 +210,33 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} />
       )}
 
-      <div className="student-breadcrumb">
-        <button type="button" className="student-link-btn" onClick={() => setStep(0)}>
-          {translateStudent(locale, "chooseLevel")}
-        </button>
-        {step >= 1 && selectedGrade !== null && (
-          <>
-            <span> / </span>
-            <button
-              type="button"
-              className="student-link-btn"
-              onClick={() => (selectedGrade === "__ALL__" ? setStep(0) : setStep(1))}
-            >
-              {gradeLabel(selectedGrade)}
-            </button>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <span> / </span>
-            <strong>{selectedCategory ?? translateStudent(locale, "allCategories")}</strong>
-          </>
-        )}
-      </div>
+      {step === 0 ? (
+        <h2 className="student-path-heading">{translateStudent(locale, "chooseLevel")}</h2>
+      ) : (
+        <div className="student-breadcrumb">
+          <button type="button" className="student-link-btn" onClick={() => setStep(0)}>
+            {translateStudent(locale, "chooseLevel")}
+          </button>
+          {selectedGrade !== null && (
+            <>
+              <span aria-hidden="true"> / </span>
+              <button
+                type="button"
+                className="student-link-btn"
+                onClick={() => (selectedGrade === "__ALL__" ? setStep(0) : setStep(1))}
+              >
+                {gradeLabel(selectedGrade)}
+              </button>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <span aria-hidden="true"> / </span>
+              <strong>{selectedCategory ?? translateStudent(locale, "allCategories")}</strong>
+            </>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="student-alert error" role="alert">

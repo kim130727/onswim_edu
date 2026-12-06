@@ -149,6 +149,16 @@ body,
   line-height: 1.5;
 }
 
+.student-library-intro h2 {
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+}
+
+.student-library-intro p {
+  font-size: 1rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .student-intro-top {
   display: flex;
   justify-content: space-between;
@@ -166,19 +176,34 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--mm-p-space-2);
+  flex-wrap: wrap;
+  gap: var(--mm-p-space-2);
+}
+
+.student-goal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
 }
 
 .student-goal-count {
-  font-family: var(--mm-p-font-mono);
+  padding: var(--mm-p-space-1) var(--mm-p-space-3);
+  border-radius: var(--mm-p-radius-pill);
+  background: var(--mm-color-primary-soft);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
   color: var(--mm-color-primary);
+  white-space: nowrap;
 }
 
 .student-goal-help {
-  margin: var(--mm-p-space-2) 0 0;
-  font-size: 0.85rem;
-  color: var(--mm-color-text-muted);
+  margin: var(--mm-p-space-1) 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--mm-color-text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .student-progress-track {
@@ -196,6 +221,36 @@ body,
   transition: width var(--mm-motion-base) var(--mm-p-ease);
 }
 
+.u083 .u083-trk {
+  --ux-surface-3: var(--mm-color-border-subtle);
+  position: relative;
+  height: 8px;
+  margin-top: var(--mm-p-space-3);
+  border-radius: 4px;
+  background: var(--ux-surface-3);
+  overflow: hidden;
+}
+
+.u083 .u083-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ux-accent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  transition: transform .5s var(--ux-ease), background-color .4s;
+}
+
+.u083.achieved .u083-fill {
+  background: var(--ux-mint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u083 .u083-fill {
+    transition: none;
+  }
+}
+
 .student-chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -210,7 +265,7 @@ body,
   border: 1.5px solid var(--mm-color-border-subtle);
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-secondary);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all var(--mm-motion-fast) var(--mm-p-ease);
@@ -227,12 +282,12 @@ body,
   align-items: center;
   gap: var(--mm-p-space-1);
   flex-wrap: wrap;
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: var(--mm-color-text-muted);
 }
 
 .student-link-btn {
-  min-height: 36px;
+  min-height: var(--mm-touch-min);
   background: none;
   border: none;
   padding: var(--mm-p-space-1) var(--mm-p-space-2);
@@ -247,13 +302,20 @@ body,
   background: var(--mm-color-primary-soft);
 }
 
+.student-path-heading {
+  margin: var(--mm-p-space-1) 0 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
 .student-path-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
   gap: var(--mm-p-space-3);
 }
 
 .student-path-card {
+  position: relative;
   min-height: 84px;
   display: flex;
   flex-direction: column;
@@ -261,24 +323,45 @@ body,
   justify-content: center;
   gap: var(--mm-p-space-1);
   padding: var(--mm-p-space-4);
+  padding-inline-end: var(--mm-p-space-8);
   border-radius: var(--mm-card-radius);
   border: 1.5px solid var(--mm-color-border-subtle);
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-primary);
   cursor: pointer;
+  font-family: inherit;
+  line-height: 1.3;
   text-align: left;
+  overflow-wrap: anywhere;
   transition: border-color var(--mm-motion-fast) var(--mm-p-ease),
-    box-shadow var(--mm-motion-fast) var(--mm-p-ease);
+    background-color var(--mm-motion-fast) var(--mm-p-ease);
 }
 
-.student-path-card:hover {
+.student-path-card::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inset-inline-end: var(--mm-p-space-4);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-block-start: 2px solid var(--mm-color-primary);
+  border-inline-end: 2px solid var(--mm-color-primary);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.student-path-card:hover,
+.student-path-card:active {
   border-color: var(--mm-color-primary);
   background: var(--mm-color-primary-soft);
 }
 
+.student-path-card strong {
+  font-size: 1.125rem;
+}
+
 .student-path-card span {
-  font-size: 0.85rem;
-  color: var(--mm-color-text-muted);
+  font-size: 1rem;
+  color: var(--mm-color-text-secondary);
 }
 
 .student-problem-list-wrap {
@@ -413,7 +496,7 @@ body,
   border: 1.5px solid var(--mm-color-border-subtle);
   background: var(--mm-color-bg-subtle);
   color: var(--mm-color-text-primary);
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
 }

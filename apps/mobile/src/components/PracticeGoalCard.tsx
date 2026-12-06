@@ -1,3 +1,4 @@
+// Lucian UX/UI Prompt #083 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#083
 import React from "react";
 import { translateStudent, type StudentLocale } from "@modu/student-renderer";
 
@@ -9,23 +10,37 @@ export interface PracticeGoalCardProps {
 
 export const PracticeGoalCard: React.FC<PracticeGoalCardProps> = ({ done, target, locale }) => {
   const safeTarget = Math.max(1, target);
-  const ratio = Math.min(100, Math.round((done / safeTarget) * 100));
+  const progress = Math.max(0, Math.min(done, safeTarget));
   const achieved = done >= safeTarget;
+  const label = translateStudent(locale, "dailyGoal");
 
   return (
-    <section className={`student-goal-card${achieved ? " achieved" : ""}`} aria-label={translateStudent(locale, "dailyGoal")}>
+    <section className={`ux u083 student-goal-card${achieved ? " achieved" : ""}`} aria-label={label}>
       <div className="student-goal-header">
-        <strong>{achieved ? translateStudent(locale, "goalAchieved") : translateStudent(locale, "dailyGoal")}</strong>
+        <h2>{achieved ? translateStudent(locale, "goalAchieved") : label}</h2>
         <span className="student-goal-count">
           {done} / {safeTarget}
         </span>
       </div>
-      <div className="student-progress-track" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={safeTarget}>
-        <div className="student-progress-fill" style={{ width: `${ratio}%` }} />
-      </div>
       <p className="student-goal-help">
-        {achieved ? translateStudent(locale, "goalCongratulations") : translateStudent(locale, "goalHelp")}
+        {achieved
+          ? translateStudent(locale, "goalCongratulations", { count: done })
+          : translateStudent(locale, "goalHelp", { count: safeTarget })}
       </p>
+      <div
+        className="u083-trk"
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={progress}
+        aria-valuemin={0}
+        aria-valuemax={safeTarget}
+      >
+        <span
+          className="u083-fill"
+          aria-hidden="true"
+          style={{ "--p": progress / safeTarget } as React.CSSProperties}
+        />
+      </div>
     </section>
   );
 };

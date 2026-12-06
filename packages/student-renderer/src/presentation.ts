@@ -661,7 +661,7 @@ export interface CanvasMetrics {
 const MAX_RENDERED_CANVAS_FONT = 24;
 const MAX_CANVAS_UPSCALE = 1.35;
 const MOBILE_READABILITY_BREAKPOINT = 600;
-const MIN_MOBILE_CANVAS_FONT = 16;
+const MIN_MOBILE_CANVAS_FONT = 13;
 
 function estimateBaseCanvasFontSize(renderer: RendererData): number | null {
   const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
@@ -731,7 +731,10 @@ export function computeCanvasMetrics(
       : MAX_CANVAS_UPSCALE;
 
   const clampedAvail = Math.max(1, Math.min(960, availableWidth));
-  const preferredWidth = Math.min(clampedAvail, Math.max(320, logicalWidth * maxScale));
+  // Do not force narrow text diagrams (e.g. vertical multiplication) up to 320px,
+  // which bypassed maxScale and ballooned digits on mobile and app preview screens.
+  const minPreferredWidth = typicalFontSize && typicalFontSize > 0 ? 0 : 180;
+  const preferredWidth = Math.min(clampedAvail, Math.max(minPreferredWidth, logicalWidth * maxScale));
   let canvasWidth = preferredWidth;
   let canvasHeight = canvasWidth * (logicalHeight / logicalWidth);
   if (canvasHeight > maxCanvasHeight) {
@@ -742,21 +745,23 @@ export function computeCanvasMetrics(
     canvasHeight = 96;
   }
   let scale = canvasWidth / logicalWidth;
-  const baseFontSize = estimateBaseCanvasFontSize(renderer) ?? typicalFontSize;
+  // Use typical (body/median) font size rather than the smallest secondary diagram label
+  // so map/chart labels (e.g. 14px) never force mobile horizontal overflow and giant body text.
+  const readabilityFontSize = typicalFontSize ?? estimateBaseCanvasFontSize(renderer);
   if (
     availableWidth > 0 &&
     availableWidth <= MOBILE_READABILITY_BREAKPOINT &&
-    baseFontSize &&
-    baseFontSize > 0
+    readabilityFontSize &&
+    readabilityFontSize > 0
   ) {
-    const minReadableScale = Math.min(maxScale, MIN_MOBILE_CANVAS_FONT / baseFontSize);
+    const minReadableScale = Math.min(1, maxScale, MIN_MOBILE_CANVAS_FONT / readabilityFontSize);
     if (scale < minReadableScale) {
       scale = minReadableScale;
       canvasWidth = Math.round(logicalWidth * scale);
       canvasHeight = Math.max(96, Math.round(logicalHeight * scale));
     }
   }
-  const renderedFontSize = baseFontSize ? baseFontSize * scale : null;
+  const renderedFontSize = readabilityFontSize ? readabilityFontSize * scale : null;
   const overflowX = canvasWidth > clampedAvail + 1;
 
   return {
