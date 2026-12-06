@@ -279,8 +279,11 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     if (typeof window !== "undefined" && viewportHeight <= 520 && window.innerWidth > viewportHeight) {
       return Math.max(150, viewportHeight - 175);
     }
-    return hasOperatorSlots ? 360 : 420;
-  }, [hasOperatorSlots, maxCanvasHeight, viewportHeight]);
+    if (containerWidth <= 480) {
+      return Math.min(hasOperatorSlots ? 300 : 340, Math.max(220, Math.round(viewportHeight * 0.44)));
+    }
+    return Math.min(hasOperatorSlots ? 360 : 420, Math.max(260, Math.round(viewportHeight * 0.52)));
+  }, [containerWidth, hasOperatorSlots, maxCanvasHeight, viewportHeight]);
 
   const metrics = useMemo(
     () => computeCanvasMetrics(renderer, containerWidth, effectiveMaxHeight),

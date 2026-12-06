@@ -408,6 +408,35 @@ describe("shared student-renderer", () => {
     expect(mixedMobileMetrics.scale).toBeLessThan(1);
     expect(mixedMobileMetrics.renderedFontSize).toBeGreaterThanOrEqual(13);
     expect(mixedMobileMetrics.renderedFontSize).toBeLessThanOrEqual(18);
+
+    // Wide fraction bar / number line diagrams (e.g. 8736 / 8737) fit on one screen
+    // across mobile portrait, mobile landscape, and tablet without horizontal overflow.
+    const numberLineRenderer = {
+      view_box: { x: 0, y: 0, width: 960, height: 650 },
+      presentation_viewport: { x: 52, y: 197, width: 600, height: 390 },
+      elements: [
+        { id: "l0", type: "text", text: "0", attributes: { x: 170, y: 310, "font-size": 26 } },
+        { id: "l1", type: "text", text: "1", attributes: { x: 395, y: 310, "font-size": 26 } },
+        { id: "l2", type: "text", text: "2(m)", attributes: { x: 625, y: 310, "font-size": 26 } },
+        { id: "n1", type: "text", text: "9", attributes: { x: 105, y: 259, "font-size": 30 } },
+        { id: "d1", type: "text", text: "7", attributes: { x: 105, y: 299, "font-size": 30 } },
+      ],
+    };
+    const nlPortrait = computeCanvasMetrics(numberLineRenderer, 330, 310);
+    expect(nlPortrait.overflowX).toBe(false);
+    expect(nlPortrait.canvasWidth).toBeLessThanOrEqual(330);
+    expect(nlPortrait.canvasHeight).toBeLessThanOrEqual(310);
+    expect(nlPortrait.renderedFontSize).toBeGreaterThanOrEqual(12.5);
+
+    const nlLandscape = computeCanvasMetrics(numberLineRenderer, 610, 195);
+    expect(nlLandscape.overflowX).toBe(false);
+    expect(nlLandscape.canvasHeight).toBeLessThanOrEqual(195);
+    expect(nlLandscape.renderedFontSize).toBeGreaterThanOrEqual(12.5);
+
+    const nlTablet = computeCanvasMetrics(numberLineRenderer, 768, 360);
+    expect(nlTablet.overflowX).toBe(false);
+    expect(nlTablet.canvasHeight).toBeLessThanOrEqual(360);
+    expect(nlTablet.renderedFontSize).toBeLessThanOrEqual(24.5);
   });
 
   it("applies Lucian #406 (u406) styling to multi-digit canvas blanks and panel inputs", () => {

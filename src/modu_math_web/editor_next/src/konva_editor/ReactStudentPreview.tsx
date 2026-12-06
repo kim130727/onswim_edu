@@ -401,6 +401,13 @@ export function ReactStudentPreview({
                         value={answer}
                         enabled={!isLocked}
                         locale={locale}
+                        maxCanvasHeight={
+                          viewport === "mobile"
+                            ? (orientation === "landscape" ? 195 : 310)
+                            : viewport === "tablet"
+                              ? 360
+                              : undefined
+                        }
                         onChange={changeAnswer}
                         onAnswerSelected={(nextValue) => {
                           if (grading && nextValue === answer) return;

@@ -16,6 +16,7 @@ export interface StudentProblemViewProps {
   assetBaseUrl?: string;
   hidePanelInputs?: boolean;
   compact?: boolean;
+  maxCanvasHeight?: number;
 }
 
 /**
@@ -34,6 +35,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   assetBaseUrl,
   hidePanelInputs = false,
   compact = false,
+  maxCanvasHeight,
 }) => {
   const preparedRenderer = useMemo(() => prepareCanvasRenderer(item), [item]);
   const [canvasWidth, setCanvasWidth] = useState<number | null>(null);
@@ -99,8 +101,8 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const showWorkspaceCard = showCanvas || showPanelInputs || showCredits;
   const syncedPromptSize = useMemo(() => {
     if (compact || !showCanvas || !renderedCanvasFontSize) return null;
-    // Harmonize prompt typography with rendered canvas body text across mobile, tablet, and desktop.
-    return Math.round(Math.max(15.5, Math.min(22, renderedCanvasFontSize * 0.94)) * 10) / 10;
+    // Match prompt and choice typography 1:1 with rendered canvas body text across portrait, landscape, tablet, and desktop.
+    return Math.round(Math.max(13.5, Math.min(20, renderedCanvasFontSize)) * 10) / 10;
   }, [compact, showCanvas, renderedCanvasFontSize]);
   const rootStyle = syncedPromptSize
     ? ({ "--mm-synced-prompt-size": `${syncedPromptSize}px` } as React.CSSProperties)
@@ -130,7 +132,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
               selectedChoices={selectedChoices}
               onChoiceTap={item.canvasSelect ? handleCanvasChoiceTap : undefined}
               assetBaseUrl={assetBaseUrl}
-              maxCanvasHeight={compact ? 210 : undefined}
+              maxCanvasHeight={maxCanvasHeight ?? (compact ? 210 : undefined)}
               onCanvasWidthChange={setCanvasWidth}
               onRenderedFontSizeChange={setRenderedCanvasFontSize}
             />

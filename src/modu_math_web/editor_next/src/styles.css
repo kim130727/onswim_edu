@@ -942,6 +942,21 @@ input {
   margin: 18px auto 20px;
   padding: 0;
 }
+.student-preview-surface.viewport-mobile.is-landscape .student-preview-body {
+  max-width: 100%;
+  margin: 8px auto 10px;
+}
+.student-preview-surface.viewport-mobile.is-landscape .student-preview-toolbar-inner {
+  max-width: 100%;
+  padding: 6px 16px;
+}
+.student-preview-surface.viewport-mobile.is-landscape .modu-student-prompt {
+  padding: 10px 14px;
+}
+.student-preview-surface.viewport-mobile.is-landscape .modu-student-workspace-card {
+  padding: 10px 14px;
+  gap: 10px;
+}
 .student-preview-surface.viewport-mobile.is-landscape .modu-student-credits { display: none; }
 
 .student-preview-loading {

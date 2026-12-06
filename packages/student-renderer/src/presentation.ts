@@ -658,10 +658,11 @@ export interface CanvasMetrics {
   overflowX: boolean;
 }
 
-const MAX_RENDERED_CANVAS_FONT = 24;
+const MAX_RENDERED_CANVAS_FONT_DESKTOP = 24;
+const MAX_RENDERED_CANVAS_FONT_MOBILE = 20;
 const MAX_CANVAS_UPSCALE = 1.35;
 const MOBILE_READABILITY_BREAKPOINT = 600;
-const MIN_MOBILE_CANVAS_FONT = 13;
+const MIN_MOBILE_CANVAS_FONT = 12.5;
 
 function estimateBaseCanvasFontSize(renderer: RendererData): number | null {
   const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
@@ -724,16 +725,20 @@ export function computeCanvasMetrics(
       ? viewBox.background
       : "#FFFFFF";
 
+  const isMobileWidth = availableWidth > 0 && availableWidth <= MOBILE_READABILITY_BREAKPOINT;
+  const maxRenderedFont = isMobileWidth
+    ? MAX_RENDERED_CANVAS_FONT_MOBILE
+    : MAX_RENDERED_CANVAS_FONT_DESKTOP;
   const typicalFontSize = estimateCanvasTextFontSize(renderer);
   const maxScale =
     typicalFontSize && typicalFontSize > 0
-      ? Math.max(0.75, Math.min(MAX_CANVAS_UPSCALE, MAX_RENDERED_CANVAS_FONT / typicalFontSize))
+      ? Math.max(0.75, Math.min(MAX_CANVAS_UPSCALE, maxRenderedFont / typicalFontSize))
       : MAX_CANVAS_UPSCALE;
 
   const clampedAvail = Math.max(1, Math.min(960, availableWidth));
   // Do not force narrow text diagrams (e.g. vertical multiplication) up to 320px,
   // which bypassed maxScale and ballooned digits on mobile and app preview screens.
-  const minPreferredWidth = typicalFontSize && typicalFontSize > 0 ? 0 : 180;
+  const minPreferredWidth = typicalFontSize && typicalFontSize > 0 ? 0 : (isMobileWidth ? 180 : 220);
   const preferredWidth = Math.min(clampedAvail, Math.max(minPreferredWidth, logicalWidth * maxScale));
   let canvasWidth = preferredWidth;
   let canvasHeight = canvasWidth * (logicalHeight / logicalWidth);
