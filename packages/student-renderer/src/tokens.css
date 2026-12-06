@@ -928,13 +928,13 @@
   min-width: 0;
 }
 
-@container (min-width: 54rem) {
+@container (min-width: 36rem) {
   .modu-keypad-layout > .modu-keypad-subject {
     flex: 1 1 0;
   }
 
   .modu-keypad-layout > .modu-math-keypad {
-    width: 18rem;
+    width: clamp(15rem, 32cqi, 18rem);
     flex-shrink: 0;
   }
 }

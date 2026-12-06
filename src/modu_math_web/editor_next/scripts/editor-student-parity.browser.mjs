@@ -130,7 +130,7 @@ try {
     const surface = document.querySelector('.student-preview-surface.viewport-mobile');
     const scroll = surface?.querySelector('.student-preview-scroll');
     const keypad = surface?.querySelector('.modu-math-keypad')?.getBoundingClientRect();
-    return scroll && surface.offsetWidth === 375 && surface.offsetHeight === 667
+    return scroll && surface.offsetWidth === 390 && surface.offsetHeight === 844
       && scroll.scrollWidth === scroll.clientWidth && keypad
       && Math.abs(keypad.bottom - scroll.getBoundingClientRect().bottom) <= 1;
   });
@@ -141,7 +141,7 @@ try {
   assert.equal(await preview.locator('.modu-keypad-entry').count(), 0);
   assert.equal(await preview.locator('[data-slot-id]').count(), 2);
   await preview.getByRole('button', { name: '가로', exact: true }).click();
-  assert.equal(await preview.locator('.student-preview-surface').evaluate(surface => surface.offsetWidth), 667);
+  assert.equal(await preview.locator('.student-preview-surface').evaluate(surface => surface.offsetWidth), 844);
   assert.equal(await firstSlot.inputValue(), '3');
   await preview.getByRole('button', { name: '세로', exact: true }).click();
 
