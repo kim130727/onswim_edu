@@ -3235,6 +3235,50 @@ input {
   display: block;
   line-height: 1.5;
 }
+/* PowerPoint-style inline table cell editor & property controls */
+.konva-table-cell-editor {
+  position: absolute;
+  z-index: 24;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 6px;
+  border: 2px solid #2563eb;
+  border-radius: 2px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.25;
+  font-family: inherit;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.2);
+}
+.konva-table-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.konva-table-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.konva-mini-btn {
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.konva-mini-btn:hover:not(:disabled) {
+  border-color: #6366f1;
+  background: #f5f3ff;
+}
+.konva-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 /* Workspace shell: stable actions, named tools, and a quiet editing surface. */
 .editor-toolbox button.editor-answer-setup { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; height: 36px; background: var(--mm-color-primary-soft); color: var(--mm-color-primary-hover); border-color: var(--mm-color-primary-border); border-radius: 8px; font-size: 12px; font-weight: 700; }

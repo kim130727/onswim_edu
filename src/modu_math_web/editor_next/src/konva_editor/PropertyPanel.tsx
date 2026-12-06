@@ -6,10 +6,28 @@ import { resolveAnswerBinding, type AnswerBindingOption } from "./answerReview";
 import { estimateTextWidth, fitTextBoxToContent, fittedTextHeight } from "./converters";
 import { InteractiveWidgetInspector } from "./InteractiveWidgetInspector";
 import { RichMathTextEditor } from "./RichMathTextEditor";
+import {
+  addTableColumn,
+  addTableRow,
+  distributeTableColumnsEvenly,
+  distributeTableRowsEvenly,
+  getTableCell,
+  MIN_TABLE_COL_WIDTH,
+  MIN_TABLE_ROW_HEIGHT,
+  removeTableColumn,
+  removeTableRow,
+  resizeTableProportionally,
+  roundTableNumber,
+  tableTotalHeight,
+  tableTotalWidth,
+  upsertTableCell,
+} from "./tableUtils";
 
 interface PropertyPanelProps {
   shape: EditorShape | null;
   selectedShapes?: EditorShape[];
+  activeTableCell?: { shapeId: string; row: number; col: number } | null;
+  onSelectTableCell?: (cell: { shapeId: string; row: number; col: number } | null) => void;
   answerOptions?: AnswerBindingOption[];
   canvas?: { width: number; height: number };
   onCanvasChange?: (next: { width: number; height: number }) => void;
@@ -28,7 +46,7 @@ const CANVAS_PRESETS = [
 
 export type { AnswerBindingOption } from "./answerReview";
 
-export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], canvas, onCanvasChange, saveStatus, onChange, onScaleSelection, onTextRoleChange, syncPanel }: PropertyPanelProps) {
+export function PropertyPanel({ shape, selectedShapes = [], activeTableCell = null, onSelectTableCell, answerOptions = [], canvas, onCanvasChange, saveStatus, onChange, onScaleSelection, onTextRoleChange, syncPanel }: PropertyPanelProps) {
   if (!shape) {
     if (selectedShapes.length > 1) {
       return (
@@ -153,7 +171,155 @@ export function PropertyPanel({ shape, selectedShapes = [], answerOptions = [], 
             </div>
           </details>
         ) : null}
-        <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-geo`} open={shape.type !== "text" ? true : undefined}>
+        {shape.type === "table" ? (() => {
+          const rows = shape.rowHeights.length;
+          const cols = shape.columnWidths.length;
+          const activeRow = Math.max(1, Math.min(rows, activeTableCell?.shapeId === shape.id ? activeTableCell.row : 1));
+          const activeCol = Math.max(1, Math.min(cols, activeTableCell?.shapeId === shape.id ? activeTableCell.col : 1));
+          const activeCell = getTableCell(shape, activeRow, activeCol);
+          const totalW = round(tableTotalWidth(shape));
+          const totalH = round(tableTotalHeight(shape));
+          const currentColW = round(shape.columnWidths[activeCol - 1] ?? 80);
+          const currentRowH = round(shape.rowHeights[activeRow - 1] ?? 44);
+          const applyTable = (nextTable: Extract<EditorShape, { type: "table" }>) => {
+            onChange({
+              columnWidths: nextTable.columnWidths,
+              rowHeights: nextTable.rowHeights,
+              cells: nextTable.cells,
+            } as Partial<EditorShape>);
+          };
+          return (
+            <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-table`} open>
+              <summary>표 · 셀 편집 ({rows}행 × {cols}열)</summary>
+              <div className="konva-property-detail-grid">
+                <p className="konva-answer-hint konva-field-wide">
+                  캔버스에서 모서리·변 손잡이로 표 크기를, 내부 경계선 드래그로 칸 간격을 조절하세요. 셀을 더블클릭하면 바로 입력됩니다. (Tab: 다음 셀)
+                </p>
+                <NumberField
+                  label="표 전체 너비"
+                  value={totalW}
+                  onChange={(nextW) => applyTable(resizeTableProportionally(shape, nextW, totalH))}
+                />
+                <NumberField
+                  label="표 전체 높이"
+                  value={totalH}
+                  onChange={(nextH) => applyTable(resizeTableProportionally(shape, totalW, nextH))}
+                />
+                <div className="konva-field-wide konva-table-action-grid">
+                  <button type="button" className="konva-mini-btn" onClick={() => applyTable(addTableRow(shape, activeRow))}>+ 행 추가</button>
+                  <button
+                    type="button"
+                    className="konva-mini-btn"
+                    disabled={rows <= 1}
+                    onClick={() => {
+                      applyTable(removeTableRow(shape, activeRow));
+                      onSelectTableCell?.({ shapeId: shape.id, row: Math.max(1, Math.min(rows - 1, activeRow)), col: activeCol });
+                    }}
+                  >
+                    - 행 삭제
+                  </button>
+                  <button type="button" className="konva-mini-btn" onClick={() => applyTable(addTableColumn(shape, activeCol))}>+ 열 추가</button>
+                  <button
+                    type="button"
+                    className="konva-mini-btn"
+                    disabled={cols <= 1}
+                    onClick={() => {
+                      applyTable(removeTableColumn(shape, activeCol));
+                      onSelectTableCell?.({ shapeId: shape.id, row: activeRow, col: Math.max(1, Math.min(cols - 1, activeCol)) });
+                    }}
+                  >
+                    - 열 삭제
+                  </button>
+                  <button type="button" className="konva-mini-btn" onClick={() => applyTable(distributeTableColumnsEvenly(shape))}>열 너비 균등</button>
+                  <button type="button" className="konva-mini-btn" onClick={() => applyTable(distributeTableRowsEvenly(shape))}>행 높이 균등</button>
+                </div>
+                <SelectField
+                  label="선택 행"
+                  value={String(activeRow)}
+                  options={Array.from({ length: rows }, (_, i) => String(i + 1))}
+                  optionLabels={Object.fromEntries(Array.from({ length: rows }, (_, i) => [String(i + 1), `${i + 1}행`]))}
+                  onChange={(val) => onSelectTableCell?.({ shapeId: shape.id, row: Number(val), col: activeCol })}
+                />
+                <SelectField
+                  label="선택 열"
+                  value={String(activeCol)}
+                  options={Array.from({ length: cols }, (_, i) => String(i + 1))}
+                  optionLabels={Object.fromEntries(Array.from({ length: cols }, (_, i) => [String(i + 1), `${i + 1}열`]))}
+                  onChange={(val) => onSelectTableCell?.({ shapeId: shape.id, row: activeRow, col: Number(val) })}
+                />
+                <NumberField
+                  label={`${activeCol}열 너비`}
+                  value={currentColW}
+                  onChange={(val) => {
+                    const nextCols = shape.columnWidths.slice();
+                    nextCols[activeCol - 1] = roundTableNumber(Math.max(MIN_TABLE_COL_WIDTH, val));
+                    onChange({ columnWidths: nextCols } as Partial<EditorShape>);
+                  }}
+                />
+                <NumberField
+                  label={`${activeRow}행 높이`}
+                  value={currentRowH}
+                  onChange={(val) => {
+                    const nextRows = shape.rowHeights.slice();
+                    nextRows[activeRow - 1] = roundTableNumber(Math.max(MIN_TABLE_ROW_HEIGHT, val));
+                    onChange({ rowHeights: nextRows } as Partial<EditorShape>);
+                  }}
+                />
+                <label className="konva-field-wide">
+                  <span>{`${activeRow}행 ${activeCol}열 내용 (글자/숫자)`}</span>
+                  <textarea
+                    rows={2}
+                    value={activeCell.text}
+                    placeholder="셀에 넣을 글자나 숫자를 입력하세요"
+                    onChange={(event) => applyTable(upsertTableCell(shape, activeRow, activeCol, { text: event.target.value }))}
+                  />
+                </label>
+                <NumberField
+                  label="셀 글자 크기"
+                  value={activeCell.fontSize}
+                  onChange={(fontSize) => applyTable(upsertTableCell(shape, activeRow, activeCol, { fontSize: Math.max(8, fontSize) }))}
+                />
+                <SelectField
+                  label="셀 정렬"
+                  value={activeCell.align ?? "center"}
+                  options={["left", "center", "right"]}
+                  optionLabels={{ left: "왼쪽", center: "가운데", right: "오른쪽" }}
+                  onChange={(align) => applyTable(upsertTableCell(shape, activeRow, activeCol, { align: align as "left" | "center" | "right" }))}
+                />
+                <TextField
+                  label="셀 글자 색"
+                  value={activeCell.color}
+                  onChange={(color) => applyTable(upsertTableCell(shape, activeRow, activeCol, { color }))}
+                />
+                <TextField
+                  label="셀 배경 색"
+                  value={activeCell.fill ?? ""}
+                  onChange={(fill) => applyTable(upsertTableCell(shape, activeRow, activeCol, { fill: fill.trim() || undefined }))}
+                />
+                <div className="konva-field-wide konva-table-swatch-row" aria-label="셀 배경 빠른 색">
+                  {[
+                    { label: "없음", value: undefined },
+                    { label: "헤더 회색", value: "#f1f5f9" },
+                    { label: "연초록", value: "#ecfdf5" },
+                    { label: "연노랑", value: "#fef9c3" },
+                    { label: "연파랑", value: "#eff6ff" },
+                  ].map((swatch) => (
+                    <button
+                      key={swatch.label}
+                      type="button"
+                      className="konva-mini-btn"
+                      style={swatch.value ? { background: swatch.value } : undefined}
+                      onClick={() => applyTable(upsertTableCell(shape, activeRow, activeCol, { fill: swatch.value }))}
+                    >
+                      {swatch.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </details>
+          );
+        })() : null}
+        <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-geo`} open={shape.type !== "text" && shape.type !== "table" ? true : undefined}>
           <summary>위치 · 크기</summary>
           <div className="konva-property-detail-grid">
             <ReadOnlyField label="요소 ID" value={shape.id} />

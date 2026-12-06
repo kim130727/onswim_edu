@@ -761,6 +761,28 @@ function rendererTableGroupToProblemObject(base: string, elements: RendererEleme
 
   const columnEdges = [x, ...verticals, x + width];
   const rowEdges = [y, ...horizontals, y + height];
+  const cellBgMap = new Map<string, string>();
+  for (const element of elements) {
+    if (element.type !== "rect") continue;
+    const bgMatch = tableSuffix(sourceId(element), base).match(/^bg_r(\d+)c(\d+)$/);
+    if (!bgMatch) continue;
+    const bgFill = stringValue(element.attributes.fill, "");
+    if (bgFill && bgFill !== "none" && bgFill !== "transparent") {
+      cellBgMap.set(`${bgMatch[1]}:${bgMatch[2]}`, bgFill);
+    }
+  }
+  const cells = elements.flatMap((element) => rendererElementToTableCell(base, element)).map((cell) => {
+    const bgFill = cellBgMap.get(`${cell.row}:${cell.col}`);
+    return bgFill ? { ...cell, fill: bgFill } : cell;
+  });
+  for (const [key, bgFill] of cellBgMap) {
+    const [rowStr, colStr] = key.split(":");
+    const row = Number(rowStr);
+    const col = Number(colStr);
+    if (!cells.some((c) => c.row === row && c.col === col)) {
+      cells.push({ row, col, text: "", fontSize: 20, color: "#111827", align: "center", fill: bgFill });
+    }
+  }
   return {
     id: base,
     type: "table",
@@ -769,7 +791,7 @@ function rendererTableGroupToProblemObject(base: string, elements: RendererEleme
     props: {
       columnWidths: edgesToSpans(columnEdges),
       rowHeights: edgesToSpans(rowEdges),
-      cells: elements.flatMap((element) => rendererElementToTableCell(base, element)),
+      cells,
       fill: stringValue(attrs.fill, "#ffffff"),
       stroke: stringValue(attrs.stroke, "#111827"),
       strokeWidth: numberValue(attrs["stroke-width"], 1),
@@ -810,6 +832,28 @@ function layoutTableGroupToProblemObject(base: string, slots: LayoutSlot[]): Pro
 
   const columnEdges = [x, ...verticals, x + width];
   const rowEdges = [y, ...horizontals, y + height];
+  const cellBgMap = new Map<string, string>();
+  for (const slot of slots) {
+    if (slot.kind !== "rect") continue;
+    const bgMatch = tableSuffix(slot.id, base).match(/^bg_r(\d+)c(\d+)$/);
+    if (!bgMatch) continue;
+    const bgFill = stringValue(slot.content.fill, "");
+    if (bgFill && bgFill !== "none" && bgFill !== "transparent") {
+      cellBgMap.set(`${bgMatch[1]}:${bgMatch[2]}`, bgFill);
+    }
+  }
+  const cells = slots.flatMap((slot) => layoutSlotToTableCell(base, slot)).map((cell) => {
+    const bgFill = cellBgMap.get(`${cell.row}:${cell.col}`);
+    return bgFill ? { ...cell, fill: bgFill } : cell;
+  });
+  for (const [key, bgFill] of cellBgMap) {
+    const [rowStr, colStr] = key.split(":");
+    const row = Number(rowStr);
+    const col = Number(colStr);
+    if (!cells.some((c) => c.row === row && c.col === col)) {
+      cells.push({ row, col, text: "", fontSize: 20, color: "#111827", align: "center", fill: bgFill });
+    }
+  }
   return {
     id: base,
     type: "table",
@@ -818,7 +862,7 @@ function layoutTableGroupToProblemObject(base: string, slots: LayoutSlot[]): Pro
     props: {
       columnWidths: edgesToSpans(columnEdges),
       rowHeights: edgesToSpans(rowEdges),
-      cells: slots.flatMap((slot) => layoutSlotToTableCell(base, slot)),
+      cells,
       fill: stringValue(content.fill, "#ffffff"),
       stroke: stringValue(content.stroke, "#111827"),
       strokeWidth: numberValue(content.stroke_width, 1),
@@ -1315,9 +1359,19 @@ function layoutSlotToProblemObject(problemId: string, slot: LayoutSlot, sourceRe
 }
 
 function rendererElementToTableCell(base: string, element: RendererElement) {
-  if (element.type !== "text") return [];
+  if (element.type !== "text" && element.type !== "text_box") return [];
   const match = tableCellMatch(sourceId(element), base);
   if (!match) return [];
+  const rawAlign = stringValue(element.attributes.align, "");
+  const anchor = stringValue(element.attributes["text-anchor"], "middle");
+  const align: "left" | "center" | "right" =
+    rawAlign === "left" || rawAlign === "center" || rawAlign === "right"
+      ? rawAlign
+      : anchor === "start"
+        ? "left"
+        : anchor === "end"
+          ? "right"
+          : "center";
   return [
     {
       row: match.row,
@@ -1325,6 +1379,7 @@ function rendererElementToTableCell(base: string, element: RendererElement) {
       text: stringValue(element.text, ""),
       fontSize: numberValue(element.attributes["font-size"], 24),
       color: stringValue(element.attributes.fill, "#111827"),
+      align,
     },
   ];
 }
@@ -1333,6 +1388,16 @@ function layoutSlotToTableCell(base: string, slot: LayoutSlot) {
   if (slot.kind !== "text" && slot.kind !== "text_box") return [];
   const match = tableCellMatch(slot.id, base);
   if (!match) return [];
+  const rawAlign = stringValue(slot.content.align, "");
+  const anchor = stringValue(slot.content.anchor, "middle");
+  const align: "left" | "center" | "right" =
+    rawAlign === "left" || rawAlign === "center" || rawAlign === "right"
+      ? rawAlign
+      : anchor === "start"
+        ? "left"
+        : anchor === "end"
+          ? "right"
+          : "center";
   return [
     {
       row: match.row,
@@ -1340,6 +1405,7 @@ function layoutSlotToTableCell(base: string, slot: LayoutSlot) {
       text: stringValue(slot.content.text, ""),
       fontSize: numberValue(slot.content.font_size, 24),
       color: stringValue(slot.content.fill, "#111827"),
+      align,
     },
   ];
 }

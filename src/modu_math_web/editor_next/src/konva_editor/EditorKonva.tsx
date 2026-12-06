@@ -26,6 +26,7 @@ import { scalePathData } from "../utils/pathData";
 import sampleProblem from "../samples/sample_problem.json";
 import { connectorArrowForPreset, connectorKindForPreset } from "./connectorGeometry";
 import { editorDocumentToProblemJson, estimateTextWidth, fittedTextHeight, fractionMathSize, normalizedTextBoxHeight, normalizedTextBoxWidth, problemJsonToEditorDocument } from "./converters";
+import { createDefaultTableShape, resizeTableProportionally, tableTotalHeight, tableTotalWidth } from "./tableUtils";
 import { KONVA_PREVIEW_FONT_FAMILY } from "./fonts";
 import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
@@ -69,6 +70,7 @@ export function EditorKonva() {
     canvas_presentation?: import("../api/editorApi").CanvasPresentation | null;
   }>({ semantic: null, solvable: null, layout: null, renderer: null });
   const [selectedShapeIds, setSelectedShapeIds] = useState<string[]>([]);
+  const [activeTableCell, setActiveTableCell] = useState<{ shapeId: string; row: number; col: number } | null>(null);
   const [selectedProblemId, setSelectedProblemId] = useState(initialProblem.id);
   const [openingProblemId, setOpeningProblemId] = useState<string | null>(null);
   const problemRequestSequenceRef = useRef(0);
@@ -840,80 +842,26 @@ export function EditorKonva() {
   );
 
   const addTable = useCallback(() => {
-    const rows = promptInteger("Rows", 3, 1, 20);
+    const rows = promptInteger("행 수 (Rows)", 3, 1, 20);
     if (rows === null) return;
-    const cols = promptInteger("Columns", 3, 1, 20);
+    const cols = promptInteger("열 수 (Columns)", 3, 1, 20);
     if (cols === null) return;
 
-    const desiredCellWidth = 120;
-    const desiredCellHeight = 56;
-    const box = fitInsertBox(cols * desiredCellWidth, rows * desiredCellHeight, cols * 12, rows * 12);
-    const x = box.x;
-    const y = box.y;
-    const cellWidth = box.width / cols;
-    const cellHeight = box.height / rows;
-    const width = box.width;
-    const height = box.height;
-    const base = nextId("table");
-    const shapes: EditorShape[] = [
-      {
-        id: `${base}_outer`,
-        type: "rect",
-        x,
-        y,
-        width,
-        height,
-        fill: "#ffffff",
-        stroke: "#111827",
-        strokeWidth: 1,
-      },
-    ];
-
-    for (let col = 1; col < cols; col += 1) {
-      shapes.push({
-        id: `${base}_v${col}`,
-        type: "line",
-        x: x + col * cellWidth,
-        y,
-        points: [0, 0, 0, height],
-        stroke: "#111827",
-        strokeWidth: 1,
-      });
+    const desiredCellWidth = 100;
+    const desiredCellHeight = 48;
+    const box = fitInsertBox(cols * desiredCellWidth, rows * desiredCellHeight, cols * 28, rows * 24);
+    const existingIds = new Set(document.shapes.map((shape) => shape.id));
+    let tableId = "slot.table";
+    let suffix = 1;
+    while (existingIds.has(tableId)) {
+      tableId = `slot.table_${suffix}`;
+      suffix += 1;
     }
-
-    for (let row = 1; row < rows; row += 1) {
-      shapes.push({
-        id: `${base}_h${row}`,
-        type: "line",
-        x,
-        y: y + row * cellHeight,
-        points: [0, 0, width, 0],
-        stroke: "#111827",
-        strokeWidth: 1,
-      });
-    }
-
-    for (let row = 0; row < rows; row += 1) {
-      for (let col = 0; col < cols; col += 1) {
-        shapes.push({
-          id: `${base}_r${row + 1}c${col + 1}`,
-          type: "text",
-          x: x + col * cellWidth,
-          y: y + row * cellHeight + 12,
-        text: "",
-        fontSize: 24,
-        fill: "#111827",
-        width: cellWidth,
-        height: fittedTextHeight("", 24, cellWidth),
-        align: "center",
-        lineHeight: 1.25,
-        sourceKind: "text_box",
-      });
-      }
-    }
-
-    addShapes(shapes);
-  }, [addShapes, fitInsertBox, nextId]);
+    const tableShape = createDefaultTableShape(tableId, box.x, box.y, rows, cols, box.width, box.height);
+    addShape(tableShape);
+    setActiveTableCell({ shapeId: tableId, row: 1, col: 1 });
+    setMessage(`${rows}×${cols} 표를 추가했습니다. 모서리·경계선 드래그로 크기를 조절하고 셀을 더블클릭해 입력하세요.`);
+  }, [addShape, document.shapes, fitInsertBox]);
 
   const addGraphPaper = useCallback(() => {
     const rows = promptInteger("Rows", 8, 1, 40);
@@ -1553,6 +1501,8 @@ export function EditorKonva() {
             syncPanel={<PlacementSyncPanel key={selectedProblemId} problemId={selectedProblemId} shapes={document.shapes} selectedIds={selectedShapeIds} onSave={buildCurrentProblem} />}
             shape={selectedShape}
             selectedShapes={selectedShapes}
+            activeTableCell={activeTableCell}
+            onSelectTableCell={setActiveTableCell}
             answerOptions={answerBindingOptions}
             canvas={document.canvas}
             onCanvasChange={updateCanvasSize}
@@ -1900,6 +1850,8 @@ export function EditorKonva() {
             height={document.canvas.height}
             shapes={document.shapes}
             selectedShapeIds={selectedShapeIds}
+            activeTableCell={activeTableCell}
+            onSelectTableCell={setActiveTableCell}
             tutorOverlays={activeTutorOverlays}
             activeTutorOverlayIndex={activeTutorOverlayIndex}
             drawingPreset={drawingPreset}
@@ -2539,6 +2491,9 @@ function shapeBoundsForScaling(shape: EditorShape): { x: number; y: number; widt
     const depth = naturalBaseTenDepth(shape);
     return { x: shape.x, y: shape.y, width: shape.width + depth, height: shape.height + depth };
   }
+  if (shape.type === "table") {
+    return { x: shape.x, y: shape.y, width: tableTotalWidth(shape), height: tableTotalHeight(shape) };
+  }
   return { x: shape.x, y: shape.y, width: shape.width, height: shape.height };
 }
 
@@ -2577,6 +2532,10 @@ function scaleShapeAround(shape: EditorShape, originX: number, originY: number, 
   }
   if (shape.type === "baseTenBlock") {
     return { ...shape, ...commonPatch, width: scaledAtLeast(shape.width, scale, 6), height: scaledAtLeast(shape.height, scale, 6), depth: scaledAtLeast(shape.depth, scale, 0) };
+  }
+  if (shape.type === "table") {
+    const resized = resizeTableProportionally(shape, tableTotalWidth(shape) * scale, tableTotalHeight(shape) * scale);
+    return { ...resized, ...commonPatch };
   }
   if (shape.type === "interactiveWidget") {
     return { ...shape, ...commonPatch, width: scaledAtLeast(shape.width, scale, 80), height: scaledAtLeast(shape.height, scale, 60) };

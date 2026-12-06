@@ -10,7 +10,8 @@ export type EditorShape =
   | ImageShape
   | MathShape
   | BaseTenBlockShape
-  | InteractiveWidgetShape;
+  | InteractiveWidgetShape
+  | TableShape;
 
 export type AnswerInteractionType = "input" | "select";
 export type AnswerRole = "answer" | "result" | "intermediate" | "carry" | "blank" | "choice";
@@ -186,6 +187,28 @@ export type InteractiveWidgetShape = BaseShape & {
   width: number;
   height: number;
   widget: InteractiveWidgetSpec;
+};
+
+export interface TableCellData {
+  row: number;
+  col: number;
+  text: string;
+  fontSize: number;
+  color: string;
+  align?: "left" | "center" | "right";
+  fill?: string;
+}
+
+export type TableShape = BaseShape & {
+  type: "table";
+  columnWidths: number[];
+  rowHeights: number[];
+  cells: TableCellData[];
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  sourceSlotIds?: string[];
+  dividerKinds?: Record<string, "line" | "rect">;
 };
 
 export interface EditorShapeDocument {

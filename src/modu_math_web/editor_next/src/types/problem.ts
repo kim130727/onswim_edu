@@ -80,6 +80,8 @@ export interface TableCell {
   text: string;
   fontSize: number;
   color: string;
+  align?: "left" | "center" | "right";
+  fill?: string;
 }
 
 export interface TableProps extends Record<string, unknown> {

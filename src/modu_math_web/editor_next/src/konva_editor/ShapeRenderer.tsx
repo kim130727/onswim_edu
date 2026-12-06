@@ -12,10 +12,12 @@ import { estimateWrappedTextHeight, layoutInlineMathLines, measureFractionLayout
 import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";
 import { renderLatexToSvgDataUrl } from "./latexRenderer";
 import { pathDataForShape } from "./shapeGeometry";
+import { getTableCell, tableColumnEdges, tableRowEdges, tableTotalHeight, tableTotalWidth } from "./tableUtils";
 
 interface ShapeRendererProps {
   shape: EditorShape;
   isSelected: boolean;
+  activeTableCell?: { row: number; col: number } | null;
   interactive?: boolean;
   nodeRef: (node: Konva.Node | null) => void;
   onSelect: (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
@@ -26,7 +28,7 @@ interface ShapeRendererProps {
   onContextMenu: (event: Konva.KonvaEventObject<MouseEvent>) => void;
 }
 
-export function ShapeRenderer({ shape, isSelected, nodeRef, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu }: ShapeRendererProps) {
+export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu }: ShapeRendererProps) {
   const common = {
     id: shape.id,
     ref: nodeRef,
@@ -151,9 +153,142 @@ export function ShapeRenderer({ shape, isSelected, nodeRef, interactive = true, 
       return <MathShapeRenderer shape={shape} common={common} />;
     case "baseTenBlock":
       return <BaseTenBlockRenderer shape={shape} common={common} />;
+    case "table":
+      return <TableShapeRenderer shape={shape} isSelected={isSelected} activeCell={activeTableCell} common={common} />;
     case "interactiveWidget":
       return <InteractiveWidgetPreviewRenderer shape={shape} isSelected={isSelected} common={common} />;
   }
+}
+
+function TableShapeRenderer({
+  shape,
+  isSelected,
+  activeCell,
+  common,
+}: {
+  shape: Extract<EditorShape, { type: "table" }>;
+  isSelected: boolean;
+  activeCell?: { row: number; col: number } | null;
+  common: Record<string, unknown>;
+}) {
+  const totalW = tableTotalWidth(shape);
+  const totalH = tableTotalHeight(shape);
+  const colEdges = tableColumnEdges(shape.columnWidths);
+  const rowEdges = tableRowEdges(shape.rowHeights);
+  const stroke = shape.stroke ?? "#111827";
+  const strokeWidth = shape.strokeWidth ?? 1.2;
+  const rows = shape.rowHeights.length;
+  const cols = shape.columnWidths.length;
+
+  return (
+    <Group {...common} width={totalW} height={totalH}>
+      {/* Outer table background */}
+      <Rect
+        x={0}
+        y={0}
+        width={totalW}
+        height={totalH}
+        fill={normalizeFill(shape.fill ?? "#ffffff")}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+      {/* Per-cell background shading */}
+      {shape.cells.map((cell) => {
+        if (!cell.fill || cell.fill === "none" || cell.fill === "transparent") return null;
+        const left = colEdges[cell.col - 1];
+        const right = colEdges[cell.col];
+        const top = rowEdges[cell.row - 1];
+        const bottom = rowEdges[cell.row];
+        if (left === undefined || right === undefined || top === undefined || bottom === undefined) return null;
+        return (
+          <Rect
+            key={`bg-r${cell.row}c${cell.col}`}
+            x={left}
+            y={top}
+            width={Math.max(1, right - left)}
+            height={Math.max(1, bottom - top)}
+            fill={cell.fill}
+            listening={false}
+          />
+        );
+      })}
+      {/* Vertical internal grid lines */}
+      {colEdges.slice(1, -1).map((edgeX, idx) => (
+        <Line
+          key={`v-${idx + 1}`}
+          points={[edgeX, 0, edgeX, totalH]}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          listening={false}
+        />
+      ))}
+      {/* Horizontal internal grid lines */}
+      {rowEdges.slice(1, -1).map((edgeY, idx) => (
+        <Line
+          key={`h-${idx + 1}`}
+          points={[0, edgeY, totalW, edgeY]}
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          listening={false}
+        />
+      ))}
+      {/* Outer crisp border overlay so cell fills never cover outer border */}
+      <Rect
+        x={0}
+        y={0}
+        width={totalW}
+        height={totalH}
+        fill="transparent"
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+        listening={false}
+      />
+      {/* Cell text contents */}
+      {Array.from({ length: rows }, (_, rIdx) =>
+        Array.from({ length: cols }, (_, cIdx) => {
+          const row = rIdx + 1;
+          const col = cIdx + 1;
+          const cell = getTableCell(shape, row, col);
+          if (!cell.text) return null;
+          const left = colEdges[cIdx];
+          const top = rowEdges[rIdx];
+          const cellW = Math.max(8, colEdges[cIdx + 1] - left);
+          const cellH = Math.max(8, rowEdges[rIdx + 1] - top);
+          return (
+            <Text
+              key={`txt-r${row}c${col}`}
+              x={left + 6}
+              y={top + 2}
+              width={Math.max(4, cellW - 12)}
+              height={Math.max(4, cellH - 4)}
+              text={cell.text}
+              fontSize={cell.fontSize || 20}
+              fontFamily={KONVA_PREVIEW_FONT_FAMILY}
+              fill={cell.color || "#111827"}
+              align={cell.align ?? "center"}
+              verticalAlign="middle"
+              lineHeight={1.25}
+              wrap="word"
+              listening={false}
+            />
+          );
+        }),
+      )}
+      {/* PowerPoint-style active cell highlight */}
+      {isSelected && activeCell && activeCell.row >= 1 && activeCell.row <= rows && activeCell.col >= 1 && activeCell.col <= cols ? (
+        <Rect
+          x={colEdges[activeCell.col - 1] + 1}
+          y={rowEdges[activeCell.row - 1] + 1}
+          width={Math.max(2, colEdges[activeCell.col] - colEdges[activeCell.col - 1] - 2)}
+          height={Math.max(2, rowEdges[activeCell.row] - rowEdges[activeCell.row - 1] - 2)}
+          fill="rgba(37, 99, 235, 0.07)"
+          stroke="#2563eb"
+          strokeWidth={2}
+          listening={false}
+        />
+      ) : null}
+    </Group>
+  );
 }
 
 function InteractiveWidgetPreviewRenderer({

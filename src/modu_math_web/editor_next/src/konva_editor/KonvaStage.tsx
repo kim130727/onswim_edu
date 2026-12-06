@@ -4,7 +4,7 @@ import type Konva from "konva";
 import { InteractiveWidgetHost } from "@modu/student-renderer";
 import { InlineMathText } from "../../../../../packages/student-renderer/src/inlineMath";
 import type { CanvasPresentation, TutorRendererOverlay } from "../api/editorApi";
-import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape } from "../types/editorShape";
+import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape, TableShape } from "../types/editorShape";
 import { scalePathData } from "../utils/pathData";
 import { connectorArrowForPreset, connectorBounds, connectorControl, connectorEnd, connectorKindForPreset, connectorPathData, connectorStart } from "./connectorGeometry";
 import { estimateTextWidth, fittedTextHeight, normalizedTextBoxHeight, normalizedTextBoxWidth } from "./converters";
@@ -13,6 +13,20 @@ import { KONVA_PREVIEW_FONT_FAMILY, KONVA_PREVIEW_FONT_LOAD_SPEC } from "./fonts
 import { ShapeRenderer } from "./ShapeRenderer";
 import { RichMathTextEditor } from "./RichMathTextEditor";
 import { adjustableShapePoint } from "./shapeGeometry";
+import {
+  getTableCell,
+  hitTestTableCell,
+  MIN_TABLE_COL_WIDTH,
+  MIN_TABLE_ROW_HEIGHT,
+  resizeTableColumnDivider,
+  resizeTableProportionally,
+  resizeTableRowDivider,
+  tableColumnEdges,
+  tableRowEdges,
+  tableTotalHeight,
+  tableTotalWidth,
+  upsertTableCell,
+} from "./tableUtils";
 import type { ShapePreset } from "./KonvaToolbar";
 import {
   answerSlotReviews,
@@ -44,6 +58,8 @@ interface KonvaStageProps {
   reviewPanel?: ReactNode;
   onSelectShapes: (ids: string[]) => void;
   onChangeShapes: (shapes: EditorShape[]) => void;
+  activeTableCell?: { shapeId: string; row: number; col: number } | null;
+  onSelectTableCell?: (cell: { shapeId: string; row: number; col: number } | null) => void;
   onConvertShapesToAnswer?: (ids: string[]) => void;
   onRestoreShapesFromAnswer?: (ids: string[]) => void;
   onEditPresentationShape?: (id: string) => void;
@@ -75,6 +91,8 @@ export function KonvaStage({
   reviewPanel,
   onSelectShapes,
   onChangeShapes,
+  activeTableCell = null,
+  onSelectTableCell,
   onConvertShapesToAnswer,
   onRestoreShapesFromAnswer,
   onEditPresentationShape,
@@ -100,6 +118,13 @@ export function KonvaStage({
   const drawStartRef = useRef<CanvasPoint | null>(null);
   const drawPointsRef = useRef<CanvasPoint[]>([]);
   const tutorTextEditorRef = useRef<HTMLTextAreaElement | null>(null);
+  const tableCellEditorRef = useRef<HTMLTextAreaElement | null>(null);
+  const [editingTableCell, setEditingTableCell] = useState<{
+    shapeId: string;
+    row: number;
+    col: number;
+    text: string;
+  } | null>(null);
   const [viewport, setViewport] = useState({ width: 900, height: 640 });
   const [selectionRect, setSelectionRect] = useState<CanvasRect | null>(null);
   const [drawingPreview, setDrawingPreview] = useState<EditorShape | null>(null);
@@ -340,6 +365,29 @@ export function KonvaStage({
             shape.id === selectedShapeIds[0] && shape.type === "path" && !shape.locked && Boolean(adjustableShapePoint(shape)),
         ) ?? null
       : null;
+  const selectedTable =
+    !answerReviewMode && selectedShapeIds.length === 1
+      ? shapes.find(
+          (shape): shape is TableShape =>
+            shape.id === selectedShapeIds[0] && shape.type === "table" && !shape.locked,
+        ) ?? null
+      : null;
+
+  useEffect(() => {
+    if (!editingTableCell) return;
+    if (!selectedShapeIds.includes(editingTableCell.shapeId)) {
+      setEditingTableCell(null);
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => {
+      const el = tableCellEditorRef.current;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [editingTableCell?.shapeId, editingTableCell?.row, editingTableCell?.col, selectedShapeIds]);
   const hasImageSelected = !answerReviewMode && selectedShapeIds.some((id) => shapes.find((shape) => shape.id === id)?.type === "image");
 
   const pointFromEvent = (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
@@ -352,10 +400,32 @@ export function KonvaStage({
     };
   };
 
+  const openTableCellEditor = (table: TableShape, row: number, col: number) => {
+    const cell = getTableCell(table, row, col);
+    onSelectTableCell?.({ shapeId: table.id, row, col });
+    setEditingTableCell({ shapeId: table.id, row, col, text: cell.text });
+  };
+
+  const hitTableCellFromEvent = (table: TableShape, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    const point = pointFromEvent(event);
+    if (!point) return null;
+    const localX = point.x - table.x;
+    const localY = point.y - table.y;
+    return hitTestTableCell(table, localX, localY);
+  };
+
   const selectShape = (shapeId: string, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     if ("button" in event.evt && event.evt.button !== 0) return;
     event.cancelBubble = true;
     const additive = isAdditiveSelection(event.evt);
+    const targetShape = shapesById.get(shapeId);
+    if (!additive && targetShape?.type === "table") {
+      const hit = hitTableCellFromEvent(targetShape, event);
+      onSelectTableCell?.(hit ? { shapeId, row: hit.row, col: hit.col } : { shapeId, row: 1, col: 1 });
+    } else if (!additive) {
+      onSelectTableCell?.(null);
+      setEditingTableCell(null);
+    }
     if (!additive) {
       onSelectShapes([shapeId]);
       return;
@@ -1001,6 +1071,11 @@ export function KonvaStage({
               key={shape.id}
               shape={shape}
               isSelected={selectedIdSet.has(shape.id)}
+              activeTableCell={
+                shape.type === "table" && activeTableCell?.shapeId === shape.id
+                  ? { row: activeTableCell.row, col: activeTableCell.col }
+                  : null
+              }
               interactive={!answerReviewMode}
               nodeRef={(node) => {
                 shapeRefs.current[shape.id] = node;
@@ -1013,7 +1088,14 @@ export function KonvaStage({
                       onSelectShapes([shape.id]);
                       setInteractingWidgetId(shape.id);
                     }
-                  : undefined
+                  : shape.type === "table" && !answerReviewMode && !shape.locked
+                    ? (event) => {
+                        event.cancelBubble = true;
+                        onSelectShapes([shape.id]);
+                        const hit = hitTableCellFromEvent(shape, event) ?? { row: 1, col: 1 };
+                        openTableCellEditor(shape, hit.row, hit.col);
+                      }
+                    : undefined
               }
               onDragStart={() => startShapeDrag(shape.id)}
               onDragMove={(event) => moveSelectedShapes(shape.id, event)}
@@ -1245,6 +1327,13 @@ export function KonvaStage({
               onDragEnd={(event) => updatePathAdjustment(selectedAdjustablePath, event)}
             />
           ) : null}
+          {selectedTable ? (
+            <TableDividerHandles
+              table={selectedTable}
+              scale={scale}
+              onUpdate={(nextTable) => onChangeShapes([nextTable])}
+            />
+          ) : null}
         </Layer>
       </Stage>
       </div>
@@ -1273,6 +1362,70 @@ export function KonvaStage({
         <AnswerPanelPreview answerOptions={answerOptions} />
       ) : null}
       {answerReviewMode && !reviewPanel && answerPresentationMode === "choice" && answerChoices.length > 0 ? <AnswerChoicePanelPreview choices={answerChoices} /> : null}
+      {!answerReviewMode && editingTableCell ? (() => {
+        const table = shapesById.get(editingTableCell.shapeId);
+        if (!table || table.type !== "table") return null;
+        const colEdges = tableColumnEdges(table.columnWidths);
+        const rowEdges = tableRowEdges(table.rowHeights);
+        const cIdx = editingTableCell.col - 1;
+        const rIdx = editingTableCell.row - 1;
+        if (cIdx < 0 || rIdx < 0 || cIdx >= table.columnWidths.length || rIdx >= table.rowHeights.length) return null;
+        const cellLeft = colEdges[cIdx];
+        const cellTop = rowEdges[rIdx];
+        const cellW = Math.max(24, colEdges[cIdx + 1] - cellLeft);
+        const cellH = Math.max(20, rowEdges[rIdx + 1] - cellTop);
+        const cellData = getTableCell(table, editingTableCell.row, editingTableCell.col);
+        const rows = table.rowHeights.length;
+        const cols = table.columnWidths.length;
+        const moveToCell = (nextRow: number, nextCol: number) => {
+          const clampedRow = Math.max(1, Math.min(rows, nextRow));
+          const clampedCol = Math.max(1, Math.min(cols, nextCol));
+          openTableCellEditor(table, clampedRow, clampedCol);
+        };
+        return (
+          <textarea
+            ref={tableCellEditorRef}
+            className="konva-overlay-text-editor konva-table-cell-editor"
+            aria-label={`표 셀 ${editingTableCell.row}행 ${editingTableCell.col}열`}
+            value={editingTableCell.text}
+            style={{
+              left: offsetX + (table.x + cellLeft) * scale,
+              top: offsetY + (table.y + cellTop) * scale,
+              width: Math.max(36, cellW * scale),
+              height: Math.max(28, cellH * scale),
+              fontSize: Math.max(12, (cellData.fontSize || 20) * scale),
+              color: cellData.color || "#111827",
+              textAlign: cellData.align ?? "center",
+              background: cellData.fill || table.fill || "#ffffff",
+            }}
+            onChange={(event) => {
+              const text = event.target.value;
+              setEditingTableCell((current) => (current ? { ...current, text } : current));
+              onChangeShapes([upsertTableCell(table, editingTableCell.row, editingTableCell.col, { text })]);
+            }}
+            onBlur={() => setEditingTableCell(null)}
+            onPointerDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setEditingTableCell(null);
+              } else if (event.key === "Tab") {
+                event.preventDefault();
+                const linear = (editingTableCell.row - 1) * cols + (editingTableCell.col - 1);
+                const nextLinear = event.shiftKey ? linear - 1 : linear + 1;
+                if (nextLinear >= 0 && nextLinear < rows * cols) {
+                  moveToCell(Math.floor(nextLinear / cols) + 1, (nextLinear % cols) + 1);
+                } else {
+                  setEditingTableCell(null);
+                }
+              } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                setEditingTableCell(null);
+              }
+            }}
+          />
+        );
+      })() : null}
       {!answerReviewMode && editingTutorLabel ? (
         <textarea
           ref={tutorTextEditorRef}
@@ -1842,6 +1995,8 @@ function shapeBounds(shape: EditorShape): CanvasRect {
   } else if (shape.type === "baseTenBlock") {
     const depth = naturalBaseTenDepth(shape);
     bounds = { x: shape.x, y: shape.y, width: shape.width + depth, height: shape.height + depth };
+  } else if (shape.type === "table") {
+    bounds = { x: shape.x, y: shape.y, width: tableTotalWidth(shape), height: tableTotalHeight(shape) };
   } else {
     bounds = { x: shape.x, y: shape.y, width: shape.width, height: shape.height };
   }
@@ -2053,6 +2208,9 @@ function drawingEndPoint(shape: EditorShape): CanvasPoint {
   }
   if (shape.type === "path" || shape.type === "rect" || shape.type === "image" || shape.type === "math" || shape.type === "interactiveWidget") {
     return { x: shape.x + shape.width, y: shape.y + shape.height };
+  }
+  if (shape.type === "table") {
+    return { x: shape.x + tableTotalWidth(shape), y: shape.y + tableTotalHeight(shape) };
   }
   if (shape.type === "baseTenBlock") {
     const depth = naturalBaseTenDepth(shape);
@@ -2363,6 +2521,17 @@ function shapeFromNode(shape: EditorShape, node: Konva.Node, scaleTextFont = fal
       height: size.height,
     };
   }
+  if (shape.type === "table") {
+    const nextWidth = tableTotalWidth(shape) * Math.abs(scaleX);
+    const nextHeight = tableTotalHeight(shape) * Math.abs(scaleY);
+    const resized = resizeTableProportionally(shape, nextWidth, nextHeight);
+    return {
+      ...resized,
+      x: roundStageNumber(node.x()),
+      y: roundStageNumber(node.y()),
+      rotation: roundStageNumber(node.rotation()),
+    };
+  }
   if (shape.type === "baseTenBlock") {
     const depthScale = (Math.abs(scaleX) + Math.abs(scaleY)) / 2;
     return {
@@ -2435,5 +2604,157 @@ function scaledNodeSize(width: number, height: number, scaleX: number, scaleY: n
     width: roundStageNumber(Math.max(minWidth, width * Math.abs(scaleX))),
     height: roundStageNumber(Math.max(minHeight, height * Math.abs(scaleY))),
   };
+}
+
+function TableDividerHandles({
+  table,
+  scale,
+  onUpdate,
+}: {
+  table: TableShape;
+  scale: number;
+  onUpdate: (next: TableShape) => void;
+}) {
+  const [hovered, setHovered] = useState<string | null>(null);
+  const colEdges = tableColumnEdges(table.columnWidths);
+  const rowEdges = tableRowEdges(table.rowHeights);
+  const totalW = tableTotalWidth(table);
+  const totalH = tableTotalHeight(table);
+  const hitThickness = Math.max(8, 10 / Math.max(0.25, scale));
+  const halfHit = hitThickness / 2;
+
+  const setCursor = (event: Konva.KonvaEventObject<MouseEvent | DragEvent>, cursor: string) => {
+    const container = event.target.getStage()?.container();
+    if (container) container.style.cursor = cursor;
+  };
+
+  return (
+    <Group x={table.x} y={table.y} rotation={table.rotation ?? 0}>
+      {/* Internal vertical column dividers */}
+      {colEdges.slice(1, -1).map((edgeX, index) => {
+        const dividerIndex = index + 1;
+        const key = `col-${dividerIndex}`;
+        const prevEdge = colEdges[dividerIndex - 1];
+        const nextEdge = colEdges[dividerIndex + 1];
+        const isHot = hovered === key;
+        return (
+          <Group key={key}>
+            {isHot ? (
+              <Line
+                points={[edgeX, 0, edgeX, totalH]}
+                stroke="#2563eb"
+                strokeWidth={Math.max(1.5, 2 / Math.max(0.25, scale))}
+                dash={[4, 3]}
+                listening={false}
+              />
+            ) : null}
+            <Rect
+              x={edgeX - halfHit}
+              y={0}
+              width={hitThickness}
+              height={totalH}
+              fill="transparent"
+              draggable
+              onMouseEnter={(event) => {
+                setHovered(key);
+                setCursor(event, "col-resize");
+              }}
+              onMouseLeave={(event) => {
+                setHovered((cur) => (cur === key ? null : cur));
+                setCursor(event, "default");
+              }}
+              onDragStart={(event) => {
+                event.cancelBubble = true;
+                setHovered(key);
+                setCursor(event, "col-resize");
+              }}
+              onDragMove={(event) => {
+                event.cancelBubble = true;
+                const node = event.target;
+                const rawLocalX = node.x() + halfHit;
+                const clampedX = Math.max(prevEdge + MIN_TABLE_COL_WIDTH, Math.min(nextEdge - MIN_TABLE_COL_WIDTH, rawLocalX));
+                node.x(clampedX - halfHit);
+                node.y(0);
+                onUpdate(resizeTableColumnDivider(table, dividerIndex, clampedX));
+              }}
+              onDragEnd={(event) => {
+                event.cancelBubble = true;
+                const node = event.target;
+                const rawLocalX = node.x() + halfHit;
+                const clampedX = Math.max(prevEdge + MIN_TABLE_COL_WIDTH, Math.min(nextEdge - MIN_TABLE_COL_WIDTH, rawLocalX));
+                node.x(clampedX - halfHit);
+                node.y(0);
+                setHovered(null);
+                setCursor(event, "default");
+                onUpdate(resizeTableColumnDivider(table, dividerIndex, clampedX));
+              }}
+            />
+          </Group>
+        );
+      })}
+      {/* Internal horizontal row dividers */}
+      {rowEdges.slice(1, -1).map((edgeY, index) => {
+        const dividerIndex = index + 1;
+        const key = `row-${dividerIndex}`;
+        const prevEdge = rowEdges[dividerIndex - 1];
+        const nextEdge = rowEdges[dividerIndex + 1];
+        const isHot = hovered === key;
+        return (
+          <Group key={key}>
+            {isHot ? (
+              <Line
+                points={[0, edgeY, totalW, edgeY]}
+                stroke="#2563eb"
+                strokeWidth={Math.max(1.5, 2 / Math.max(0.25, scale))}
+                dash={[4, 3]}
+                listening={false}
+              />
+            ) : null}
+            <Rect
+              x={0}
+              y={edgeY - halfHit}
+              width={totalW}
+              height={hitThickness}
+              fill="transparent"
+              draggable
+              onMouseEnter={(event) => {
+                setHovered(key);
+                setCursor(event, "row-resize");
+              }}
+              onMouseLeave={(event) => {
+                setHovered((cur) => (cur === key ? null : cur));
+                setCursor(event, "default");
+              }}
+              onDragStart={(event) => {
+                event.cancelBubble = true;
+                setHovered(key);
+                setCursor(event, "row-resize");
+              }}
+              onDragMove={(event) => {
+                event.cancelBubble = true;
+                const node = event.target;
+                const rawLocalY = node.y() + halfHit;
+                const clampedY = Math.max(prevEdge + MIN_TABLE_ROW_HEIGHT, Math.min(nextEdge - MIN_TABLE_ROW_HEIGHT, rawLocalY));
+                node.x(0);
+                node.y(clampedY - halfHit);
+                onUpdate(resizeTableRowDivider(table, dividerIndex, clampedY));
+              }}
+              onDragEnd={(event) => {
+                event.cancelBubble = true;
+                const node = event.target;
+                const rawLocalY = node.y() + halfHit;
+                const clampedY = Math.max(prevEdge + MIN_TABLE_ROW_HEIGHT, Math.min(nextEdge - MIN_TABLE_ROW_HEIGHT, rawLocalY));
+                node.x(0);
+                node.y(clampedY - halfHit);
+                setHovered(null);
+                setCursor(event, "default");
+                onUpdate(resizeTableRowDivider(table, dividerIndex, clampedY));
+              }}
+            />
+          </Group>
+        );
+      })}
+    </Group>
+  );
 }
 

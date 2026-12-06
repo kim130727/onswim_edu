@@ -329,6 +329,37 @@ function problemObjectToEditorShape(object: ProblemObject, canvas: ProblemCanvas
           stringProp(object.props.transform),
         ),
       ];
+    case "table":
+      return [
+        applySvgTransform(
+          {
+            id: object.id,
+            type: "table",
+            x: object.x,
+            y: object.y,
+            columnWidths: object.props.columnWidths.length ? object.props.columnWidths : [100, 100],
+            rowHeights: object.props.rowHeights.length ? object.props.rowHeights : [44, 44],
+            cells: object.props.cells.map((cell) => ({
+              row: cell.row,
+              col: cell.col,
+              text: cell.text,
+              fontSize: cell.fontSize,
+              color: cell.color,
+              align: cell.align,
+              fill: cell.fill,
+            })),
+            fill: object.props.fill ?? "#ffffff",
+            stroke: object.props.stroke ?? "#111827",
+            strokeWidth: object.props.strokeWidth ?? 1,
+            sourceSlotIds: object.props.sourceSlotIds,
+            dividerKinds: object.props.dividerKinds,
+            ...regionProps,
+            ...answerProps,
+            visible: true,
+          },
+          stringProp(object.props.transform),
+        ),
+      ];
     case "interactive_widget":
       return [
         applySvgTransform(
@@ -473,6 +504,7 @@ function isSupportedProblemObject(object: ProblemObject): boolean {
     object.type === "basic_shape" ||
     object.type === "image" ||
     object.type === "path" ||
+    object.type === "table" ||
     object.type === "interactive_widget"
   );
 }
@@ -679,6 +711,36 @@ function editorShapeToProblemObject(shape: EditorShape): ProblemObject[] {
       ];
     case "baseTenBlock":
       return baseTenBlockToProblemObjects(shape);
+    case "table":
+      return [
+        {
+          id: shape.id,
+          type: "table",
+          x: shapeBaseX(shape),
+          y: shapeBaseY(shape),
+          props: {
+            columnWidths: shape.columnWidths,
+            rowHeights: shape.rowHeights,
+            cells: shape.cells.map((cell) => ({
+              row: cell.row,
+              col: cell.col,
+              text: cell.text,
+              fontSize: cell.fontSize,
+              color: cell.color,
+              ...(cell.align ? { align: cell.align } : {}),
+              ...(cell.fill ? { fill: cell.fill } : {}),
+            })),
+            fill: shape.fill ?? "#ffffff",
+            stroke: shape.stroke ?? "#111827",
+            strokeWidth: shape.strokeWidth ?? 1,
+            ...(shape.sourceSlotIds ? { sourceSlotIds: shape.sourceSlotIds } : {}),
+            ...(shape.dividerKinds ? { dividerKinds: shape.dividerKinds } : {}),
+            ...regionProps,
+            ...answerProps,
+            ...transformProps(shape),
+          },
+        },
+      ];
     case "interactiveWidget":
       return [
         {

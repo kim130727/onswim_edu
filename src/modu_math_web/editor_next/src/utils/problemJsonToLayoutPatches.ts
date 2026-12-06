@@ -48,8 +48,9 @@ function canvasPatches(base: ProblemJson, next: ProblemJson): LayoutPatch[] {
 
 function objectPatches(baseObject: ProblemObject | undefined, object: ProblemObject, baseObjects: ProblemObject[]): LayoutPatch[] {
   if (object.type === "table") {
-    if (baseObject?.type === "table") return tableUpdatePatches(baseObject, object);
-    return tableSlotPatches(object);
+    const regionId = inferRegionId(object, baseObjects);
+    if (baseObject?.type === "table") return tableUpdatePatches(baseObject, object, regionId);
+    return tableSlotPatches(object, new Set(), regionId);
   }
   if (!baseObject) return [addPatch(object, inferRegionId(object, baseObjects))];
   const patch = updatePatch(baseObject, object);
@@ -446,7 +447,7 @@ function samePatchValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function tableUpdatePatches(base: TableObject, next: TableObject): LayoutPatch[] {
+function tableUpdatePatches(base: TableObject, next: TableObject, regionId?: string): LayoutPatch[] {
   if (!tableStructureChanged(base, next)) {
     const dx = next.x - base.x;
     const dy = next.y - base.y;
@@ -463,45 +464,77 @@ function tableUpdatePatches(base: TableObject, next: TableObject): LayoutPatch[]
     ];
   }
 
-  return tableSlotPatches(next);
+  const existingIds = new Set(base.props.sourceSlotIds ?? tableSlotIds(base));
+  const patches = tableSlotPatches(next, existingIds, regionId);
+  const nextIds = new Set(patches.map((patch) => patch.target));
+  for (const id of existingIds) {
+    if (!nextIds.has(id)) {
+      patches.push({ target: id, op: "delete" });
+    }
+  }
+  return patches;
 }
 
-function tableSlotPatches(object: TableObject): LayoutPatch[] {
-  const patches: LayoutPatch[] = [
-    {
-      target: `${object.id}.outer`,
-      op: "update",
-      value: tableOuterFields(object),
-    },
-  ];
+function tableSlotPatches(object: TableObject, existingIds: Set<string>, regionId?: string): LayoutPatch[] {
+  const patches: LayoutPatch[] = [];
+  const pushSlot = (target: string, kind: "rect" | "line" | "text_box" | "text", content: Record<string, unknown>) => {
+    if (existingIds.has(target)) {
+      patches.push({ target, op: "update", value: content });
+    } else {
+      const value: Record<string, unknown> = { kind, content };
+      if (regionId) value.region_id = regionId;
+      patches.push({ target, op: "add", value });
+    }
+  };
+
+  pushSlot(`${object.id}.outer`, "rect", tableOuterFields(object));
 
   const xEdges = tableEdges(object.x, object.props.columnWidths);
   const yEdges = tableEdges(object.y, object.props.rowHeights);
   const tableWidth = sum(object.props.columnWidths);
   const tableHeight = sum(object.props.rowHeights);
 
+  // Per-cell background shading (rendered behind grid lines & cell text)
+  for (const cell of object.props.cells) {
+    if (!cell.fill || cell.fill === "none" || cell.fill === "transparent") continue;
+    const left = xEdges[cell.col - 1];
+    const right = xEdges[cell.col];
+    const top = yEdges[cell.row - 1];
+    const bottom = yEdges[cell.row];
+    if (left === undefined || right === undefined || top === undefined || bottom === undefined) continue;
+    pushSlot(`${object.id}.bg_r${cell.row}c${cell.col}`, "rect", {
+      x: round(left),
+      y: round(top),
+      width: round(Math.max(1, right - left)),
+      height: round(Math.max(1, bottom - top)),
+      fill: cell.fill,
+      stroke: "none",
+      stroke_width: 0,
+    });
+  }
+
   for (let index = 1; index < xEdges.length - 1; index += 1) {
     const target = `${object.id}.v${index}`;
-    patches.push({
+    const isRect = object.props.dividerKinds?.[target] === "rect";
+    pushSlot(
       target,
-      op: "update",
-      value:
-        object.props.dividerKinds?.[target] === "rect"
-          ? tableVerticalRectDividerFields(object, xEdges[index], tableHeight)
-          : tableVerticalLineDividerFields(object, xEdges[index], tableHeight),
-    });
+      isRect ? "rect" : "line",
+      isRect
+        ? tableVerticalRectDividerFields(object, xEdges[index], tableHeight)
+        : tableVerticalLineDividerFields(object, xEdges[index], tableHeight),
+    );
   }
 
   for (let index = 1; index < yEdges.length - 1; index += 1) {
     const target = `${object.id}.h${index}`;
-    patches.push({
+    const isRect = object.props.dividerKinds?.[target] === "rect";
+    pushSlot(
       target,
-      op: "update",
-      value:
-        object.props.dividerKinds?.[target] === "rect"
-          ? tableHorizontalRectDividerFields(object, yEdges[index], tableWidth)
-          : tableHorizontalLineDividerFields(object, yEdges[index], tableWidth),
-    });
+      isRect ? "rect" : "line",
+      isRect
+        ? tableHorizontalRectDividerFields(object, yEdges[index], tableWidth)
+        : tableHorizontalLineDividerFields(object, yEdges[index], tableWidth),
+    );
   }
 
   for (const cell of object.props.cells) {
@@ -510,20 +543,40 @@ function tableSlotPatches(object: TableObject): LayoutPatch[] {
     const top = yEdges[cell.row - 1];
     const bottom = yEdges[cell.row];
     if (left === undefined || right === undefined || top === undefined || bottom === undefined) continue;
-    const fontSize = cell.fontSize || 24;
-    patches.push({
-      target: `${object.id}.r${cell.row}c${cell.col}`,
-      op: "update",
-      value: {
+    const fontSize = cell.fontSize || 20;
+    const target = `${object.id}.r${cell.row}c${cell.col}`;
+    const align = cell.align ?? "center";
+    if (existingIds.has(target)) {
+      const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
+      const anchorX = align === "left" ? left + 8 : align === "right" ? right - 8 : (left + right) / 2;
+      patches.push({
+        target,
+        op: "update",
+        value: {
+          text: cell.text,
+          x: round(anchorX),
+          y: round(Math.max(top + fontSize, top + (bottom - top - fontSize) / 2 + fontSize)),
+          font_size: round(fontSize),
+          max_width: round(Math.max(8, right - left - 12)),
+          anchor,
+          align,
+          fill: cell.color || "#111827",
+        },
+      });
+    } else if (cell.text.trim() !== "") {
+      pushSlot(target, "text_box", {
         text: cell.text,
-        x: round((left + right) / 2),
-        y: round(Math.max(top + fontSize, top + (bottom - top - fontSize) / 2 + fontSize)),
+        x: round(left + 4),
+        y: round(top + 2),
+        width: round(Math.max(12, right - left - 8)),
+        height: round(Math.max(16, bottom - top - 4)),
         font_size: round(fontSize),
-        max_width: round(Math.max(8, right - left - 20)),
-        anchor: "middle",
+        align,
+        valign: "middle",
+        line_height: 1.25,
         fill: cell.color || "#111827",
-      },
-    });
+      });
+    }
   }
 
   return patches;
@@ -591,7 +644,12 @@ function tableSlotIds(object: TableObject): string[] {
   const ids = [`${object.id}.outer`];
   for (let col = 1; col < object.props.columnWidths.length; col += 1) ids.push(`${object.id}.v${col}`);
   for (let row = 1; row < object.props.rowHeights.length; row += 1) ids.push(`${object.id}.h${row}`);
-  for (const cell of object.props.cells) ids.push(`${object.id}.r${cell.row}c${cell.col}`);
+  for (const cell of object.props.cells) {
+    if (cell.fill && cell.fill !== "none" && cell.fill !== "transparent") {
+      ids.push(`${object.id}.bg_r${cell.row}c${cell.col}`);
+    }
+    ids.push(`${object.id}.r${cell.row}c${cell.col}`);
+  }
   return ids;
 }
 
