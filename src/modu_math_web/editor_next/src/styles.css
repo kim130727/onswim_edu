@@ -3204,6 +3204,37 @@ input {
   font-size: 18px;
   line-height: 1.5;
 }
+/* Quick-solve panel: grid rows must not stretch to fill the panel height, and the
+   multi-line answer prompt button must grow with its text instead of the generic 40px button height. */
+.answer-review-panel {
+  align-content: start;
+}
+.answer-review-panel .solve-section .presentation-prompt-item {
+  display: block;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 8px;
+  flex-shrink: 1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.answer-review-panel .solve-section .presentation-prompt-item:hover {
+  border-color: #c7d2fe;
+  background: #f5f3ff;
+}
+.answer-review-panel .solve-section .solve-prompt {
+  display: block;
+  line-height: 1.5;
+}
 
 /* Workspace shell: stable actions, named tools, and a quiet editing surface. */
 .editor-toolbox button.editor-answer-setup { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; height: 36px; background: var(--mm-color-primary-soft); color: var(--mm-color-primary-hover); border-color: var(--mm-color-primary-border); border-radius: 8px; font-size: 12px; font-weight: 700; }
