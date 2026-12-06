@@ -659,10 +659,24 @@ export interface CanvasMetrics {
 }
 
 const MAX_RENDERED_CANVAS_FONT_DESKTOP = 24;
+const MAX_RENDERED_CANVAS_FONT_DESKTOP_COMPACT = 30;
 const MAX_RENDERED_CANVAS_FONT_MOBILE = 20;
-const MAX_CANVAS_UPSCALE = 1.35;
+const MAX_CANVAS_UPSCALE_MOBILE = 1.35;
+const MAX_CANVAS_UPSCALE_DESKTOP_COMPACT = 1.85;
 const MOBILE_READABILITY_BREAKPOINT = 600;
 const MIN_MOBILE_CANVAS_FONT = 12.5;
+
+function hasCanvasBodyText(renderer: RendererData): boolean {
+  const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
+  for (const element of elements) {
+    if (!element || typeof element !== "object") continue;
+    if (element.type !== "text" && element.type !== "text_box") continue;
+    const text = String(element.text ?? "").trim();
+    if (!text) continue;
+    if (element.type === "text_box" || text.length >= 8) return true;
+  }
+  return false;
+}
 
 function estimateBaseCanvasFontSize(renderer: RendererData): number | null {
   const elements = Array.isArray(renderer.elements) ? renderer.elements : [];
@@ -726,14 +740,20 @@ export function computeCanvasMetrics(
       : "#FFFFFF";
 
   const isMobileWidth = availableWidth > 0 && availableWidth <= MOBILE_READABILITY_BREAKPOINT;
+  const isCompactDesktopDiagram = !isMobileWidth && logicalWidth < 320 && !hasCanvasBodyText(renderer);
   const maxRenderedFont = isMobileWidth
     ? MAX_RENDERED_CANVAS_FONT_MOBILE
-    : MAX_RENDERED_CANVAS_FONT_DESKTOP;
+    : isCompactDesktopDiagram
+      ? MAX_RENDERED_CANVAS_FONT_DESKTOP_COMPACT
+      : MAX_RENDERED_CANVAS_FONT_DESKTOP;
+  const maxUpscale = isCompactDesktopDiagram
+    ? MAX_CANVAS_UPSCALE_DESKTOP_COMPACT
+    : MAX_CANVAS_UPSCALE_MOBILE;
   const typicalFontSize = estimateCanvasTextFontSize(renderer);
   const maxScale =
     typicalFontSize && typicalFontSize > 0
-      ? Math.max(0.75, Math.min(MAX_CANVAS_UPSCALE, maxRenderedFont / typicalFontSize))
-      : MAX_CANVAS_UPSCALE;
+      ? Math.max(0.75, Math.min(maxUpscale, maxRenderedFont / typicalFontSize))
+      : maxUpscale;
 
   const clampedAvail = Math.max(1, Math.min(960, availableWidth));
   // Do not force narrow text diagrams (e.g. vertical multiplication) up to 320px,

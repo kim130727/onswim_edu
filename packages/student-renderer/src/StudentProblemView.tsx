@@ -101,8 +101,9 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   const showWorkspaceCard = showCanvas || showPanelInputs || showCredits;
   const syncedPromptSize = useMemo(() => {
     if (compact || !showCanvas || !renderedCanvasFontSize) return null;
-    // Match prompt and choice typography 1:1 with rendered canvas body text across portrait, landscape, tablet, and desktop.
-    return Math.round(Math.max(13.5, Math.min(20, renderedCanvasFontSize)) * 10) / 10;
+    // Match prompt and choice typography to rendered canvas body text:
+    // compact 14~18px on mobile, prominent 20~23px on tablet/desktop.
+    return Math.round(Math.max(14, Math.min(23, renderedCanvasFontSize * 0.96)) * 10) / 10;
   }, [compact, showCanvas, renderedCanvasFontSize]);
   const rootStyle = syncedPromptSize
     ? ({ "--mm-synced-prompt-size": `${syncedPromptSize}px` } as React.CSSProperties)

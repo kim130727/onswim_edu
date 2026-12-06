@@ -381,7 +381,13 @@ describe("shared student-renderer", () => {
     expect(verticalMulMetrics.scale).toBeLessThanOrEqual(1);
     expect(verticalMulMetrics.canvasWidth).toBeLessThan(200);
     expect(verticalMulMetrics.canvasHeight).toBeLessThan(220);
-    expect(verticalMulMetrics.renderedFontSize).toBeLessThanOrEqual(24);
+    expect(verticalMulMetrics.renderedFontSize).toBeLessThanOrEqual(20.5);
+
+    // On desktop, compact vertical arithmetic diagrams scale up comfortably without looking tiny.
+    const verticalMulDesktop = computeCanvasMetrics(verticalMulRenderer, 820);
+    expect(verticalMulDesktop.scale).toBeGreaterThan(1.1);
+    expect(verticalMulDesktop.renderedFontSize).toBeGreaterThanOrEqual(26);
+    expect(verticalMulDesktop.renderedFontSize).toBeLessThanOrEqual(30.5);
 
     // A diagram with many small labels (14px) and one body sentence (26px) must cap upscaling
     // using the body sentence size so the sentence never balloons on tablet/desktop viewports.
