@@ -20,5 +20,5 @@
       "three": ["./node_modules/@types/three/index.d.ts"]
     }
   },
-  "include": ["src", "../../packages/student-renderer/src"]
+  "include": ["src", "stories", "../../packages/student-renderer/src"]
 }

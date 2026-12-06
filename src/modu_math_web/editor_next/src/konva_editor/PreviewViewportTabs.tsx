@@ -1,7 +1,7 @@
 // Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416
 import { useLayoutEffect, useRef } from "react";
 
-const viewports = [["full", "전체"], ["tablet", "태블릿"], ["mobile", "모바일"]] as const;
+const viewports = [["full", "PC"], ["tablet", "태블릿"], ["mobile", "모바일"]] as const;
 export type PreviewViewport = typeof viewports[number][0];
 
 export function PreviewViewportTabs({ value, onChange, panelId }: {

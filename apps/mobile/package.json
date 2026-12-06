@@ -12,7 +12,10 @@
     "test:watch": "vitest",
     "cap:sync": "cap sync",
     "cap:sync:android": "cap sync android",
-    "cap:sync:ios": "cap sync ios"
+    "cap:sync:ios": "cap sync ios",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "test:responsive": "playwright test -c playwright.config.ts"
   },
   "dependencies": {
     "@capacitor/app": "^7.0.0",

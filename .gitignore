@@ -56,3 +56,5 @@ webapp/db.sqlite3
 webapp/staticfiles/
 
 .env
+/apps/mobile/storybook-static/
+/apps/mobile/test-results/

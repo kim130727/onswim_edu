@@ -912,7 +912,7 @@ input {
   background: var(--mm-bg-app-gradient, var(--mm-color-bg-app));
   box-shadow: var(--mm-p-shadow-md);
 }
-.student-preview-surface.viewport-tablet { width: min(960px, calc(100% - 24px)); }
+.student-preview-surface.viewport-tablet { width: min(768px, calc(100% - 24px)); }
 .student-preview-surface.viewport-mobile {
   flex: 0 1 var(--preview-phone-height);
   width: min(var(--preview-phone-width), calc(100% - 24px));
@@ -921,11 +921,11 @@ input {
 }
 .student-preview-surface.viewport-mobile.is-portrait {
   --preview-phone-width: 390px;
-  --preview-phone-height: 700px;
+  --preview-phone-height: 844px;
 }
 .student-preview-surface.viewport-mobile.is-landscape {
-  --preview-phone-width: 667px;
-  --preview-phone-height: 375px;
+  --preview-phone-width: 844px;
+  --preview-phone-height: 390px;
 }
 .student-preview-surface.viewport-mobile .student-preview-toolbar-inner {
   max-width: 400px;
