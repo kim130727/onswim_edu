@@ -4225,6 +4225,10 @@ input {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 54px;
   padding: 8px 10px;
   border: 1px solid var(--mm-color-border-strong, #cbd5e1);
@@ -4246,6 +4250,7 @@ input {
 }
 
 .konva-rich-math-text-run {
+  box-sizing: border-box;
   border: 0;
   outline: none;
   background: transparent;
@@ -4254,11 +4259,22 @@ input {
   font-size: 14px;
   line-height: 1.5;
   padding: 2px 1px;
-  min-width: 6px;
+  min-width: 0;
+  max-width: 100%;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 .konva-rich-math-text-run.is-grow {
   flex: 1 1 3ch;
+}
+
+.konva-rich-math-text-run.is-full {
+  flex: 1 1 100%;
+  width: 100%;
 }
 
 .konva-rich-math-frac-chip {

@@ -78,10 +78,29 @@ export function RichMathTextEditor({
   const caretPosRef = useRef<number>(
     tokens[lastTextIdx]?.type === "text" ? tokens[lastTextIdx].value.length : 0,
   );
-  const textRefs = useRef<Record<number, HTMLInputElement | null>>({});
+  const textRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
   const fracPartRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const codeRef = useRef<HTMLTextAreaElement | null>(null);
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
   const pendingFocusRef = useRef<{ kind: "text"; idx: number; pos: number } | { kind: "frac"; key: string } | null>(null);
+
+  const syncTextareaHeights = () => {
+    for (const el of Object.values(textRefs.current)) {
+      if (!el) continue;
+      el.style.height = "0px";
+      el.style.height = `${Math.max(24, el.scrollHeight)}px`;
+    }
+  };
+
+  useEffect(() => {
+    if (codeMode) return;
+    syncTextareaHeights();
+    const surface = surfaceRef.current;
+    if (!surface || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncTextareaHeights);
+    ro.observe(surface);
+    return () => ro.disconnect();
+  }, [codeMode, tokens]);
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -255,6 +274,7 @@ export function RichMathTextEditor({
         />
       ) : (
         <div
+          ref={surfaceRef}
           className="konva-rich-math-surface"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
@@ -272,21 +292,25 @@ export function RichMathTextEditor({
           {tokens.map((tok, idx) => {
             if (tok.type === "text") {
               const isLast = idx === lastTextIdx;
-              const isOnlyEmpty = tokens.length === 1 && !tok.value;
+              const isOnlyText = tokens.length === 1;
+              const isOnlyEmpty = isOnlyText && !tok.value;
+              const isFullWidthRun = isOnlyText || tok.value.includes("\n") || tok.value.length >= 20;
               return (
-                <input
+                <textarea
                   key={`txt-${idx}`}
                   ref={(el) => {
                     textRefs.current[idx] = el;
                   }}
-                  type="text"
-                  className={`konva-rich-math-text-run${isLast ? " is-grow" : ""}`}
+                  rows={1}
+                  className={`konva-rich-math-text-run${isFullWidthRun ? " is-full" : isLast ? " is-grow" : ""}`}
                   value={tok.value}
                   placeholder={isOnlyEmpty ? (placeholder ?? "문장을 입력하거나 아래에서 분수를 추가하세요") : ""}
                   style={
-                    isLast
-                      ? { minWidth: `${estimateInputCh(tok.value, isOnlyEmpty ? 16 : 2)}ch` }
-                      : { width: `${estimateInputCh(tok.value, 1.2)}ch` }
+                    isFullWidthRun
+                      ? { width: "100%" }
+                      : isLast
+                        ? { minWidth: `min(100%, ${estimateInputCh(tok.value, 2)}ch)` }
+                        : { width: `min(100%, ${estimateInputCh(tok.value, 1.2)}ch)` }
                   }
                   onFocus={(e) => {
                     activeTextIdxRef.current = idx;
@@ -300,6 +324,8 @@ export function RichMathTextEditor({
                     activeTextIdxRef.current = idx;
                     caretPosRef.current = e.currentTarget.selectionStart ?? e.target.value.length;
                     updateTextToken(idx, e.target.value);
+                    e.currentTarget.style.height = "0px";
+                    e.currentTarget.style.height = `${Math.max(24, e.currentTarget.scrollHeight)}px`;
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") {
