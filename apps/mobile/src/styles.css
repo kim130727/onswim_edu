@@ -793,7 +793,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: var(--mm-p-space-2);
-  min-height: 44px;
+  min-height: var(--mm-touch-min, 48px);
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -1053,13 +1053,13 @@ body,
 .student-step-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-top: 2px;
 }
 
 .student-step-pill {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: var(--mm-touch-min, 48px);
   padding: 0 10px;
   border-radius: var(--mm-p-radius-pill);
   border: 1.5px solid var(--mm-color-border-subtle);
@@ -1176,7 +1176,7 @@ body,
 }
 
 .student-orientation-hint .student-btn {
-  min-height: 44px;
+  min-height: var(--mm-touch-min, 48px);
   margin-inline-start: auto;
 }
 

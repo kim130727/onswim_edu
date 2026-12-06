@@ -5,6 +5,7 @@
   position: relative;
   width: 100%;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .u015 .u015-grp.modu-panel-choices {
@@ -80,7 +81,7 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--mm-touch-min, 48px);
   padding: 6px 12px;
   border: 0;
   border-radius: 12px;

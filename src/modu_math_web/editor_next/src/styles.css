@@ -933,7 +933,7 @@ input {
 }
 .student-preview-surface.viewport-mobile .student-preview-submit-btn,
 .student-preview-surface.viewport-mobile .student-preview-reset-btn {
-  min-height: 44px;
+  min-height: var(--mm-touch-min, 48px);
   padding: 8px 16px;
   font-size: 15px;
 }
