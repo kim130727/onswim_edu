@@ -58,6 +58,7 @@
         "y": 30.0,
         "font_size": 28,
         "semantic_role": "question",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -93,7 +94,8 @@
         "x": 490.0,
         "y": 157,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -151,7 +153,8 @@
         "x": 430.0,
         "y": 82,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -165,7 +168,8 @@
         "x": 375.0,
         "y": 157,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -179,7 +183,8 @@
         "x": 410.0,
         "y": 237,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -193,7 +198,8 @@
         "x": 455.0,
         "y": 262,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -207,7 +213,8 @@
         "x": 520.0,
         "y": 252,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -221,7 +228,8 @@
         "x": 565.0,
         "y": 182,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -235,7 +243,8 @@
         "x": 485.0,
         "y": 77,
         "font_size": 22,
-        "semantic_role": "symbol_label",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
@@ -317,6 +326,7 @@
         "font_size": 26,
         "max_width": 196.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 49,
         "height": 32,
         "align": "center",
@@ -338,6 +348,7 @@
         "font_size": 26,
         "max_width": 111.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 103,
         "height": 32,
         "align": "center",
@@ -359,6 +370,7 @@
         "font_size": 26,
         "max_width": 111.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 103,
         "height": 32,
         "align": "center",
@@ -380,6 +392,7 @@
         "font_size": 26,
         "max_width": 111.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 103,
         "height": 32,
         "align": "center",
@@ -401,6 +414,7 @@
         "font_size": 26,
         "max_width": 196.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 104,
         "height": 32,
         "align": "center",
@@ -422,6 +436,7 @@
         "font_size": 26,
         "max_width": 111.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 24,
         "height": 32,
         "align": "center",
@@ -443,6 +458,7 @@
         "font_size": 26,
         "max_width": 111.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 24,
         "height": 32,
         "align": "center",
@@ -464,6 +480,7 @@
         "font_size": 26,
         "max_width": 111.0,
         "semantic_role": "canvas",
+        "semantic_role_source": "inferred",
         "width": 24,
         "height": 32,
         "align": "center",
@@ -483,7 +500,8 @@
         "x": 180.0,
         "y": 380,
         "font_size": 30,
-        "semantic_role": "canvas",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred",
         "width": 660,
         "height": 36,
         "align": "left",

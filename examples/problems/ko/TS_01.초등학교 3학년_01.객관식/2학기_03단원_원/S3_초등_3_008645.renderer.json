@@ -192,7 +192,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 28.0,
-        "data-semantic-role": "question"
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.q2",
       "refs": {
@@ -220,7 +221,8 @@
         "data-text-align": "left",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.q3",
       "refs": {
@@ -237,7 +239,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.o",
       "refs": {
@@ -254,7 +257,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㄱ",
       "refs": {
@@ -271,7 +275,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㄴ",
       "refs": {
@@ -288,7 +293,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㄷ",
       "refs": {
@@ -305,7 +311,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㄹ",
       "refs": {
@@ -322,7 +329,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㅁ",
       "refs": {
@@ -339,7 +347,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㅂ",
       "refs": {
@@ -356,7 +365,8 @@
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "data-semantic-role": "symbol_label"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.lb.ㅅ",
       "refs": {
@@ -384,7 +394,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r1c1",
       "refs": {
@@ -412,7 +423,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r1c2",
       "refs": {
@@ -440,7 +452,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r1c3",
       "refs": {
@@ -468,7 +481,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r1c4",
       "refs": {
@@ -496,7 +510,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r2c1",
       "refs": {
@@ -524,7 +539,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r2c2",
       "refs": {
@@ -552,7 +568,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r2c3",
       "refs": {
@@ -580,7 +597,8 @@
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.2,
-        "data-semantic-role": "canvas"
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.table.r2c4",
       "refs": {

@@ -10,5 +10,11 @@
     "slot.choice.comma_3",
     "slot.choice.option_3",
     "slot.choice.paren_right"
-  ]
+  ],
+  "slots": {
+    "slot.diagram.label_da": {
+      "x": 162.38,
+      "y": 146.77
+    }
+  }
 }
