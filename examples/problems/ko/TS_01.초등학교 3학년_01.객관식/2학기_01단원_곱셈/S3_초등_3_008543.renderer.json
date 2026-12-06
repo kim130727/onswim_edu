@@ -7,31 +7,16 @@
   },
   "elements": [
     {
-      "id": "slot.box.rect",
-      "type": "rect",
-      "attributes": {
-        "x": 84.998,
-        "y": 118.0,
-        "width": 792.0,
-        "height": 78.0,
-        "fill": "#D9DDF3",
-        "stroke": "#A79CDC",
-        "stroke-width": 2.0
-      },
-      "source_ref": "slot.box",
-      "refs": {
-        "layout_slot_id": "slot.box"
-      }
-    },
-    {
       "id": "slot.q.text.text",
       "type": "text",
       "attributes": {
         "x": 79.998,
         "y": 71.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.q.text",
       "refs": {
@@ -46,8 +31,10 @@
         "x": 212.998,
         "y": 165.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.box.eq1",
       "refs": {
@@ -59,11 +46,13 @@
       "id": "slot.box.eq2.text",
       "type": "text",
       "attributes": {
-        "x": 442.998,
-        "y": 165.0,
+        "x": 373.5,
+        "y": 164.82,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.box.eq2",
       "refs": {
@@ -75,11 +64,13 @@
       "id": "slot.box.eq3.text",
       "type": "text",
       "attributes": {
-        "x": 673.998,
-        "y": 165.0,
+        "x": 530.02,
+        "y": 163.3,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.box.eq3",
       "refs": {
@@ -94,8 +85,10 @@
         "x": 87.998,
         "y": 240.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "choice",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.choice.1",
       "refs": {
@@ -110,8 +103,10 @@
         "x": 492.998,
         "y": 240.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "choice",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.choice.2",
       "refs": {
@@ -126,8 +121,10 @@
         "x": 87.998,
         "y": 290.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "choice",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.choice.3",
       "refs": {
@@ -142,8 +139,10 @@
         "x": 492.998,
         "y": 290.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "choice",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.choice.4",
       "refs": {

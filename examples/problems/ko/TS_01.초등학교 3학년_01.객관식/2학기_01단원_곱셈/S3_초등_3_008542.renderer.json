@@ -10,11 +10,13 @@
       "id": "slot.qtext.text",
       "type": "text",
       "attributes": {
-        "x": 36.0,
-        "y": 30.0,
+        "x": 31.603,
+        "y": 62.975,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.qtext",
       "refs": {
@@ -28,45 +30,46 @@
       "attributes": {
         "points": [
           [
-            96.0,
-            110.0
+            38.11,
+            170.822
           ],
           [
-            146.0,
-            68.0
+            97.586,
+            128.822
           ],
           [
-            166.0,
-            88.0
+            121.376,
+            148.822
           ],
           [
-            178.0,
-            76.0
+            135.65,
+            136.822
           ],
           [
-            184.0,
-            76.0
+            142.787,
+            136.822
           ],
           [
-            184.0,
-            92.0
+            142.787,
+            152.822
           ],
           [
-            212.0,
-            110.0
+            176.094,
+            170.822
           ],
           [
-            212.0,
-            218.0
+            176.094,
+            278.822
           ],
           [
-            96.0,
-            218.0
+            38.11,
+            278.822
           ]
         ],
         "stroke": "#111111",
         "stroke-width": 2.0,
-        "fill": "none"
+        "fill": "none",
+        "data-flow-block": "block_1"
       },
       "source_ref": "slot.house1",
       "refs": {
@@ -79,45 +82,46 @@
       "attributes": {
         "points": [
           [
-            274.0,
-            110.0
+            216.11,
+            170.822
           ],
           [
-            324.0,
-            68.0
+            272.427,
+            128.822
           ],
           [
-            344.0,
-            88.0
+            294.954,
+            148.822
           ],
           [
-            356.0,
-            76.0
+            308.47,
+            136.822
           ],
           [
-            362.0,
-            76.0
+            315.228,
+            136.822
           ],
           [
-            362.0,
-            92.0
+            315.228,
+            152.822
           ],
           [
-            390.0,
-            110.0
+            346.766,
+            170.822
           ],
           [
-            390.0,
-            218.0
+            346.766,
+            278.822
           ],
           [
-            274.0,
-            218.0
+            216.11,
+            278.822
           ]
         ],
         "stroke": "#111111",
         "stroke-width": 2.0,
-        "fill": "none"
+        "fill": "none",
+        "data-flow-block": "block_1"
       },
       "source_ref": "slot.house2",
       "refs": {
@@ -130,45 +134,46 @@
       "attributes": {
         "points": [
           [
-            452.0,
-            110.0
+            394.11,
+            170.822
           ],
           [
-            502.0,
-            68.0
+            454.533,
+            128.822
           ],
           [
-            522.0,
-            88.0
+            478.703,
+            148.822
           ],
           [
-            534.0,
-            76.0
+            493.204,
+            136.822
           ],
           [
-            540.0,
-            76.0
+            500.455,
+            136.822
           ],
           [
-            540.0,
-            92.0
+            500.455,
+            152.822
           ],
           [
-            568.0,
-            110.0
+            534.292,
+            170.822
           ],
           [
-            568.0,
-            218.0
+            534.292,
+            278.822
           ],
           [
-            452.0,
-            218.0
+            394.11,
+            278.822
           ]
         ],
         "stroke": "#111111",
         "stroke-width": 2.0,
-        "fill": "none"
+        "fill": "none",
+        "data-flow-block": "block_2"
       },
       "source_ref": "slot.house3",
       "refs": {
@@ -181,45 +186,46 @@
       "attributes": {
         "points": [
           [
-            620.0,
-            110.0
+            562.11,
+            170.822
           ],
           [
-            680.0,
-            68.0
+            636.892,
+            128.822
           ],
           [
-            700.0,
-            88.0
+            661.819,
+            148.822
           ],
           [
-            712.0,
-            76.0
+            676.776,
+            136.822
           ],
           [
-            718.0,
-            76.0
+            684.254,
+            136.822
           ],
           [
-            718.0,
-            92.0
+            684.254,
+            152.822
           ],
           [
-            736.0,
-            110.0
+            706.689,
+            170.822
           ],
           [
-            736.0,
-            218.0
+            706.689,
+            278.822
           ],
           [
-            620.0,
-            218.0
+            562.11,
+            278.822
           ]
         ],
         "stroke": "#111111",
         "stroke-width": 2.0,
-        "fill": "none"
+        "fill": "none",
+        "data-flow-block": "block_2"
       },
       "source_ref": "slot.house4",
       "refs": {
@@ -228,13 +234,25 @@
     },
     {
       "id": "slot.house1.text.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 105.0,
-        "y": 170.0,
+        "x": 56.18,
+        "y": 199.62,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 104.0,
+        "height": 34.0,
+        "max_width": 104.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 56.18,
+        "data-box-y": 199.62,
+        "data-box-width": 104.0,
+        "data-box-height": 34.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2,
+        "data-flow-block": "block_1"
       },
       "source_ref": "slot.house1.text",
       "refs": {
@@ -244,13 +262,25 @@
     },
     {
       "id": "slot.house2.text.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 280.0,
-        "y": 165.0,
+        "x": 229.05,
+        "y": 198.89,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 104.0,
+        "height": 34.0,
+        "max_width": 104.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 229.05,
+        "data-box-y": 198.89,
+        "data-box-width": 104.0,
+        "data-box-height": 34.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2,
+        "data-flow-block": "block_1"
       },
       "source_ref": "slot.house2.text",
       "refs": {
@@ -260,13 +290,25 @@
     },
     {
       "id": "slot.house3.text.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 460.0,
-        "y": 165.0,
+        "x": 412.78,
+        "y": 199.96,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 104.0,
+        "height": 34.0,
+        "max_width": 104.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 412.78,
+        "data-box-y": 199.96,
+        "data-box-width": 104.0,
+        "data-box-height": 34.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2,
+        "data-flow-block": "block_2"
       },
       "source_ref": "slot.house3.text",
       "refs": {
@@ -276,13 +318,25 @@
     },
     {
       "id": "slot.house4.text.text",
-      "type": "text",
+      "type": "text_box",
       "attributes": {
-        "x": 630.0,
-        "y": 165.0,
+        "x": 582.78,
+        "y": 199.96,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "width": 104.0,
+        "height": 34.0,
+        "max_width": 104.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 582.78,
+        "data-box-y": 199.96,
+        "data-box-width": 104.0,
+        "data-box-height": 34.0,
+        "data-text-align": "left",
+        "data-vertical-align": "middle",
+        "data-line-height": 1.2,
+        "data-flow-block": "block_2"
       },
       "source_ref": "slot.house4.text",
       "refs": {

@@ -5,14 +5,21 @@
     "title": "보기와 계산 결과가 같은 것을 선택하세요",
     "tags": [],
     "instruction": "보기와 계산 결과가 같은 것을 선택하세요.",
-    "question": "보기와 계산 결과가 같은 것을 선택하는 문제",
+    "question": "<보기>와 계산 결과가 같은 것을 선택하세요.",
     "required_layout_ids": [
-      "slot.view_box",
-      "slot.choice_box",
-      "slot.inserted.calloutRect.1"
+      "slot.view_box"
     ],
     "extraction_confidence": 1.0,
-    "language": "ko"
+    "language": "ko",
+    "presentation_sources": {
+      "question": [
+        "slot.q1"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "<보기>와 계산 결과가 같은 것을 선택하세요."
   },
   "domain": {
     "objects": [

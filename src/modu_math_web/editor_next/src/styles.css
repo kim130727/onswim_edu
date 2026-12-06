@@ -1025,7 +1025,7 @@ input {
 .viewport-mobile .student-preview-submit-row {
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 
 .viewport-mobile .student-preview-reset-btn {
@@ -1035,7 +1035,8 @@ input {
 .viewport-mobile .student-preview-submit-row > button {
   min-width: 0;
   flex: 1 1 0;
-  padding-inline: var(--mm-p-space-4);
+  padding-inline: 10px;
+  white-space: nowrap;
 }
 
 .student-preview-submit-btn {

@@ -99,10 +99,30 @@
   "answer": {
     "blanks": [],
     "choices": [
-      "① ㄱ, ㄴ, ㄷ",
-      "② ㄷ, ㄴ, ㄱ",
-      "③ ㄷ, ㄱ, ㄴ",
-      "④ ㄴ, ㄱ, ㄷ"
+      {
+        "id": "choice.1",
+        "label": "①",
+        "text": "① ㄱ, ㄴ, ㄷ",
+        "slot_id": "slot.choice.1"
+      },
+      {
+        "id": "choice.2",
+        "label": "②",
+        "text": "② ㄷ, ㄴ, ㄱ",
+        "slot_id": "slot.choice.2"
+      },
+      {
+        "id": "choice.3",
+        "label": "③",
+        "text": "③ ㄷ, ㄱ, ㄴ",
+        "slot_id": "slot.choice.3"
+      },
+      {
+        "id": "choice.4",
+        "label": "④",
+        "text": "④ ㄴ, ㄱ, ㄷ",
+        "slot_id": "slot.choice.4"
+      }
     ],
     "answer_key": [
       {
@@ -166,9 +186,10 @@
         "type": "multiple_choice",
         "prompt": "Which product is largest?",
         "choices": [
-          "4 x 28 = 112",
-          "3 x 34 = 102",
-          "2 x 76 = 152"
+          "{'id': 'choice.1', 'label': 'choices', 'text': 'choices'}",
+          "{'id': 'choice.2', 'label': '4 x 28 = 112', 'text': '4 x 28 = 112'}",
+          "{'id': 'choice.3', 'label': '3 x 34 = 102', 'text': '3 x 34 = 102'}",
+          "{'id': 'choice.4', 'label': '2 x 76 = 152', 'text': '2 x 76 = 152'}"
         ],
         "answer_index": 2
       },
@@ -177,9 +198,10 @@
         "type": "multiple_choice",
         "prompt": "Which order is greatest to least?",
         "choices": [
-          "A, B, C",
-          "C, A, B",
-          "C, B, A"
+          "{'id': 'choice.1', 'label': 'choices', 'text': 'choices'}",
+          "{'id': 'choice.2', 'label': 'A, B, C', 'text': 'A, B, C'}",
+          "{'id': 'choice.3', 'label': 'C, A, B', 'text': 'C, A, B'}",
+          "{'id': 'choice.4', 'label': 'C, B, A', 'text': 'C, B, A'}"
         ],
         "answer_index": 1
       }

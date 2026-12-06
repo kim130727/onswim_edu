@@ -4,7 +4,7 @@
   "metadata": {
     "title": "계산 결과가 3000보다 큰 곱셈식",
     "tags": [],
-    "question": "계산 결과가 3000보다 큰 곱셈식을 모두 선택하는 문제",
+    "question": "계산 결과가 3000보다 큰 곱셈식을 모두 선택하세요.",
     "required_layout_ids": [
       "slot.house1",
       "slot.house2",
@@ -13,7 +13,16 @@
     ],
     "extraction_confidence": 1.0,
     "language": "ko",
-    "instruction": "계산 결과가 3000보다 큰 곱셈식을 모두 선택하세요."
+    "instruction": "계산 결과가 3000보다 큰 곱셈식을 모두 선택하세요.",
+    "presentation_sources": {
+      "question": [
+        "slot.qtext"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "계산 결과가 3000보다 큰 곱셈식을 모두 선택하세요."
   },
   "domain": {
     "objects": [
@@ -85,49 +94,100 @@
     "blanks": [],
     "choices": [
       {
-        "id": "choice.1",
-        "label": "choices",
-        "text": "choices"
-      },
-      {
         "id": "choice.2",
         "label": "80 × 40",
-        "text": "80 × 40"
+        "text": "80 × 40",
+        "source_refs": []
       },
       {
         "id": "choice.3",
         "label": "62 × 50",
-        "text": "62 × 50"
+        "text": "62 × 50",
+        "source_refs": []
       },
       {
         "id": "choice.4",
         "label": "90 × 30",
-        "text": "90 × 30"
+        "text": "90 × 30",
+        "source_refs": []
       },
       {
         "id": "choice.5",
         "label": "43 × 60",
-        "text": "43 × 60"
+        "text": "43 × 60",
+        "source_refs": []
       }
     ],
     "answer_key": [
       {
-        "id": "choice.1",
+        "id": "choice.2",
         "value": "80 × 40"
       },
       {
-        "id": "choice.2",
+        "id": "choice.3",
         "value": "62 × 50"
       }
     ],
+    "confidence": 1.0,
     "target": {
-      "type": "multiple_choice_values",
+      "type": "multiple_choice_set",
       "description": "계산 결과가 3000보다 큰 곱셈식"
     },
     "value": [
       "80 × 40",
       "62 × 50"
     ],
-    "unit": ""
+    "unit": "",
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "80 × 40",
+            "ref": "choice.1"
+          },
+          {
+            "value": "62 × 50",
+            "ref": "choice.2"
+          }
+        ],
+        "choices": [
+          {
+            "id": "choice.2",
+            "text": "80 × 40",
+            "correct": true,
+            "label": "80 × 40",
+            "sourceRefs": []
+          },
+          {
+            "id": "choice.3",
+            "text": "62 × 50",
+            "correct": true,
+            "label": "62 × 50",
+            "sourceRefs": []
+          },
+          {
+            "id": "choice.4",
+            "text": "90 × 30",
+            "correct": false,
+            "label": "90 × 30",
+            "sourceRefs": []
+          },
+          {
+            "id": "choice.5",
+            "text": "43 × 60",
+            "correct": false,
+            "label": "43 × 60",
+            "sourceRefs": []
+          }
+        ]
+      }
+    }
   }
 }

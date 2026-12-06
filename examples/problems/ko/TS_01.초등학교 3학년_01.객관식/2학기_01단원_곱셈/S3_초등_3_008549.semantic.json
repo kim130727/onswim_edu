@@ -5,13 +5,19 @@
     "title": "500보다 큰 것 고르기",
     "tags": [],
     "question": "계산 결과가 500보다 큰 것을 선택하세요.",
-    "required_layout_ids": [
-      "slot.opt1.box",
-      "slot.opt2.box"
-    ],
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "language": "ko",
-    "instruction": "보기 중 계산 결과가 500보다 큰 식을 고른다."
+    "instruction": "보기 중 계산 결과가 500보다 큰 식을 고른다.",
+    "presentation_sources": {
+      "question": [
+        "slot.qtext"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "계산 결과가 500보다 큰 것을 선택하세요."
   },
   "domain": {
     "objects": [
@@ -36,14 +42,64 @@
   },
   "answer": {
     "blanks": [],
-    "choices": [],
-    "answer_key": [],
+    "choices": [
+      {
+        "id": "choice.review.e0e9facd-28d9-4cfc-8faa-f613d13f85c1",
+        "label": "1",
+        "text": "37 × 12",
+        "source_refs": []
+      },
+      {
+        "id": "choice.review.e4938bd1-79c0-49fe-b57b-7911ba55bb9c",
+        "label": "2",
+        "text": "25 × 21",
+        "source_refs": []
+      }
+    ],
+    "answer_key": [
+      {
+        "id": "choice.review.e4938bd1-79c0-49fe-b57b-7911ba55bb9c",
+        "value": "25 × 21"
+      }
+    ],
     "confidence": 1.0,
     "target": {
       "type": "selected_option",
       "description": "500보다 큰 계산 결과를 만드는 보기"
     },
     "value": "25 × 21",
-    "unit": ""
+    "unit": "",
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "25 × 21"
+          }
+        ],
+        "choices": [
+          {
+            "id": "choice.review.e0e9facd-28d9-4cfc-8faa-f613d13f85c1",
+            "text": "37 × 12",
+            "correct": false,
+            "label": "1",
+            "sourceRefs": []
+          },
+          {
+            "id": "choice.review.e4938bd1-79c0-49fe-b57b-7911ba55bb9c",
+            "text": "25 × 21",
+            "correct": true,
+            "label": "2",
+            "sourceRefs": []
+          }
+        ]
+      }
+    }
   }
 }

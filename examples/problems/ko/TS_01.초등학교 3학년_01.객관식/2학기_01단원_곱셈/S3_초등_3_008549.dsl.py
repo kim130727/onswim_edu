@@ -155,3 +155,18 @@ SOLVABLE["understanding"] = {
         },
     ],
 }
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '25 × 21'}],
+ 'choices': [{'id': 'choice.review.e0e9facd-28d9-4cfc-8faa-f613d13f85c1',
+              'text': '37 × 12',
+              'correct': False,
+              'label': '1',
+              'sourceRefs': []},
+             {'id': 'choice.review.e4938bd1-79c0-49fe-b57b-7911ba55bb9c',
+              'text': '25 × 21',
+              'correct': True,
+              'label': '2',
+              'sourceRefs': []}]}

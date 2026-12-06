@@ -14,7 +14,6 @@
       "role": "stem",
       "flow": "absolute",
       "slot_ids": [
-        "slot.choice_box",
         "slot.q.text",
         "slot.choice.1",
         "slot.choice.2",
@@ -45,21 +44,10 @@
         "x": 54.0,
         "y": 50.0,
         "font_size": 28,
-        "fill": "#111111"
-      }
-    },
-    {
-      "id": "slot.choice_box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 50.934,
-        "y": 87.844,
-        "width": 532.7,
-        "height": 120.0,
-        "stroke": "#111111",
-        "stroke_width": 1.5,
-        "fill": "#dfeec8"
+        "fill": "#111111",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
       }
     },
     {
@@ -72,7 +60,10 @@
         "x": 87.508,
         "y": 162.844,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
       }
     },
     {
@@ -85,7 +76,10 @@
         "x": 256.311,
         "y": 162.844,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
       }
     },
     {
@@ -98,7 +92,10 @@
         "x": 411.82,
         "y": 162.131,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
       }
     }
   ],
@@ -107,7 +104,6 @@
   "diagrams": [],
   "reading_order": [
     "region.stem",
-    "slot.choice_box",
     "slot.q.text",
     "slot.choice.1",
     "slot.choice.2",

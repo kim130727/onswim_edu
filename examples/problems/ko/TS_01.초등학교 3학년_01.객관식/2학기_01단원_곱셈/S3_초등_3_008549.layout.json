@@ -21,12 +21,7 @@
       "id": "region.options",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.opt1.box",
-        "slot.opt2.box",
-        "slot.opt1.text",
-        "slot.opt2.text"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.answer_explain",
@@ -45,53 +40,10 @@
         "style_role": "question",
         "x": 20.0,
         "y": 35.0,
-        "font_size": 28
-      }
-    },
-    {
-      "id": "slot.opt1.box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 35.0,
-        "y": 70.0,
-        "width": 190.0,
-        "height": 79.0
-      }
-    },
-    {
-      "id": "slot.opt1.text",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "37 × 12",
-        "style_role": "diagram",
-        "x": 77,
-        "y": 120.0,
-        "font_size": 28
-      }
-    },
-    {
-      "id": "slot.opt2.box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 263,
-        "y": 70.0,
-        "width": 190.0,
-        "height": 79.0
-      }
-    },
-    {
-      "id": "slot.opt2.text",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "25 × 21",
-        "style_role": "diagram",
-        "x": 313,
-        "y": 120.0,
-        "font_size": 28
+        "font_size": 28,
+        "semantic_role": "question",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif"
       }
     }
   ],
@@ -102,10 +54,6 @@
     "region.stem",
     "slot.qtext",
     "region.options",
-    "slot.opt1.box",
-    "slot.opt2.box",
-    "slot.opt1.text",
-    "slot.opt2.text",
     "region.answer_explain"
   ]
 }

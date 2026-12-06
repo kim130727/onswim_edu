@@ -31,11 +31,7 @@
       "id": "region.choice_box",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice_box",
-        "slot.choice_left",
-        "slot.choice_right"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.answer_explain",
@@ -50,27 +46,13 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 180.718,
+        "x": 233.093,
         "y": 96.868,
-        "width": 379.0,
-        "height": 117.0,
+        "width": 268.1,
+        "height": 98.07,
         "stroke": "#9A9A9A",
         "stroke_width": 1.5,
         "fill": "#FFFFFF"
-      }
-    },
-    {
-      "id": "slot.choice_box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 183.013,
-        "y": 224.0,
-        "width": 377.0,
-        "height": 79.0,
-        "stroke": "#D7DBF2",
-        "stroke_width": 1.5,
-        "fill": "#D7DBF2"
       }
     },
     {
@@ -83,7 +65,10 @@
         "x": 51.013,
         "y": 72.0,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
     {
@@ -96,7 +81,8 @@
         "x": 258.013,
         "y": 154.0,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
     {
@@ -109,33 +95,8 @@
         "x": 353.013,
         "y": 154.0,
         "font_size": 28,
-        "fill": "#111111"
-      }
-    },
-    {
-      "id": "slot.choice_left",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "412 × 4",
-        "style_role": "equation",
-        "x": 238.013,
-        "y": 274.0,
-        "font_size": 28,
-        "fill": "#111111"
-      }
-    },
-    {
-      "id": "slot.choice_right",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "526 × 3",
-        "style_role": "equation",
-        "x": 403.013,
-        "y": 274.0,
-        "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "font_family": "\"Noto Sans KR\", sans-serif"
       }
     }
   ],
@@ -150,9 +111,6 @@
     "slot.view_label",
     "slot.view_expr",
     "region.choice_box",
-    "slot.choice_box",
-    "slot.choice_left",
-    "slot.choice_right",
     "region.answer_explain"
   ]
 }

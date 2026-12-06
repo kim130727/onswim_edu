@@ -1,4 +1,36 @@
 {
   "version": 1,
-  "slot_regions": {}
+  "slots": {
+    "slot.q.text": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.box.eq1": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.box.eq2": {
+      "x": 373.5,
+      "y": 164.82,
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.box.eq3": {
+      "x": 530.02,
+      "y": 163.3,
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.choice.1": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.choice.2": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.choice.3": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    },
+    "slot.choice.4": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    }
+  },
+  "deleted_slots": [
+    "slot.box"
+  ]
 }
