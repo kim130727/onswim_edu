@@ -17,3 +17,5 @@
 ## 변경 확인
 
 공통 구성 요소는 학생 앱의 Storybook에서 독립 확인한다. 320, 390, 768, 1024, 1440px에서 지문과 입력이 보이는지, 선택지가 겹치는지, 도형의 가로·세로 배율이 같은지 확인한다. 기존 렌더러와 채점 테스트를 함께 실행한다.
+
+`apps/mobile`에서 `npm run storybook`으로 대표 문제와 정답 피드백을 연다. `npx playwright install chromium`을 한 번 실행한 뒤 `npm run test:responsive`로 다섯 너비를 검증한다. 이 명령은 Storybook을 빌드하고 Python의 로컬 HTTP 서버를 사용한다. 앱 회귀 검사는 `npm test`, 실제 에디터와 학생 앱의 비교는 에디터 패키지의 `npm run test:editor-parity`로 실행한다.
