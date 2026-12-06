@@ -14,89 +14,24 @@ interface MultiplicationModalProps {
   onInsert: (config: MultiplicationConfig, syncAnswers: boolean) => void;
 }
 
-const MODE_TABS: Array<{ id: MultiplicationMode; label: string }> = [
-  { id: "partial_products", label: "부분곱 세로셈" },
-  { id: "basic_vertical", label: "기본 세로셈" },
-  { id: "symbol_vertical", label: "기호 빈칸 (㉠㉡)" },
-  { id: "horizontal", label: "가로셈" },
-];
+const DEFAULT_CONFIG: MultiplicationConfig = {
+  mode: "vertical",
+  topNumber: "123",
+  bottomNumber: "4",
+  showPartialProducts: false,
+  showGridLines: false,
+  highlightRowIndex: null,
+  highlightColor: MULTIPLICATION_HIGHLIGHT_COLORS[0].color,
+  resultDisplay: "answer",
+  customResult: "",
+  symbolSet: "number",
+  blankKeys: [],
+  labelPrefix: "",
+};
 
-const PRESETS: Array<{ label: string; config: MultiplicationConfig }> = [
-  {
-    label: "869×4 격자·부분곱",
-    config: {
-      mode: "partial_products",
-      topNumber: "869",
-      bottomNumber: "4",
-      showGridLines: true,
-      highlightRowIndex: 1,
-      highlightColor: "#F7C5D6",
-      resultDisplay: "answer",
-      customResult: "",
-      symbolSet: "korean",
-      labelPrefix: "",
-    },
-  },
-  {
-    label: "512×3 부분곱 강조",
-    config: {
-      mode: "partial_products",
-      topNumber: "512",
-      bottomNumber: "3",
-      showGridLines: false,
-      highlightRowIndex: 1,
-      highlightColor: "#F1C4B2",
-      resultDisplay: "answer",
-      customResult: "",
-      symbolSet: "korean",
-      labelPrefix: "",
-    },
-  },
-  {
-    label: "50×60 오류찾기",
-    config: {
-      mode: "basic_vertical",
-      topNumber: "50",
-      bottomNumber: "60",
-      showGridLines: false,
-      highlightRowIndex: null,
-      highlightColor: "#F7C5D6",
-      resultDisplay: "custom",
-      customResult: "300",
-      symbolSet: "korean",
-      labelPrefix: "",
-    },
-  },
-  {
-    label: "30×80 ㉠㉡㉢㉣",
-    config: {
-      mode: "symbol_vertical",
-      topNumber: "30",
-      bottomNumber: "80",
-      showGridLines: false,
-      highlightRowIndex: null,
-      highlightColor: "#F7C5D6",
-      resultDisplay: "answer",
-      customResult: "",
-      symbolSet: "korean",
-      labelPrefix: "",
-    },
-  },
-  {
-    label: "54×80 가로셈",
-    config: {
-      mode: "horizontal",
-      topNumber: "54",
-      bottomNumber: "80",
-      showGridLines: false,
-      highlightRowIndex: null,
-      highlightColor: "#F7C5D6",
-      resultDisplay: "none",
-      customResult: "",
-      symbolSet: "korean",
-      labelPrefix: "",
-    },
-  },
+const MODE_OPTIONS: Array<{ id: MultiplicationMode; label: string }> = [
+  { id: "vertical", label: "세로셈" },
+  { id: "horizontal", label: "가로셈" },
 ];
 
 export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
@@ -104,7 +39,10 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
   onClose,
   onInsert,
 }) => {
-  const [config, setConfig] = useState<MultiplicationConfig>(() => ({ ...PRESETS[0].config, blankKeys: [] }));
+  const [config, setConfig] = useState<MultiplicationConfig>(() => ({
+    ...DEFAULT_CONFIG,
+    blankKeys: [],
+  }));
   const [syncAnswers, setSyncAnswers] = useState(true);
 
   const meta = useMemo(() => computeMultiplicationMeta(config), [config]);
@@ -130,6 +68,35 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
 
   const vw = Math.max(220, previewBuild.width + 32);
   const vh = Math.max(140, previewBuild.height + 32);
+  const isVertical = config.mode === "vertical";
+
+  const resultOptions: Array<{ id: MultiplicationResultDisplay; label: string }> = [
+    { id: "answer", label: `정답 (${meta.valid ? meta.resultStr : "-"})` },
+    { id: "blanks", label: "빈칸 입력 (□)" },
+    { id: "symbols", label: "숫자 기호 (①②③)" },
+    { id: "custom", label: "직접 입력" },
+    ...(!isVertical ? [{ id: "none" as const, label: "식만 표시" }] : []),
+  ];
+
+  const blankRows: Array<{ prefix: string; title: string; digits: string }> = meta.valid
+    ? [
+        { prefix: "top", title: isVertical ? "윗수" : "첫째 수", digits: meta.topStr },
+        { prefix: "bot", title: isVertical ? "아랫수" : "둘째 수", digits: meta.bottomStr },
+        ...(isVertical && config.showPartialProducts
+          ? meta.partialRows.map((row, idx) => ({
+              prefix: `p${idx}`,
+              title: `부분곱 ${idx + 1}`,
+              digits: row.digits,
+            }))
+          : []),
+        ...(config.resultDisplay === "answer"
+          ? [{ prefix: "res", title: "결과", digits: meta.resultStr }]
+          : []),
+      ]
+    : [];
+
+  const hasInteractiveBlanks =
+    config.resultDisplay === "blanks" || (config.blankKeys?.length ?? 0) > 0;
 
   return (
     <div
@@ -153,63 +120,50 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
           <div className="avatar-modal-title">
             <span className="avatar-brand-mark" aria-hidden="true">×</span>
             <span>곱셈 교구 만들기</span>
-            <span className="avatar-modal-badge">세로셈 · 부분곱 · 기호 · 가로셈</span>
+            <span className="avatar-modal-badge">세로셈 · 가로셈 · 빈칸 · 기호</span>
           </div>
           <button type="button" className="avatar-modal-close" onClick={onClose} aria-label="닫기">
             ✕
           </button>
         </div>
 
-        {/* Preset Strip */}
-        <div className="mult-preset-bar">
-          <span className="mult-preset-label">빠른 예시</span>
-          <div className="avatar-filter-pills">
-            {PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className="avatar-pill-btn"
-                onClick={() => setConfig({ ...p.config })}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="mult-modal-body">
-          {/* Left: Controls */}
+          {/* Left: Universal Controls */}
           <div className="mult-controls-pane">
+            {/* 1. Layout format */}
             <div className="avatar-input-group">
-              <label className="avatar-input-label">문제 유형</label>
-              <div className="mult-mode-grid" role="tablist">
-                {MODE_TABS.map((tab) => (
+              <label className="avatar-input-label">식 형식</label>
+              <div className="avatar-segmented" style={{ gridTemplateColumns: "1fr 1fr" }} role="tablist">
+                {MODE_OPTIONS.map((opt) => (
                   <button
-                    key={tab.id}
+                    key={opt.id}
                     type="button"
                     role="tab"
-                    aria-selected={config.mode === tab.id}
-                    className={`avatar-pill-btn ${config.mode === tab.id ? "active" : ""}`}
+                    aria-selected={config.mode === opt.id}
+                    className={`avatar-seg-btn ${config.mode === opt.id ? "active" : ""}`}
                     onClick={() =>
                       setConfig((prev) => ({
                         ...prev,
-                        mode: tab.id,
+                        mode: opt.id,
                         resultDisplay:
-                          tab.id === "horizontal" && prev.resultDisplay === "custom"
-                            ? "none"
+                          opt.id === "vertical" && prev.resultDisplay === "none"
+                            ? "answer"
                             : prev.resultDisplay,
                       }))
                     }
                   >
-                    {tab.label}
+                    {opt.label}
                   </button>
                 ))}
               </div>
             </div>
 
+            {/* 2. Operands */}
             <div className="mult-two-col">
               <div className="avatar-input-group">
-                <label className="avatar-input-label">곱해지는 수 (윗수)</label>
+                <label className="avatar-input-label">
+                  {isVertical ? "곱해지는 수 (윗수)" : "곱해지는 수 (첫째 수)"}
+                </label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -219,14 +173,17 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
                     setConfig((prev) => ({
                       ...prev,
                       topNumber: e.target.value.replace(/[^0-9]/g, "").slice(0, 5),
+                      highlightRowIndex: null,
                     }))
                   }
-                  placeholder="예: 869"
+                  placeholder="예: 123"
                 />
               </div>
 
               <div className="avatar-input-group">
-                <label className="avatar-input-label">곱하는 수 (아랫수)</label>
+                <label className="avatar-input-label">
+                  {isVertical ? "곱하는 수 (아랫수)" : "곱하는 수 (둘째 수)"}
+                </label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -236,6 +193,7 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
                     setConfig((prev) => ({
                       ...prev,
                       bottomNumber: e.target.value.replace(/[^0-9]/g, "").slice(0, 4),
+                      highlightRowIndex: null,
                     }))
                   }
                   placeholder="예: 4"
@@ -243,22 +201,42 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
               </div>
             </div>
 
-            {config.mode !== "horizontal" && (
-              <label className="avatar-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={config.showGridLines}
-                  onChange={(e) =>
-                    setConfig((prev) => ({ ...prev, showGridLines: e.target.checked }))
-                  }
-                />
-                <span className="avatar-checkbox-label">자리값 세로 격자선 표시 (천·백·십·일)</span>
-              </label>
+            {/* 3. Vertical Display Options */}
+            {isVertical && (
+              <div className="avatar-input-group">
+                <label className="avatar-input-label">표시 옵션</label>
+                <label className="avatar-checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={config.showPartialProducts}
+                    onChange={(e) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        showPartialProducts: e.target.checked,
+                        highlightRowIndex: e.target.checked ? prev.highlightRowIndex : null,
+                      }))
+                    }
+                  />
+                  <span className="avatar-checkbox-label">부분곱(계산 과정) 표시</span>
+                </label>
+
+                <label className="avatar-checkbox-row" style={{ marginTop: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={config.showGridLines}
+                    onChange={(e) =>
+                      setConfig((prev) => ({ ...prev, showGridLines: e.target.checked }))
+                    }
+                  />
+                  <span className="avatar-checkbox-label">자리값 세로선 표시</span>
+                </label>
+              </div>
             )}
 
-            {config.mode === "partial_products" && meta.partialRows.length > 0 && (
+            {/* Optional partial product highlight */}
+            {isVertical && config.showPartialProducts && meta.partialRows.length > 0 && (
               <div className="avatar-input-group">
-                <label className="avatar-input-label">부분곱 강조 박스</label>
+                <label className="avatar-input-label">부분곱 강조</label>
                 <div className="avatar-filter-pills">
                   <button
                     type="button"
@@ -295,16 +273,30 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
               </div>
             )}
 
-            {config.mode === "symbol_vertical" ? (
-              <div className="avatar-input-group">
-                <label className="avatar-input-label">기호 종류</label>
-                <div className="avatar-segmented" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            {/* 4. Result Display */}
+            <div className="avatar-input-group">
+              <label className="avatar-input-label">결과 표시 방식</label>
+              <div className="avatar-filter-pills">
+                {resultOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`avatar-pill-btn ${config.resultDisplay === opt.id ? "active" : ""}`}
+                    onClick={() => setConfig((prev) => ({ ...prev, resultDisplay: opt.id }))}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {config.resultDisplay === "symbols" && (
+                <div className="avatar-segmented" style={{ gridTemplateColumns: "1fr 1fr", marginTop: 8 }}>
                   <button
                     type="button"
-                    className={`avatar-seg-btn ${config.symbolSet === "korean" ? "active" : ""}`}
-                    onClick={() => setConfig((prev) => ({ ...prev, symbolSet: "korean" }))}
+                    className={`avatar-seg-btn ${config.symbolSet === "number" ? "active" : ""}`}
+                    onClick={() => setConfig((prev) => ({ ...prev, symbolSet: "number" }))}
                   >
-                    ㉠ ㉡ ㉢ ㉣
+                    ① ② ③ ④
                   </button>
                   <button
                     type="button"
@@ -314,49 +306,28 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
                     □ □ □ □
                   </button>
                 </div>
-              </div>
-            ) : (
-              <div className="avatar-input-group">
-                <label className="avatar-input-label">결과 표시 방식</label>
-                <div className="avatar-filter-pills">
-                  {(
-                    [
-                      { id: "answer", label: `정답 (${meta.valid ? meta.resultStr : "-"})` },
-                      { id: "blanks", label: "정답 빈칸 □" },
-                      { id: "custom", label: "직접 입력(오류찾기)" },
-                      ...(config.mode === "horizontal" ? [{ id: "none", label: "식만 표시" }] : []),
-                    ] as Array<{ id: MultiplicationResultDisplay; label: string }>
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`avatar-pill-btn ${config.resultDisplay === opt.id ? "active" : ""}`}
-                      onClick={() => setConfig((prev) => ({ ...prev, resultDisplay: opt.id }))}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-                {config.resultDisplay === "custom" && (
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="avatar-text-input"
-                    style={{ marginTop: 6 }}
-                    value={config.customResult}
-                    onChange={(e) =>
-                      setConfig((prev) => ({
-                        ...prev,
-                        customResult: e.target.value.replace(/[^0-9]/g, "").slice(0, 7),
-                      }))
-                    }
-                    placeholder={`예: ${meta.valid ? Math.floor(meta.resultNumber / 10) : "300"} (잘못된 답 입력)`}
-                  />
-                )}
-              </div>
-            )}
+              )}
 
-            {meta.valid && (
+              {config.resultDisplay === "custom" && (
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className="avatar-text-input"
+                  style={{ marginTop: 6 }}
+                  value={config.customResult}
+                  onChange={(e) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      customResult: e.target.value.replace(/[^0-9]/g, "").slice(0, 7),
+                    }))
+                  }
+                  placeholder="표시할 결과 숫자를 직접 입력해 주세요"
+                />
+              )}
+            </div>
+
+            {/* 5. Per-digit blanks */}
+            {meta.valid && blankRows.length > 0 && (
               <div className="avatar-input-group">
                 <div className="mult-blank-header">
                   <label className="avatar-input-label">자리별 빈칸(□) 지정 — 클릭하여 토글</label>
@@ -371,15 +342,7 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
                   )}
                 </div>
                 <div className="mult-blank-rows">
-                  {(
-                    [
-                      { prefix: "top", title: "윗수", digits: meta.topStr },
-                      { prefix: "bot", title: "아랫수", digits: meta.bottomStr },
-                      ...(config.resultDisplay === "answer" && config.mode !== "symbol_vertical"
-                        ? [{ prefix: "res", title: "결과", digits: meta.resultStr }]
-                        : []),
-                    ] as const
-                  ).map((row) => (
+                  {blankRows.map((row) => (
                     <div key={row.prefix} className="mult-blank-row">
                       <span className="mult-blank-row-title">{row.title}</span>
                       <div className="mult-digit-chips">
@@ -407,8 +370,7 @@ export const MultiplicationModal: React.FC<MultiplicationModalProps> = ({
               </div>
             )}
 
-            {(config.resultDisplay === "blanks" || (config.blankKeys?.length ?? 0) > 0) &&
-              config.mode !== "symbol_vertical" && (
+            {hasInteractiveBlanks && (
               <label className="avatar-checkbox-row">
                 <input
                   type="checkbox"

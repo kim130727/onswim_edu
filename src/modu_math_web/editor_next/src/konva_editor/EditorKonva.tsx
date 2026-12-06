@@ -553,7 +553,12 @@ export function EditorKonva() {
       );
       const startOrder = existingInputs.length;
       const estimatedCols = Math.max(config.topNumber.length, config.bottomNumber.length) + 1;
-      const box = fitInsertBox(estimatedCols * 34, 154, 120, 120);
+      const box = fitInsertBox(
+        estimatedCols * 38,
+        config.mode === "horizontal" ? 56 : 180,
+        120,
+        120,
+      );
       const baseId = nextId("vertical_arith");
       const result = buildVerticalArithmeticShapes(config, baseId, Math.round(box.x), Math.round(box.y), startOrder);
       if (!result) return;

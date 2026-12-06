@@ -655,7 +655,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <IconButton label="아이콘" icon="mathIcon" onClick={props.onOpenIconPicker} />
       </> : null}
       {toolGroup === "math" ? <>
-      <IconButton label="세로셈" icon="verticalArithmetic" onClick={props.onAddVerticalArithmetic} />
+      <IconButton label="덧셈·뺄셈" icon="verticalArithmetic" onClick={props.onAddVerticalArithmetic} />
       <IconButton label="곱셈" icon="multiplication" onClick={props.onAddMultiplication} />
       <IconButton label="나눗셈" icon="division" onClick={props.onAddDivision} />
       <IconButton label="수 카드" icon="numberCards" onClick={props.onAddNumberCards} />

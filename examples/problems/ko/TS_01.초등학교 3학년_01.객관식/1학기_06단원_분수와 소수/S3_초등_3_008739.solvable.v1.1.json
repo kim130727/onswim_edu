@@ -73,7 +73,7 @@
       "type": "nearest_place",
       "description": "집에서 가장 가까운 곳"
     },
-    "value": "은행",
+    "value": 0,
     "unit": ""
   }
 }

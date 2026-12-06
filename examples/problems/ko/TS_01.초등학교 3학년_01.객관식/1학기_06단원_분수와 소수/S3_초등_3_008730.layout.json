@@ -57,7 +57,6 @@
         "slot.lb.school",
         "slot.lb.house",
         "slot.lb.playground",
-        "slot.choice",
         "slot.dist.left.num",
         "slot.dist.left.bar",
         "slot.dist.left.den",
@@ -708,21 +707,6 @@
       }
     },
     {
-      "id": "slot.choice",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "( 학교 , 놀이터 )",
-        "style_role": "label",
-        "x": 310.0,
-        "y": 363.0,
-        "font_size": 28,
-        "fill": "#111111",
-        "semantic_role": "canvas",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
       "id": "slot.dist.left.num",
       "kind": "text",
       "prompt": "",
@@ -877,7 +861,6 @@
     "slot.lb.school",
     "slot.lb.house",
     "slot.lb.playground",
-    "slot.choice",
     "region.answer",
     "slot.dist.left.num",
     "slot.dist.left.bar",

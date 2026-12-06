@@ -30,5 +30,8 @@
     "slot.dist.right.unit": {
       "x": 548
     }
-  }
+  },
+  "deleted_slots": [
+    "slot.choice"
+  ]
 }

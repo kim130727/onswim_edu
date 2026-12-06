@@ -1,21 +1,297 @@
 {
   "slots": {
-    "slot.mul.869": {
-      "text": "8   6   9",
-      "x": 220
+    "slot.q1": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
     },
-    "slot.mul.36": {
-      "text": "3   6"
+    "konva_1796533415744_mult_vline_1_6880500025": {
+      "x1": 379,
+      "y1": 88,
+      "x2": 379,
+      "y2": 364,
+      "stroke": "#CBD5E1",
+      "stroke_width": 1
     },
-    "slot.mul.240": {
-      "text": "2   4   0"
+    "konva_1796533415744_mult_vline_2_6880500026": {
+      "x1": 415,
+      "y1": 88,
+      "x2": 415,
+      "y2": 364,
+      "stroke": "#CBD5E1",
+      "stroke_width": 1
     },
-    "slot.mul.3200": {
-      "text": "3   2   0   0"
+    "konva_1796533415744_mult_vline_3_6880500027": {
+      "x1": 451,
+      "y1": 88,
+      "x2": 451,
+      "y2": 364,
+      "stroke": "#CBD5E1",
+      "stroke_width": 1
     },
-    "slot.mul.3476": {
-      "text": "3   4   7   6"
+    "konva_1796533415744_mult_vline_4_6880500028": {
+      "x1": 487,
+      "y1": 88,
+      "x2": 487,
+      "y2": 364,
+      "stroke": "#CBD5E1",
+      "stroke_width": 1
+    },
+    "konva_1796533415744_mult_vline_5_6880500029": {
+      "x1": 523,
+      "y1": 88,
+      "x2": 523,
+      "y2": 364,
+      "stroke": "#CBD5E1",
+      "stroke_width": 1
+    },
+    "konva_1796533415744_mult_top_p2_6880500003": {
+      "text": "8",
+      "x": 433,
+      "y": 120,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_top_p1_6880500004": {
+      "text": "6",
+      "x": 469,
+      "y": 120,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_top_p0_6880500005": {
+      "text": "9",
+      "x": 505,
+      "y": 120,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_op_6880500006": {
+      "text": "×",
+      "x": 361,
+      "y": 163,
+      "font_size": 30,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_bot_p0_6880500007": {
+      "text": "4",
+      "x": 505,
+      "y": 162,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_hline_0_6880500008": {
+      "x1": 343,
+      "y1": 174,
+      "x2": 523,
+      "y2": 174,
+      "stroke": "#1E293B",
+      "stroke_width": 2
+    },
+    "konva_1796533415744_mult_p0_p1_6880500009": {
+      "text": "3",
+      "x": 469,
+      "y": 212,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p0_p0_6880500010": {
+      "text": "6",
+      "x": 505,
+      "y": 212,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_hi_6880500011": {
+      "x": 417,
+      "y": 223,
+      "width": 104,
+      "height": 38,
+      "fill": "#F7C5D6",
+      "stroke": "#64748B",
+      "stroke_width": 1.5
+    },
+    "konva_1796533415744_mult_p1_p2_6880500012": {
+      "text": "2",
+      "x": 433,
+      "y": 254,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p1_p1_6880500013": {
+      "text": "4",
+      "x": 469,
+      "y": 254,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p1_p0_6880500014": {
+      "text": "0",
+      "x": 505,
+      "y": 254,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p2_p3_6880500015": {
+      "text": "3",
+      "x": 397,
+      "y": 296,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p2_p2_6880500016": {
+      "text": "2",
+      "x": 433,
+      "y": 296,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p2_p1_6880500017": {
+      "text": "0",
+      "x": 469,
+      "y": 296,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_p2_p0_6880500018": {
+      "text": "0",
+      "x": 505,
+      "y": 296,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_hline_1_6880500019": {
+      "x1": 343,
+      "y1": 308,
+      "x2": 523,
+      "y2": 308,
+      "stroke": "#1E293B",
+      "stroke_width": 2
+    },
+    "konva_1796533415744_mult_res_p3_6880500020": {
+      "text": "3",
+      "x": 397,
+      "y": 348,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_res_p2_6880500021": {
+      "text": "4",
+      "x": 433,
+      "y": 348,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_res_p1_6880500022": {
+      "text": "7",
+      "x": 469,
+      "y": 348,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_res_p0_6880500023": {
+      "text": "6",
+      "x": 505,
+      "y": 348,
+      "font_size": 28,
+      "fill": "#0F172A",
+      "anchor": "middle",
+      "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+    },
+    "konva_1796533415744_mult_hline_2_6880500024": {
+      "x1": 343,
+      "y1": 364,
+      "x2": 523,
+      "y2": 364,
+      "stroke": "#1E293B",
+      "stroke_width": 1.5
     }
   },
-  "version": 1
+  "version": 1,
+  "deleted_slots": [
+    "slot.choice.box",
+    "slot.choice",
+    "slot.choice.1",
+    "slot.choice.2",
+    "slot.choice.3",
+    "slot.choice.4",
+    "slot.mul.highlight",
+    "slot.mul.vline1",
+    "slot.mul.vline2",
+    "slot.mul.vline3",
+    "slot.mul.vline4",
+    "slot.mul.vline5",
+    "slot.mul.hline1",
+    "slot.mul.hline2",
+    "slot.mul.hline3",
+    "slot.mul.hline4",
+    "slot.mul.869",
+    "slot.mul.x",
+    "slot.mul.4",
+    "slot.mul.36",
+    "slot.mul.240",
+    "slot.mul.3200",
+    "slot.mul.3476"
+  ],
+  "slot_regions": {
+    "konva_1796533415744_mult_vline_1_6880500025": "region.left",
+    "konva_1796533415744_mult_vline_2_6880500026": "region.left",
+    "konva_1796533415744_mult_vline_3_6880500027": "region.left",
+    "konva_1796533415744_mult_vline_4_6880500028": "region.left",
+    "konva_1796533415744_mult_vline_5_6880500029": "region.left",
+    "konva_1796533415744_mult_top_p2_6880500003": "region.stem",
+    "konva_1796533415744_mult_top_p1_6880500004": "region.stem",
+    "konva_1796533415744_mult_top_p0_6880500005": "region.stem",
+    "konva_1796533415744_mult_op_6880500006": "region.left",
+    "konva_1796533415744_mult_bot_p0_6880500007": "region.stem",
+    "konva_1796533415744_mult_hline_0_6880500008": "region.left",
+    "konva_1796533415744_mult_p0_p1_6880500009": "region.left",
+    "konva_1796533415744_mult_p0_p0_6880500010": "region.stem",
+    "konva_1796533415744_mult_hi_6880500011": "region.left",
+    "konva_1796533415744_mult_p1_p2_6880500012": "region.left",
+    "konva_1796533415744_mult_p1_p1_6880500013": "region.left",
+    "konva_1796533415744_mult_p1_p0_6880500014": "region.left",
+    "konva_1796533415744_mult_p2_p3_6880500015": "region.left",
+    "konva_1796533415744_mult_p2_p2_6880500016": "region.left",
+    "konva_1796533415744_mult_p2_p1_6880500017": "region.left",
+    "konva_1796533415744_mult_p2_p0_6880500018": "region.left",
+    "konva_1796533415744_mult_hline_1_6880500019": "region.left",
+    "konva_1796533415744_mult_res_p3_6880500020": "region.left",
+    "konva_1796533415744_mult_res_p2_6880500021": "region.left",
+    "konva_1796533415744_mult_res_p1_6880500022": "region.left",
+    "konva_1796533415744_mult_res_p0_6880500023": "region.left",
+    "konva_1796533415744_mult_hline_2_6880500024": "region.left"
+  }
 }

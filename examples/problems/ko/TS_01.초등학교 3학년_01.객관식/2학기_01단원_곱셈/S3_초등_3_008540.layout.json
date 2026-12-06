@@ -14,7 +14,12 @@
       "role": "stem",
       "flow": "absolute",
       "slot_ids": [
-        "slot.q1"
+        "slot.q1",
+        "konva_1796533415744_mult_top_p2_6880500003",
+        "konva_1796533415744_mult_top_p1_6880500004",
+        "konva_1796533415744_mult_top_p0_6880500005",
+        "konva_1796533415744_mult_bot_p0_6880500007",
+        "konva_1796533415744_mult_p0_p0_6880500010"
       ]
     },
     {
@@ -22,36 +27,35 @@
       "role": "diagram",
       "flow": "absolute",
       "slot_ids": [
-        "slot.mul.highlight",
-        "slot.mul.vline1",
-        "slot.mul.vline2",
-        "slot.mul.vline3",
-        "slot.mul.vline4",
-        "slot.mul.vline5",
-        "slot.mul.hline1",
-        "slot.mul.hline2",
-        "slot.mul.hline3",
-        "slot.mul.hline4",
-        "slot.mul.869",
-        "slot.mul.x",
-        "slot.mul.4",
-        "slot.mul.36",
-        "slot.mul.240",
-        "slot.mul.3200",
-        "slot.mul.3476"
+        "konva_1796533415744_mult_vline_1_6880500025",
+        "konva_1796533415744_mult_vline_2_6880500026",
+        "konva_1796533415744_mult_vline_3_6880500027",
+        "konva_1796533415744_mult_vline_4_6880500028",
+        "konva_1796533415744_mult_vline_5_6880500029",
+        "konva_1796533415744_mult_op_6880500006",
+        "konva_1796533415744_mult_hline_0_6880500008",
+        "konva_1796533415744_mult_p0_p1_6880500009",
+        "konva_1796533415744_mult_hi_6880500011",
+        "konva_1796533415744_mult_p1_p2_6880500012",
+        "konva_1796533415744_mult_p1_p1_6880500013",
+        "konva_1796533415744_mult_p1_p0_6880500014",
+        "konva_1796533415744_mult_p2_p3_6880500015",
+        "konva_1796533415744_mult_p2_p2_6880500016",
+        "konva_1796533415744_mult_p2_p1_6880500017",
+        "konva_1796533415744_mult_p2_p0_6880500018",
+        "konva_1796533415744_mult_hline_1_6880500019",
+        "konva_1796533415744_mult_res_p3_6880500020",
+        "konva_1796533415744_mult_res_p2_6880500021",
+        "konva_1796533415744_mult_res_p1_6880500022",
+        "konva_1796533415744_mult_res_p0_6880500023",
+        "konva_1796533415744_mult_hline_2_6880500024"
       ]
     },
     {
       "id": "region.choice",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.box",
-        "slot.choice.1",
-        "slot.choice.2",
-        "slot.choice.3",
-        "slot.choice.4"
-      ]
+      "slot_ids": []
     }
   ],
   "slots": [
@@ -65,300 +69,390 @@
         "x": 58.0,
         "y": 55.0,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", sans-serif"
       }
     },
     {
-      "id": "slot.mul.vline1",
+      "id": "konva_1796533415744_mult_vline_1_6880500025",
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 176.0,
-        "y1": 85.0,
-        "x2": 176.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke_width": 1.2,
-        "stroke_dasharray": "5 3"
+        "x1": 379,
+        "y1": 88,
+        "x2": 379,
+        "y2": 364,
+        "stroke": "#CBD5E1",
+        "stroke_width": 1
       }
     },
     {
-      "id": "slot.mul.vline2",
+      "id": "konva_1796533415744_mult_vline_2_6880500026",
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 210.0,
-        "y1": 85.0,
-        "x2": 210.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke_width": 1.2,
-        "stroke_dasharray": "5 3"
+        "x1": 415,
+        "y1": 88,
+        "x2": 415,
+        "y2": 364,
+        "stroke": "#CBD5E1",
+        "stroke_width": 1
       }
     },
     {
-      "id": "slot.mul.vline3",
+      "id": "konva_1796533415744_mult_vline_3_6880500027",
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 244.0,
-        "y1": 85.0,
-        "x2": 244.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke_width": 1.2,
-        "stroke_dasharray": "5 3"
+        "x1": 451,
+        "y1": 88,
+        "x2": 451,
+        "y2": 364,
+        "stroke": "#CBD5E1",
+        "stroke_width": 1
       }
     },
     {
-      "id": "slot.mul.vline4",
+      "id": "konva_1796533415744_mult_vline_4_6880500028",
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 278.0,
-        "y1": 85.0,
-        "x2": 278.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke_width": 1.2,
-        "stroke_dasharray": "5 3"
+        "x1": 487,
+        "y1": 88,
+        "x2": 487,
+        "y2": 364,
+        "stroke": "#CBD5E1",
+        "stroke_width": 1
       }
     },
     {
-      "id": "slot.mul.vline5",
+      "id": "konva_1796533415744_mult_vline_5_6880500029",
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 312.0,
-        "y1": 85.0,
-        "x2": 312.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke_width": 1.2,
-        "stroke_dasharray": "5 3"
+        "x1": 523,
+        "y1": 88,
+        "x2": 523,
+        "y2": 364,
+        "stroke": "#CBD5E1",
+        "stroke_width": 1
       }
     },
     {
-      "id": "slot.mul.hline1",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 136.0,
-        "y1": 168.0,
-        "x2": 312.0,
-        "y2": 168.0,
-        "stroke": "#222222",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.mul.hline2",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 136.0,
-        "y1": 212.0,
-        "x2": 312.0,
-        "y2": 212.0,
-        "stroke": "#222222",
-        "stroke_width": 1.2
-      }
-    },
-    {
-      "id": "slot.mul.hline3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 136.0,
-        "y1": 298.0,
-        "x2": 312.0,
-        "y2": 298.0,
-        "stroke": "#222222",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.mul.hline4",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 136.0,
-        "y1": 344.0,
-        "x2": 312.0,
-        "y2": 344.0,
-        "stroke": "#222222",
-        "stroke_width": 1.2
-      }
-    },
-    {
-      "id": "slot.mul.869",
+      "id": "konva_1796533415744_mult_top_p2_6880500003",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "8   6   9",
-        "style_role": "diagram",
-        "x": 220,
-        "y": 120.0,
+        "text": "8",
+        "x": 433,
+        "y": 120,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred"
       }
     },
     {
-      "id": "slot.mul.x",
+      "id": "konva_1796533415744_mult_top_p1_6880500004",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "6",
+        "x": 469,
+        "y": 120,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_top_p0_6880500005",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "9",
+        "x": 505,
+        "y": 120,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_op_6880500006",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "×",
-        "style_role": "diagram",
-        "x": 142.0,
-        "y": 156.0,
-        "font_size": 28,
-        "fill": "#111111"
+        "x": 361,
+        "y": 163,
+        "font_size": 30,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.mul.4",
+      "id": "konva_1796533415744_mult_bot_p0_6880500007",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "4",
-        "style_role": "diagram",
-        "x": 287.0,
-        "y": 156.0,
+        "x": 505,
+        "y": 162,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred"
       }
     },
     {
-      "id": "slot.mul.36",
+      "id": "konva_1796533415744_mult_hline_0_6880500008",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 343,
+        "y1": 174,
+        "x2": 523,
+        "y2": 174,
+        "stroke": "#1E293B",
+        "stroke_width": 2
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_p0_p1_6880500009",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "3   6",
-        "style_role": "diagram",
-        "x": 253.0,
-        "y": 202.0,
+        "text": "3",
+        "x": 469,
+        "y": 212,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.mul.highlight",
+      "id": "konva_1796533415744_mult_p0_p0_6880500010",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "6",
+        "x": 505,
+        "y": 212,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "semantic_role": "canvas",
+        "semantic_role_source": "inferred"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_hi_6880500011",
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 210.0,
-        "y": 222.0,
-        "width": 102.0,
-        "height": 38.0,
-        "stroke": "#111111",
-        "stroke_width": 1.5,
-        "fill": "#F4C6D8"
+        "x": 417,
+        "y": 223,
+        "width": 104,
+        "height": 38,
+        "fill": "#F7C5D6",
+        "stroke": "#64748B",
+        "stroke_width": 1.5
       }
     },
     {
-      "id": "slot.mul.240",
+      "id": "konva_1796533415744_mult_p1_p2_6880500012",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "2   4   0",
-        "style_role": "diagram",
-        "x": 218.0,
-        "y": 250.0,
+        "text": "2",
+        "x": 433,
+        "y": 254,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.mul.3200",
+      "id": "konva_1796533415744_mult_p1_p1_6880500013",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "3   2   0   0",
-        "style_role": "diagram",
-        "x": 184.0,
-        "y": 288.0,
+        "text": "4",
+        "x": 469,
+        "y": 254,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.mul.3476",
+      "id": "konva_1796533415744_mult_p1_p0_6880500014",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "3   4   7   6",
-        "style_role": "diagram",
-        "x": 184.0,
-        "y": 334.0,
+        "text": "0",
+        "x": 505,
+        "y": 254,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.choice.box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 420.0,
-        "y": 110.0,
-        "width": 410.0,
-        "height": 170.0,
-        "stroke": "#F39C12",
-        "stroke_width": 2.0,
-        "fill": "none"
-      }
-    },
-    {
-      "id": "slot.choice.1",
+      "id": "konva_1796533415744_mult_p2_p3_6880500015",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "(1) 6 × 4",
-        "style_role": "diagram",
-        "x": 450.0,
-        "y": 170.0,
+        "text": "3",
+        "x": 397,
+        "y": 296,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.choice.2",
+      "id": "konva_1796533415744_mult_p2_p2_6880500016",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "(2) 69 × 4",
-        "style_role": "diagram",
-        "x": 635.0,
-        "y": 170.0,
+        "text": "2",
+        "x": 433,
+        "y": 296,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.choice.3",
+      "id": "konva_1796533415744_mult_p2_p1_6880500017",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "(3) 60 × 4",
-        "style_role": "diagram",
-        "x": 450.0,
-        "y": 240.0,
+        "text": "0",
+        "x": 469,
+        "y": 296,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
       }
     },
     {
-      "id": "slot.choice.4",
+      "id": "konva_1796533415744_mult_p2_p0_6880500018",
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "(4) 600 × 4",
-        "style_role": "diagram",
-        "x": 635.0,
-        "y": 240.0,
+        "text": "0",
+        "x": 505,
+        "y": 296,
         "font_size": 28,
-        "fill": "#111111"
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_hline_1_6880500019",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 343,
+        "y1": 308,
+        "x2": 523,
+        "y2": 308,
+        "stroke": "#1E293B",
+        "stroke_width": 2
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p3_6880500020",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "3",
+        "x": 397,
+        "y": 348,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p2_6880500021",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "4",
+        "x": 433,
+        "y": 348,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p1_6880500022",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "7",
+        "x": 469,
+        "y": 348,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p0_6880500023",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "6",
+        "x": 505,
+        "y": 348,
+        "font_size": 28,
+        "fill": "#0F172A",
+        "anchor": "middle",
+        "font_family": "\"Noto Sans KR\", \"Pretendard\", sans-serif"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_hline_2_6880500024",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 343,
+        "y1": 364,
+        "x2": 523,
+        "y2": 364,
+        "stroke": "#1E293B",
+        "stroke_width": 1.5
       }
     }
   ],
@@ -369,28 +463,33 @@
     "region.stem",
     "slot.q1",
     "region.left",
-    "slot.mul.highlight",
-    "slot.mul.vline1",
-    "slot.mul.vline2",
-    "slot.mul.vline3",
-    "slot.mul.vline4",
-    "slot.mul.vline5",
-    "slot.mul.hline1",
-    "slot.mul.hline2",
-    "slot.mul.hline3",
-    "slot.mul.hline4",
-    "slot.mul.869",
-    "slot.mul.x",
-    "slot.mul.4",
-    "slot.mul.36",
-    "slot.mul.240",
-    "slot.mul.3200",
-    "slot.mul.3476",
     "region.choice",
-    "slot.choice.box",
-    "slot.choice.1",
-    "slot.choice.2",
-    "slot.choice.3",
-    "slot.choice.4"
+    "konva_1796533415744_mult_vline_1_6880500025",
+    "konva_1796533415744_mult_vline_2_6880500026",
+    "konva_1796533415744_mult_vline_3_6880500027",
+    "konva_1796533415744_mult_vline_4_6880500028",
+    "konva_1796533415744_mult_vline_5_6880500029",
+    "konva_1796533415744_mult_top_p2_6880500003",
+    "konva_1796533415744_mult_top_p1_6880500004",
+    "konva_1796533415744_mult_top_p0_6880500005",
+    "konva_1796533415744_mult_op_6880500006",
+    "konva_1796533415744_mult_bot_p0_6880500007",
+    "konva_1796533415744_mult_hline_0_6880500008",
+    "konva_1796533415744_mult_p0_p1_6880500009",
+    "konva_1796533415744_mult_p0_p0_6880500010",
+    "konva_1796533415744_mult_hi_6880500011",
+    "konva_1796533415744_mult_p1_p2_6880500012",
+    "konva_1796533415744_mult_p1_p1_6880500013",
+    "konva_1796533415744_mult_p1_p0_6880500014",
+    "konva_1796533415744_mult_p2_p3_6880500015",
+    "konva_1796533415744_mult_p2_p2_6880500016",
+    "konva_1796533415744_mult_p2_p1_6880500017",
+    "konva_1796533415744_mult_p2_p0_6880500018",
+    "konva_1796533415744_mult_hline_1_6880500019",
+    "konva_1796533415744_mult_res_p3_6880500020",
+    "konva_1796533415744_mult_res_p2_6880500021",
+    "konva_1796533415744_mult_res_p1_6880500022",
+    "konva_1796533415744_mult_res_p0_6880500023",
+    "konva_1796533415744_mult_hline_2_6880500024"
   ]
 }

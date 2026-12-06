@@ -40,7 +40,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "${MODU_WEB_PORT:-8080}:8000"
     volumes:
       - ./examples/problems:/app/examples/problems
       - ./src:/app/src

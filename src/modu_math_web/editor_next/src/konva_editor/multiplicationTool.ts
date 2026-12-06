@@ -1,23 +1,20 @@
 import type { EditorShape, InputStyle, LineShape, RectShape, TextShape } from "../types/editorShape";
 
-export type MultiplicationMode =
-  | "partial_products"
-  | "basic_vertical"
-  | "symbol_vertical"
-  | "horizontal";
+export type MultiplicationMode = "vertical" | "horizontal";
 
-export type MultiplicationResultDisplay = "answer" | "blanks" | "custom" | "none";
+export type MultiplicationResultDisplay = "answer" | "blanks" | "symbols" | "custom" | "none";
 
 export interface MultiplicationConfig {
   mode: MultiplicationMode;
   topNumber: string;
   bottomNumber: string;
+  showPartialProducts: boolean;
   showGridLines: boolean;
   highlightRowIndex: number | null; // 0-based index into partial products
   highlightColor: string;
   resultDisplay: MultiplicationResultDisplay;
   customResult: string;
-  symbolSet: "korean" | "blank";
+  symbolSet: "number" | "blank";
   /** Per-digit blank keys like "top:0" (ones), "top:1" (tens), "bot:0", "res:0", "p0:1" */
   blankKeys?: string[];
   labelPrefix?: string;
@@ -56,7 +53,7 @@ export const MULTIPLICATION_HIGHLIGHT_COLORS = [
   { id: "mint", label: "민트", color: "#BBF7D0" },
 ] as const;
 
-const KOREAN_CIRCLED_SYMBOLS = ["㉠", "㉡", "㉢", "㉣", "㉤", "㉥", "㉦", "㉧"];
+const NUMBER_CIRCLED_SYMBOLS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
 
 const MULT_GRID = {
   colStep: 36,
@@ -278,6 +275,16 @@ export function buildMultiplicationShapes(
     if (config.resultDisplay === "answer") {
       pushHText("=", 34, "mult_eq");
       pushHNumber(meta.resultStr, "res");
+    } else if (config.resultDisplay === "symbols") {
+      pushHText("=", 34, "mult_eq");
+      const count = meta.resultStr.length;
+      for (let i = 0; i < count; i += 1) {
+        const sym =
+          config.symbolSet === "number"
+            ? NUMBER_CIRCLED_SYMBOLS[i] ?? "□"
+            : "□";
+        pushHText(sym, 30, `mult_sym_${i}`);
+      }
     } else if (config.resultDisplay === "custom" && sanitizeInt(config.customResult)) {
       pushHText("=", 34, "mult_eq");
       pushHText(sanitizeInt(config.customResult), Math.max(32, sanitizeInt(config.customResult).length * digitW), "mult_res");
@@ -289,7 +296,7 @@ export function buildMultiplicationShapes(
     return { shapes, answers, resultNumber: meta.resultNumber, width: curX - baseX, height: 48 };
   }
 
-  // Vertical modes: partial_products | basic_vertical | symbol_vertical
+  // Vertical mode (with optional partial products, grid lines, and unified result display)
   const colStep = MULT_GRID.colStep;
   const rowStep = MULT_GRID.rowStep;
   const cols = meta.totalCols;
@@ -406,8 +413,8 @@ export function buildMultiplicationShapes(
   pushHLine(curY, 2);
   curY += 10;
 
-  // Partial product rows (if partial_products mode)
-  if (config.mode === "partial_products" && meta.partialRows.length > 0) {
+  // Partial product rows (if enabled)
+  if (config.showPartialProducts && meta.partialRows.length > 0) {
     meta.partialRows.forEach((row, idx) => {
       if (config.highlightRowIndex === idx) {
         const len = row.digits.length;
@@ -435,12 +442,12 @@ export function buildMultiplicationShapes(
   }
 
   // Final result row
-  if (config.mode === "symbol_vertical") {
+  if (config.resultDisplay === "symbols") {
     const count = meta.resultStr.length;
     for (let i = 0; i < count; i += 1) {
       const sym =
-        config.symbolSet === "korean"
-          ? KOREAN_CIRCLED_SYMBOLS[i] ?? "□"
+        config.symbolSet === "number"
+          ? NUMBER_CIRCLED_SYMBOLS[i] ?? "□"
           : "□";
       pushDigit(sym, count - 1 - i, curY, `mult_sym_${i}`, MULT_GRID.symbolFontSize);
     }
@@ -469,7 +476,7 @@ export function buildMultiplicationShapes(
           value_type: "digit",
           max_length: 1,
           include_in_submission: true,
-          order: i,
+          order: answerOrder++,
           group_id: "final_answer",
           auto_advance: true,
           keyboard: "number",

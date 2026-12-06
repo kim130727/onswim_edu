@@ -13,8 +13,10 @@
         "x": 58.0,
         "y": 55.0,
         "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "font-family": "\"Noto Sans KR\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.q1",
       "refs": {
@@ -23,363 +25,465 @@
       "text": "색칠한 부분이 실제 어떤 수의 곱인지 찾아 선택하세요."
     },
     {
-      "id": "slot.mul.highlight.rect",
-      "type": "rect",
-      "attributes": {
-        "x": 210.0,
-        "y": 222.0,
-        "width": 102.0,
-        "height": 38.0,
-        "fill": "#F4C6D8",
-        "stroke": "#111111",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.mul.highlight",
-      "refs": {
-        "layout_slot_id": "slot.mul.highlight"
-      }
-    },
-    {
-      "id": "slot.mul.vline1.line",
-      "type": "line",
-      "attributes": {
-        "x1": 176.0,
-        "y1": 85.0,
-        "x2": 176.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke-width": 1.2,
-        "stroke-dasharray": "5 3"
-      },
-      "source_ref": "slot.mul.vline1",
-      "refs": {
-        "layout_slot_id": "slot.mul.vline1"
-      }
-    },
-    {
-      "id": "slot.mul.vline2.line",
-      "type": "line",
-      "attributes": {
-        "x1": 210.0,
-        "y1": 85.0,
-        "x2": 210.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke-width": 1.2,
-        "stroke-dasharray": "5 3"
-      },
-      "source_ref": "slot.mul.vline2",
-      "refs": {
-        "layout_slot_id": "slot.mul.vline2"
-      }
-    },
-    {
-      "id": "slot.mul.vline3.line",
-      "type": "line",
-      "attributes": {
-        "x1": 244.0,
-        "y1": 85.0,
-        "x2": 244.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke-width": 1.2,
-        "stroke-dasharray": "5 3"
-      },
-      "source_ref": "slot.mul.vline3",
-      "refs": {
-        "layout_slot_id": "slot.mul.vline3"
-      }
-    },
-    {
-      "id": "slot.mul.vline4.line",
-      "type": "line",
-      "attributes": {
-        "x1": 278.0,
-        "y1": 85.0,
-        "x2": 278.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke-width": 1.2,
-        "stroke-dasharray": "5 3"
-      },
-      "source_ref": "slot.mul.vline4",
-      "refs": {
-        "layout_slot_id": "slot.mul.vline4"
-      }
-    },
-    {
-      "id": "slot.mul.vline5.line",
-      "type": "line",
-      "attributes": {
-        "x1": 312.0,
-        "y1": 85.0,
-        "x2": 312.0,
-        "y2": 345.0,
-        "stroke": "#9AA0A6",
-        "stroke-width": 1.2,
-        "stroke-dasharray": "5 3"
-      },
-      "source_ref": "slot.mul.vline5",
-      "refs": {
-        "layout_slot_id": "slot.mul.vline5"
-      }
-    },
-    {
-      "id": "slot.mul.hline1.line",
-      "type": "line",
-      "attributes": {
-        "x1": 136.0,
-        "y1": 168.0,
-        "x2": 312.0,
-        "y2": 168.0,
-        "stroke": "#222222",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.mul.hline1",
-      "refs": {
-        "layout_slot_id": "slot.mul.hline1"
-      }
-    },
-    {
-      "id": "slot.mul.hline2.line",
-      "type": "line",
-      "attributes": {
-        "x1": 136.0,
-        "y1": 212.0,
-        "x2": 312.0,
-        "y2": 212.0,
-        "stroke": "#222222",
-        "stroke-width": 1.2
-      },
-      "source_ref": "slot.mul.hline2",
-      "refs": {
-        "layout_slot_id": "slot.mul.hline2"
-      }
-    },
-    {
-      "id": "slot.mul.hline3.line",
-      "type": "line",
-      "attributes": {
-        "x1": 136.0,
-        "y1": 298.0,
-        "x2": 312.0,
-        "y2": 298.0,
-        "stroke": "#222222",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.mul.hline3",
-      "refs": {
-        "layout_slot_id": "slot.mul.hline3"
-      }
-    },
-    {
-      "id": "slot.mul.hline4.line",
-      "type": "line",
-      "attributes": {
-        "x1": 136.0,
-        "y1": 344.0,
-        "x2": 312.0,
-        "y2": 344.0,
-        "stroke": "#222222",
-        "stroke-width": 1.2
-      },
-      "source_ref": "slot.mul.hline4",
-      "refs": {
-        "layout_slot_id": "slot.mul.hline4"
-      }
-    },
-    {
-      "id": "slot.mul.869.text",
+      "id": "konva_1796533415744_mult_top_p2_6880500003.text",
       "type": "text",
       "attributes": {
-        "x": 220.0,
+        "x": 433.0,
         "y": 120.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.mul.869",
+      "source_ref": "konva_1796533415744_mult_top_p2_6880500003",
       "refs": {
-        "layout_slot_id": "slot.mul.869"
+        "layout_slot_id": "konva_1796533415744_mult_top_p2_6880500003"
       },
-      "text": "8   6   9"
+      "text": "8"
     },
     {
-      "id": "slot.mul.x.text",
+      "id": "konva_1796533415744_mult_top_p1_6880500004.text",
       "type": "text",
       "attributes": {
-        "x": 142.0,
-        "y": 156.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x": 469.0,
+        "y": 120.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.mul.x",
+      "source_ref": "konva_1796533415744_mult_top_p1_6880500004",
       "refs": {
-        "layout_slot_id": "slot.mul.x"
+        "layout_slot_id": "konva_1796533415744_mult_top_p1_6880500004"
       },
-      "text": "×"
+      "text": "6"
     },
     {
-      "id": "slot.mul.4.text",
+      "id": "konva_1796533415744_mult_top_p0_6880500005.text",
       "type": "text",
       "attributes": {
-        "x": 287.0,
-        "y": 156.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x": 505.0,
+        "y": 120.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.mul.4",
+      "source_ref": "konva_1796533415744_mult_top_p0_6880500005",
       "refs": {
-        "layout_slot_id": "slot.mul.4"
+        "layout_slot_id": "konva_1796533415744_mult_top_p0_6880500005"
+      },
+      "text": "9"
+    },
+    {
+      "id": "konva_1796533415744_mult_bot_p0_6880500007.text",
+      "type": "text",
+      "attributes": {
+        "x": 505.0,
+        "y": 162.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
+      },
+      "source_ref": "konva_1796533415744_mult_bot_p0_6880500007",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_bot_p0_6880500007"
       },
       "text": "4"
     },
     {
-      "id": "slot.mul.36.text",
+      "id": "konva_1796533415744_mult_p0_p0_6880500010.text",
       "type": "text",
       "attributes": {
-        "x": 253.0,
-        "y": 202.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x": 505.0,
+        "y": 212.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle",
+        "data-semantic-role": "canvas",
+        "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.mul.36",
+      "source_ref": "konva_1796533415744_mult_p0_p0_6880500010",
       "refs": {
-        "layout_slot_id": "slot.mul.36"
+        "layout_slot_id": "konva_1796533415744_mult_p0_p0_6880500010"
       },
-      "text": "3   6"
+      "text": "6"
     },
     {
-      "id": "slot.mul.240.text",
-      "type": "text",
+      "id": "konva_1796533415744_mult_vline_1_6880500025.line",
+      "type": "line",
       "attributes": {
-        "x": 218.0,
-        "y": 250.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x1": 379.0,
+        "y1": 88.0,
+        "x2": 379.0,
+        "y2": 364.0,
+        "stroke": "#CBD5E1",
+        "stroke-width": 1.0
       },
-      "source_ref": "slot.mul.240",
+      "source_ref": "konva_1796533415744_mult_vline_1_6880500025",
       "refs": {
-        "layout_slot_id": "slot.mul.240"
-      },
-      "text": "2   4   0"
-    },
-    {
-      "id": "slot.mul.3200.text",
-      "type": "text",
-      "attributes": {
-        "x": 184.0,
-        "y": 288.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
-      },
-      "source_ref": "slot.mul.3200",
-      "refs": {
-        "layout_slot_id": "slot.mul.3200"
-      },
-      "text": "3   2   0   0"
-    },
-    {
-      "id": "slot.mul.3476.text",
-      "type": "text",
-      "attributes": {
-        "x": 184.0,
-        "y": 334.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
-      },
-      "source_ref": "slot.mul.3476",
-      "refs": {
-        "layout_slot_id": "slot.mul.3476"
-      },
-      "text": "3   4   7   6"
-    },
-    {
-      "id": "slot.choice.box.rect",
-      "type": "rect",
-      "attributes": {
-        "x": 420.0,
-        "y": 110.0,
-        "width": 410.0,
-        "height": 170.0,
-        "fill": "none",
-        "stroke": "#F39C12",
-        "stroke-width": 2.0
-      },
-      "source_ref": "slot.choice.box",
-      "refs": {
-        "layout_slot_id": "slot.choice.box"
+        "layout_slot_id": "konva_1796533415744_mult_vline_1_6880500025"
       }
     },
     {
-      "id": "slot.choice.1.text",
-      "type": "text",
+      "id": "konva_1796533415744_mult_vline_2_6880500026.line",
+      "type": "line",
       "attributes": {
-        "x": 450.0,
-        "y": 170.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x1": 415.0,
+        "y1": 88.0,
+        "x2": 415.0,
+        "y2": 364.0,
+        "stroke": "#CBD5E1",
+        "stroke-width": 1.0
       },
-      "source_ref": "slot.choice.1",
+      "source_ref": "konva_1796533415744_mult_vline_2_6880500026",
       "refs": {
-        "layout_slot_id": "slot.choice.1"
-      },
-      "text": "(1) 6 × 4"
+        "layout_slot_id": "konva_1796533415744_mult_vline_2_6880500026"
+      }
     },
     {
-      "id": "slot.choice.2.text",
-      "type": "text",
+      "id": "konva_1796533415744_mult_vline_3_6880500027.line",
+      "type": "line",
       "attributes": {
-        "x": 635.0,
-        "y": 170.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x1": 451.0,
+        "y1": 88.0,
+        "x2": 451.0,
+        "y2": 364.0,
+        "stroke": "#CBD5E1",
+        "stroke-width": 1.0
       },
-      "source_ref": "slot.choice.2",
+      "source_ref": "konva_1796533415744_mult_vline_3_6880500027",
       "refs": {
-        "layout_slot_id": "slot.choice.2"
-      },
-      "text": "(2) 69 × 4"
+        "layout_slot_id": "konva_1796533415744_mult_vline_3_6880500027"
+      }
     },
     {
-      "id": "slot.choice.3.text",
-      "type": "text",
+      "id": "konva_1796533415744_mult_vline_4_6880500028.line",
+      "type": "line",
       "attributes": {
-        "x": 450.0,
-        "y": 240.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x1": 487.0,
+        "y1": 88.0,
+        "x2": 487.0,
+        "y2": 364.0,
+        "stroke": "#CBD5E1",
+        "stroke-width": 1.0
       },
-      "source_ref": "slot.choice.3",
+      "source_ref": "konva_1796533415744_mult_vline_4_6880500028",
       "refs": {
-        "layout_slot_id": "slot.choice.3"
-      },
-      "text": "(3) 60 × 4"
+        "layout_slot_id": "konva_1796533415744_mult_vline_4_6880500028"
+      }
     },
     {
-      "id": "slot.choice.4.text",
+      "id": "konva_1796533415744_mult_vline_5_6880500029.line",
+      "type": "line",
+      "attributes": {
+        "x1": 523.0,
+        "y1": 88.0,
+        "x2": 523.0,
+        "y2": 364.0,
+        "stroke": "#CBD5E1",
+        "stroke-width": 1.0
+      },
+      "source_ref": "konva_1796533415744_mult_vline_5_6880500029",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_vline_5_6880500029"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_op_6880500006.text",
       "type": "text",
       "attributes": {
-        "x": 635.0,
-        "y": 240.0,
-        "fill": "#111111",
-        "font-family": "\"Poor Story\", \"Noto Sans KR\", sans-serif",
-        "font-size": 28
+        "x": 361.0,
+        "y": 163.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 30.0,
+        "text-anchor": "middle"
       },
-      "source_ref": "slot.choice.4",
+      "source_ref": "konva_1796533415744_mult_op_6880500006",
       "refs": {
-        "layout_slot_id": "slot.choice.4"
+        "layout_slot_id": "konva_1796533415744_mult_op_6880500006"
       },
-      "text": "(4) 600 × 4"
+      "text": "×"
+    },
+    {
+      "id": "konva_1796533415744_mult_hline_0_6880500008.line",
+      "type": "line",
+      "attributes": {
+        "x1": 343.0,
+        "y1": 174.0,
+        "x2": 523.0,
+        "y2": 174.0,
+        "stroke": "#1E293B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "konva_1796533415744_mult_hline_0_6880500008",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_hline_0_6880500008"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_p0_p1_6880500009.text",
+      "type": "text",
+      "attributes": {
+        "x": 469.0,
+        "y": 212.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p0_p1_6880500009",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p0_p1_6880500009"
+      },
+      "text": "3"
+    },
+    {
+      "id": "konva_1796533415744_mult_hi_6880500011.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 417.0,
+        "y": 223.0,
+        "width": 104.0,
+        "height": 38.0,
+        "fill": "#F7C5D6",
+        "stroke": "#64748B",
+        "stroke-width": 1.5
+      },
+      "source_ref": "konva_1796533415744_mult_hi_6880500011",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_hi_6880500011"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_p1_p2_6880500012.text",
+      "type": "text",
+      "attributes": {
+        "x": 433.0,
+        "y": 254.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p1_p2_6880500012",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p1_p2_6880500012"
+      },
+      "text": "2"
+    },
+    {
+      "id": "konva_1796533415744_mult_p1_p1_6880500013.text",
+      "type": "text",
+      "attributes": {
+        "x": 469.0,
+        "y": 254.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p1_p1_6880500013",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p1_p1_6880500013"
+      },
+      "text": "4"
+    },
+    {
+      "id": "konva_1796533415744_mult_p1_p0_6880500014.text",
+      "type": "text",
+      "attributes": {
+        "x": 505.0,
+        "y": 254.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p1_p0_6880500014",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p1_p0_6880500014"
+      },
+      "text": "0"
+    },
+    {
+      "id": "konva_1796533415744_mult_p2_p3_6880500015.text",
+      "type": "text",
+      "attributes": {
+        "x": 397.0,
+        "y": 296.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p2_p3_6880500015",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p2_p3_6880500015"
+      },
+      "text": "3"
+    },
+    {
+      "id": "konva_1796533415744_mult_p2_p2_6880500016.text",
+      "type": "text",
+      "attributes": {
+        "x": 433.0,
+        "y": 296.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p2_p2_6880500016",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p2_p2_6880500016"
+      },
+      "text": "2"
+    },
+    {
+      "id": "konva_1796533415744_mult_p2_p1_6880500017.text",
+      "type": "text",
+      "attributes": {
+        "x": 469.0,
+        "y": 296.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p2_p1_6880500017",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p2_p1_6880500017"
+      },
+      "text": "0"
+    },
+    {
+      "id": "konva_1796533415744_mult_p2_p0_6880500018.text",
+      "type": "text",
+      "attributes": {
+        "x": 505.0,
+        "y": 296.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_p2_p0_6880500018",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_p2_p0_6880500018"
+      },
+      "text": "0"
+    },
+    {
+      "id": "konva_1796533415744_mult_hline_1_6880500019.line",
+      "type": "line",
+      "attributes": {
+        "x1": 343.0,
+        "y1": 308.0,
+        "x2": 523.0,
+        "y2": 308.0,
+        "stroke": "#1E293B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "konva_1796533415744_mult_hline_1_6880500019",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_hline_1_6880500019"
+      }
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p3_6880500020.text",
+      "type": "text",
+      "attributes": {
+        "x": 397.0,
+        "y": 348.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_res_p3_6880500020",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_res_p3_6880500020"
+      },
+      "text": "3"
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p2_6880500021.text",
+      "type": "text",
+      "attributes": {
+        "x": 433.0,
+        "y": 348.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_res_p2_6880500021",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_res_p2_6880500021"
+      },
+      "text": "4"
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p1_6880500022.text",
+      "type": "text",
+      "attributes": {
+        "x": 469.0,
+        "y": 348.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_res_p1_6880500022",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_res_p1_6880500022"
+      },
+      "text": "7"
+    },
+    {
+      "id": "konva_1796533415744_mult_res_p0_6880500023.text",
+      "type": "text",
+      "attributes": {
+        "x": 505.0,
+        "y": 348.0,
+        "fill": "#0F172A",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", sans-serif",
+        "font-size": 28.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "konva_1796533415744_mult_res_p0_6880500023",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_res_p0_6880500023"
+      },
+      "text": "6"
+    },
+    {
+      "id": "konva_1796533415744_mult_hline_2_6880500024.line",
+      "type": "line",
+      "attributes": {
+        "x1": 343.0,
+        "y1": 364.0,
+        "x2": 523.0,
+        "y2": 364.0,
+        "stroke": "#1E293B",
+        "stroke-width": 1.5
+      },
+      "source_ref": "konva_1796533415744_mult_hline_2_6880500024",
+      "refs": {
+        "layout_slot_id": "konva_1796533415744_mult_hline_2_6880500024"
+      }
     }
   ],
   "contract_version": "modu_math.renderer.v2"

@@ -5,25 +5,30 @@
     "title": "집에서 가장 가까운 곳",
     "tags": [],
     "instruction": "가장 가까운 곳을 고르시오.",
-    "question": "집에서 각 장소까지의 거리를 나타낸 것입니다. 집에서 가장 가까운 곳은 어디인지 선택하세요.",
+    "question": "집에서 각 장소까지의 거리를 나타낸 것입니다.\n집에서 가장 가까운 곳은 어디인지 선택하세요.",
     "required_layout_ids": [
       "slot.line.bookstore",
       "slot.line.bank",
       "slot.line.school",
-      "slot.inserted.image.1",
-      "slot.inserted.image.2",
-      "slot.inserted.image.3",
-      "slot.inserted.image.4",
       "slot.math.mixed_fraction.bar",
       "slot.math.mixed_fraction_1.bar",
       "slot.math.mixed_fraction_2.bar",
       "slot.inserted.arc.1",
       "slot.inserted.arc.1.copy5",
-      "slot.inserted.arc.1.copy5.copy6",
       "slot.inserted.arc.1.copy5.copy9"
     ],
     "extraction_confidence": 1.0,
-    "language": "ko"
+    "language": "ko",
+    "presentation_sources": {
+      "question": [
+        "slot.question",
+        "slot.question.copy1"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "집에서 각 장소까지의 거리를 나타낸 것입니다.\n집에서 가장 가까운 곳은 어디인지 선택하세요."
   },
   "domain": {
     "objects": [
@@ -111,7 +116,7 @@
       "type": "nearest_place",
       "description": "집에서 가장 가까운 곳"
     },
-    "value": "은행",
+    "value": 0,
     "unit": ""
   }
 }
