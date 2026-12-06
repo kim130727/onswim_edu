@@ -75,7 +75,9 @@
         "font_size": 20,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.4,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -384,7 +386,9 @@
         "font_size": 21,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.5,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -407,7 +411,9 @@
           "value": "○",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -445,7 +451,9 @@
           "value": "×",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {

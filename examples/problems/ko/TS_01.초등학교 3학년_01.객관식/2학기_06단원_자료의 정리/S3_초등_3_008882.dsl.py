@@ -66,50 +66,54 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="46. 연우네 학교 학생들이 방과 후 수업으로 배우고 싶어 하는 운동을 조사하여 나타낸 표입니다. 표를 보고 알맞은 말을 선택해 보세요.",
-        x=32,
-        y=18,
-        width=820,
-        height=64,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=78,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="배우고 싶어 하는 운동", x=443, y=98, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="배우고 싶어 하는 운동", x=200, y=112, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
     tbl = table_slots(
         "slot.diagram.table",
-        x=118,
-        y=118,
-        col_widths=(170, 96, 96, 96, 96, 96),
-        row_heights=(42, 42),
+        x=16,
+        y=128,
+        col_widths=(184, 184),
+        row_heights=(36, 34, 34, 34, 34, 34),
         cells=(
-            ("운동", "축구", "골프", "야구", "스쿼시", "합계"),
-            ("학생 수(명)", "50", "30", "55", "50", "185"),
+            ("운동", "학생 수(명)"),
+            ("축구", "50"),
+            ("골프", "30"),
+            ("야구", "55"),
+            ("스쿼시", "50"),
+            ("합계", "185"),
         ),
-        font_size=20,
+        font_size=16,
         stroke="#65a30d",
     )
 
-    sent_1 = TextSlot(id="slot.diagram.sent_1", prompt="", text="가장 많은 학생이 배우고 싶어 하는 운동은", x=443, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    paren_l = TextSlot(id="slot.choice.paren_l", prompt="", text="(", x=230, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_0 = TextSlot(id="slot.choice.option_0", prompt="", text="축구", x=275, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "축구", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=315, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_1 = TextSlot(id="slot.choice.option_1", prompt="", text="골프", x=355, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "골프", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_2 = TextSlot(id="slot.choice.comma_2", prompt="", text=",", x=395, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_2 = TextSlot(id="slot.choice.option_2", prompt="", text="야구", x=435, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "야구", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_3 = TextSlot(id="slot.choice.comma_3", prompt="", text=",", x=475, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_3 = TextSlot(id="slot.choice.option_3", prompt="", text="스쿼시", x=525, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 3, "value": "스쿼시", "group_id": "slot.choice.group", "include_in_submission": True})
-    paren_r = TextSlot(id="slot.choice.paren_r", prompt="", text=")입니다.", x=612, y=274, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    sent_1 = TextBoxSlot(id="slot.diagram.sent_1", prompt="", text="가장 많은 학생이 배우고 싶어 하는 운동은", x=16, y=352, width=368, height=30, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    paren_l = TextSlot(id="slot.choice.paren_l", prompt="", text="(", x=24, y=412, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="축구", x=36, y=392, width=74, height=40, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "축구", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=114, y=412, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="골프", x=120, y=392, width=74, height=40, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "골프", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_2 = TextSlot(id="slot.choice.comma_2", prompt="", text=",", x=198, y=412, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_2 = TextBoxSlot(id="slot.choice.option_2", prompt="", text="야구", x=204, y=392, width=74, height=40, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "야구", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_3 = TextSlot(id="slot.choice.comma_3", prompt="", text=",", x=282, y=412, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_3 = TextBoxSlot(id="slot.choice.option_3", prompt="", text="스쿼시", x=288, y=392, width=82, height=40, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 3, "value": "스쿼시", "group_id": "slot.choice.group", "include_in_submission": True})
+    paren_r = TextSlot(id="slot.choice.paren_r", prompt="", text=")입니다.", x=200, y=456, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     diagram_slots = (table_title, *tbl, sent_1)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
-        canvas=Canvas(width=886, height=315, coordinate_mode="logical"),
+        canvas=Canvas(width=400, height=484, coordinate_mode="logical"),
         regions=(
             Region(id="region.stem", role="stem", flow="absolute", slot_ids=("slot.stem.question",)),
             Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(s.id for s in diagram_slots)),

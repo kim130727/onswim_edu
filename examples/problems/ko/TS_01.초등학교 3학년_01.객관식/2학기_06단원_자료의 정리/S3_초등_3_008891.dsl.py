@@ -70,61 +70,61 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="55. 어느 음식점에서 일주일 동안 팔린 음식의 수를 그림그래프로 나타내었습니다. 일주일 동안 가장 많이 팔린 음식과 가장 적게 팔린 음식을 순서대로 나열한 것을 고르세요.",
-        x=32,
-        y=16,
-        width=820,
-        height=76,
-        font_size=21,
+        x=16,
+        y=14,
+        width=368,
+        height=92,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.45,
+        line_height=1.4,
     )
 
-    graph_title = TextSlot(id="slot.diagram.graph_title", prompt="", text="일주일 동안 팔린 음식의 수", x=443, y=104, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    graph_title = TextSlot(id="slot.diagram.graph_title", prompt="", text="일주일 동안 팔린 음식의 수", x=200, y=120, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
     tbl = table_slots(
         "slot.diagram.graph_table",
-        x=213,
-        y=124,
-        col_widths=(115, 115, 115, 115),
-        row_heights=(150, 56),
+        x=16,
+        y=136,
+        col_widths=(92, 92, 92, 92),
+        row_heights=(146, 46),
         cells=(
             ("", "", "", ""),
             ("김치찌개", "비빔밥", "만둣국", "된장찌개"),
         ),
-        font_size=18,
+        font_size=15,
         stroke="#a8a29e",
     )
 
     col_counts = [(3, 2), (2, 1), (2, 3), (1, 5)]
     bowl_slots = []
     for c_idx, (hundreds, tens) in enumerate(col_counts):
-        cx = 270 + c_idx * 115
-        y_cur = 252
+        cx = 62 + c_idx * 92
+        y_cur = 262
         for h in range(hundreds):
             bowl_slots.append(_bowl_slot(f"slot.diagram.big_{c_idx}_{h}", cx, y_cur, True))
-            y_cur -= 28
+            y_cur -= 26
         for t in range(tens):
             bowl_slots.append(_bowl_slot(f"slot.diagram.small_{c_idx}_{t}", cx, y_cur, False))
-            y_cur -= 18
+            y_cur -= 17
 
-    leg_big = _bowl_slot("slot.diagram.legend_big", 440, 348, True)
-    leg_big_txt = TextSlot(id="slot.diagram.legend_big_txt", prompt="", text="100그릇", x=505, y=352, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    leg_small = _bowl_slot("slot.diagram.legend_small", 585, 350, False)
-    leg_small_txt = TextSlot(id="slot.diagram.legend_small_txt", prompt="", text="10그릇", x=638, y=352, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    leg_big = _bowl_slot("slot.diagram.legend_big", 96, 352, True)
+    leg_big_txt = TextSlot(id="slot.diagram.legend_big_txt", prompt="", text="100그릇", x=156, y=356, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    leg_small = _bowl_slot("slot.diagram.legend_small", 242, 354, False)
+    leg_small_txt = TextSlot(id="slot.diagram.legend_small_txt", prompt="", text="10그릇", x=292, y=356, font_size=15, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
-    opt_0 = TextSlot(id="slot.choice.option_0", prompt="", text="① 된장찌개, 비빔밥", x=40, y=396, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "①", "group_id": "slot.choice.group", "include_in_submission": True})
-    opt_1 = TextSlot(id="slot.choice.option_1", prompt="", text="② 김치찌개, 된장찌개", x=450, y=396, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "②", "group_id": "slot.choice.group", "include_in_submission": True})
-    opt_2 = TextSlot(id="slot.choice.option_2", prompt="", text="③ 된장찌개, 김치찌개", x=40, y=434, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "③", "group_id": "slot.choice.group", "include_in_submission": True})
-    opt_3 = TextSlot(id="slot.choice.option_3", prompt="", text="④ 김치찌개, 비빔밥", x=450, y=434, font_size=21, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", interaction={"type": "choice", "role": "answer", "choice_index": 3, "value": "④", "group_id": "slot.choice.group", "include_in_submission": True})
+    opt_0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="① 된장찌개, 비빔밥", x=16, y=384, width=368, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "①", "group_id": "slot.choice.group", "include_in_submission": True})
+    opt_1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="② 김치찌개, 된장찌개", x=16, y=430, width=368, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "②", "group_id": "slot.choice.group", "include_in_submission": True})
+    opt_2 = TextBoxSlot(id="slot.choice.option_2", prompt="", text="③ 된장찌개, 김치찌개", x=16, y=476, width=368, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "③", "group_id": "slot.choice.group", "include_in_submission": True})
+    opt_3 = TextBoxSlot(id="slot.choice.option_3", prompt="", text="④ 김치찌개, 비빔밥", x=16, y=522, width=368, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="left", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 3, "value": "④", "group_id": "slot.choice.group", "include_in_submission": True})
 
     diagram_slots = (graph_title, *tbl, *bowl_slots, leg_big, leg_big_txt, leg_small, leg_small_txt)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
-        canvas=Canvas(width=886, height=470, coordinate_mode="logical"),
+        canvas=Canvas(width=400, height=578, coordinate_mode="logical"),
         regions=(
             Region(id="region.stem", role="stem", flow="absolute", slot_ids=("slot.stem.question",)),
             Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(s.id for s in diagram_slots)),

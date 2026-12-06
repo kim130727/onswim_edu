@@ -8,18 +8,30 @@
     "required_layout_ids": [
       "slot.diagram.table.outer",
       "slot.diagram.table.v1",
-      "slot.diagram.table.v2",
-      "slot.diagram.table.v3",
-      "slot.diagram.table.v4",
-      "slot.diagram.table.v5",
-      "slot.diagram.table.h1"
+      "slot.diagram.table.h1",
+      "slot.diagram.table.h2",
+      "slot.diagram.table.h3",
+      "slot.diagram.table.h4",
+      "slot.diagram.table.h5"
     ],
     "extraction_confidence": 1.0,
     "grade": 3,
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [
+        "slot.choice.option_0",
+        "slot.choice.option_1"
+      ],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "53. 호정이네 마을의 목장에서 생산한 우유의 양을 조사하여 표로 나타내었습니다. 알맞은 것을 선택하세요."
   },
   "domain": {
     "objects": [
@@ -59,13 +71,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "2",
-    "unit": "",
-    "answer_index": 1,
-    "values": [
-      "2"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -86,6 +91,14 @@
         "slot_id": "slot.choice.option_1",
         "value": "2"
       }
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "2",
+    "unit": "",
+    "answer_index": 1,
+    "values": [
+      "2"
     ]
   }
 }

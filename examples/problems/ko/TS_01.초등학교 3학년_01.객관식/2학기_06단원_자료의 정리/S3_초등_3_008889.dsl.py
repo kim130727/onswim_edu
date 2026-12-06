@@ -64,11 +64,11 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="53. 호정이네 마을의 목장에서 생산한 우유의 양을 조사하여 표로 나타내었습니다. 알맞은 것을 선택하세요.",
-        x=32,
-        y=18,
-        width=820,
-        height=60,
-        font_size=21,
+        x=16,
+        y=14,
+        width=368,
+        height=72,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
@@ -76,33 +76,37 @@ def build_problem_template() -> ProblemTemplate:
         line_height=1.45,
     )
 
-    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="목장별 우유 생산량", x=443, y=94, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="목장별 우유 생산량", x=200, y=104, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
     tbl = table_slots(
         "slot.diagram.table",
-        x=185,
-        y=114,
-        col_widths=(160, 72, 72, 72, 72, 80),
-        row_heights=(40, 40),
+        x=16,
+        y=120,
+        col_widths=(184, 184),
+        row_heights=(36, 34, 34, 34, 34, 34),
         cells=(
-            ("목장", "가", "나", "다", "라", "합계"),
-            ("생산량(kg)", "36", "31", "25", "43", "135"),
+            ("목장", "생산량(kg)"),
+            ("가", "36"),
+            ("나", "31"),
+            ("다", "25"),
+            ("라", "43"),
+            ("합계", "135"),
         ),
-        font_size=19,
+        font_size=16,
         stroke="#f59e0b",
     )
 
-    sent_left = TextSlot(id="slot.diagram.sent_left", prompt="", text="우유 생산량이 두 자리 수이므로 그림을 (", x=318, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_0 = TextSlot(id="slot.choice.option_0", prompt="", text="1", x=538, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "1", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=562, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_1 = TextSlot(id="slot.choice.option_1", prompt="", text="2", x=586, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "2", "group_id": "slot.choice.group", "include_in_submission": True})
-    sent_right = TextSlot(id="slot.diagram.sent_right", prompt="", text=")가지로 나타냅니다.", x=702, y=236, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    sent_left = TextBoxSlot(id="slot.diagram.sent_left", prompt="", text="우유 생산량이 두 자리 수이므로 그림을 (", x=16, y=342, width=368, height=30, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    opt_0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="1", x=98, y=382, width=82, height=40, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "1", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=200, y=402, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="2", x=220, y=382, width=82, height=40, font_size=19, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "2", "group_id": "slot.choice.group", "include_in_submission": True})
+    sent_right = TextBoxSlot(id="slot.diagram.sent_right", prompt="", text=")가지로 나타냅니다.", x=16, y=430, width=368, height=30, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
     diagram_slots = (table_title, *tbl, sent_left, sent_right)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
-        canvas=Canvas(width=886, height=275, coordinate_mode="logical"),
+        canvas=Canvas(width=400, height=474, coordinate_mode="logical"),
         regions=(
             Region(id="region.stem", role="stem", flow="absolute", slot_ids=("slot.stem.question",)),
             Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(s.id for s in diagram_slots)),

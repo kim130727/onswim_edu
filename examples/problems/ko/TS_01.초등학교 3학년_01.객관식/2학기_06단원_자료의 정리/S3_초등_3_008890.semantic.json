@@ -43,7 +43,22 @@
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [
+        "slot.choice.option_0",
+        "slot.choice.option_1",
+        "slot.choice.option_2",
+        "slot.choice.option_3",
+        "slot.choice.option_4"
+      ],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "54. 진아네 마을의 농장에서 하루 동안 생산한 토마토의 양을 조사하여 그림그래프로 나타내었습니다. 토마토 생산량이 다 농장보다 적은 농장을 모두 선택해 보세요."
   },
   "domain": {
     "objects": [
@@ -95,16 +110,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "multi_choice",
-    "value": [
-      "나 농장",
-      "마 농장"
-    ],
-    "unit": "",
-    "values": [
-      "나 농장",
-      "마 농장"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -147,6 +152,17 @@
         "slot_id": "slot.choice.option_4",
         "value": "마 농장"
       }
+    ],
+    "confidence": 1.0,
+    "type": "multi_choice",
+    "value": [
+      "나 농장",
+      "마 농장"
+    ],
+    "unit": "",
+    "values": [
+      "나 농장",
+      "마 농장"
     ]
   }
 }

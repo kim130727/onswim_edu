@@ -34,43 +34,43 @@
   ],
   "answer": {
     "type": "choice",
-    "value": "②",
+    "value": "② 김치찌개, 된장찌개",
     "unit": "",
     "answer_index": 1,
     "values": [
-      "②"
+      "② 김치찌개, 된장찌개"
     ],
     "blanks": [],
     "choices": [
       {
         "id": "slot.choice.option_0",
         "slot_id": "slot.choice.option_0",
-        "text": "①",
+        "text": "① 된장찌개, 비빔밥",
         "value": "①"
       },
       {
         "id": "slot.choice.option_1",
         "slot_id": "slot.choice.option_1",
-        "text": "②",
+        "text": "② 김치찌개, 된장찌개",
         "value": "②"
       },
       {
         "id": "slot.choice.option_2",
         "slot_id": "slot.choice.option_2",
-        "text": "③",
+        "text": "③ 된장찌개, 김치찌개",
         "value": "③"
       },
       {
         "id": "slot.choice.option_3",
         "slot_id": "slot.choice.option_3",
-        "text": "④",
+        "text": "④ 김치찌개, 비빔밥",
         "value": "④"
       }
     ],
     "answer_key": [
       {
         "slot_id": "slot.choice.option_1",
-        "value": "②"
+        "value": "② 김치찌개, 된장찌개"
       }
     ]
   },

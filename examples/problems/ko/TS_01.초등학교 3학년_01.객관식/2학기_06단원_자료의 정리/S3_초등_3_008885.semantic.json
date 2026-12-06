@@ -5,7 +5,7 @@
     "title": "표를 보고 좋아하는 학생이 많은 민속놀이 순서 판별하기",
     "tags": [],
     "instruction": "49. 좋아하는 학생이 가장 많은 민속놀이부터 순서대로 써보았습니다. 바르게 썼으면 ○표, 그렇지 않으면 ×표를 선택하세요.",
-    "question": "영채네 반 학생들이 좋아하는 민속놀이를 조사하여 표로 나타내었습니다. 물음에 답하세요.",
+    "question": "영채네 반 학생들이 좋아하는 민속놀이를 조사하여 표로 나타내었습니다. 물음에 답하세요.\n49. 좋아하는 학생이 가장 많은 민속놀이부터 순서대로 써보았습니다. 바르게 썼으면 ○표, 그렇지 않으면 ×표를 선택하세요.",
     "required_layout_ids": [
       "slot.diagram.table.outer",
       "slot.diagram.table.v1",
@@ -20,7 +20,20 @@
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.context",
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [
+        "slot.choice.option_0",
+        "slot.choice.option_1"
+      ],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "영채네 반 학생들이 좋아하는 민속놀이를 조사하여 표로 나타내었습니다. 물음에 답하세요.\n49. 좋아하는 학생이 가장 많은 민속놀이부터 순서대로 써보았습니다. 바르게 썼으면 ○표, 그렇지 않으면 ×표를 선택하세요."
   },
   "domain": {
     "objects": [
@@ -65,13 +78,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "○",
-    "unit": "",
-    "answer_index": 0,
-    "values": [
-      "○"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -92,6 +98,14 @@
         "slot_id": "slot.choice.option_0",
         "value": "○"
       }
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "○",
+    "unit": "",
+    "answer_index": 0,
+    "values": [
+      "○"
     ]
   }
 }

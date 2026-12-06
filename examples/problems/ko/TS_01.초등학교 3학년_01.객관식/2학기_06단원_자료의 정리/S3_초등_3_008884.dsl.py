@@ -66,49 +66,53 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="48. 서영이는 교실에 색종이가 색깔별로 몇 장 있는지 조사하였습니다. 표를 보고 알맞은 말을 선택해 보세요.",
-        x=32,
-        y=18,
-        width=820,
-        height=64,
-        font_size=22,
+        x=16,
+        y=16,
+        width=368,
+        height=72,
+        font_size=17,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.5,
+        line_height=1.45,
     )
 
-    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="색깔별 색종이 수", x=120, y=98, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="색깔별 색종이 수", x=200, y=106, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
     tbl = table_slots(
         "slot.diagram.table",
-        x=42,
-        y=118,
-        col_widths=(175, 115, 115, 115, 115, 115),
-        row_heights=(42, 42),
+        x=16,
+        y=122,
+        col_widths=(184, 184),
+        row_heights=(36, 34, 34, 34, 34, 34),
         cells=(
-            ("색깔", "빨간색", "노란색", "초록색", "보라색", "합계"),
-            ("색종이 수(장)", "24", "30", "16", "14", "84"),
+            ("색깔", "색종이 수(장)"),
+            ("빨간색", "24"),
+            ("노란색", "30"),
+            ("초록색", "16"),
+            ("보라색", "14"),
+            ("합계", "84"),
         ),
-        font_size=20,
+        font_size=16,
         stroke="#f59e0b",
     )
 
-    sent_left = TextSlot(id="slot.diagram.sent_left", prompt="", text="가장 적은 색종이는 (", x=142, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_0 = TextSlot(id="slot.choice.option_0", prompt="", text="빨간색", x=280, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "빨간색", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=326, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_1 = TextSlot(id="slot.choice.option_1", prompt="", text="노란색", x=372, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "노란색", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_2 = TextSlot(id="slot.choice.comma_2", prompt="", text=",", x=418, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_2 = TextSlot(id="slot.choice.option_2", prompt="", text="초록색", x=464, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "초록색", "group_id": "slot.choice.group", "include_in_submission": True})
-    comma_3 = TextSlot(id="slot.choice.comma_3", prompt="", text=",", x=510, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
-    opt_3 = TextSlot(id="slot.choice.option_3", prompt="", text="보라색", x=556, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", interaction={"type": "choice", "role": "answer", "choice_index": 3, "value": "보라색", "group_id": "slot.choice.group", "include_in_submission": True})
-    sent_right = TextSlot(id="slot.diagram.sent_right", prompt="", text=") 색종이입니다.", x=692, y=246, font_size=22, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    sent_left = TextBoxSlot(id="slot.diagram.sent_left", prompt="", text="가장 적은 색종이는 (", x=16, y=344, width=368, height=30, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
+    opt_0 = TextBoxSlot(id="slot.choice.option_0", prompt="", text="빨간색", x=18, y=384, width=82, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "빨간색", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_1 = TextSlot(id="slot.choice.comma_1", prompt="", text=",", x=104, y=404, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_1 = TextBoxSlot(id="slot.choice.option_1", prompt="", text="노란색", x=110, y=384, width=82, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "노란색", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_2 = TextSlot(id="slot.choice.comma_2", prompt="", text=",", x=196, y=404, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_2 = TextBoxSlot(id="slot.choice.option_2", prompt="", text="초록색", x=202, y=384, width=82, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 2, "value": "초록색", "group_id": "slot.choice.group", "include_in_submission": True})
+    comma_3 = TextSlot(id="slot.choice.comma_3", prompt="", text=",", x=288, y=404, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    opt_3 = TextBoxSlot(id="slot.choice.option_3", prompt="", text="보라색", x=294, y=384, width=82, height=40, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle", interaction={"type": "choice", "role": "answer", "choice_index": 3, "value": "보라색", "group_id": "slot.choice.group", "include_in_submission": True})
+    sent_right = TextBoxSlot(id="slot.diagram.sent_right", prompt="", text=") 색종이입니다.", x=16, y=432, width=368, height=30, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
 
     diagram_slots = (table_title, *tbl, sent_left, sent_right)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
-        canvas=Canvas(width=886, height=285, coordinate_mode="logical"),
+        canvas=Canvas(width=400, height=476, coordinate_mode="logical"),
         regions=(
             Region(id="region.stem", role="stem", flow="absolute", slot_ids=("slot.stem.question",)),
             Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(s.id for s in diagram_slots)),

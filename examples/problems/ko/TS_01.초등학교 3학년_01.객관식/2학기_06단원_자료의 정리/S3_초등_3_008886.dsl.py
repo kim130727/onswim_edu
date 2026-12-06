@@ -68,82 +68,85 @@ def build_problem_template() -> ProblemTemplate:
         id="slot.stem.question",
         prompt="",
         text="50. 하은이네 반과 소율이네 반은 함께 현장 체험 학습을 가려고 학생들이 가고 싶어 하는 장소를 조사하여 표로 나타내었습니다. 하은이네 반과 소율이네 반이 어디로 현장 체험 학습을 가면 좋을지 바르게 말한 사람을 선택해 보세요.",
-        x=32,
-        y=16,
-        width=820,
-        height=76,
-        font_size=21,
+        x=16,
+        y=14,
+        width=368,
+        height=96,
+        font_size=16,
         font_family='"Noto Sans KR", sans-serif',
         fill="#202124",
         align="left",
         valign="top",
-        line_height=1.45,
+        line_height=1.4,
     )
 
-    table_title = TextSlot(id="slot.diagram.table_title", prompt="", text="현장 체험 학습으로 가고 싶어 하는 장소", x=443, y=104, font_size=20, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    table_title = TextBoxSlot(id="slot.diagram.table_title", prompt="", text="현장 체험 학습으로 가고 싶어 하는 장소", x=16, y=112, width=368, height=26, font_size=16, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center", valign="middle")
     tbl = table_slots(
         "slot.diagram.table",
-        x=98,
-        y=124,
-        col_widths=(260, 86, 86, 86, 86, 86),
-        row_heights=(38, 38, 38),
+        x=16,
+        y=142,
+        col_widths=(96, 136, 136),
+        row_heights=(34, 32, 32, 32, 32, 32),
         cells=(
-            ("장소", "박물관", "미술관", "식물원", "과학관", "합계"),
-            ("하은이네 반 학생 수(명)", "6", "7", "9", "5", "27"),
-            ("소율이네 반 학생 수(명)", "10", "2", "8", "3", "23"),
+            ("장소", "하은이네(명)", "소율이네(명)"),
+            ("박물관", "6", "10"),
+            ("미술관", "7", "2"),
+            ("식물원", "9", "8"),
+            ("과학관", "5", "3"),
+            ("합계", "27", "23"),
         ),
-        font_size=18,
+        font_size=15,
         stroke="#65a30d",
     )
 
-    # 하은 말풍선 및 이름표
-    bubble_haeun = RectSlot(id="slot.diagram.bubble_haeun", prompt="", x=95, y=262, width=275, height=118, fill="#ffffff", stroke="#475569", stroke_width=1.4)
+    # 하은 말풍선 및 이름표 (상단)
+    bubble_haeun = RectSlot(id="slot.diagram.bubble_haeun", prompt="", x=16, y=352, width=278, height=88, fill="#ffffff", stroke="#475569", stroke_width=1.4)
     text_haeun = TextBoxSlot(
         id="slot.diagram.text_haeun",
         prompt="",
-        text="가고 싶은 장소별\n두 반의 학생 수를 합한 수가\n가장 큰 식물원으로\n가면 좋을 것 같아.",
-        x=105,
-        y=272,
-        width=255,
-        height=98,
-        font_size=16,
+        text="가고 싶은 장소별 두 반의 학생 수를\n합한 수가 가장 큰 식물원으로\n가면 좋을 것 같아.",
+        x=24,
+        y=360,
+        width=262,
+        height=72,
+        font_size=14,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
         line_height=1.35,
     )
-    head_haeun = CircleSlot(id="slot.diagram.head_haeun", prompt="", cx=405, cy=325, r=18, fill="#fde68a", stroke="#d97706", stroke_width=1.2)
-    name_box_haeun = RectSlot(id="slot.choice.option_0", prompt="", x=332, y=362, width=72, height=34, fill="#ffffff", stroke="#64748b", stroke_width=1.3, interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "하은", "group_id": "slot.choice.group", "include_in_submission": True})
-    name_haeun = TextSlot(id="slot.choice.label_0", prompt="", text="하은", x=368, y=379, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    head_haeun = CircleSlot(id="slot.diagram.head_haeun", prompt="", cx=344, cy=374, r=16, fill="#fde68a", stroke="#d97706", stroke_width=1.2)
+    name_box_haeun = RectSlot(id="slot.choice.option_0", prompt="", x=306, y=398, width=78, height=42, fill="#ffffff", stroke="#64748b", stroke_width=1.3, interaction={"type": "choice", "role": "answer", "choice_index": 0, "value": "하은", "group_id": "slot.choice.group", "include_in_submission": True})
+    name_haeun = TextSlot(id="slot.choice.label_0", prompt="", text="하은", x=345, y=424, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
-    # 소율 말풍선 및 이름표
-    bubble_soyul = RectSlot(id="slot.diagram.bubble_soyul", prompt="", x=548, y=256, width=275, height=118, fill="#ffffff", stroke="#475569", stroke_width=1.4)
+    # 소율 말풍선 및 이름표 (하단)
+    bubble_soyul = RectSlot(id="slot.diagram.bubble_soyul", prompt="", x=16, y=456, width=278, height=88, fill="#ffffff", stroke="#475569", stroke_width=1.4)
     text_soyul = TextBoxSlot(
         id="slot.diagram.text_soyul",
         prompt="",
-        text="우리 반 학생들이\n가장 많이 가고 싶어 하는\n박물관으로 가면\n좋을 것 같아.",
-        x=558,
-        y=266,
-        width=255,
-        height=98,
-        font_size=16,
+        text="우리 반 학생들이 가장 많이\n가고 싶어 하는 박물관으로\n가면 좋을 것 같아.",
+        x=24,
+        y=464,
+        width=262,
+        height=72,
+        font_size=14,
         font_family='"Noto Sans KR", sans-serif',
         fill="#111827",
         align="center",
         valign="middle",
         line_height=1.35,
     )
-    head_soyul = CircleSlot(id="slot.diagram.head_soyul", prompt="", cx=510, cy=325, r=18, fill="#fde68a", stroke="#d97706", stroke_width=1.2)
-    name_box_soyul = RectSlot(id="slot.choice.option_1", prompt="", x=546, y=362, width=72, height=34, fill="#ffffff", stroke="#64748b", stroke_width=1.3, interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "소율", "group_id": "slot.choice.group", "include_in_submission": True})
-    name_soyul = TextSlot(id="slot.choice.label_1", prompt="", text="소율", x=582, y=379, font_size=18, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
+    head_soyul = CircleSlot(id="slot.diagram.head_soyul", prompt="", cx=344, cy=478, r=16, fill="#fde68a", stroke="#d97706", stroke_width=1.2)
+    name_box_soyul = RectSlot(id="slot.choice.option_1", prompt="", x=306, y=502, width=78, height=42, fill="#ffffff", stroke="#64748b", stroke_width=1.3, interaction={"type": "choice", "role": "answer", "choice_index": 1, "value": "소율", "group_id": "slot.choice.group", "include_in_submission": True})
+    name_soyul = TextSlot(id="slot.choice.label_1", prompt="", text="소율", x=345, y=528, font_size=17, font_family='"Noto Sans KR", sans-serif', fill="#111827", align="center")
 
     diagram_slots = (table_title, *tbl, bubble_haeun, text_haeun, head_haeun, bubble_soyul, text_soyul, head_soyul)
 
     return ProblemTemplate(
         id=PROBLEM_ID,
         title=PROBLEM_TITLE,
-        canvas=Canvas(width=886, height=415, coordinate_mode="logical"),
+        canvas=Canvas(width=400, height=562, coordinate_mode="logical"),
         regions=(
             Region(id="region.stem", role="stem", flow="absolute", slot_ids=("slot.stem.question",)),
             Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(s.id for s in diagram_slots)),

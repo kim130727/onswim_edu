@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_008884",
   "title": "표를 보고 가장 적은 색종이 색깔 선택하기",
   "canvas": {
-    "width": 886,
-    "height": 285,
+    "width": 400,
+    "height": 476,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -24,24 +24,24 @@
       "slot_ids": [
         "slot.diagram.table.outer",
         "slot.diagram.table.v1",
-        "slot.diagram.table.v2",
-        "slot.diagram.table.v3",
-        "slot.diagram.table.v4",
-        "slot.diagram.table.v5",
         "slot.diagram.table.h1",
+        "slot.diagram.table.h2",
+        "slot.diagram.table.h3",
+        "slot.diagram.table.h4",
+        "slot.diagram.table.h5",
         "slot.diagram.table_title",
         "slot.diagram.table.r1c1",
         "slot.diagram.table.r1c2",
-        "slot.diagram.table.r1c3",
-        "slot.diagram.table.r1c4",
-        "slot.diagram.table.r1c5",
-        "slot.diagram.table.r1c6",
         "slot.diagram.table.r2c1",
         "slot.diagram.table.r2c2",
-        "slot.diagram.table.r2c3",
-        "slot.diagram.table.r2c4",
-        "slot.diagram.table.r2c5",
-        "slot.diagram.table.r2c6",
+        "slot.diagram.table.r3c1",
+        "slot.diagram.table.r3c2",
+        "slot.diagram.table.r4c1",
+        "slot.diagram.table.r4c2",
+        "slot.diagram.table.r5c1",
+        "slot.diagram.table.r5c2",
+        "slot.diagram.table.r6c1",
+        "slot.diagram.table.r6c2",
         "slot.diagram.sent_left",
         "slot.diagram.sent_right"
       ]
@@ -69,16 +69,18 @@
       "content": {
         "text": "48. 서영이는 교실에 색종이가 색깔별로 몇 장 있는지 조사하였습니다. 표를 보고 알맞은 말을 선택해 보세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 18.0,
-        "width": 820.0,
-        "height": 64.0,
+        "x": 16.0,
+        "y": 16.0,
+        "width": 368.0,
+        "height": 72.0,
         "align": "left",
         "valign": "top",
-        "font_size": 22,
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "line_height": 1.5,
-        "fill": "#202124"
+        "line_height": 1.45,
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -88,9 +90,9 @@
       "content": {
         "text": "색깔별 색종이 수",
         "style_role": "body",
-        "x": 120.0,
-        "y": 98.0,
-        "font_size": 20,
+        "x": 200.0,
+        "y": 106.0,
+        "font_size": 18,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -101,10 +103,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 42.0,
-        "y": 118.0,
-        "width": 750.0,
-        "height": 84.0,
+        "x": 16.0,
+        "y": 122.0,
+        "width": 368.0,
+        "height": 206.0,
         "stroke": "#f59e0b",
         "stroke_width": 1.5,
         "fill": "none"
@@ -115,62 +117,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 217.0,
-        "y1": 118.0,
-        "x2": 217.0,
-        "y2": 202.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v2",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 332.0,
-        "y1": 118.0,
-        "x2": 332.0,
-        "y2": 202.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 447.0,
-        "y1": 118.0,
-        "x2": 447.0,
-        "y2": 202.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v4",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 562.0,
-        "y1": 118.0,
-        "x2": 562.0,
-        "y2": 202.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v5",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 677.0,
-        "y1": 118.0,
-        "x2": 677.0,
-        "y2": 202.0,
+        "x1": 200.0,
+        "y1": 122.0,
+        "x2": 200.0,
+        "y2": 328.0,
         "stroke": "#f59e0b",
         "stroke_width": 1.5
       }
@@ -180,10 +130,62 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 42.0,
-        "y1": 160.0,
-        "x2": 792.0,
-        "y2": 160.0,
+        "x1": 16.0,
+        "y1": 158.0,
+        "x2": 384.0,
+        "y2": 158.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h2",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 192.0,
+        "x2": 384.0,
+        "y2": 192.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h3",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 226.0,
+        "x2": 384.0,
+        "y2": 226.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h4",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 260.0,
+        "x2": 384.0,
+        "y2": 260.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h5",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 294.0,
+        "x2": 384.0,
+        "y2": 294.0,
         "stroke": "#f59e0b",
         "stroke_width": 1.5
       }
@@ -195,10 +197,10 @@
       "content": {
         "text": "색깔",
         "style_role": "table",
-        "x": 129.5,
-        "y": 146.0,
-        "font_size": 20,
-        "max_width": 151.0,
+        "x": 108.0,
+        "y": 145.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
@@ -207,68 +209,12 @@
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "빨간색",
+        "text": "색종이 수(장)",
         "style_role": "table",
-        "x": 274.5,
-        "y": 146.0,
-        "font_size": 20,
-        "max_width": 91.0,
-        "anchor": "middle"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c3",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "노란색",
-        "style_role": "table",
-        "x": 389.5,
-        "y": 146.0,
-        "font_size": 20,
-        "max_width": 91.0,
-        "anchor": "middle"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c4",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "초록색",
-        "style_role": "table",
-        "x": 504.5,
-        "y": 146.0,
-        "font_size": 20,
-        "max_width": 91.0,
-        "anchor": "middle"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c5",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "보라색",
-        "style_role": "table",
-        "x": 619.5,
-        "y": 146.0,
-        "font_size": 20,
-        "max_width": 91.0,
-        "anchor": "middle"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c6",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "합계",
-        "style_role": "table",
-        "x": 734.5,
-        "y": 146.0,
-        "font_size": 20,
-        "max_width": 91.0,
+        "x": 292.0,
+        "y": 145.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
@@ -277,12 +223,12 @@
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "색종이 수(장)",
+        "text": "빨간색",
         "style_role": "table",
-        "x": 129.5,
-        "y": 188.0,
-        "font_size": 20,
-        "max_width": 151.0,
+        "x": 108.0,
+        "y": 180.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
@@ -293,110 +239,175 @@
       "content": {
         "text": "24",
         "style_role": "table",
-        "x": 274.5,
-        "y": 188.0,
-        "font_size": 20,
-        "max_width": 91.0,
+        "x": 292.0,
+        "y": 180.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c3",
+      "id": "slot.diagram.table.r3c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "노란색",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 214.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r3c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "30",
         "style_role": "table",
-        "x": 389.5,
-        "y": 188.0,
-        "font_size": 20,
-        "max_width": 91.0,
+        "x": 292.0,
+        "y": 214.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c4",
+      "id": "slot.diagram.table.r4c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "초록색",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 248.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r4c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "16",
         "style_role": "table",
-        "x": 504.5,
-        "y": 188.0,
-        "font_size": 20,
-        "max_width": 91.0,
+        "x": 292.0,
+        "y": 248.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c5",
+      "id": "slot.diagram.table.r5c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "보라색",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 282.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r5c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "14",
         "style_role": "table",
-        "x": 619.5,
-        "y": 188.0,
-        "font_size": 20,
-        "max_width": 91.0,
+        "x": 292.0,
+        "y": 282.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c6",
+      "id": "slot.diagram.table.r6c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "합계",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 316.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r6c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "84",
         "style_role": "table",
-        "x": 734.5,
-        "y": 188.0,
-        "font_size": 20,
-        "max_width": 91.0,
+        "x": 292.0,
+        "y": 316.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
       "id": "slot.diagram.sent_left",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "가장 적은 색종이는 (",
         "style_role": "body",
-        "x": 142.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 16.0,
+        "y": 344.0,
+        "width": 368.0,
+        "height": 30.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.diagram.sent_right",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ") 색종이입니다.",
         "style_role": "body",
-        "x": 692.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 16.0,
+        "y": 432.0,
+        "width": 368.0,
+        "height": 30.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "빨간색",
         "style_role": "body",
-        "x": 280.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 18.0,
+        "y": 384.0,
+        "width": 82.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -406,7 +417,9 @@
           "value": "빨간색",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -416,9 +429,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 326.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 104.0,
+        "y": 404.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -426,15 +439,18 @@
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "노란색",
         "style_role": "body",
-        "x": 372.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 110.0,
+        "y": 384.0,
+        "width": 82.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -444,7 +460,9 @@
           "value": "노란색",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -454,9 +472,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 418.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 196.0,
+        "y": 404.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -464,15 +482,18 @@
     },
     {
       "id": "slot.choice.option_2",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "초록색",
         "style_role": "body",
-        "x": 464.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 202.0,
+        "y": 384.0,
+        "width": 82.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -482,7 +503,9 @@
           "value": "초록색",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -492,9 +515,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 510.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 288.0,
+        "y": 404.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -502,15 +525,18 @@
     },
     {
       "id": "slot.choice.option_3",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "보라색",
         "style_role": "body",
-        "x": 556.0,
-        "y": 246.0,
-        "font_size": 22,
+        "x": 294.0,
+        "y": 384.0,
+        "width": 82.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -520,7 +546,9 @@
           "value": "보라색",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     }
   ],
@@ -533,24 +561,24 @@
     "region.diagram",
     "slot.diagram.table.outer",
     "slot.diagram.table.v1",
-    "slot.diagram.table.v2",
-    "slot.diagram.table.v3",
-    "slot.diagram.table.v4",
-    "slot.diagram.table.v5",
     "slot.diagram.table.h1",
+    "slot.diagram.table.h2",
+    "slot.diagram.table.h3",
+    "slot.diagram.table.h4",
+    "slot.diagram.table.h5",
     "slot.diagram.table_title",
     "slot.diagram.table.r1c1",
     "slot.diagram.table.r1c2",
-    "slot.diagram.table.r1c3",
-    "slot.diagram.table.r1c4",
-    "slot.diagram.table.r1c5",
-    "slot.diagram.table.r1c6",
     "slot.diagram.table.r2c1",
     "slot.diagram.table.r2c2",
-    "slot.diagram.table.r2c3",
-    "slot.diagram.table.r2c4",
-    "slot.diagram.table.r2c5",
-    "slot.diagram.table.r2c6",
+    "slot.diagram.table.r3c1",
+    "slot.diagram.table.r3c2",
+    "slot.diagram.table.r4c1",
+    "slot.diagram.table.r4c2",
+    "slot.diagram.table.r5c1",
+    "slot.diagram.table.r5c2",
+    "slot.diagram.table.r6c1",
+    "slot.diagram.table.r6c2",
     "slot.diagram.sent_left",
     "slot.diagram.sent_right",
     "region.choices",

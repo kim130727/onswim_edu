@@ -38,7 +38,21 @@
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [
+        "slot.choice.option_0",
+        "slot.choice.option_1",
+        "slot.choice.option_2",
+        "slot.choice.option_3"
+      ],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "55. 어느 음식점에서 일주일 동안 팔린 음식의 수를 그림그래프로 나타내었습니다. 일주일 동안 가장 많이 팔린 음식과 가장 적게 팔린 음식을 순서대로 나열한 것을 고르세요."
   },
   "domain": {
     "objects": [
@@ -84,45 +98,46 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "②",
-    "unit": "",
-    "answer_index": 1,
-    "values": [
-      "②"
-    ],
     "blanks": [],
     "choices": [
       {
         "id": "slot.choice.option_0",
         "slot_id": "slot.choice.option_0",
-        "text": "①",
+        "text": "① 된장찌개, 비빔밥",
         "value": "①"
       },
       {
         "id": "slot.choice.option_1",
         "slot_id": "slot.choice.option_1",
-        "text": "②",
+        "text": "② 김치찌개, 된장찌개",
         "value": "②"
       },
       {
         "id": "slot.choice.option_2",
         "slot_id": "slot.choice.option_2",
-        "text": "③",
+        "text": "③ 된장찌개, 김치찌개",
         "value": "③"
       },
       {
         "id": "slot.choice.option_3",
         "slot_id": "slot.choice.option_3",
-        "text": "④",
+        "text": "④ 김치찌개, 비빔밥",
         "value": "④"
       }
     ],
     "answer_key": [
       {
         "slot_id": "slot.choice.option_1",
-        "value": "②"
+        "value": "② 김치찌개, 된장찌개"
       }
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "② 김치찌개, 된장찌개",
+    "unit": "",
+    "answer_index": 1,
+    "values": [
+      "② 김치찌개, 된장찌개"
     ]
   }
 }

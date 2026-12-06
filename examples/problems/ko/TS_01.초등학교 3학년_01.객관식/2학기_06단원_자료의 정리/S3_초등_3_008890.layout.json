@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_008890",
   "title": "그림그래프를 보고 기준보다 생산량이 적은 농장 모두 선택하기",
   "canvas": {
-    "width": 886,
-    "height": 435,
+    "width": 400,
+    "height": 530,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -97,16 +97,18 @@
       "content": {
         "text": "54. 진아네 마을의 농장에서 하루 동안 생산한 토마토의 양을 조사하여 그림그래프로 나타내었습니다. 토마토 생산량이 다 농장보다 적은 농장을 모두 선택해 보세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 16.0,
-        "width": 820.0,
-        "height": 76.0,
+        "x": 16.0,
+        "y": 14.0,
+        "width": 368.0,
+        "height": 92.0,
         "align": "left",
         "valign": "top",
-        "font_size": 21,
+        "font_size": 16,
         "font_family": "\"Noto Sans KR\", sans-serif",
-        "line_height": 1.45,
-        "fill": "#202124"
+        "line_height": 1.4,
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -116,9 +118,9 @@
       "content": {
         "text": "농장별 토마토 생산량",
         "style_role": "body",
-        "x": 375.0,
-        "y": 102.0,
-        "font_size": 20,
+        "x": 200.0,
+        "y": 120.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -129,10 +131,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 165.0,
-        "y": 122.0,
-        "width": 412.0,
-        "height": 244.0,
+        "x": 16.0,
+        "y": 136.0,
+        "width": 368.0,
+        "height": 234.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5,
         "fill": "none"
@@ -143,10 +145,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 247.0,
-        "y1": 122.0,
-        "x2": 247.0,
-        "y2": 366.0,
+        "x1": 88.0,
+        "y1": 136.0,
+        "x2": 88.0,
+        "y2": 370.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5
       }
@@ -156,10 +158,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 165.0,
-        "y1": 156.0,
-        "x2": 577.0,
-        "y2": 156.0,
+        "x1": 16.0,
+        "y1": 170.0,
+        "x2": 384.0,
+        "y2": 170.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5
       }
@@ -169,10 +171,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 165.0,
-        "y1": 198.0,
-        "x2": 577.0,
-        "y2": 198.0,
+        "x1": 16.0,
+        "y1": 210.0,
+        "x2": 384.0,
+        "y2": 210.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5
       }
@@ -182,10 +184,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 165.0,
-        "y1": 240.0,
-        "x2": 577.0,
-        "y2": 240.0,
+        "x1": 16.0,
+        "y1": 250.0,
+        "x2": 384.0,
+        "y2": 250.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5
       }
@@ -195,10 +197,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 165.0,
-        "y1": 282.0,
-        "x2": 577.0,
-        "y2": 282.0,
+        "x1": 16.0,
+        "y1": 290.0,
+        "x2": 384.0,
+        "y2": 290.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5
       }
@@ -208,10 +210,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 165.0,
-        "y1": 324.0,
-        "x2": 577.0,
-        "y2": 324.0,
+        "x1": 16.0,
+        "y1": 330.0,
+        "x2": 384.0,
+        "y2": 330.0,
         "stroke": "#65a30d",
         "stroke_width": 1.5
       }
@@ -223,10 +225,10 @@
       "content": {
         "text": "농장",
         "style_role": "table",
-        "x": 206.0,
-        "y": 145.3,
-        "font_size": 18,
-        "max_width": 58.0,
+        "x": 52.0,
+        "y": 158.6,
+        "font_size": 16,
+        "max_width": 48.0,
         "anchor": "middle"
       }
     },
@@ -237,10 +239,10 @@
       "content": {
         "text": "토마토 생산량",
         "style_role": "table",
-        "x": 412.0,
-        "y": 145.3,
-        "font_size": 18,
-        "max_width": 306.0,
+        "x": 236.0,
+        "y": 158.6,
+        "font_size": 16,
+        "max_width": 272.0,
         "anchor": "middle"
       }
     },
@@ -251,10 +253,10 @@
       "content": {
         "text": "가",
         "style_role": "table",
-        "x": 206.0,
-        "y": 183.3,
-        "font_size": 18,
-        "max_width": 58.0,
+        "x": 52.0,
+        "y": 195.6,
+        "font_size": 16,
+        "max_width": 48.0,
         "anchor": "middle",
         "semantic_role": "symbol_label",
         "semantic_role_source": "inferred"
@@ -267,10 +269,10 @@
       "content": {
         "text": "",
         "style_role": "table",
-        "x": 412.0,
-        "y": 183.3,
-        "font_size": 18,
-        "max_width": 306.0,
+        "x": 236.0,
+        "y": 195.6,
+        "font_size": 16,
+        "max_width": 272.0,
         "anchor": "middle"
       }
     },
@@ -281,10 +283,10 @@
       "content": {
         "text": "나",
         "style_role": "table",
-        "x": 206.0,
-        "y": 225.3,
-        "font_size": 18,
-        "max_width": 58.0,
+        "x": 52.0,
+        "y": 235.6,
+        "font_size": 16,
+        "max_width": 48.0,
         "anchor": "middle",
         "semantic_role": "symbol_label",
         "semantic_role_source": "inferred"
@@ -297,10 +299,10 @@
       "content": {
         "text": "",
         "style_role": "table",
-        "x": 412.0,
-        "y": 225.3,
-        "font_size": 18,
-        "max_width": 306.0,
+        "x": 236.0,
+        "y": 235.6,
+        "font_size": 16,
+        "max_width": 272.0,
         "anchor": "middle"
       }
     },
@@ -311,10 +313,10 @@
       "content": {
         "text": "다",
         "style_role": "table",
-        "x": 206.0,
-        "y": 267.3,
-        "font_size": 18,
-        "max_width": 58.0,
+        "x": 52.0,
+        "y": 275.6,
+        "font_size": 16,
+        "max_width": 48.0,
         "anchor": "middle",
         "semantic_role": "symbol_label",
         "semantic_role_source": "inferred"
@@ -327,10 +329,10 @@
       "content": {
         "text": "",
         "style_role": "table",
-        "x": 412.0,
-        "y": 267.3,
-        "font_size": 18,
-        "max_width": 306.0,
+        "x": 236.0,
+        "y": 275.6,
+        "font_size": 16,
+        "max_width": 272.0,
         "anchor": "middle"
       }
     },
@@ -341,10 +343,10 @@
       "content": {
         "text": "라",
         "style_role": "table",
-        "x": 206.0,
-        "y": 309.3,
-        "font_size": 18,
-        "max_width": 58.0,
+        "x": 52.0,
+        "y": 315.6,
+        "font_size": 16,
+        "max_width": 48.0,
         "anchor": "middle",
         "semantic_role": "symbol_label",
         "semantic_role_source": "inferred"
@@ -357,10 +359,10 @@
       "content": {
         "text": "",
         "style_role": "table",
-        "x": 412.0,
-        "y": 309.3,
-        "font_size": 18,
-        "max_width": 306.0,
+        "x": 236.0,
+        "y": 315.6,
+        "font_size": 16,
+        "max_width": 272.0,
         "anchor": "middle"
       }
     },
@@ -371,10 +373,10 @@
       "content": {
         "text": "마",
         "style_role": "table",
-        "x": 206.0,
-        "y": 351.3,
-        "font_size": 18,
-        "max_width": 58.0,
+        "x": 52.0,
+        "y": 355.6,
+        "font_size": 16,
+        "max_width": 48.0,
         "anchor": "middle",
         "semantic_role": "symbol_label",
         "semantic_role_source": "inferred"
@@ -387,10 +389,10 @@
       "content": {
         "text": "",
         "style_role": "table",
-        "x": 412.0,
-        "y": 351.3,
-        "font_size": 18,
-        "max_width": 306.0,
+        "x": 236.0,
+        "y": 355.6,
+        "font_size": 16,
+        "max_width": 272.0,
         "anchor": "middle"
       }
     },
@@ -399,9 +401,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 285.0,
-        "cy": 177.0,
-        "r": 14.0,
+        "cx": 112.0,
+        "cy": 190.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -412,9 +414,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 319.0,
-        "cy": 177.0,
-        "r": 14.0,
+        "cx": 144.0,
+        "cy": 190.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -425,9 +427,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 353.0,
-        "cy": 177.0,
-        "r": 14.0,
+        "cx": 176.0,
+        "cy": 190.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -438,9 +440,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 387.0,
-        "cy": 177.0,
-        "r": 8.0,
+        "cx": 208.0,
+        "cy": 190.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -451,9 +453,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 285.0,
-        "cy": 219.0,
-        "r": 14.0,
+        "cx": 112.0,
+        "cy": 230.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -464,9 +466,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 319.0,
-        "cy": 219.0,
-        "r": 8.0,
+        "cx": 144.0,
+        "cy": 230.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -477,9 +479,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 341.0,
-        "cy": 219.0,
-        "r": 8.0,
+        "cx": 165.0,
+        "cy": 230.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -490,9 +492,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 363.0,
-        "cy": 219.0,
-        "r": 8.0,
+        "cx": 186.0,
+        "cy": 230.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -503,9 +505,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 385.0,
-        "cy": 219.0,
-        "r": 8.0,
+        "cx": 207.0,
+        "cy": 230.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -516,9 +518,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 285.0,
-        "cy": 261.0,
-        "r": 14.0,
+        "cx": 112.0,
+        "cy": 270.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -529,9 +531,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 319.0,
-        "cy": 261.0,
-        "r": 14.0,
+        "cx": 144.0,
+        "cy": 270.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -542,9 +544,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 353.0,
-        "cy": 261.0,
-        "r": 8.0,
+        "cx": 176.0,
+        "cy": 270.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -555,9 +557,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 375.0,
-        "cy": 261.0,
-        "r": 8.0,
+        "cx": 197.0,
+        "cy": 270.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -568,9 +570,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 397.0,
-        "cy": 261.0,
-        "r": 8.0,
+        "cx": 218.0,
+        "cy": 270.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -581,9 +583,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 285.0,
-        "cy": 303.0,
-        "r": 14.0,
+        "cx": 112.0,
+        "cy": 310.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -594,9 +596,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 319.0,
-        "cy": 303.0,
-        "r": 14.0,
+        "cx": 144.0,
+        "cy": 310.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -607,9 +609,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 353.0,
-        "cy": 303.0,
-        "r": 14.0,
+        "cx": 176.0,
+        "cy": 310.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -620,9 +622,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 387.0,
-        "cy": 303.0,
-        "r": 14.0,
+        "cx": 208.0,
+        "cy": 310.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -633,9 +635,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 421.0,
-        "cy": 303.0,
-        "r": 8.0,
+        "cx": 240.0,
+        "cy": 310.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -646,9 +648,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 443.0,
-        "cy": 303.0,
-        "r": 8.0,
+        "cx": 261.0,
+        "cy": 310.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -659,9 +661,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 285.0,
-        "cy": 345.0,
-        "r": 14.0,
+        "cx": 112.0,
+        "cy": 350.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -672,9 +674,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 319.0,
-        "cy": 345.0,
-        "r": 14.0,
+        "cx": 144.0,
+        "cy": 350.0,
+        "r": 13.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -685,9 +687,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 635.0,
-        "cy": 300.0,
-        "r": 14.0,
+        "cx": 108.0,
+        "cy": 394.0,
+        "r": 12.0,
         "stroke": "#b91c1c",
         "stroke_width": 1.2,
         "fill": "#ef4444"
@@ -700,9 +702,9 @@
       "content": {
         "text": "10상자",
         "style_role": "body",
-        "x": 685.0,
-        "y": 300.0,
-        "font_size": 16,
+        "x": 156.0,
+        "y": 398.0,
+        "font_size": 15,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -713,9 +715,9 @@
       "kind": "circle",
       "prompt": "",
       "content": {
-        "cx": 635.0,
-        "cy": 342.0,
-        "r": 8.0,
+        "cx": 234.0,
+        "cy": 394.0,
+        "r": 7.5,
         "stroke": "#b91c1c",
         "stroke_width": 1.0,
         "fill": "#ef4444"
@@ -728,9 +730,9 @@
       "content": {
         "text": "1상자",
         "style_role": "body",
-        "x": 680.0,
-        "y": 342.0,
-        "font_size": 16,
+        "x": 276.0,
+        "y": 398.0,
+        "font_size": 15,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -743,9 +745,9 @@
       "content": {
         "text": "(",
         "style_role": "body",
-        "x": 285.0,
-        "y": 396.0,
-        "font_size": 21,
+        "x": 24.0,
+        "y": 444.0,
+        "font_size": 18,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -753,15 +755,18 @@
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "가 농장",
         "style_role": "body",
-        "x": 340.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 36.0,
+        "y": 424.0,
+        "width": 98.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -772,20 +777,25 @@
           "group_id": "slot.choice.group",
           "multi_select": true,
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "나 농장",
         "style_role": "body",
-        "x": 452.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 150.0,
+        "y": 424.0,
+        "width": 98.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -796,20 +806,25 @@
           "group_id": "slot.choice.group",
           "multi_select": true,
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
       "id": "slot.choice.option_2",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "다 농장",
         "style_role": "body",
-        "x": 564.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 264.0,
+        "y": 424.0,
+        "width": 98.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -820,20 +835,25 @@
           "group_id": "slot.choice.group",
           "multi_select": true,
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
       "id": "slot.choice.option_3",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "라 농장",
         "style_role": "body",
-        "x": 676.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 80.0,
+        "y": 474.0,
+        "width": 98.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -844,20 +864,25 @@
           "group_id": "slot.choice.group",
           "multi_select": true,
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
       "id": "slot.choice.option_4",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "마 농장",
         "style_role": "body",
-        "x": 788.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 206.0,
+        "y": 474.0,
+        "width": 98.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -868,7 +893,9 @@
           "group_id": "slot.choice.group",
           "multi_select": true,
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -878,9 +905,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 396.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 142.0,
+        "y": 444.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -893,9 +920,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 508.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 256.0,
+        "y": 444.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -908,9 +935,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 620.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 370.0,
+        "y": 444.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -923,9 +950,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 732.0,
-        "y": 396.0,
-        "font_size": 20,
+        "x": 186.0,
+        "y": 494.0,
+        "font_size": 17,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -938,9 +965,9 @@
       "content": {
         "text": ")",
         "style_role": "body",
-        "x": 844.0,
-        "y": 396.0,
-        "font_size": 21,
+        "x": 322.0,
+        "y": 494.0,
+        "font_size": 18,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"

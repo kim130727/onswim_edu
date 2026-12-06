@@ -3,8 +3,8 @@
   "problem_id": "S3_초등_3_008889",
   "title": "표를 보고 그림그래프에 필요한 그림의 가지 수 선택하기",
   "canvas": {
-    "width": 886,
-    "height": 275,
+    "width": 400,
+    "height": 474,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -24,24 +24,24 @@
       "slot_ids": [
         "slot.diagram.table.outer",
         "slot.diagram.table.v1",
-        "slot.diagram.table.v2",
-        "slot.diagram.table.v3",
-        "slot.diagram.table.v4",
-        "slot.diagram.table.v5",
         "slot.diagram.table.h1",
+        "slot.diagram.table.h2",
+        "slot.diagram.table.h3",
+        "slot.diagram.table.h4",
+        "slot.diagram.table.h5",
         "slot.diagram.table_title",
         "slot.diagram.table.r1c1",
         "slot.diagram.table.r1c2",
-        "slot.diagram.table.r1c3",
-        "slot.diagram.table.r1c4",
-        "slot.diagram.table.r1c5",
-        "slot.diagram.table.r1c6",
         "slot.diagram.table.r2c1",
         "slot.diagram.table.r2c2",
-        "slot.diagram.table.r2c3",
-        "slot.diagram.table.r2c4",
-        "slot.diagram.table.r2c5",
-        "slot.diagram.table.r2c6",
+        "slot.diagram.table.r3c1",
+        "slot.diagram.table.r3c2",
+        "slot.diagram.table.r4c1",
+        "slot.diagram.table.r4c2",
+        "slot.diagram.table.r5c1",
+        "slot.diagram.table.r5c2",
+        "slot.diagram.table.r6c1",
+        "slot.diagram.table.r6c2",
         "slot.diagram.sent_left",
         "slot.diagram.sent_right"
       ]
@@ -65,16 +65,18 @@
       "content": {
         "text": "53. 호정이네 마을의 목장에서 생산한 우유의 양을 조사하여 표로 나타내었습니다. 알맞은 것을 선택하세요.",
         "style_role": "body",
-        "x": 32.0,
-        "y": 18.0,
-        "width": 820.0,
-        "height": 60.0,
+        "x": 16.0,
+        "y": 14.0,
+        "width": 368.0,
+        "height": 72.0,
         "align": "left",
         "valign": "top",
-        "font_size": 21,
+        "font_size": 17,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "line_height": 1.45,
-        "fill": "#202124"
+        "fill": "#202124",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -84,9 +86,9 @@
       "content": {
         "text": "목장별 우유 생산량",
         "style_role": "body",
-        "x": 443.0,
-        "y": 94.0,
-        "font_size": 20,
+        "x": 200.0,
+        "y": 104.0,
+        "font_size": 18,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -97,10 +99,10 @@
       "kind": "rect",
       "prompt": "",
       "content": {
-        "x": 185.0,
-        "y": 114.0,
-        "width": 528.0,
-        "height": 80.0,
+        "x": 16.0,
+        "y": 120.0,
+        "width": 368.0,
+        "height": 206.0,
         "stroke": "#f59e0b",
         "stroke_width": 1.5,
         "fill": "none"
@@ -111,62 +113,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 345.0,
-        "y1": 114.0,
-        "x2": 345.0,
-        "y2": 194.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v2",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 417.0,
-        "y1": 114.0,
-        "x2": 417.0,
-        "y2": 194.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v3",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 489.0,
-        "y1": 114.0,
-        "x2": 489.0,
-        "y2": 194.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v4",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 561.0,
-        "y1": 114.0,
-        "x2": 561.0,
-        "y2": 194.0,
-        "stroke": "#f59e0b",
-        "stroke_width": 1.5
-      }
-    },
-    {
-      "id": "slot.diagram.table.v5",
-      "kind": "line",
-      "prompt": "",
-      "content": {
-        "x1": 633.0,
-        "y1": 114.0,
-        "x2": 633.0,
-        "y2": 194.0,
+        "x1": 200.0,
+        "y1": 120.0,
+        "x2": 200.0,
+        "y2": 326.0,
         "stroke": "#f59e0b",
         "stroke_width": 1.5
       }
@@ -176,10 +126,62 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 185.0,
-        "y1": 154.0,
-        "x2": 713.0,
-        "y2": 154.0,
+        "x1": 16.0,
+        "y1": 156.0,
+        "x2": 384.0,
+        "y2": 156.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h2",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 190.0,
+        "x2": 384.0,
+        "y2": 190.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h3",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 224.0,
+        "x2": 384.0,
+        "y2": 224.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h4",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 258.0,
+        "x2": 384.0,
+        "y2": 258.0,
+        "stroke": "#f59e0b",
+        "stroke_width": 1.5
+      }
+    },
+    {
+      "id": "slot.diagram.table.h5",
+      "kind": "line",
+      "prompt": "",
+      "content": {
+        "x1": 16.0,
+        "y1": 292.0,
+        "x2": 384.0,
+        "y2": 292.0,
         "stroke": "#f59e0b",
         "stroke_width": 1.5
       }
@@ -191,10 +193,10 @@
       "content": {
         "text": "목장",
         "style_role": "table",
-        "x": 265.0,
-        "y": 140.65,
-        "font_size": 19,
-        "max_width": 136.0,
+        "x": 108.0,
+        "y": 143.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
@@ -203,76 +205,12 @@
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "가",
+        "text": "생산량(kg)",
         "style_role": "table",
-        "x": 381.0,
-        "y": 140.65,
-        "font_size": 19,
-        "max_width": 48.0,
-        "anchor": "middle",
-        "semantic_role": "symbol_label",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c3",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "나",
-        "style_role": "table",
-        "x": 453.0,
-        "y": 140.65,
-        "font_size": 19,
-        "max_width": 48.0,
-        "anchor": "middle",
-        "semantic_role": "symbol_label",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c4",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "다",
-        "style_role": "table",
-        "x": 525.0,
-        "y": 140.65,
-        "font_size": 19,
-        "max_width": 48.0,
-        "anchor": "middle",
-        "semantic_role": "symbol_label",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c5",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "라",
-        "style_role": "table",
-        "x": 597.0,
-        "y": 140.65,
-        "font_size": 19,
-        "max_width": 48.0,
-        "anchor": "middle",
-        "semantic_role": "symbol_label",
-        "semantic_role_source": "inferred"
-      }
-    },
-    {
-      "id": "slot.diagram.table.r1c6",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "합계",
-        "style_role": "table",
-        "x": 673.0,
-        "y": 140.65,
-        "font_size": 19,
-        "max_width": 56.0,
+        "x": 292.0,
+        "y": 143.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
@@ -281,13 +219,15 @@
       "kind": "text",
       "prompt": "",
       "content": {
-        "text": "생산량(kg)",
+        "text": "가",
         "style_role": "table",
-        "x": 265.0,
-        "y": 180.65,
-        "font_size": 19,
-        "max_width": 136.0,
-        "anchor": "middle"
+        "x": 108.0,
+        "y": 178.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle",
+        "semantic_role": "symbol_label",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -297,110 +237,181 @@
       "content": {
         "text": "36",
         "style_role": "table",
-        "x": 381.0,
-        "y": 180.65,
-        "font_size": 19,
-        "max_width": 48.0,
+        "x": 292.0,
+        "y": 178.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c3",
+      "id": "slot.diagram.table.r3c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "나",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 212.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle",
+        "semantic_role": "symbol_label",
+        "semantic_role_source": "inferred"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r3c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "31",
         "style_role": "table",
-        "x": 453.0,
-        "y": 180.65,
-        "font_size": 19,
-        "max_width": 48.0,
+        "x": 292.0,
+        "y": 212.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c4",
+      "id": "slot.diagram.table.r4c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "다",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 246.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle",
+        "semantic_role": "symbol_label",
+        "semantic_role_source": "inferred"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r4c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "25",
         "style_role": "table",
-        "x": 525.0,
-        "y": 180.65,
-        "font_size": 19,
-        "max_width": 48.0,
+        "x": 292.0,
+        "y": 246.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c5",
+      "id": "slot.diagram.table.r5c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "라",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 280.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle",
+        "semantic_role": "symbol_label",
+        "semantic_role_source": "inferred"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r5c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "43",
         "style_role": "table",
-        "x": 597.0,
-        "y": 180.65,
-        "font_size": 19,
-        "max_width": 48.0,
+        "x": 292.0,
+        "y": 280.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
-      "id": "slot.diagram.table.r2c6",
+      "id": "slot.diagram.table.r6c1",
+      "kind": "text",
+      "prompt": "",
+      "content": {
+        "text": "합계",
+        "style_role": "table",
+        "x": 108.0,
+        "y": 314.6,
+        "font_size": 16,
+        "max_width": 160.0,
+        "anchor": "middle"
+      }
+    },
+    {
+      "id": "slot.diagram.table.r6c2",
       "kind": "text",
       "prompt": "",
       "content": {
         "text": "135",
         "style_role": "table",
-        "x": 673.0,
-        "y": 180.65,
-        "font_size": 19,
-        "max_width": 56.0,
+        "x": 292.0,
+        "y": 314.6,
+        "font_size": 16,
+        "max_width": 160.0,
         "anchor": "middle"
       }
     },
     {
       "id": "slot.diagram.sent_left",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "우유 생산량이 두 자리 수이므로 그림을 (",
         "style_role": "body",
-        "x": 318.0,
-        "y": 236.0,
-        "font_size": 22,
+        "x": 16.0,
+        "y": 342.0,
+        "width": 368.0,
+        "height": 30.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 16,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.diagram.sent_right",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": ")가지로 나타냅니다.",
         "style_role": "body",
-        "x": 702.0,
-        "y": 236.0,
-        "font_size": 22,
+        "x": 16.0,
+        "y": 430.0,
+        "width": 368.0,
+        "height": 30.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 16,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
       }
     },
     {
       "id": "slot.choice.option_0",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "1",
         "style_role": "body",
-        "x": 538.0,
-        "y": 236.0,
-        "font_size": 22,
+        "x": 98.0,
+        "y": 382.0,
+        "width": 82.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 19,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -410,7 +421,9 @@
           "value": "1",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     },
     {
@@ -420,9 +433,9 @@
       "content": {
         "text": ",",
         "style_role": "body",
-        "x": 562.0,
-        "y": 236.0,
-        "font_size": 22,
+        "x": 200.0,
+        "y": 402.0,
+        "font_size": 19,
         "align": "center",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827"
@@ -430,15 +443,18 @@
     },
     {
       "id": "slot.choice.option_1",
-      "kind": "text",
+      "kind": "text_box",
       "prompt": "",
       "content": {
         "text": "2",
         "style_role": "body",
-        "x": 586.0,
-        "y": 236.0,
-        "font_size": 22,
+        "x": 220.0,
+        "y": 382.0,
+        "width": 82.0,
+        "height": 40.0,
         "align": "center",
+        "valign": "middle",
+        "font_size": 19,
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
         "interaction": {
@@ -448,7 +464,9 @@
           "value": "2",
           "group_id": "slot.choice.group",
           "include_in_submission": true
-        }
+        },
+        "semantic_role": "choice",
+        "semantic_role_source": "inferred"
       }
     }
   ],
@@ -461,24 +479,24 @@
     "region.diagram",
     "slot.diagram.table.outer",
     "slot.diagram.table.v1",
-    "slot.diagram.table.v2",
-    "slot.diagram.table.v3",
-    "slot.diagram.table.v4",
-    "slot.diagram.table.v5",
     "slot.diagram.table.h1",
+    "slot.diagram.table.h2",
+    "slot.diagram.table.h3",
+    "slot.diagram.table.h4",
+    "slot.diagram.table.h5",
     "slot.diagram.table_title",
     "slot.diagram.table.r1c1",
     "slot.diagram.table.r1c2",
-    "slot.diagram.table.r1c3",
-    "slot.diagram.table.r1c4",
-    "slot.diagram.table.r1c5",
-    "slot.diagram.table.r1c6",
     "slot.diagram.table.r2c1",
     "slot.diagram.table.r2c2",
-    "slot.diagram.table.r2c3",
-    "slot.diagram.table.r2c4",
-    "slot.diagram.table.r2c5",
-    "slot.diagram.table.r2c6",
+    "slot.diagram.table.r3c1",
+    "slot.diagram.table.r3c2",
+    "slot.diagram.table.r4c1",
+    "slot.diagram.table.r4c2",
+    "slot.diagram.table.r5c1",
+    "slot.diagram.table.r5c2",
+    "slot.diagram.table.r6c1",
+    "slot.diagram.table.r6c2",
     "slot.diagram.sent_left",
     "slot.diagram.sent_right",
     "region.choices",

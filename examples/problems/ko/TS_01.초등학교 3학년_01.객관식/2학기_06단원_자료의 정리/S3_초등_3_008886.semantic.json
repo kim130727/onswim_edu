@@ -9,11 +9,11 @@
       "slot.diagram.table.outer",
       "slot.diagram.table.v1",
       "slot.diagram.table.v2",
-      "slot.diagram.table.v3",
-      "slot.diagram.table.v4",
-      "slot.diagram.table.v5",
       "slot.diagram.table.h1",
       "slot.diagram.table.h2",
+      "slot.diagram.table.h3",
+      "slot.diagram.table.h4",
+      "slot.diagram.table.h5",
       "slot.diagram.bubble_haeun",
       "slot.diagram.head_haeun",
       "slot.diagram.bubble_soyul",
@@ -26,7 +26,16 @@
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "50. 하은이네 반과 소율이네 반은 함께 현장 체험 학습을 가려고 학생들이 가고 싶어 하는 장소를 조사하여 표로 나타내었습니다. 하은이네 반과 소율이네 반이 어디로 현장 체험 학습을 가면 좋을지 바르게 말한 사람을 선택해 보세요."
   },
   "domain": {
     "objects": [
@@ -86,13 +95,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "하은",
-    "unit": "",
-    "answer_index": 0,
-    "values": [
-      "하은"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -113,6 +115,14 @@
         "slot_id": "slot.choice.option_0",
         "value": "하은"
       }
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "하은",
+    "unit": "",
+    "answer_index": 0,
+    "values": [
+      "하은"
     ]
   }
 }

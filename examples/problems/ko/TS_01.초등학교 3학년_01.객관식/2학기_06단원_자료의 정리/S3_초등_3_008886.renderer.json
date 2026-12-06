@@ -1,8 +1,8 @@
 {
   "problem_id": "S3_초등_3_008886",
   "view_box": {
-    "width": 886.0,
-    "height": 415.0,
+    "width": 400.0,
+    "height": 562.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,22 +10,24 @@
       "id": "slot.stem.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 32.0,
-        "y": 16.0,
+        "x": 16.0,
+        "y": 14.0,
         "fill": "#202124",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 21.0,
-        "width": 820.0,
-        "height": 76.0,
-        "max_width": 820.0,
+        "font-size": 16.0,
+        "width": 368.0,
+        "height": 96.0,
+        "max_width": 368.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 32.0,
-        "data-box-y": 16.0,
-        "data-box-width": 820.0,
-        "data-box-height": 76.0,
+        "data-box-x": 16.0,
+        "data-box-y": 14.0,
+        "data-box-width": 368.0,
+        "data-box-height": 96.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
-        "data-line-height": 1.45
+        "data-line-height": 1.4,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "inferred"
       },
       "source_ref": "slot.stem.question",
       "refs": {
@@ -37,10 +39,10 @@
       "id": "slot.diagram.table.outer.rect",
       "type": "rect",
       "attributes": {
-        "x": 98.0,
-        "y": 124.0,
-        "width": 690.0,
-        "height": 114.0,
+        "x": 16.0,
+        "y": 142.0,
+        "width": 368.0,
+        "height": 194.0,
         "fill": "none",
         "stroke": "#65a30d",
         "stroke-width": 1.5
@@ -54,10 +56,10 @@
       "id": "slot.diagram.bubble_haeun.rect",
       "type": "rect",
       "attributes": {
-        "x": 95.0,
-        "y": 262.0,
-        "width": 275.0,
-        "height": 118.0,
+        "x": 16.0,
+        "y": 352.0,
+        "width": 278.0,
+        "height": 88.0,
         "fill": "#ffffff",
         "stroke": "#475569",
         "stroke-width": 1.4
@@ -71,9 +73,9 @@
       "id": "slot.diagram.head_haeun.circle",
       "type": "circle",
       "attributes": {
-        "cx": 405.0,
-        "cy": 325.0,
-        "r": 18.0,
+        "cx": 344.0,
+        "cy": 374.0,
+        "r": 16.0,
         "stroke": "#d97706",
         "stroke-width": 1.2,
         "fill": "#fde68a"
@@ -87,10 +89,10 @@
       "id": "slot.diagram.bubble_soyul.rect",
       "type": "rect",
       "attributes": {
-        "x": 548.0,
-        "y": 256.0,
-        "width": 275.0,
-        "height": 118.0,
+        "x": 16.0,
+        "y": 456.0,
+        "width": 278.0,
+        "height": 88.0,
         "fill": "#ffffff",
         "stroke": "#475569",
         "stroke-width": 1.4
@@ -104,9 +106,9 @@
       "id": "slot.diagram.head_soyul.circle",
       "type": "circle",
       "attributes": {
-        "cx": 510.0,
-        "cy": 325.0,
-        "r": 18.0,
+        "cx": 344.0,
+        "cy": 478.0,
+        "r": 16.0,
         "stroke": "#d97706",
         "stroke-width": 1.2,
         "fill": "#fde68a"
@@ -120,10 +122,10 @@
       "id": "slot.diagram.table.v1.line",
       "type": "line",
       "attributes": {
-        "x1": 358.0,
-        "y1": 124.0,
-        "x2": 358.0,
-        "y2": 238.0,
+        "x1": 112.0,
+        "y1": 142.0,
+        "x2": 112.0,
+        "y2": 336.0,
         "stroke": "#65a30d",
         "stroke-width": 1.5
       },
@@ -136,10 +138,10 @@
       "id": "slot.diagram.table.v2.line",
       "type": "line",
       "attributes": {
-        "x1": 444.0,
-        "y1": 124.0,
-        "x2": 444.0,
-        "y2": 238.0,
+        "x1": 248.0,
+        "y1": 142.0,
+        "x2": 248.0,
+        "y2": 336.0,
         "stroke": "#65a30d",
         "stroke-width": 1.5
       },
@@ -149,61 +151,13 @@
       }
     },
     {
-      "id": "slot.diagram.table.v3.line",
-      "type": "line",
-      "attributes": {
-        "x1": 530.0,
-        "y1": 124.0,
-        "x2": 530.0,
-        "y2": 238.0,
-        "stroke": "#65a30d",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.diagram.table.v3",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.v3"
-      }
-    },
-    {
-      "id": "slot.diagram.table.v4.line",
-      "type": "line",
-      "attributes": {
-        "x1": 616.0,
-        "y1": 124.0,
-        "x2": 616.0,
-        "y2": 238.0,
-        "stroke": "#65a30d",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.diagram.table.v4",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.v4"
-      }
-    },
-    {
-      "id": "slot.diagram.table.v5.line",
-      "type": "line",
-      "attributes": {
-        "x1": 702.0,
-        "y1": 124.0,
-        "x2": 702.0,
-        "y2": 238.0,
-        "stroke": "#65a30d",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.diagram.table.v5",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.v5"
-      }
-    },
-    {
       "id": "slot.diagram.table.h1.line",
       "type": "line",
       "attributes": {
-        "x1": 98.0,
-        "y1": 162.0,
-        "x2": 788.0,
-        "y2": 162.0,
+        "x1": 16.0,
+        "y1": 176.0,
+        "x2": 384.0,
+        "y2": 176.0,
         "stroke": "#65a30d",
         "stroke-width": 1.5
       },
@@ -216,10 +170,10 @@
       "id": "slot.diagram.table.h2.line",
       "type": "line",
       "attributes": {
-        "x1": 98.0,
-        "y1": 200.0,
-        "x2": 788.0,
-        "y2": 200.0,
+        "x1": 16.0,
+        "y1": 208.0,
+        "x2": 384.0,
+        "y2": 208.0,
         "stroke": "#65a30d",
         "stroke-width": 1.5
       },
@@ -229,14 +183,72 @@
       }
     },
     {
-      "id": "slot.diagram.table_title.text",
-      "type": "text",
+      "id": "slot.diagram.table.h3.line",
+      "type": "line",
       "attributes": {
-        "x": 443.0,
-        "y": 104.0,
+        "x1": 16.0,
+        "y1": 240.0,
+        "x2": 384.0,
+        "y2": 240.0,
+        "stroke": "#65a30d",
+        "stroke-width": 1.5
+      },
+      "source_ref": "slot.diagram.table.h3",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.h3"
+      }
+    },
+    {
+      "id": "slot.diagram.table.h4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 16.0,
+        "y1": 272.0,
+        "x2": 384.0,
+        "y2": 272.0,
+        "stroke": "#65a30d",
+        "stroke-width": 1.5
+      },
+      "source_ref": "slot.diagram.table.h4",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.h4"
+      }
+    },
+    {
+      "id": "slot.diagram.table.h5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 16.0,
+        "y1": 304.0,
+        "x2": 384.0,
+        "y2": 304.0,
+        "stroke": "#65a30d",
+        "stroke-width": 1.5
+      },
+      "source_ref": "slot.diagram.table.h5",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.h5"
+      }
+    },
+    {
+      "id": "slot.diagram.table_title.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 16.0,
+        "y": 112.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 20.0
+        "font-size": 16.0,
+        "width": 368.0,
+        "height": 26.0,
+        "max_width": 368.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 16.0,
+        "data-box-y": 112.0,
+        "data-box-width": 368.0,
+        "data-box-height": 26.0,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
       },
       "source_ref": "slot.diagram.table_title",
       "refs": {
@@ -248,12 +260,12 @@
       "id": "slot.diagram.table.r1c1.text",
       "type": "text",
       "attributes": {
-        "x": 228.0,
-        "y": 149.3,
+        "x": 64.0,
+        "y": 164.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 236.0,
+        "font-size": 15.0,
+        "max_width": 72.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r1c1",
@@ -266,120 +278,66 @@
       "id": "slot.diagram.table.r1c2.text",
       "type": "text",
       "attributes": {
-        "x": 401.0,
-        "y": 149.3,
+        "x": 180.0,
+        "y": 164.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 112.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r1c2",
       "refs": {
         "layout_slot_id": "slot.diagram.table.r1c2"
       },
-      "text": "박물관"
+      "text": "하은이네(명)"
     },
     {
       "id": "slot.diagram.table.r1c3.text",
       "type": "text",
       "attributes": {
-        "x": 487.0,
-        "y": 149.3,
+        "x": 316.0,
+        "y": 164.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 112.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r1c3",
       "refs": {
         "layout_slot_id": "slot.diagram.table.r1c3"
       },
-      "text": "미술관"
-    },
-    {
-      "id": "slot.diagram.table.r1c4.text",
-      "type": "text",
-      "attributes": {
-        "x": 573.0,
-        "y": 149.3,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
-        "text-anchor": "middle"
-      },
-      "source_ref": "slot.diagram.table.r1c4",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.r1c4"
-      },
-      "text": "식물원"
-    },
-    {
-      "id": "slot.diagram.table.r1c5.text",
-      "type": "text",
-      "attributes": {
-        "x": 659.0,
-        "y": 149.3,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
-        "text-anchor": "middle"
-      },
-      "source_ref": "slot.diagram.table.r1c5",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.r1c5"
-      },
-      "text": "과학관"
-    },
-    {
-      "id": "slot.diagram.table.r1c6.text",
-      "type": "text",
-      "attributes": {
-        "x": 745.0,
-        "y": 149.3,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
-        "text-anchor": "middle"
-      },
-      "source_ref": "slot.diagram.table.r1c6",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.r1c6"
-      },
-      "text": "합계"
+      "text": "소율이네(명)"
     },
     {
       "id": "slot.diagram.table.r2c1.text",
       "type": "text",
       "attributes": {
-        "x": 228.0,
-        "y": 187.3,
+        "x": 64.0,
+        "y": 197.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 236.0,
+        "font-size": 15.0,
+        "max_width": 72.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r2c1",
       "refs": {
         "layout_slot_id": "slot.diagram.table.r2c1"
       },
-      "text": "하은이네 반 학생 수(명)"
+      "text": "박물관"
     },
     {
       "id": "slot.diagram.table.r2c2.text",
       "type": "text",
       "attributes": {
-        "x": 401.0,
-        "y": 187.3,
+        "x": 180.0,
+        "y": 197.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 112.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r2c2",
@@ -392,120 +350,66 @@
       "id": "slot.diagram.table.r2c3.text",
       "type": "text",
       "attributes": {
-        "x": 487.0,
-        "y": 187.3,
+        "x": 316.0,
+        "y": 197.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 112.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r2c3",
       "refs": {
         "layout_slot_id": "slot.diagram.table.r2c3"
       },
-      "text": "7"
-    },
-    {
-      "id": "slot.diagram.table.r2c4.text",
-      "type": "text",
-      "attributes": {
-        "x": 573.0,
-        "y": 187.3,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
-        "text-anchor": "middle"
-      },
-      "source_ref": "slot.diagram.table.r2c4",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.r2c4"
-      },
-      "text": "9"
-    },
-    {
-      "id": "slot.diagram.table.r2c5.text",
-      "type": "text",
-      "attributes": {
-        "x": 659.0,
-        "y": 187.3,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
-        "text-anchor": "middle"
-      },
-      "source_ref": "slot.diagram.table.r2c5",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.r2c5"
-      },
-      "text": "5"
-    },
-    {
-      "id": "slot.diagram.table.r2c6.text",
-      "type": "text",
-      "attributes": {
-        "x": 745.0,
-        "y": 187.3,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
-        "text-anchor": "middle"
-      },
-      "source_ref": "slot.diagram.table.r2c6",
-      "refs": {
-        "layout_slot_id": "slot.diagram.table.r2c6"
-      },
-      "text": "27"
+      "text": "10"
     },
     {
       "id": "slot.diagram.table.r3c1.text",
       "type": "text",
       "attributes": {
-        "x": 228.0,
-        "y": 225.3,
+        "x": 64.0,
+        "y": 229.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 236.0,
+        "font-size": 15.0,
+        "max_width": 72.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r3c1",
       "refs": {
         "layout_slot_id": "slot.diagram.table.r3c1"
       },
-      "text": "소율이네 반 학생 수(명)"
+      "text": "미술관"
     },
     {
       "id": "slot.diagram.table.r3c2.text",
       "type": "text",
       "attributes": {
-        "x": 401.0,
-        "y": 225.3,
+        "x": 180.0,
+        "y": 229.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 112.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r3c2",
       "refs": {
         "layout_slot_id": "slot.diagram.table.r3c2"
       },
-      "text": "10"
+      "text": "7"
     },
     {
       "id": "slot.diagram.table.r3c3.text",
       "type": "text",
       "attributes": {
-        "x": 487.0,
-        "y": 225.3,
+        "x": 316.0,
+        "y": 229.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 112.0,
         "text-anchor": "middle"
       },
       "source_ref": "slot.diagram.table.r3c3",
@@ -515,56 +419,164 @@
       "text": "2"
     },
     {
-      "id": "slot.diagram.table.r3c4.text",
+      "id": "slot.diagram.table.r4c1.text",
       "type": "text",
       "attributes": {
-        "x": 573.0,
-        "y": 225.3,
+        "x": 64.0,
+        "y": 261.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 72.0,
         "text-anchor": "middle"
       },
-      "source_ref": "slot.diagram.table.r3c4",
+      "source_ref": "slot.diagram.table.r4c1",
       "refs": {
-        "layout_slot_id": "slot.diagram.table.r3c4"
+        "layout_slot_id": "slot.diagram.table.r4c1"
+      },
+      "text": "식물원"
+    },
+    {
+      "id": "slot.diagram.table.r4c2.text",
+      "type": "text",
+      "attributes": {
+        "x": 180.0,
+        "y": 261.25,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 15.0,
+        "max_width": 112.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.diagram.table.r4c2",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.r4c2"
+      },
+      "text": "9"
+    },
+    {
+      "id": "slot.diagram.table.r4c3.text",
+      "type": "text",
+      "attributes": {
+        "x": 316.0,
+        "y": 261.25,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 15.0,
+        "max_width": 112.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.diagram.table.r4c3",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.r4c3"
       },
       "text": "8"
     },
     {
-      "id": "slot.diagram.table.r3c5.text",
+      "id": "slot.diagram.table.r5c1.text",
       "type": "text",
       "attributes": {
-        "x": 659.0,
-        "y": 225.3,
+        "x": 64.0,
+        "y": 293.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 72.0,
         "text-anchor": "middle"
       },
-      "source_ref": "slot.diagram.table.r3c5",
+      "source_ref": "slot.diagram.table.r5c1",
       "refs": {
-        "layout_slot_id": "slot.diagram.table.r3c5"
+        "layout_slot_id": "slot.diagram.table.r5c1"
+      },
+      "text": "과학관"
+    },
+    {
+      "id": "slot.diagram.table.r5c2.text",
+      "type": "text",
+      "attributes": {
+        "x": 180.0,
+        "y": 293.25,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 15.0,
+        "max_width": 112.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.diagram.table.r5c2",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.r5c2"
+      },
+      "text": "5"
+    },
+    {
+      "id": "slot.diagram.table.r5c3.text",
+      "type": "text",
+      "attributes": {
+        "x": 316.0,
+        "y": 293.25,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 15.0,
+        "max_width": 112.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.diagram.table.r5c3",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.r5c3"
       },
       "text": "3"
     },
     {
-      "id": "slot.diagram.table.r3c6.text",
+      "id": "slot.diagram.table.r6c1.text",
       "type": "text",
       "attributes": {
-        "x": 745.0,
-        "y": 225.3,
+        "x": 64.0,
+        "y": 325.25,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
-        "max_width": 62.0,
+        "font-size": 15.0,
+        "max_width": 72.0,
         "text-anchor": "middle"
       },
-      "source_ref": "slot.diagram.table.r3c6",
+      "source_ref": "slot.diagram.table.r6c1",
       "refs": {
-        "layout_slot_id": "slot.diagram.table.r3c6"
+        "layout_slot_id": "slot.diagram.table.r6c1"
+      },
+      "text": "합계"
+    },
+    {
+      "id": "slot.diagram.table.r6c2.text",
+      "type": "text",
+      "attributes": {
+        "x": 180.0,
+        "y": 325.25,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 15.0,
+        "max_width": 112.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.diagram.table.r6c2",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.r6c2"
+      },
+      "text": "27"
+    },
+    {
+      "id": "slot.diagram.table.r6c3.text",
+      "type": "text",
+      "attributes": {
+        "x": 316.0,
+        "y": 325.25,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 15.0,
+        "max_width": 112.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.diagram.table.r6c3",
+      "refs": {
+        "layout_slot_id": "slot.diagram.table.r6c3"
       },
       "text": "23"
     },
@@ -572,19 +584,19 @@
       "id": "slot.diagram.text_haeun.text",
       "type": "text_box",
       "attributes": {
-        "x": 105.0,
-        "y": 272.0,
+        "x": 24.0,
+        "y": 360.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 16.0,
-        "width": 255.0,
-        "height": 98.0,
-        "max_width": 255.0,
+        "font-size": 14.0,
+        "width": 262.0,
+        "height": 72.0,
+        "max_width": 262.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 105.0,
-        "data-box-y": 272.0,
-        "data-box-width": 255.0,
-        "data-box-height": 98.0,
+        "data-box-x": 24.0,
+        "data-box-y": 360.0,
+        "data-box-width": 262.0,
+        "data-box-height": 72.0,
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.35
@@ -593,25 +605,25 @@
       "refs": {
         "layout_slot_id": "slot.diagram.text_haeun"
       },
-      "text": "가고 싶은 장소별\n두 반의 학생 수를 합한 수가\n가장 큰 식물원으로\n가면 좋을 것 같아."
+      "text": "가고 싶은 장소별 두 반의 학생 수를\n합한 수가 가장 큰 식물원으로\n가면 좋을 것 같아."
     },
     {
       "id": "slot.diagram.text_soyul.text",
       "type": "text_box",
       "attributes": {
-        "x": 558.0,
-        "y": 266.0,
+        "x": 24.0,
+        "y": 464.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 16.0,
-        "width": 255.0,
-        "height": 98.0,
-        "max_width": 255.0,
+        "font-size": 14.0,
+        "width": 262.0,
+        "height": 72.0,
+        "max_width": 262.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 558.0,
-        "data-box-y": 266.0,
-        "data-box-width": 255.0,
-        "data-box-height": 98.0,
+        "data-box-x": 24.0,
+        "data-box-y": 464.0,
+        "data-box-width": 262.0,
+        "data-box-height": 72.0,
         "data-text-align": "center",
         "data-vertical-align": "middle",
         "data-line-height": 1.35
@@ -620,16 +632,16 @@
       "refs": {
         "layout_slot_id": "slot.diagram.text_soyul"
       },
-      "text": "우리 반 학생들이\n가장 많이 가고 싶어 하는\n박물관으로 가면\n좋을 것 같아."
+      "text": "우리 반 학생들이 가장 많이\n가고 싶어 하는 박물관으로\n가면 좋을 것 같아."
     },
     {
       "id": "slot.choice.option_0.rect",
       "type": "rect",
       "attributes": {
-        "x": 332.0,
-        "y": 362.0,
-        "width": 72.0,
-        "height": 34.0,
+        "x": 306.0,
+        "y": 398.0,
+        "width": 78.0,
+        "height": 42.0,
         "fill": "#ffffff",
         "stroke": "#64748b",
         "stroke-width": 1.3
@@ -651,10 +663,10 @@
       "id": "slot.choice.option_1.rect",
       "type": "rect",
       "attributes": {
-        "x": 546.0,
-        "y": 362.0,
-        "width": 72.0,
-        "height": 34.0,
+        "x": 306.0,
+        "y": 502.0,
+        "width": 78.0,
+        "height": 42.0,
         "fill": "#ffffff",
         "stroke": "#64748b",
         "stroke-width": 1.3
@@ -676,11 +688,11 @@
       "id": "slot.choice.label_0.text",
       "type": "text",
       "attributes": {
-        "x": 368.0,
-        "y": 379.0,
+        "x": 345.0,
+        "y": 424.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 18.0
+        "font-size": 17.0
       },
       "source_ref": "slot.choice.label_0",
       "refs": {
@@ -692,11 +704,11 @@
       "id": "slot.choice.label_1.text",
       "type": "text",
       "attributes": {
-        "x": 582.0,
-        "y": 379.0,
+        "x": 345.0,
+        "y": 528.0,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
-        "font-size": 18.0
+        "font-size": 17.0
       },
       "source_ref": "slot.choice.label_1",
       "refs": {

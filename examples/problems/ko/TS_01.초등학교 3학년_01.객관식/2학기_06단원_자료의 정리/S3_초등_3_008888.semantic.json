@@ -46,7 +46,22 @@
     "semester": 2,
     "subject": "수학",
     "chapter": "06단원_자료의 정리",
-    "language": "ko-KR"
+    "language": "ko-KR",
+    "presentation_sources": {
+      "question": [
+        "slot.stem.question"
+      ],
+      "instruction": [],
+      "choice": [
+        "slot.choice.option_0",
+        "slot.choice.option_1",
+        "slot.choice.option_2",
+        "slot.choice.option_3",
+        "slot.choice.option_4"
+      ],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "52. 지애가 요일별로 도서관을 이용한 학생 수를 그림으로 나타내어 그래프를 만들었습니다. 그래프를 보고 알맞은 말을 선택하세요."
   },
   "domain": {
     "objects": [
@@ -102,13 +117,6 @@
     "confidence": 1.0
   },
   "answer": {
-    "type": "choice",
-    "value": "수요일",
-    "unit": "",
-    "answer_index": 2,
-    "values": [
-      "수요일"
-    ],
     "blanks": [],
     "choices": [
       {
@@ -147,6 +155,14 @@
         "slot_id": "slot.choice.option_2",
         "value": "수요일"
       }
+    ],
+    "confidence": 1.0,
+    "type": "choice",
+    "value": "수요일",
+    "unit": "",
+    "answer_index": 2,
+    "values": [
+      "수요일"
     ]
   }
 }
