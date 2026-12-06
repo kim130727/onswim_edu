@@ -28,6 +28,22 @@ from .platform_permissions import is_manager
 from .services.assignments import student_problem, visible_attempts
 
 
+class HealthCheckView(APIView):
+    authentication_classes = ()
+    permission_classes = (permissions.AllowAny,)
+
+    def get(self, request):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        return Response(
+            {
+                "status": "ok",
+                "database": connection.vendor,
+            }
+        )
+
+
 class RegisterView(APIView):
     permission_classes = (permissions.AllowAny,)
 

@@ -7,6 +7,7 @@ from .views import (
     DiagnosticHistoryView,
     DiagnosticSkillsView,
     DiagnosticSummaryView,
+    HealthCheckView,
     LoginView,
     MasteryViewSet,
     ProblemTaggingViewSet,
@@ -47,6 +48,7 @@ router.register(
 )
 
 urlpatterns = [
+    path("health/", HealthCheckView.as_view(), name="health-check"),
     path("auth/editor-session/", EditorSessionView.as_view(), name="editor-session"),
     path("auth/me/", CurrentUserView.as_view(), name="current-user"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),

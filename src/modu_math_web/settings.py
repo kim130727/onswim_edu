@@ -61,11 +61,71 @@ TEMPLATES: list[dict] = [
 ]
 WSGI_APPLICATION = "modu_math_web.wsgi.application"
 DATABASE_URL = os.environ.get("DATABASE_URL")
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def build_database_config(
+    database_url: str | None,
+    *,
+    default_sqlite_path: Path,
+    ssl_require: bool | None = None,
+    conn_max_age: int | None = None,
+    disable_server_side_cursors: bool | None = None,
+) -> dict:
+    if not database_url:
+        return dj_database_url.config(
+            default=f"sqlite:///{default_sqlite_path.as_posix()}",
+            conn_max_age=0,
+            conn_health_checks=False,
+        )
+
+    lowered_url = database_url.lower()
+    is_supabase = "supabase.co" in lowered_url or "supabase.com" in lowered_url
+    is_transaction_pooler = ":6543" in lowered_url
+
+    effective_ssl = is_supabase if ssl_require is None else ssl_require
+    effective_disable_cursors = (
+        is_transaction_pooler
+        if disable_server_side_cursors is None
+        else disable_server_side_cursors
+    )
+    if conn_max_age is not None:
+        effective_conn_max_age = conn_max_age
+    else:
+        effective_conn_max_age = 0 if is_transaction_pooler else 60
+
+    config = dj_database_url.parse(
+        database_url,
+        conn_max_age=effective_conn_max_age,
+        conn_health_checks=effective_conn_max_age > 0,
+        ssl_require=effective_ssl,
+    )
+    if effective_disable_cursors:
+        config["DISABLE_SERVER_SIDE_CURSORS"] = True
+    return config
+
+
+_db_ssl_env = os.environ.get("DJANGO_DB_SSL_REQUIRE")
+_db_conn_max_age_env = os.environ.get("DJANGO_DB_CONN_MAX_AGE")
+_db_disable_cursors_env = os.environ.get("DJANGO_DB_DISABLE_SERVER_SIDE_CURSORS")
+
 DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{(BASE_DIR / 'db.sqlite3').as_posix()}",
-        conn_max_age=60 if DATABASE_URL else 0,
-        conn_health_checks=bool(DATABASE_URL),
+    "default": build_database_config(
+        DATABASE_URL,
+        default_sqlite_path=BASE_DIR / "db.sqlite3",
+        ssl_require=_env_bool("DJANGO_DB_SSL_REQUIRE") if _db_ssl_env else None,
+        conn_max_age=int(_db_conn_max_age_env) if _db_conn_max_age_env else None,
+        disable_server_side_cursors=(
+            _env_bool("DJANGO_DB_DISABLE_SERVER_SIDE_CURSORS")
+            if _db_disable_cursors_env
+            else None
+        ),
     )
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -92,6 +152,18 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    pattern.strip()
+    for pattern in os.environ.get("DJANGO_CORS_ALLOWED_ORIGIN_REGEXES", "").split(",")
+    if pattern.strip()
+]
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 PROBLEMS_ROOT = Path(
     os.environ.get("MODU_PROBLEMS_ROOT", BASE_DIR / "examples" / "problems")
 )
