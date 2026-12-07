@@ -86,7 +86,23 @@
   ],
   "answer": {
     "blanks": [],
-    "choices": [],
+    "choices": [
+      {
+        "text": "ㄱ. 60 × 40 = □ 00",
+        "slot_id": "slot.choice.1",
+        "id": "slot.choice.1"
+      },
+      {
+        "text": "ㄴ. 90 × 30 = □ 00",
+        "slot_id": "slot.choice.2",
+        "id": "slot.choice.2"
+      },
+      {
+        "text": "ㄷ. 30 × 80 = □ 00",
+        "slot_id": "slot.choice.3",
+        "id": "slot.choice.3"
+      }
+    ],
     "answer_key": [],
     "target": {
       "type": "choice_symbol",

@@ -67,6 +67,9 @@ function deletePatches(object: ProblemObject): LayoutPatch[] {
 function updatePatch(baseObject: ProblemObject, object: ProblemObject): LayoutPatch | null {
   const value = changedFields(updateValue(baseObject, baseObject), updateValue(baseObject, object));
   if (!Object.keys(value).length) return null;
+  if (typeof value.semantic_role === "string" && value.semantic_role.trim() && !value.semantic_role_source) {
+    value.semantic_role_source = "explicit";
+  }
   return {
     target: object.id,
     op: "update",

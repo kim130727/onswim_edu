@@ -267,7 +267,9 @@ function slotRoleMap(layout: LayoutDocument | null | undefined): Map<string, { r
     const source =
       content.semantic_role_source === "explicit" || content.semantic_role_source === "inferred"
         ? content.semantic_role_source
-        : "explicit";
+        : explicitRole
+          ? "explicit"
+          : "inferred";
     map.set(slot.id, { role, source });
   }
   return map;
@@ -302,16 +304,19 @@ function answerElementProps(
 
 function answerContentProps(content: Record<string, unknown>): Record<string, unknown> {
   const rawStyleRole = typeof content.style_role === "string" ? content.style_role.toLowerCase() : "";
-  const semanticRole =
+  const explicitSemanticRole =
     typeof content.semantic_role === "string" && content.semantic_role
       ? content.semantic_role
-      : KNOWN_STYLE_SEMANTIC_ROLES[rawStyleRole];
+      : undefined;
+  const semanticRole = explicitSemanticRole ?? KNOWN_STYLE_SEMANTIC_ROLES[rawStyleRole];
   const semanticRoleSource =
     content.semantic_role_source === "explicit" || content.semantic_role_source === "inferred"
       ? content.semantic_role_source
-      : semanticRole
+      : explicitSemanticRole
         ? "explicit"
-        : undefined;
+        : semanticRole
+          ? "inferred"
+          : undefined;
   const flowBlock =
     typeof content.flow_block === "string" && content.flow_block.trim()
       ? content.flow_block.trim()

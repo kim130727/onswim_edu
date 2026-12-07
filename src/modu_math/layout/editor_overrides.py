@@ -592,6 +592,13 @@ def _add_missing_override_slot(
         return
 
     normalized_content = dict(content)
+    if "semantic_role" in normalized_content and "semantic_role_source" not in normalized_content:
+        override_role = normalized_content.get("semantic_role")
+        if isinstance(override_role, str) and override_role.strip():
+            normalized_content["semantic_role_source"] = "explicit"
+        else:
+            normalized_content.pop("semantic_role", None)
+            normalized_content.pop("semantic_role_source", None)
     _normalize_answer_input_interaction(normalized_content)
     slots.append(
         {
@@ -1175,6 +1182,13 @@ def apply_editor_overrides(
                         content.pop("anchor", None)
                     slot["kind"] = patch["kind"]
                 content.update(patch)
+                if "semantic_role" in patch and "semantic_role_source" not in patch:
+                    override_role = patch.get("semantic_role")
+                    if isinstance(override_role, str) and override_role.strip():
+                        content["semantic_role_source"] = "explicit"
+                    else:
+                        content.pop("semantic_role", None)
+                        content.pop("semantic_role_source", None)
                 _normalize_answer_input_interaction(content)
 
     canvas_override = overrides.get("canvas")

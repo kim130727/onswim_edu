@@ -628,3 +628,77 @@ def test_apply_editor_overrides_preserves_plain_text_slot_no_wrapping() -> None:
     svg = render_svg(renderer)
     assert "<tspan" not in svg
     assert "계산 결과가 500보다 큰 것을 선택하세요." in svg
+
+
+def test_apply_editor_overrides_marks_semantic_role_explicit_and_survives_presentation() -> None:
+    from modu_math.layout.editor_overrides import apply_editor_overrides
+    from modu_math_web.editor.services.presentation import structure_presentation
+
+    layout = {
+        "problem_id": "S3_초등_3_008550",
+        "canvas": {"width": 700, "height": 300},
+        "regions": [
+            {"id": "region.stem", "role": "stem", "flow": "absolute", "slot_ids": ["slot.q.text"]},
+            {"id": "region.choices", "role": "diagram", "flow": "absolute", "slot_ids": ["slot.choice.1"]},
+        ],
+        "slots": [
+            {
+                "id": "slot.q.text",
+                "kind": "text",
+                "content": {
+                    "text": "□ 안의 수가 다른 하나를 찾아 기호를 선택해보세요.",
+                    "style_role": "question",
+                    "x": 20.0,
+                    "y": 35.0,
+                    "font_size": 28,
+                    "semantic_role": "question",
+                    "semantic_role_source": "inferred",
+                },
+            },
+            {
+                "id": "slot.choice.1",
+                "kind": "text",
+                "content": {
+                    "text": "ㄱ. 60 × 40 = □ 00",
+                    "style_role": "question",
+                    "x": 205.0,
+                    "y": 110.0,
+                    "font_size": 28,
+                    "semantic_role": "question",
+                    "semantic_role_source": "inferred",
+                },
+            },
+        ],
+    }
+    overrides = {
+        "version": 1,
+        "slots": {
+            "slot.choice.1": {
+                "semantic_role": "canvas",
+            }
+        },
+    }
+    semantic = {
+        "problem_id": "S3_초등_3_008550",
+        "metadata": {
+            "question": "□ 안의 수가 다른 하나를 찾아 기호를 선택해보세요.",
+        },
+    }
+
+    applied = apply_editor_overrides(layout, overrides)
+    choice_slot = next(slot for slot in applied["slots"] if slot["id"] == "slot.choice.1")
+    assert choice_slot["content"]["semantic_role"] == "canvas"
+    assert choice_slot["content"]["semantic_role_source"] == "explicit"
+
+    structured_layout, structured_semantic, _ = structure_presentation(applied, semantic)
+    choice_after = next(slot for slot in structured_layout["slots"] if slot["id"] == "slot.choice.1")
+    assert choice_after["content"]["semantic_role"] == "canvas"
+    assert choice_after["content"]["semantic_role_source"] == "explicit"
+    assert structured_semantic["metadata"]["presentation_sources"]["question"] == ["slot.q.text"]
+    assert "ㄱ. 60 × 40" not in structured_semantic["metadata"]["presentation_prompt"]
+
+    renderer = compile_renderer_json(structured_layout)
+    el = next(element for element in renderer["elements"] if element["id"] == "slot.choice.1.text")
+    assert el["attributes"]["data-semantic-role"] == "canvas"
+    assert el["attributes"]["data-semantic-role-source"] == "explicit"
+

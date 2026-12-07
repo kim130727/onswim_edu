@@ -67,7 +67,11 @@ def structure_presentation(layout: dict, semantic: dict, solvable: dict | None =
             elif (
                 (
                     re.search(r"(?:^|[._])(?:question|stem|q\d*|q_text)(?:[._]|$)", identity)
-                    or content.get("style_role") == "question"
+                    or (
+                        content.get("style_role") == "question"
+                        and (region.get("role") in {None, "", "stem"} or not hinted_stem_regions)
+                        and not re.search(r"(?:^|[._])(?:choice|option|opt)[._]?\d+(?:[._]|$)", identity)
+                    )
                     or text.strip() == str(metadata.get("question", "")).strip()
                 )
                 and not _looks_like_canvas_label(text)
