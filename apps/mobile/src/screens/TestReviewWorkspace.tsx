@@ -238,6 +238,7 @@ interface WorkspaceData {
   canReviewAll: boolean;
   assignments: Assignment[];
   collaborative: Record<string, CollaborativeStatus>;
+  workflowLoaded: boolean;
   build: { build_id: string; items: BuildItem[] };
 }
 
@@ -245,21 +246,30 @@ function itemKey(item: { problem_key: string; language: string }) {
   return `${item.language}:${item.problem_key}`;
 }
 
-async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
+class WorkspaceAccessError extends Error {}
+
+async function loadWorkspace(client: SupabaseClient, userId: string): Promise<WorkspaceData> {
   const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
   const [profileRes, response] = await Promise.all([
-    client.from("review_reviewers").select("display_name,can_review_all").maybeSingle(),
-    fetch(`${base}/static-data/review-manifest.json`, { cache: "no-store" }),
+    client.from("review_reviewers").select("display_name,can_review_all").eq("id", userId).maybeSingle(),
+    fetch(`${base}/static-data/review-manifest.json`, { cache: "no-store" }).catch(() => null),
   ]);
 
+  let profileError = profileRes.error;
+  let profileStatus = profileRes.status;
   let profileData = profileRes.data as { display_name: string; can_review_all?: boolean } | null;
-  if (profileRes.error) {
-    const fallbackProfile = await client.from("review_reviewers").select("display_name").maybeSingle();
-    if (fallbackProfile.error) throw new Error("검토자 정보를 확인하지 못했습니다.");
+  if (profileError?.code === "42703" || profileError?.code === "PGRST204") {
+    const fallbackProfile = await client.from("review_reviewers").select("display_name").eq("id", userId).maybeSingle();
+    profileError = fallbackProfile.error;
+    profileStatus = fallbackProfile.status;
     profileData = fallbackProfile.data as { display_name: string } | null;
   }
-  if (!profileData) throw new Error("관리자가 지정한 활성 검토자 계정으로 로그인해 주세요.");
-  if (!response.ok) throw new Error("Cloudflare 테스트 배포 정보를 불러오지 못했습니다.");
+  if (profileStatus === 401) throw new WorkspaceAccessError("로그인 세션을 확인하지 못했습니다. 로그아웃한 뒤 다시 로그인해 주세요.");
+  if (profileStatus === 403 || (!profileError && !profileData)) {
+    throw new WorkspaceAccessError("관리자가 지정한 활성 검토자 계정으로 로그인해 주세요.");
+  }
+  if (profileError || !profileData) throw new Error("검토자 정보를 확인하지 못했습니다.");
+  if (!response?.ok) throw new Error("Cloudflare 테스트 배포 정보를 불러오지 못했습니다.");
   const build = await response.json();
   if (!build.build_id || !Array.isArray(build.items)) throw new Error("테스트 배포 정보를 읽지 못했습니다.");
 
@@ -275,9 +285,11 @@ async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
   }
 
   const collaborative: Record<string, CollaborativeStatus> = {};
+  let workflowLoaded = false;
   try {
     const collabRes = await client.rpc("review_collaborative_status", { target_build_id: build.build_id });
     if (collabRes && !collabRes.error && Array.isArray(collabRes.data)) {
+      workflowLoaded = build.items.length === 0 || collabRes.data.length > 0;
       for (const row of collabRes.data as CollaborativeStatus[]) {
         collaborative[itemKey(row)] = {
           problem_key: row.problem_key,
@@ -292,7 +304,7 @@ async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
       }
     }
   } catch {
-    // Graceful fallback when collaborative RPC is not yet deployed.
+    // The assignment list is still usable when the shared workflow is temporarily unavailable.
   }
 
   return {
@@ -300,6 +312,7 @@ async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
     canReviewAll: Boolean(profileData.can_review_all),
     assignments,
     collaborative,
+    workflowLoaded,
     build,
   };
 }
@@ -347,7 +360,7 @@ export default function TestReviewWorkspace() {
         : session === undefined ? <p role="status">로그인 상태 확인 중…</p>
         : !session || settingPassword ? <ReviewLogin client={client} settingPassword={Boolean(session && settingPassword)}
           onPasswordSet={() => { history.replaceState(null, "", location.pathname); setSettingPassword(false); }} />
-        : <ReviewAssignments key={session.user.id} client={client} />}
+        : <ReviewAssignments key={session.user.id} client={client} userId={session.user.id} />}
     </main>
   </div>;
 }
@@ -543,7 +556,7 @@ function buildReviewRows(data: WorkspaceData | undefined): ReviewRow[] {
   });
 }
 
-function ReviewAssignments({ client }: { client: SupabaseClient }) {
+function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId: string }) {
   const [data, setData] = useState<WorkspaceData>();
   const [error, setError] = useState("");
   const [openError, setOpenError] = useState("");
@@ -552,11 +565,23 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   const [logoutError, setLogoutError] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [statusFilter, setStatusFilter] = useState<FilterKey>("all");
+  const refreshSequence = useRef(0);
 
   const refresh = useCallback(() => {
+    const sequence = ++refreshSequence.current;
     setError("");
-    return loadWorkspace(client).then(setData).catch((reason) => setError(displayError(reason)));
-  }, [client]);
+    return loadWorkspace(client, userId).then((next) => {
+      if (sequence !== refreshSequence.current) return;
+      setData((previous) => {
+        if (next.workflowLoaded || previous?.build.build_id !== next.build.build_id) return next;
+        return { ...next, collaborative: previous.collaborative };
+      });
+    }).catch((reason) => {
+      if (sequence !== refreshSequence.current) return;
+      if (reason instanceof WorkspaceAccessError) setData(undefined);
+      setError(displayError(reason));
+    });
+  }, [client, userId]);
   useEffect(() => { void refresh(); }, [refresh]);
 
   const rows = useMemo(() => buildReviewRows(data), [data]);
@@ -697,6 +722,7 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   }
 
   const reviewedByTeamCount = rows.length - counts.none;
+  const workflowKnown = Boolean(data?.workflowLoaded || (data && Object.keys(data.collaborative).length));
 
   return <>
     <div className="test-review-heading">
@@ -724,8 +750,12 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
     {changingPassword && <ChangePasswordCard client={client} onClose={() => setChangingPassword(false)} />}
     {logoutError && <p role="alert">{logoutError}</p>}
     {openError && <p role="alert">{openError}</p>}
-    {error ? <p role="alert">{error} <button className="student-btn" onClick={() => void refresh()}>다시 불러오기</button></p>
-      : !data ? <p role="status">내 검토 불러오는 중…</p> : <>
+    {(error || data?.workflowLoaded === false) && <p role="alert">
+      {error || "수정 완료와 최종 확정 상태를 확인하지 못했습니다."}
+      {data && error ? " 마지막으로 불러온 문항을 표시합니다." : ""}
+      {" "}<button type="button" className="student-btn" onClick={() => void refresh()}>다시 불러오기</button>
+    </p>}
+    {!data ? (!error && <p role="status">내 검토 불러오는 중…</p>) : <>
         <div className="test-review-toolbar">
           <div className="test-review-toolbar-left">
             {resumeRow && (
@@ -747,8 +777,8 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
               <button type="button" className={`test-review-chip${statusFilter === "all" ? " is-active" : ""}`} onClick={() => setStatusFilter("all")}>
                 전체 ({counts.all})
               </button>
-              <button type="button" className={`test-review-chip${statusFilter === "blue" ? " is-active" : ""}`} onClick={() => setStatusFilter("blue")}>
-                <i className="test-review-traffic-dot is-blue" aria-hidden="true" />수정완료 ({counts.blue})
+              <button type="button" className={`test-review-chip${statusFilter === "blue" ? " is-active" : ""}`} aria-pressed={statusFilter === "blue"} onClick={() => setStatusFilter("blue")}>
+                <i className="test-review-traffic-dot is-blue" aria-hidden="true" />수정 완료 ({workflowKnown ? counts.blue : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "none" ? " is-active" : ""}`} onClick={() => setStatusFilter("none")}>
                 <i className="test-review-traffic-dot is-none" aria-hidden="true" />미진행 ({counts.none})
@@ -762,8 +792,8 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
               <button type="button" className={`test-review-chip${statusFilter === "green" ? " is-active" : ""}`} onClick={() => setStatusFilter("green")}>
                 <i className="test-review-traffic-dot is-green" aria-hidden="true" />합격 ({counts.green})
               </button>
-              <button type="button" className={`test-review-chip${statusFilter === "approved" ? " is-active" : ""}`} onClick={() => setStatusFilter("approved")}>
-                <i className="test-review-traffic-dot is-approved" aria-hidden="true" />확정 ({counts.approved})
+              <button type="button" className={`test-review-chip${statusFilter === "approved" ? " is-active" : ""}`} aria-pressed={statusFilter === "approved"} onClick={() => setStatusFilter("approved")}>
+                <i className="test-review-traffic-dot is-approved" aria-hidden="true" />최종 확정 ({workflowKnown ? counts.approved : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "my_done" ? " is-active" : ""}`} onClick={() => setStatusFilter("my_done")}>
                 내 완료 ({counts.my_done})

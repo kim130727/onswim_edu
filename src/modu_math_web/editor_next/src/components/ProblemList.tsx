@@ -25,6 +25,18 @@ interface ProblemTreeNode {
   problems: ProblemSummary[];
 }
 
+function matchesReviewFilter(review: ReviewSummary | undefined, reviewFilter: string): boolean {
+  if (reviewFilter === "all") return true;
+  if (!review) return reviewFilter === "unreviewed";
+  if (reviewFilter === "fixed") return review.workflow_status === "fixed_pending_deploy";
+  if (reviewFilter === "approved") return review.workflow_status === "approved";
+  if (reviewFilter === "fail") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.fail > 0;
+  if (reviewFilter === "improve") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.improve > 0;
+  if (reviewFilter === "pass") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.pass > 0 && review.fail === 0 && review.improve === 0;
+  if (reviewFilter === "pending") return review.pending > 0;
+  return review.fail + review.improve + review.pass === 0 && review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved";
+}
+
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
   reviewVersion, onReviewAdmin, onReviewsLoaded, onOpenProblemReview }: ProblemListProps) {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
@@ -78,20 +90,35 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
 
   const languageProblems = useMemo(() => problems.filter((problem) => problem.language === language), [language, problems]);
   const selectedProblem = useMemo(() => problems.find((problem) => problem.problem_id === selectedProblemId) ?? null, [problems, selectedProblemId]);
+  const reviewCounts = useMemo(() => {
+    const counts = {
+      all: languageProblems.length,
+      fail: 0,
+      improve: 0,
+      fixed: 0,
+      pass: 0,
+      approved: 0,
+      unreviewed: 0,
+    };
+    if (!reviews) return counts;
+    for (const problem of languageProblems) {
+      const review = reviews[problem.problem_id];
+      if (matchesReviewFilter(review, "fail")) counts.fail += 1;
+      if (matchesReviewFilter(review, "improve")) counts.improve += 1;
+      if (matchesReviewFilter(review, "fixed")) counts.fixed += 1;
+      if (matchesReviewFilter(review, "pass")) counts.pass += 1;
+      if (matchesReviewFilter(review, "approved")) counts.approved += 1;
+      if (matchesReviewFilter(review, "unreviewed")) counts.unreviewed += 1;
+    }
+    return counts;
+  }, [languageProblems, reviews]);
+
   const filteredProblems = useMemo(() => {
     const normalizedQuery = normalizeSearch(query);
     return languageProblems.filter((problem) => {
       if (normalizedQuery && !problemMatches(problem, normalizedQuery)) return false;
       if (!reviews || reviewFilter === "all") return true;
-      const review = reviews[problem.problem_id];
-      if (!review) return reviewFilter === "unreviewed";
-      if (reviewFilter === "fixed") return review.workflow_status === "fixed_pending_deploy";
-      if (reviewFilter === "approved") return review.workflow_status === "approved";
-      if (reviewFilter === "fail") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.fail > 0;
-      if (reviewFilter === "improve") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.improve > 0;
-      if (reviewFilter === "pass") return review.pass > 0 && review.fail === 0 && review.improve === 0;
-      if (reviewFilter === "pending") return review.pending > 0;
-      return review.fail + review.improve + review.pass === 0 && review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved";
+      return matchesReviewFilter(reviews[problem.problem_id], reviewFilter);
     });
   }, [query, languageProblems, reviews, reviewFilter]);
 
@@ -153,13 +180,13 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
       </div>
       {reviews && (
         <div className="review-filter-chips" role="group" aria-label="검토 신호등 필터">
-          <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>전체</button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />불량</button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />개선</button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "fixed" ? " is-active" : ""}`} onClick={() => setReviewFilter("fixed")}><i className="review-filter-dot is-blue" />수정완료</button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />합격</button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "approved" ? " is-active" : ""}`} onClick={() => setReviewFilter("approved")}><i className="review-filter-dot is-approved" />확정</button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>미검토</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>전체 <span className="review-filter-count">{reviewCounts.all}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />불량 <span className="review-filter-count">{reviewCounts.fail}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />개선 <span className="review-filter-count">{reviewCounts.improve}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "fixed" ? " is-active" : ""}`} onClick={() => setReviewFilter("fixed")}><i className="review-filter-dot is-blue" />수정완료 <span className="review-filter-count">{reviewCounts.fixed}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />합격 <span className="review-filter-count">{reviewCounts.pass}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "approved" ? " is-active" : ""}`} onClick={() => setReviewFilter("approved")}><i className="review-filter-dot is-approved" />확정 <span className="review-filter-count">{reviewCounts.approved}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>미검토 <span className="review-filter-count">{reviewCounts.unreviewed}</span></button>
         </div>
       )}
       {reviewError && <small role="status">검토 현황을 불러오지 못했습니다.</small>}

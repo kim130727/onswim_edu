@@ -97,11 +97,13 @@ export function ReviewWorkflowControls({
 export function ReviewTrafficLight({
   summary,
   compact = false,
+  prefix,
   onClick,
   title,
 }: {
   summary?: ReviewSummary | null;
   compact?: boolean;
+  prefix?: string;
   onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   title?: string;
 }) {
@@ -109,14 +111,16 @@ export function ReviewTrafficLight({
   const improve = summary?.improve ?? 0;
   const pass = summary?.pass ?? 0;
   const total = fail + improve + pass;
+  const scopePrefix = prefix ? `${prefix} ` : "";
   const tooltip =
     title ??
     (total > 0
-      ? `검토 투표: 불량 ${fail} · 개선 필요 ${improve} · 합격 ${pass} (클릭하여 검토 내용 보기)`
-      : "검토 내용 보기 (아직 투표 없음)");
+      ? `${scopePrefix}검토 투표: 불량 ${fail} · 개선 필요 ${improve} · 합격 ${pass} (클릭하여 검토 내용 보기)`
+      : `${scopePrefix}검토 내용 보기 (아직 투표 없음)`);
 
   const content = (
     <>
+      {prefix && <span className="review-traffic-prefix">{prefix}</span>}
       <span className={`review-lamp is-red${fail > 0 ? " is-on" : ""}`} aria-label={`불량 ${fail}표`}>
         <i className="review-lamp-dot" aria-hidden="true" />
         {(!compact || fail > 0) && <span>{fail}</span>}

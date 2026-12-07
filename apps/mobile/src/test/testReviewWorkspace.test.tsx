@@ -21,7 +21,7 @@ it("resumes a saved note and only advances after the versioned submission succee
       return { data: { subscription: { unsubscribe: vi.fn() } } };
     } },
     from: (table: string) => ({ select: () => table === "review_reviewers"
-      ? { maybeSingle: async () => ({ data: { display_name: "검토자" }, error: null }) }
+      ? { eq: () => ({ maybeSingle: async () => ({ data: { display_name: "검토자" }, error: null }) }) }
       : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
     rpc,
   });
@@ -64,6 +64,12 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
     { problem_key: "p-gray", language: "ko", fail_count: 0, improve_count: 0, pass_count: 0, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
     { problem_key: "p-blue", language: "ko", fail_count: 1, improve_count: 0, pass_count: 0, workflow_status: "fixed_pending_deploy", workflow_updated_by: "editor", workflow_note: "오타 수정함" },
   ];
+  let profileStatus = 200;
+  const selectProfile = vi.fn((column: string, userId: string) => ({
+    maybeSingle: async () => profileStatus === 200
+      ? { data: { display_name: "협업검토자", can_review_all: true }, error: null, status: 200 }
+      : { data: null, error: { code: "offline" }, status: profileStatus },
+  }));
 
   createClient.mockReturnValue({
     auth: { onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
@@ -71,7 +77,7 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
       return { data: { subscription: { unsubscribe: vi.fn() } } };
     } },
     from: (table: string) => ({ select: () => table === "review_reviewers"
-      ? { maybeSingle: async () => ({ data: { display_name: "협업검토자", can_review_all: true }, error: null }) }
+      ? { eq: selectProfile }
       : { order: () => ({ range: async () => ({ data: [], error: null }) }) } }),
     rpc,
   });
@@ -117,6 +123,7 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
 
   render(<TestReviewWorkspace />);
   await screen.findByText("전체 문항 권한");
+  expect(selectProfile).toHaveBeenCalledWith("id", "reviewer-all");
 
   // Verify priority ordering in the rendered list: blue -> gray -> yellow -> green
   const listItems = await screen.findAllByRole("listitem");
@@ -136,6 +143,19 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
   fireEvent.click(screen.getByRole("radio", { name: "합격" }));
   fireEvent.click(screen.getByRole("button", { name: "수정 확인 · 확정 저장" }));
   await screen.findByText("회색 미진행 문항 지문");
+
+  profileStatus = 503;
+  fireEvent.click(screen.getByRole("button", { name: "검토 목록" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("마지막으로 불러온 문항을 표시합니다.");
+  expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  fireEvent.click(screen.getByRole("button", { name: "최종 확정 (1)" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.getByRole("listitem")).toHaveTextContent("파랑 수정완료 문항");
+
+  profileStatus = 401;
+  fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("로그아웃한 뒤 다시 로그인");
+  expect(screen.queryByRole("listitem")).toBeNull();
 });
 
 it("backs up edits locally without periodic auto-save and saves only on explicit draft save or back", async () => {
@@ -162,7 +182,7 @@ it("backs up edits locally without periodic auto-save and saves only on explicit
       return { data: { subscription: { unsubscribe: vi.fn() } } };
     } },
     from: (table: string) => ({ select: () => table === "review_reviewers"
-      ? { maybeSingle: async () => ({ data: { display_name: "검토자", can_review_all: false }, error: null }) }
+      ? { eq: () => ({ maybeSingle: async () => ({ data: { display_name: "검토자", can_review_all: false }, error: null }) }) }
       : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
     rpc,
   });

@@ -530,6 +530,14 @@ button.review-traffic-light:hover {
   font-size: 0.72rem;
 }
 
+.review-traffic-prefix {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--mm-color-text-secondary);
+  padding-right: 4px;
+  border-right: 1px solid var(--mm-color-border-subtle);
+}
+
 .review-lamp {
   display: inline-flex;
   align-items: center;
@@ -599,6 +607,12 @@ button.review-traffic-light:hover {
   border-color: var(--mm-color-primary);
   background: var(--mm-color-primary-soft);
   color: var(--mm-color-primary-hover);
+}
+
+.review-filter-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.85;
 }
 
 .review-filter-dot {

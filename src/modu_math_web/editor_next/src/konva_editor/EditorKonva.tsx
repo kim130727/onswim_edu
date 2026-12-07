@@ -1584,6 +1584,7 @@ export function EditorKonva() {
           {selectedProblemId !== initialProblem.id && (
             <ReviewTrafficLight
               summary={reviewSummaries?.[selectedProblemId]}
+              prefix="현재 문항"
               onClick={() => {
                 setReviewAdminOpen(false);
                 setStudentPreviewOpen(false);
