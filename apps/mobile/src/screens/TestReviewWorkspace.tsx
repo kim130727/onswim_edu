@@ -1,0 +1,327 @@
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StaticStudentApiClient } from "../services/staticApi";
+import { PracticeLearningScreen } from "./PracticeLearningScreen";
+import "./testReview.css";
+
+const verdicts = { fail: "불량", improve: "개선 필요", pass: "합격" } as const;
+type Verdict = keyof typeof verdicts;
+
+interface Assignment {
+  id: number;
+  batch: string;
+  problem_key: string;
+  language: string;
+  version: string;
+  title: string;
+  original_review_id: number | null;
+  opened_at: string | null;
+  draft_version: number;
+  draft_verdict: Verdict | null;
+  draft_note: string;
+  verdict: Verdict | null;
+}
+
+interface BuildItem {
+  problem_key: string;
+  language: string;
+  version: string;
+  static_id: number;
+}
+
+interface WorkspaceData {
+  name: string;
+  assignments: Assignment[];
+  build: { build_id: string; items: BuildItem[] };
+}
+
+function itemKey(item: { problem_key: string; language: string }) {
+  return `${item.language}:${item.problem_key}`;
+}
+
+async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+  const [profile, response] = await Promise.all([
+    client.from("review_reviewers").select("display_name").maybeSingle(),
+    fetch(`${base}/static-data/review-manifest.json`, { cache: "no-store" }),
+  ]);
+  if (profile.error) throw new Error("검토자 정보를 확인하지 못했습니다.");
+  if (!profile.data) throw new Error("관리자가 지정한 활성 검토자 계정으로 로그인해 주세요.");
+  if (!response.ok) throw new Error("Cloudflare 테스트 배포 정보를 불러오지 못했습니다.");
+  const build = await response.json();
+  if (!build.build_id || !Array.isArray(build.items)) throw new Error("테스트 배포 정보를 읽지 못했습니다.");
+  const assignments: Assignment[] = [];
+  const size = 250;
+  for (let start = 0; ; start += size) {
+    const { data, error } = await client.from("review_assignments").select(
+      "id,batch,problem_key,language,version,title,original_review_id,opened_at,draft_version,draft_verdict,draft_note,verdict",
+    ).order("id").range(start, start + size - 1);
+    if (error) throw new Error("배정 목록을 불러오지 못했습니다.");
+    assignments.push(...data);
+    if (data.length < size) break;
+  }
+  return { name: profile.data.display_name, assignments, build };
+}
+
+function displayError(error: unknown) {
+  return error instanceof Error ? error.message : "요청을 처리하지 못했습니다. 다시 시도해 주세요.";
+}
+
+export default function TestReviewWorkspace() {
+  const url = import.meta.env.VITE_REVIEW_SUPABASE_URL?.trim();
+  const key = import.meta.env.VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const client = useMemo(() => url && key ? createClient(url, key, {
+    auth: { storageKey: "onswim-review-auth" },
+  }) : null, [url, key]);
+  const [session, setSession] = useState<Session | null | undefined>();
+  const [settingPassword, setSettingPassword] = useState(() => new URLSearchParams(location.search).has("reviewInvite"));
+
+  useEffect(() => {
+    if (!client) return;
+    const { data } = client.auth.onAuthStateChange((event, next) => {
+      setSession(next);
+      if (event === "PASSWORD_RECOVERY") setSettingPassword(true);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [client]);
+
+  return <div className="student-app-shell" data-mm-surface="student">
+    <header className="student-topbar"><span className="student-brand">온쉼에듀 문항 검토</span></header>
+    <main className="student-main test-review">
+      {!client ? <p role="alert">검토용 Supabase 연결 설정이 필요합니다.</p>
+        : session === undefined ? <p role="status">로그인 상태 확인 중…</p>
+        : !session || settingPassword ? <ReviewLogin client={client} settingPassword={Boolean(session && settingPassword)}
+          onPasswordSet={() => { history.replaceState(null, "", location.pathname); setSettingPassword(false); }} />
+        : <ReviewAssignments key={session.user.id} client={client} />}
+    </main>
+  </div>;
+}
+
+function ReviewLogin({ client, settingPassword, onPasswordSet }: {
+  client: SupabaseClient; settingPassword: boolean; onPasswordSet: () => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function authenticate(reset = false) {
+    setBusy(true);
+    setStatus("");
+    try {
+      if (settingPassword) {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw new Error("비밀번호를 저장하지 못했습니다. 8자 이상인지 확인해 주세요.");
+        onPasswordSet();
+      } else if (reset) {
+        if (!email) throw new Error("이메일을 입력해 주세요.");
+        const redirectTo = new URL(location.pathname, location.origin);
+        redirectTo.searchParams.set("reviewInvite", "1");
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo.href });
+        if (error) throw new Error("비밀번호 재설정 메일 요청에 실패했습니다.");
+        setStatus("비밀번호 재설정 메일을 확인해 주세요.");
+      } else {
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw new Error("로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.");
+      }
+    } catch (error) {
+      setStatus(displayError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form className="test-review-card test-review-login" onSubmit={(event) => { event.preventDefault(); void authenticate(); }}>
+    <h1>{settingPassword ? "검토 계정 비밀번호 설정" : "검토자 로그인"}</h1>
+    {!settingPassword && <label>이메일<input type="email" autoComplete="username" value={email}
+      onChange={(event) => setEmail(event.target.value)} required /></label>}
+    <label>비밀번호<input type="password" autoComplete={settingPassword ? "new-password" : "current-password"}
+      minLength={settingPassword ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+    <button className="student-btn primary" disabled={busy}>{settingPassword ? "비밀번호 저장" : "로그인"}</button>
+    {!settingPassword && <button type="button" className="student-btn" disabled={busy} onClick={() => void authenticate(true)}>비밀번호 재설정 메일 받기</button>}
+    {status && <p role="status">{status}</p>}
+  </form>;
+}
+
+function ReviewAssignments({ client }: { client: SupabaseClient }) {
+  const [data, setData] = useState<WorkspaceData>();
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState<number>();
+  const [logoutError, setLogoutError] = useState("");
+  const refresh = useCallback(() => {
+    setError("");
+    return loadWorkspace(client).then(setData).catch((reason) => setError(displayError(reason)));
+  }, [client]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const assignments = data?.assignments ?? [];
+  const current = assignments.find((assignment) => assignment.id === selected);
+  const items = new Map(data?.build.items.map((item) => [itemKey(item), item]));
+  const pending = assignments.filter((assignment) => !assignment.verdict && items.get(itemKey(assignment))?.version === assignment.version);
+  const resume = [...pending].filter((assignment) => assignment.opened_at)
+    .sort((a, b) => (b.opened_at ?? "").localeCompare(a.opened_at ?? ""))[0] ?? pending[0];
+  const byBatch = new Map<string, Assignment[]>();
+  for (const assignment of assignments) {
+    const batch = byBatch.get(assignment.batch) ?? [];
+    batch.push(assignment);
+    byBatch.set(assignment.batch, batch);
+  }
+
+  function complete(assignment: Assignment, verdict: Verdict) {
+    const next = pending.find((row) => row.id > assignment.id && row.batch === assignment.batch)
+      ?? pending.find((row) => row.id !== assignment.id && row.batch === assignment.batch)
+      ?? pending.find((row) => row.id !== assignment.id);
+    setData((previous) => previous && { ...previous, assignments: previous.assignments.map((row) =>
+      row.id === assignment.id ? { ...row, verdict } : row) });
+    setSelected(next?.id);
+  }
+
+  if (data && current) {
+    const item = items.get(itemKey(current));
+    return <ReviewProblem key={current.id} client={client} assignment={current} item={item}
+      buildId={data.build.build_id} onBack={() => { setSelected(undefined); void refresh(); }}
+      onComplete={(verdict) => complete(current, verdict)} />;
+  }
+
+  return <>
+    <div className="test-review-heading">
+      <div><h1>내 검토</h1>{data && <p>{data.name} · {assignments.length}문항 중 {assignments.filter((row) => row.verdict).length}문항 완료</p>}</div>
+      <button className="student-btn" onClick={() => void client.auth.signOut().then(({ error }) => {
+        if (error) setLogoutError("로그아웃하지 못했습니다. 다시 시도해 주세요.");
+      })}>로그아웃</button>
+    </div>
+    {logoutError && <p role="alert">{logoutError}</p>}
+    {error ? <p role="alert">{error} <button className="student-btn" onClick={() => void refresh()}>다시 불러오기</button></p>
+      : !data ? <p role="status">내 검토 불러오는 중…</p> : <>
+        {resume && <button className="student-btn primary" onClick={() => setSelected(resume.id)}>이어서 검토</button>}
+        {!assignments.length && <p>배정된 문항이 없습니다.</p>}
+        {[...byBatch].map(([batch, rows]) => <section key={batch} className="test-review-card">
+          <h2>{batch} <small>{rows.filter((row) => row.verdict).length}/{rows.length}</small></h2>
+          <ul className="test-review-list">{rows.map((row) => {
+            const available = items.get(itemKey(row))?.version === row.version;
+            return <li key={row.id}>
+              <div>{row.title}<small>{row.language.toUpperCase()} · {row.verdict ? verdicts[row.verdict] : row.original_review_id ? "재검토 대기" : "미검토"}</small></div>
+              {!row.verdict && (available ? <button className="student-btn" onClick={() => setSelected(row.id)} aria-label={`${row.title} 열기`}>열기</button>
+                : <span>배정 버전 확인 필요</span>)}
+            </li>;
+          })}</ul>
+        </section>)}
+      </>}
+  </>;
+}
+
+function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }: {
+  client: SupabaseClient; assignment: Assignment; item?: BuildItem; buildId: string;
+  onBack: () => void; onComplete: (verdict: Verdict) => void;
+}) {
+  const [verdict, setVerdict] = useState(assignment.draft_verdict);
+  const [note, setNote] = useState(assignment.draft_note);
+  const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch">("loading");
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [assessmentOpen, setAssessmentOpen] = useState(() => window.matchMedia?.("(min-width: 768px)").matches ?? false);
+  const version = useRef(assignment.draft_version);
+  const saving = useRef(false);
+  const mounted = useRef(false);
+  const api = useMemo(() => new StaticStudentApiClient({ key: assignment.problem_key, language: assignment.language,
+    version: assignment.version, buildId, onLoad: setProblemState }), [assignment.problem_key, assignment.language, assignment.version, buildId]);
+  const available = item?.version === assignment.version && problemState !== "mismatch";
+  const canSubmit = Boolean(available && verdict && (verdict === "pass" || note.trim())
+    && (problemState === "loaded" || (problemState === "error" && verdict === "fail")));
+
+  useEffect(() => {
+    mounted.current = true;
+    void client.rpc("review_open", { assignment_id: assignment.id });
+    return () => { mounted.current = false; };
+  }, [client, assignment.id]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [dirty]);
+
+  const save = useCallback(async (submit = false) => {
+    if (saving.current || conflict || (submit && !canSubmit)) return false;
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    setStatus("저장 중…");
+    try {
+      const { data, error } = await client.rpc("review_save", {
+        assignment_id: assignment.id, expected_version: version.current, selected_verdict: verdict,
+        review_note: note, submitted_build: submit ? buildId : null,
+      });
+      if (!mounted.current) return false;
+      if (error) {
+        const changed = ["review_draft_changed", "review_already_submitted"].includes(error.message);
+        setConflict(changed);
+        setError(changed ? "다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요."
+          : error.message === "review_build_mismatch" ? "테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
+          : "저장을 확인하지 못했습니다. 다시 시도해 주세요.");
+        setStatus("");
+        return false;
+      }
+      version.current = data;
+      setDirty(false);
+      setStatus(submit ? "검토 저장 완료" : "임시저장 완료");
+      return true;
+    } catch {
+      if (mounted.current) { setError("저장을 확인하지 못했습니다. 다시 시도해 주세요."); setStatus(""); }
+      return false;
+    } finally {
+      saving.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }, [assignment.id, buildId, canSubmit, client, conflict, note, verdict]);
+
+  useEffect(() => {
+    if (!dirty || busy || error) return;
+    const timer = window.setTimeout(() => void save(), 700);
+    return () => window.clearTimeout(timer);
+  }, [busy, dirty, error, save]);
+
+  async function back() {
+    if (!dirty || conflict || await save()) onBack();
+  }
+
+  return <>
+    <div className="test-review-heading">
+      <div><h1>{assignment.title}</h1><p>{assignment.batch}{assignment.original_review_id ? " · 재검토" : ""}</p></div>
+      <button type="button" className="student-btn" disabled={busy} onClick={() => void back()}>내 검토 목록</button>
+    </div>
+    {item && item.version === assignment.version && <PracticeLearningScreen api={api} review
+      locale={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
+      initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
+        classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 0 }} />}
+    {!available && <p role="alert">배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.</p>}
+    <details className="test-review-card test-review-assessment" open={assessmentOpen}
+      onToggle={(event) => setAssessmentOpen(event.currentTarget.open)}>
+      <summary>평가 열기 {verdict && `· ${verdicts[verdict]}`}</summary>
+      <form onSubmit={(event) => { event.preventDefault(); if (verdict) void save(true).then((ok) => { if (ok) onComplete(verdict); }); }}>
+        <fieldset>
+          <legend>문항 판정</legend>
+          <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
+            <input type="radio" name="verdict" checked={verdict === value} disabled={busy || conflict} onChange={() => {
+              setVerdict(value as Verdict); setDirty(true); setError(""); setStatus("");
+            }} /><span className="test-review-dot" aria-hidden="true" />{label}
+          </label>)}</div>
+          <label className="test-review-note">검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}
+            <textarea value={note} maxLength={4000} rows={4} readOnly={busy || conflict} placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
+              onChange={(event) => { setNote(event.target.value); setDirty(true); setError(""); setStatus(""); }} />
+          </label>
+        </fieldset>
+        {status && <p role="status">{status}</p>}
+        {error && <p role="alert">{error}</p>}
+        <div className="test-review-actions">
+          <button type="button" className="student-btn" disabled={!dirty || busy || conflict} onClick={() => void save()}>임시저장</button>
+          <button className="student-btn primary" disabled={!canSubmit || busy || conflict}>저장 후 다음</button>
+        </div>
+      </form>
+    </details>
+  </>;
+}

@@ -354,8 +354,10 @@ describe("shared student-renderer", () => {
       ],
     };
     const desktopMetrics = computeCanvasMetrics(renderer, 900);
-    expect(desktopMetrics.scale).toBeCloseTo(1, 2);
-    expect(desktopMetrics.renderedFontSize).toBeCloseTo(24, 1);
+    expect(desktopMetrics.scale).toBeGreaterThan(1.2);
+    expect(desktopMetrics.scale).toBeLessThanOrEqual(2.25);
+    expect(desktopMetrics.renderedFontSize).toBeGreaterThanOrEqual(30);
+    expect(desktopMetrics.renderedFontSize).toBeLessThanOrEqual(38.5);
 
     const mobileMetrics = computeCanvasMetrics(renderer, 310);
     expect(mobileMetrics.scale).toBeLessThan(1);
@@ -390,7 +392,7 @@ describe("shared student-renderer", () => {
     const verticalMulDesktop = computeCanvasMetrics(verticalMulRenderer, 820);
     expect(verticalMulDesktop.scale).toBeGreaterThan(1.3);
     expect(verticalMulDesktop.renderedFontSize).toBeGreaterThanOrEqual(34);
-    expect(verticalMulDesktop.renderedFontSize).toBeLessThanOrEqual(38.5);
+    expect(verticalMulDesktop.renderedFontSize).toBeLessThanOrEqual(48.5);
 
     // Single-digit text_box vertical addition (e.g. 664 + 257) must be treated as compact,
     // not body text, so digits and input boxes upscale comfortably on mobile and desktop.
@@ -429,8 +431,8 @@ describe("shared student-renderer", () => {
       ],
     };
     const tabletMetrics = computeCanvasMetrics(mixedRenderer, 768);
-    expect(tabletMetrics.scale).toBeLessThanOrEqual(1);
-    expect(tabletMetrics.renderedFontSize).toBeLessThanOrEqual(24.5);
+    expect(tabletMetrics.scale).toBeGreaterThan(1);
+    expect(tabletMetrics.renderedFontSize).toBeLessThanOrEqual(38.5);
 
     // On mobile (e.g. 9179/9180/9181 map + sentence), small 14px map labels must not
     // force horizontal overflow or balloon the sentence text.

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from django.contrib.auth.models import AnonymousUser
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from modu_math_web.learning.models import Problem
 from modu_math_web.learning.serializers import ProblemListSerializer
@@ -17,12 +17,14 @@ from modu_math_web.learning.services.practice_catalog import (
 )
 from modu_math_web.learning.services.problem_access import public_condition
 from modu_math_web.learning.services.assignments import student_problem
+from modu_math_web.learning.services.review_content import BUILD_ID_PATTERN, review_content_version
 
 
 class Command(BaseCommand):
     help = "Export published public problems into static JSON files for apps/mobile."
 
     def add_arguments(self, parser):
+        parser.add_argument("--review-build", help="Include a manifest for this Cloudflare build ID.")
         parser.add_argument(
             "--output",
             type=Path,
@@ -31,7 +33,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        build_id = options.get("review_build")
+        if build_id is not None and not BUILD_ID_PATTERN.fullmatch(build_id):
+            raise CommandError("Invalid Cloudflare review build ID.")
         output_dir: Path = options["output"].resolve()
+        manifest_items = []
         problems_dir = output_dir / "problems"
         problems_dir.mkdir(parents=True, exist_ok=True)
 
@@ -79,6 +85,19 @@ class Command(BaseCommand):
                     **freeze_images(student_problem(problem), problem),
                     "_answer": problem.answer,
                 }
+                if build_id:
+                    version = review_content_version(student_payload, problem.answer)
+                    student_payload["_review_version"] = version
+                    student_payload["_review_build_id"] = build_id
+                    manifest_items.append({
+                        "problem_key": problem.problem_id,
+                        "language": lang,
+                        "version": version,
+                        "static_id": problem.pk,
+                        "title": serialized_list.get("title") or problem.problem_id,
+                        "grade": str(problem.grade) if problem.grade is not None else None,
+                        "category": cat,
+                    })
                 (problems_dir / f"{problem.pk}.json").write_text(
                     json.dumps(
                         student_payload,
@@ -93,6 +112,15 @@ class Command(BaseCommand):
                 json.dumps(list_items, ensure_ascii=False, separators=(",", ":")),
                 encoding="utf-8",
             )
+
+        manifest_path = output_dir / "review-manifest.json"
+        if build_id:
+            manifest_path.write_text(
+                json.dumps({"build_id": build_id, "items": manifest_items}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        elif manifest_path.exists():
+            manifest_path.unlink()
 
         self.stdout.write(
             self.style.SUCCESS(

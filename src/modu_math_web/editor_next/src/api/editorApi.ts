@@ -197,7 +197,7 @@ function csrfHeaders(method: string): Record<string, string> {
   return token ? { "X-CSRFToken": decodeURIComponent(token) } : {};
 }
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? "GET";
   const response = await fetch(url, {
     ...init,

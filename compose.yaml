@@ -32,6 +32,10 @@ services:
       DATABASE_URL: postgresql://modu_math:modu_math@db:5432/modu_math
       MODU_PROBLEMS_ROOT: /app/examples/problems
       MODU_STUDENT_STATIC_ROOT: /app/student-static
+      REVIEW_DATABASE_URL: ${REVIEW_DATABASE_URL:-}
+      REVIEW_SUPABASE_URL: ${REVIEW_SUPABASE_URL:-}
+      REVIEW_SUPABASE_SECRET_KEY: ${REVIEW_SUPABASE_SECRET_KEY:-}
+      REVIEW_APP_URL: ${REVIEW_APP_URL:-}
     command: >-
       sh -c "python manage.py migrate &&
       (python manage.py sync_problems --new-status published --new-visibility public &) &&

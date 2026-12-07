@@ -44,6 +44,7 @@ import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
+import { ReviewPanel } from "./ReviewPanel";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
@@ -55,7 +56,7 @@ import { NumberCardsModal } from "./NumberCardsModal";
 import { buildNumberCardShapes, type NumberCardsConfig } from "./numberCardsTool";
 
 const initialProblem = sampleProblem as ProblemJson;
-type SidePanelTab = "properties" | "answers" | "flow" | "json";
+type SidePanelTab = "properties" | "answers" | "flow" | "json" | "review";
 type CachedProblemRequest = { expiresAt: number; promise: Promise<ProblemDetailResponse> };
 
 export function EditorKonva() {
@@ -143,6 +144,8 @@ export function EditorKonva() {
   const [highlightedAnswerIndex, setHighlightedAnswerIndex] = useState<number | null>(null);
   const [draftReview, setDraftReview] = useState<AnswerReviewSettings | null>(null);
   const [problemListVersion, setProblemListVersion] = useState(0);
+  const [reviewSummaryVersion, setReviewSummaryVersion] = useState(0);
+  const [canManageReviews, setCanManageReviews] = useState(false);
   const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("properties");
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -379,14 +382,35 @@ export function EditorKonva() {
   );
 
   const updateCanvasSize = useCallback((nextCanvas: { width: number; height: number }) => {
+    const side = Math.max(240, Math.min(1600, Math.round(Math.max(nextCanvas.width, nextCanvas.height))));
     setSaveStatus("unsaved");
-    setDocument((current) => ({
-      ...current,
-      canvas: {
-        width: Math.max(240, Math.min(1600, Math.round(nextCanvas.width))),
-        height: Math.max(200, Math.min(2000, Math.round(nextCanvas.height))),
-      },
-    }));
+    setDocument((current) => {
+      const visibleShapes = current.shapes.filter((shape) => shape.visible !== false);
+      if (!visibleShapes.length) {
+        return { ...current, canvas: { width: side, height: side } };
+      }
+      const bounds = selectionBounds(visibleShapes);
+      const pad = Math.round(side * 0.06);
+      const maxSpan = Math.max(40, side - pad * 2);
+      const fitScale = Math.min(1, maxSpan / bounds.width, maxSpan / bounds.height);
+      const originX = bounds.x + bounds.width / 2;
+      const originY = bounds.y + bounds.height / 2;
+      const dx = side / 2 - originX;
+      const dy = side / 2 - originY;
+      const nextShapes = current.shapes.map((shape) => {
+        const scaled = fitScale < 0.999 ? scaleShapeAround(shape, originX, originY, fitScale) : shape;
+        return {
+          ...scaled,
+          x: roundCanvasNumber(scaled.x + dx),
+          y: roundCanvasNumber(scaled.y + dy),
+        };
+      });
+      return {
+        ...current,
+        canvas: { width: side, height: side },
+        shapes: nextShapes,
+      };
+    });
   }, []);
 
   const setSelectedTextRole = useCallback((role: string) => {
@@ -1482,8 +1506,12 @@ export function EditorKonva() {
           onClick={() => setActiveSidePanel("json")}
           icon="json"
         />
+        <SidePanelButton active={activeSidePanel === "review"} label="검토 기록"
+          onClick={() => setActiveSidePanel("review")} icon="review" />
       </div>
       <div className="konva-side-content">
+        {activeSidePanel === "review" && <ReviewPanel problemId={selectedProblemId} isAdmin={canManageReviews}
+          refreshVersion={problemListVersion} onChange={() => setReviewSummaryVersion((value) => value + 1)} />}
         {activeSidePanel === "answers" ? <AnswerReviewPanel key={selectedProblemId} authoring settings={activeReview}
           onAddBlank={addAnswerBlank}
           onAddSelectedAsCanvasChoice={addSelectedAsCanvasChoice}
@@ -1799,6 +1827,8 @@ export function EditorKonva() {
           onOpenProblem={openProblem}
           onPrefetchProblem={prefetchProblem}
           onLanguageChange={setActiveProblemLanguage}
+          reviewVersion={reviewSummaryVersion}
+          onReviewAdmin={setCanManageReviews}
         />
         <div
           className={`explorer-resizer${resizingExplorer ? " active" : ""}`}
@@ -1963,6 +1993,7 @@ function SidePanelButton({
 }
 
 function SidePanelIcon({ icon }: { icon: SidePanelTab }) {
+  if (icon === "review") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4" /></svg>;
   if (icon === "answers") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></svg>;
   if (icon === "properties") {
     return (

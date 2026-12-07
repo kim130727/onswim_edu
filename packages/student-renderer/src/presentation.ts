@@ -658,14 +658,11 @@ export interface CanvasMetrics {
   overflowX: boolean;
 }
 
-const MAX_RENDERED_CANVAS_FONT_DESKTOP = 24;
-const MAX_RENDERED_CANVAS_FONT_DESKTOP_COMPACT = 38;
-const MAX_RENDERED_CANVAS_FONT_MOBILE = 20;
-const MAX_RENDERED_CANVAS_FONT_MOBILE_COMPACT = 34;
-const MAX_CANVAS_UPSCALE_MOBILE = 1.35;
-const MAX_CANVAS_UPSCALE_MOBILE_COMPACT = 1.75;
-const MAX_CANVAS_UPSCALE_DESKTOP_COMPACT = 2.0;
-const MOBILE_READABILITY_BREAKPOINT = 600;
+const MAX_CANVAS_UPSCALE_MOBILE = 1.6;
+const MAX_CANVAS_UPSCALE_MOBILE_COMPACT = 2.0;
+const MAX_CANVAS_UPSCALE_DESKTOP = 2.25;
+const MAX_CANVAS_UPSCALE_DESKTOP_COMPACT = 2.6;
+const MOBILE_READABILITY_BREAKPOINT = 440;
 const MIN_MOBILE_CANVAS_FONT = 12.5;
 
 function hasCanvasBodyText(renderer: RendererData): boolean {
@@ -741,32 +738,35 @@ export function computeCanvasMetrics(
       ? viewBox.background
       : "#FFFFFF";
 
-  const isMobileWidth = availableWidth > 0 && availableWidth <= MOBILE_READABILITY_BREAKPOINT;
+  const clampedAvail = Math.max(1, Math.min(960, availableWidth));
+  const isMobileWidth = clampedAvail <= MOBILE_READABILITY_BREAKPOINT;
   const isCompactDiagram = logicalWidth < 320 && !hasCanvasBodyText(renderer);
+
+  // Scale rendered font ceiling proportionally to the available canvas area
+  // so tablet/desktop square frames fill comfortably while mobile stays balanced.
   const maxRenderedFont = isMobileWidth
     ? isCompactDiagram
-      ? MAX_RENDERED_CANVAS_FONT_MOBILE_COMPACT
-      : MAX_RENDERED_CANVAS_FONT_MOBILE
+      ? Math.max(30, Math.min(36, Math.round(clampedAvail * 0.1)))
+      : Math.max(20, Math.min(26, Math.round(clampedAvail * 0.068)))
     : isCompactDiagram
-      ? MAX_RENDERED_CANVAS_FONT_DESKTOP_COMPACT
-      : MAX_RENDERED_CANVAS_FONT_DESKTOP;
+      ? Math.max(36, Math.min(48, Math.round(clampedAvail * 0.088)))
+      : Math.max(26, Math.min(38, Math.round(clampedAvail * 0.066)));
   const maxUpscale = isMobileWidth
     ? isCompactDiagram
       ? MAX_CANVAS_UPSCALE_MOBILE_COMPACT
       : MAX_CANVAS_UPSCALE_MOBILE
     : isCompactDiagram
       ? MAX_CANVAS_UPSCALE_DESKTOP_COMPACT
-      : MAX_CANVAS_UPSCALE_MOBILE;
+      : MAX_CANVAS_UPSCALE_DESKTOP;
   const typicalFontSize = estimateCanvasTextFontSize(renderer);
   const maxScale =
     typicalFontSize && typicalFontSize > 0
       ? Math.max(0.75, Math.min(maxUpscale, maxRenderedFont / typicalFontSize))
       : maxUpscale;
 
-  const clampedAvail = Math.max(1, Math.min(960, availableWidth));
   // Do not force narrow text diagrams (e.g. vertical multiplication) up to 320px,
   // which bypassed maxScale and ballooned digits on mobile and app preview screens.
-  const minPreferredWidth = typicalFontSize && typicalFontSize > 0 ? 0 : (isMobileWidth ? 180 : 220);
+  const minPreferredWidth = typicalFontSize && typicalFontSize > 0 ? 0 : (isMobileWidth ? 180 : 240);
   const preferredWidth = Math.min(clampedAvail, Math.max(minPreferredWidth, logicalWidth * maxScale));
   let canvasWidth = preferredWidth;
   let canvasHeight = canvasWidth * (logicalHeight / logicalWidth);

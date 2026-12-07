@@ -279,10 +279,10 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     if (typeof window !== "undefined" && viewportHeight <= 520 && window.innerWidth > viewportHeight) {
       return Math.max(150, viewportHeight - 175);
     }
-    if (containerWidth <= 480) {
-      return Math.min(hasOperatorSlots ? 340 : 380, Math.max(220, Math.round(viewportHeight * 0.48)));
+    if (containerWidth <= 440) {
+      return Math.min(hasOperatorSlots ? 340 : 390, Math.max(220, Math.round(viewportHeight * 0.48)));
     }
-    return Math.min(hasOperatorSlots ? 460 : 540, Math.max(300, Math.round(viewportHeight * 0.62)));
+    return Math.min(hasOperatorSlots ? 520 : 640, Math.max(340, Math.round(viewportHeight * 0.72)));
   }, [containerWidth, hasOperatorSlots, maxCanvasHeight, viewportHeight]);
 
   const squareSide = useMemo(

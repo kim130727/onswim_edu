@@ -1,0 +1,41 @@
+.test-review { display: grid; align-content: start; gap: var(--mm-p-space-4); }
+.test-review :where(h1, h2, p) { margin-block: 0; }
+.test-review h1 { font-size: 1.5rem; }
+.test-review h2 { font-size: 1.125rem; }
+.test-review :where(small, .test-review-heading p) { color: var(--mm-color-text-secondary); }
+.test-review-heading, .test-review-actions, .test-review-verdicts { display: flex; gap: var(--mm-p-space-2); flex-wrap: wrap; align-items: center; }
+.test-review-heading { justify-content: space-between; }
+.test-review-card {
+  display: grid;
+  gap: var(--mm-p-space-4);
+  padding: var(--mm-p-space-4);
+  border: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-surface);
+  border-radius: var(--mm-p-radius-sm);
+  min-width: 0;
+}
+.test-review-login { max-width: 26rem; width: 100%; justify-self: center; }
+.test-review-login label, .test-review-note { display: grid; gap: var(--mm-p-space-2); font-weight: 600; }
+.test-review :where(input:not([type="radio"]), textarea) {
+  width: 100%; min-height: 48px; padding: var(--mm-p-space-2);
+  font: inherit; color: inherit; background: var(--mm-color-bg-surface);
+  border-radius: var(--mm-p-radius-xs); border: 1px solid var(--mm-color-border-strong);
+}
+.test-review textarea { resize: vertical; }
+.test-review .student-btn { min-height: 48px; }
+.test-review-list { margin: 0; padding: 0; list-style: none; }
+.test-review-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--mm-color-border-subtle); }
+.test-review-list li small { display: block; }
+.test-review-assessment summary { min-height: 48px; align-content: center; cursor: pointer; font-weight: 700; }
+.test-review-assessment form, .test-review-assessment fieldset { display: grid; gap: var(--mm-p-space-4); }
+.test-review-assessment fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.test-review-assessment legend { margin-bottom: var(--mm-p-space-2); }
+.test-review-verdicts label {
+  min-height: 48px; display: flex; gap: 8px; align-items: center; cursor: pointer;
+  padding: 0 10px; border: 1px solid var(--mm-color-border-subtle); border-radius: var(--mm-p-radius-xs);
+}
+.test-review-verdicts label:has(:checked) { border-color: var(--mm-color-primary); }
+.test-review-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--review-dot); }
+.test-review-verdicts [data-verdict="fail"] { --review-dot: var(--mm-p-red-600); }
+.test-review-verdicts [data-verdict="improve"] { --review-dot: var(--mm-p-amber-600); }
+.test-review-verdicts [data-verdict="pass"] { --review-dot: var(--mm-p-emerald-500); }

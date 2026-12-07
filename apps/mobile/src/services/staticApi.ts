@@ -27,6 +27,8 @@ interface StaticCatalogFile {
 
 type StaticProblemFile = StudentProblemContent & {
   _answer?: Record<string, unknown>;
+  _review_version?: string;
+  _review_build_id?: string;
 };
 
 function kstDateKey(): string {
@@ -265,13 +267,18 @@ export class StaticStudentApiClient extends StudentApiClient {
   private readonly answerCache = new Map<number, Record<string, unknown>>();
   private readonly revisionCache = new Map<number, string>();
 
+  constructor(private readonly review?: { key: string; language: string; version: string; buildId: string;
+    onLoad: (state: "loaded" | "error" | "mismatch") => void }) {
+    super();
+  }
+
   private dataUrl(relPath: string): string {
     const base = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
     return `${base}/static-data/${relPath.replace(/^\/+/, "")}`;
   }
 
   private async fetchJson<T>(relPath: string): Promise<T> {
-    const res = await fetch(this.dataUrl(relPath), { headers: { Accept: "application/json" } });
+    const res = await fetch(this.dataUrl(relPath), { headers: { Accept: "application/json" }, cache: this.review ? "no-store" : "default" });
     if (!res.ok) {
       throw new Error(`정적 문제 데이터를 불러오지 못했습니다. (${res.status})`);
     }
@@ -359,12 +366,21 @@ export class StaticStudentApiClient extends StudentApiClient {
   }
 
   override async getStudentProblem(problemId: number): Promise<StudentProblemContent> {
-    const data = await this.fetchJson<StaticProblemFile>(`problems/${problemId}.json`);
+    const data = await this.fetchJson<StaticProblemFile>(`problems/${problemId}.json`).catch((error) => {
+      this.review?.onLoad("error");
+      throw error;
+    });
+    if (this.review) {
+      const mismatch = data._review_version !== this.review.version || data.problem_id !== this.review.key
+        || data.language !== this.review.language || data._review_build_id !== this.review.buildId;
+      this.review.onLoad(mismatch ? "mismatch" : "loaded");
+      if (mismatch) throw new Error("검토 대상과 다른 문항 버전입니다.");
+    }
     if (data._answer) {
       this.answerCache.set(problemId, data._answer);
     }
     this.revisionCache.set(problemId, String(data.revision ?? "static"));
-    const { _answer: _unused, ...clean } = data;
+    const { _answer: _unused, _review_version: _version, _review_build_id: _build, ...clean } = data;
     return clean;
   }
 
@@ -383,7 +399,7 @@ export class StaticStudentApiClient extends StudentApiClient {
       answer = this.answerCache.get(params.problem);
     }
     const is_correct = gradeStaticAnswer(answer, params.submitted_answer);
-    if (is_correct) {
+    if (is_correct && !this.review) {
       recordCompletedId(params.problem);
     }
     return { is_correct };

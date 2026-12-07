@@ -37,6 +37,7 @@ export interface PracticeLearningScreenProps {
   locale: StudentLocale;
   initialContext: PracticeSessionContext;
   onBack: () => void;
+  review?: boolean;
 }
 
 type ProblemLoad =
@@ -48,6 +49,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   locale,
   initialContext,
   onBack,
+  review = false,
 }) => {
   const [list, setList] = useState<ProblemListItem[]>(initialContext.list);
   const [index, setIndex] = useState(initialContext.index);
@@ -103,6 +105,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
 
   // Poll problem version every 5 seconds for live editor updates
   useEffect(() => {
+    if (review) return;
     let active = true;
     const timer = window.setInterval(async () => {
       if (document.visibilityState !== "visible" || !revisionRef.current || submissionInProgress.current) return;
@@ -129,7 +132,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       active = false;
       window.clearInterval(timer);
     };
-  }, [api, currentProblemId, loadProblem]);
+  }, [api, currentProblemId, loadProblem, review]);
 
   const handleSubmit = async (value = answer) => {
     if (!item || submissionInProgress.current || grading?.correct === true || !isAnswerComplete(value, item.fields)) return;
@@ -144,7 +147,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         content_revision: item.revision || undefined,
       });
       setGrading(buildGradingResult(locale, res.is_correct));
-      if (res.is_correct) {
+      if (res.is_correct && !review) {
         try {
           const prevDone = goalDone;
           const cat = await api.getProblemCatalog({
@@ -213,7 +216,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
 
   return (
     <div className="student-section">
-      <div className="student-toolbar-row">
+      {!review && <><div className="student-toolbar-row">
         <button type="button" className="student-btn" onClick={onBack}>
           ← {translateStudent(locale, "backToCategories")}
         </button>
@@ -231,7 +234,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         })}
       />
 
-      <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} />
+      <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} /></>}
 
       {toast && (
         <div className="student-alert success" role="status">
@@ -291,7 +294,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
                 {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
               </button>
             </div>
-            <div className="student-nav-pair">
+            {!review && <div className="student-nav-pair">
               <button
                 type="button"
                 className="modu-action-btn"
@@ -308,7 +311,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
               >
                 {translateStudent(locale, "next")}
               </button>
-            </div>
+            </div>}
           </div>
         </form>
       )}

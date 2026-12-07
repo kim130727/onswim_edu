@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { listProblems, type ProblemSummary } from "../api/editorApi";
+import { loadReviewSummary, type ReviewSummary } from "../api/reviewApi";
 
 export const problemLanguages = ["ko", "uk"] as const;
 export type ProblemLanguage = (typeof problemLanguages)[number];
@@ -10,6 +11,8 @@ interface ProblemListProps {
   onOpenProblem: (problemId: string) => void;
   onPrefetchProblem?: (problemId: string) => void;
   onLanguageChange: (language: ProblemLanguage) => void;
+  reviewVersion?: number;
+  onReviewAdmin?: (allowed: boolean) => void;
 }
 
 interface ProblemTreeNode {
@@ -19,12 +22,33 @@ interface ProblemTreeNode {
   problems: ProblemSummary[];
 }
 
-export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange }: ProblemListProps) {
+export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
+  reviewVersion, onReviewAdmin }: ProblemListProps) {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [reviews, setReviews] = useState<Record<string, ReviewSummary>>();
+  const [reviewFilter, setReviewFilter] = useState("all");
+  const [reviewError, setReviewError] = useState(false);
+
+  useEffect(() => {
+    if (reviewVersion === undefined) return;
+    let cancelled = false;
+    void loadReviewSummary().then((data) => {
+      if (cancelled) return;
+      setReviews(data.items);
+      setReviewError(false);
+      onReviewAdmin?.(data.admin);
+    }).catch((reason) => {
+      if (cancelled) return;
+      setReviews(undefined);
+      setReviewError(!/^Error: HTTP (401|403)\b/.test(String(reason)));
+      onReviewAdmin?.(false);
+    });
+    return () => { cancelled = true; };
+  }, [reviewVersion, onReviewAdmin]);
 
   useEffect(() => {
     let canceled = false;
@@ -51,12 +75,19 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   const selectedProblem = useMemo(() => problems.find((problem) => problem.problem_id === selectedProblemId) ?? null, [problems, selectedProblemId]);
   const filteredProblems = useMemo(() => {
     const normalizedQuery = normalizeSearch(query);
-    if (!normalizedQuery) return languageProblems;
-    return languageProblems.filter((problem) => problemMatches(problem, normalizedQuery));
-  }, [languageProblems, query]);
+    return languageProblems.filter((problem) => {
+      if (normalizedQuery && !problemMatches(problem, normalizedQuery)) return false;
+      if (!reviews || reviewFilter === "all") return true;
+      const review = reviews[problem.problem_id];
+      if (!review) return false;
+      if (reviewFilter === "pending") return review.pending > 0;
+      if (reviewFilter === "issues") return review.fail + review.improve > 0;
+      return review.fail + review.improve + review.pass === 0;
+    });
+  }, [query, languageProblems, reviews, reviewFilter]);
 
   const tree = useMemo(() => buildProblemTree(filteredProblems), [filteredProblems]);
-  const searching = query.trim().length > 0;
+  const searching = query.trim().length > 0 || (Boolean(reviews) && reviewFilter !== "all");
 
   const toggleFolder = (path: string) => {
     setCollapsed((current) => {
@@ -111,6 +142,12 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           {filteredProblems.length} / {languageProblems.length}개
         </div>
       </div>
+      {reviews && <select className="editor-review-filter" aria-label="검토 상태 필터" value={reviewFilter}
+        onChange={(event) => setReviewFilter(event.target.value)}>
+        <option value="all">모든 검토 상태</option><option value="unreviewed">미검토</option>
+        <option value="issues">불량·개선 필요</option><option value="pending">재검토 대기</option>
+      </select>}
+      {reviewError && <small role="status">검토 현황을 불러오지 못했습니다.</small>}
       {loading ? <div className="problem-list-status">문제를 불러오는 중…</div> : null}
       {error ? <div className="problem-list-error">{error}</div> : null}
       <div className="problem-scroll tree-scroll" aria-label="Problem tree">
@@ -123,6 +160,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
             onToggleFolder={toggleFolder}
             onOpenProblem={onOpenProblem}
             onPrefetchProblem={onPrefetchProblem}
+            reviews={reviews}
           />
         ) : (
           <div className="problem-empty">검색 결과가 없습니다.</div>
@@ -140,6 +178,7 @@ function ProblemTree({
   onToggleFolder,
   onOpenProblem,
   onPrefetchProblem,
+  reviews,
 }: {
   node: ProblemTreeNode;
   selectedProblemId: string;
@@ -148,6 +187,7 @@ function ProblemTree({
   onToggleFolder: (path: string) => void;
   onOpenProblem: (problemId: string) => void;
   onPrefetchProblem?: (problemId: string) => void;
+  reviews?: Record<string, ReviewSummary>;
 }) {
   const folders = Array.from(node.folders.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const files = [...node.problems].sort((a, b) => problemFileName(a).localeCompare(problemFileName(b), "ko"));
@@ -171,6 +211,7 @@ function ProblemTree({
                 onToggleFolder={onToggleFolder}
                 onOpenProblem={onOpenProblem}
                 onPrefetchProblem={onPrefetchProblem}
+                reviews={reviews}
               />
             )}
           </li>
@@ -187,6 +228,7 @@ function ProblemTree({
             onFocus={() => onPrefetchProblem?.(problem.problem_id)}
           >
             <span className="problem-file-name">{problemDisplayName(problem)}</span>
+            {reviews?.[problem.problem_id] && <small className="editor-review-summary">{reviewLabel(reviews[problem.problem_id])}</small>}
           </button>
         </li>
       ))}
@@ -199,6 +241,12 @@ function languageLabel(language: ProblemLanguage): string {
     ko: "한국어",
     uk: "Українська",
   }[language];
+}
+
+function reviewLabel(summary: ReviewSummary) {
+  return [summary.fail && `불량 ${summary.fail}`, summary.improve && `개선 필요 ${summary.improve}`,
+    summary.pass && `합격 ${summary.pass}`, summary.pending && `재검토 대기 ${summary.pending}`]
+    .filter(Boolean).join(" · ") || "미검토";
 }
 
 function buildProblemTree(problems: ProblemSummary[]): ProblemTreeNode {

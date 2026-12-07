@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from django.urls import path
 
-from . import views
+from . import review_views, views
 
 urlpatterns = [
+    path("reviews/summary/", review_views.review_summary),
+    path("reviews/admin/", review_views.review_admin),
+    path("reviews/problems/<path:problem_id>/", review_views.problem_reviews),
     path("problems/", views.problems_list),
     path("problems/create/", views.create_problem),
     path("problems/<path:problem_id>/publication/", views.problem_publication),

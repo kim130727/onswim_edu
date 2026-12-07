@@ -98,3 +98,12 @@ Cloudflare는 현재 `apps/mobile`의 정적 문제 데이터를 사용한다. �
 - [학생 문제 풀이 화면](../apps/mobile/src/screens/PracticeLearningScreen.tsx)
 - [웹에디터 문제 목록](../src/modu_math_web/editor_next/src/components/ProblemList.tsx)
 - [에디터 학생 미리보기 서비스](../src/modu_math_web/editor/services/student_preview.py)
+
+## 6. 배포 및 시범 검토 절차
+
+1. 검토 전용 Supabase 프로젝트에 [검토 스키마](../supabase/migrations/202612070001_test_reviews.sql)를 적용한다. Auth 설정에서 공개 회원가입을 끄고, URL Configuration에 Cloudflare 검토 주소와 비밀번호 설정 리다이렉트 `https://<검토 주소>/?reviewInvite=1`을 허용한다. 초대 메일을 받을 수 있도록 프로젝트의 SMTP 설정을 확인한다.
+2. 웹에디터를 서빙하는 Django에 `REVIEW_DATABASE_URL`, `REVIEW_SUPABASE_URL`, `REVIEW_SUPABASE_SECRET_KEY`, `REVIEW_APP_URL`을 설정한다. `REVIEW_DATABASE_URL`은 검토 전용 DB에 연결하며, 에디터가 사용할 계정에는 `review_*` 테이블·시퀀스와 기존 계정을 확인할 `auth.users`의 `id`, `email` 컬럼에 필요한 권한을 부여한다. 검토용 DB 연결 문자열과 Supabase 비밀 키는 서버 환경에만 설정한다. 웹에디터 프런트엔드도 함께 빌드하고 배포한다.
+3. 저장소 루트에서 기존 문항 빌드·동기화 절차를 적용한 후 `uv run python manage.py export_static_app_data --review-build <고유한-빌드-ID>`를 실행한다. 문항 내용이 달라진 배포에는 새 빌드 ID를 쓴다. 이 명령은 Cloudflare 앱이 읽을 문제 파일과 `static-data/review-manifest.json`을 생성한다.
+4. Cloudflare 학생 앱 빌드에 `VITE_STATIC_MODE=true`, `VITE_TEST_REVIEW_MODE=true`, `VITE_REVIEW_SUPABASE_URL`, `VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY`를 설정하고 빌드·배포한다. 배포 후 같은 빌드 ID로 `uv run python manage.py register_review_build <고유한-빌드-ID>`를 실행한다. 등록 명령은 설정된 Cloudflare 주소에서 배포된 매니페스트를 확인한 뒤 저장한다.
+5. 관리자 계정으로 웹에디터의 **검토 기록 → 검토 관리**를 열어 검토자를 초대하고, 대표 단원을 선택해 문항을 배정한다. 검토자는 초대 메일 링크에서 비밀번호를 설정한다. Cloudflare에서 메모를 임시저장하고 재로그인하여 복원한 뒤 판정을 제출한다.
+6. 에디터에서 같은 판정을 열어 실제로 문항을 수정한다. 새 테스트 빌드를 배포·등록한 뒤 원본 기록에서 **재검토 요청**을 실행하고, Cloudflare에서 새 판정을 남겨 두 이력이 이어지는지 확인한다.

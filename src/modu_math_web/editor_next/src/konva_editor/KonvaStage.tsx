@@ -332,10 +332,10 @@ export function KonvaStage({
   const [fitContent, setFitContent] = useState(true);
   const [showMobileGuide, setShowMobileGuide] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
-  const crop = useMemo(
-    () => (fitContent && canvasPresentation?.viewport) || contentCrop(renderedShapes, width, height, fitContent),
-    [canvasPresentation, fitContent, height, renderedShapes, width],
-  );
+  const crop = useMemo(() => {
+    const raw = (fitContent && canvasPresentation?.viewport) || contentCrop(renderedShapes, width, height, fitContent);
+    return toSquareCrop(raw);
+  }, [canvasPresentation, fitContent, height, renderedShapes, width]);
   const contentWidth = Math.max(0, Math.round(crop.width - 40));
   const isMobileWidthWarning = contentWidth > 760;
   const mobileGuideX = crop.x + 20 + 720;
@@ -1944,6 +1944,18 @@ function isEmptyChoiceFrame(shape: EditorShape, hiddenChoices: EditorShape[], ke
     hiddenChoices.some(belongsInside) &&
     !kept.some((other) => other.id !== shape.id && belongsInside(other))
   );
+}
+
+function toSquareCrop(rect: CanvasRect): CanvasRect {
+  const side = Math.max(1, rect.width, rect.height);
+  const cx = rect.x + rect.width / 2;
+  const cy = rect.y + rect.height / 2;
+  return {
+    x: cx - side / 2,
+    y: cy - side / 2,
+    width: side,
+    height: side,
+  };
 }
 
 function contentCrop(shapes: EditorShape[], width: number, height: number, fitContent: boolean): CanvasRect {

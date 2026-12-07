@@ -165,7 +165,7 @@
   --mm-input-border: var(--mm-color-border-strong);
   --mm-input-radius: var(--mm-p-radius-sm);
 
-  --mm-problem-font-size: clamp(1rem, 3.6cqi, 1.25rem);
+  --mm-problem-font-size: clamp(1.05rem, 2.5cqi, 1.7rem);
   --mm-choice-bg: var(--mm-color-bg-surface);
   --mm-choice-bg-hover: var(--mm-color-primary-soft);
   --mm-choice-bg-selected: var(--mm-color-primary-soft);
