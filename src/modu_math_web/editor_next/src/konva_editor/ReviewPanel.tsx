@@ -1,27 +1,73 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { EditorRequestError } from "../api/editorApi";
+import { sessionToken, storeToken } from "../auth/session";
+import { ApiError, TeacherApi } from "../teacher/api";
 import { editReview, loadReviewAdmin, loadReviewHistory, saveReviewAdmin, verdictLabels,
   type ReviewAdminData, type ReviewHistory } from "../api/reviewApi";
 import "./ReviewPanel.css";
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
+const authApi = new TeacherApi();
+
+function reviewAccessError(reason: unknown) {
+  if (!(reason instanceof EditorRequestError)) return String(reason);
+  if (reason.status === 403 || reason.status === 404) return "이 문항의 검토 기록을 볼 수 있는 교사 또는 관리자 권한을 확인해 주세요.";
+  return reason.message.replace(/^HTTP \d+: /, "");
+}
 
 export function ReviewPanel({ problemId, isAdmin, refreshVersion, onChange }: {
   problemId: string; isAdmin: boolean; refreshVersion: number; onChange: () => void;
 }) {
   const [view, setView] = useState<"history" | "admin">("history");
+  const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
+  const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
   return <section className="editor-review-panel" role="tabpanel" aria-label="검토 기록">
-    {isAdmin && <div className="editor-review-actions">
+    {signedIn && isAdmin && <div className="editor-review-actions">
       <button type="button" aria-pressed={view === "history"} onClick={() => setView("history")}>문항 이력</button>
       <button type="button" aria-pressed={view === "admin"} onClick={() => setView("admin")}>검토 관리</button>
     </div>}
-    {view === "admin" && isAdmin ? <ReviewAdmin onChange={onChange} />
-      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} refreshVersion={refreshVersion} onChange={onChange} />
+    {!signedIn ? <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
+      : view === "admin" && isAdmin ? <ReviewAdmin onChange={onChange} onUnauthorized={requireSignIn} />
+      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
 }
 
-function ReviewHistoryPanel({ problemId, refreshVersion, onChange }: {
-  problemId: string; refreshVersion: number; onChange: () => void;
+function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await authApi.signIn(String(data.get("username") ?? "").trim(), String(data.get("password") ?? ""));
+      onSuccess();
+    } catch (reason) {
+      setError(reason instanceof ApiError && [400, 401].includes(reason.status)
+        ? "아이디와 비밀번호를 확인해 주세요." : reason instanceof Error ? reason.message : "로그인하지 못했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <h3>검토 기록 로그인</h3>
+    <p>교사 또는 관리자 계정으로 로그인해 주세요. 관리자는 검토자도 초대할 수 있습니다.</p>
+    <form onSubmit={submit}>
+      <label>아이디<input name="username" autoComplete="username" required /></label>
+      <label>비밀번호<input name="password" type="password" autoComplete="current-password" required /></label>
+      {error && <p role="alert">{error}</p>}
+      <button className="editor-review-primary" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>
+    </form>
+  </>;
+}
+
+function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorized }: {
+  problemId: string; refreshVersion: number; onChange: () => void; onUnauthorized: () => void;
 }) {
   const [data, setData] = useState<ReviewHistory>();
   const [error, setError] = useState("");
@@ -35,9 +81,13 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange }: {
     setError("");
     setData(undefined);
     void loadReviewHistory(problemId).then((result) => { if (!cancelled) setData(result); })
-      .catch((reason) => { if (!cancelled) setError(String(reason)); });
+      .catch((reason) => {
+        if (cancelled) return;
+        if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+        else setError(reviewAccessError(reason));
+      });
     return () => { cancelled = true; };
-  }, [problemId, refreshVersion, reload]);
+  }, [problemId, refreshVersion, reload, onUnauthorized]);
 
   async function save(recordId: number, action: "note" | "retest") {
     setBusy(true);
@@ -52,7 +102,8 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange }: {
       setReload((value) => value + 1);
       onChange();
     } catch (reason) {
-      setError(String(reason));
+      if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+      else setError(reviewAccessError(reason));
     } finally {
       setBusy(false);
     }
@@ -96,7 +147,10 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange }: {
   </>;
 }
 
-function ReviewAdmin({ onChange }: { onChange: () => void }) {
+const ALL_GROUPS = "__ALL__";
+const ASSIGN_CHUNK_SIZE = 500;
+
+function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUnauthorized: () => void }) {
   const [data, setData] = useState<ReviewAdminData>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -108,14 +162,18 @@ function ReviewAdmin({ onChange }: { onChange: () => void }) {
   const [group, setGroup] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const refresh = useCallback(async () => { setData(await loadReviewAdmin()); }, []);
-  useEffect(() => { void refresh().catch((reason) => setError(String(reason))); }, [refresh]);
+  const handleError = useCallback((reason: unknown) => {
+    if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+    else setError(reviewAccessError(reason));
+  }, [onUnauthorized]);
+  useEffect(() => { void refresh().catch(handleError); }, [refresh, handleError]);
 
   const groups = new Map<string, NonNullable<typeof data>["items"]>();
   for (const item of data?.items ?? []) {
     const key = `${item.language.toUpperCase()} · ${item.grade ? `${item.grade}학년` : "학년 미지정"} · ${item.category || "단원 미지정"}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
-  const items = groups.get(group) ?? [];
+  const items = group === ALL_GROUPS ? (data?.items ?? []) : (groups.get(group) ?? []);
 
   async function submit(action: "invite" | "assign") {
     setBusy(true);
@@ -128,14 +186,20 @@ function ReviewAdmin({ onChange }: { onChange: () => void }) {
         setEmail(""); setName("");
       } else {
         const ids = items.filter((item) => selected.has(item.static_id)).map((item) => item.static_id);
-        const result = await saveReviewAdmin({ action, reviewer_id: reviewerId, batch, build_id: items[0]?.build_id ?? "", items: ids });
-        setStatus(result.created ? `${result.created}문항을 배정했습니다.` : "선택한 문항이 이미 배정되어 있습니다.");
+        const buildId = items[0]?.build_id ?? "";
+        let totalCreated = 0;
+        for (let offset = 0; offset < ids.length; offset += ASSIGN_CHUNK_SIZE) {
+          const chunk = ids.slice(offset, offset + ASSIGN_CHUNK_SIZE);
+          const result = await saveReviewAdmin({ action, reviewer_id: reviewerId, batch, build_id: buildId, items: chunk });
+          totalCreated += result.created ?? 0;
+        }
+        setStatus(totalCreated ? `${totalCreated}문항을 배정했습니다.` : "선택한 문항이 이미 배정되어 있습니다.");
         setSelected(new Set());
         onChange();
       }
       await refresh();
     } catch (reason) {
-      setError(String(reason));
+      handleError(reason);
     } finally {
       setBusy(false);
     }
@@ -143,7 +207,7 @@ function ReviewAdmin({ onChange }: { onChange: () => void }) {
 
   return <>
     <div className="editor-review-actions"><h3>검토 관리</h3><button type="button" disabled={busy} onClick={() => {
-      setError(""); void refresh().catch((reason) => setError(String(reason)));
+      setError(""); void refresh().catch(handleError);
     }}>새로고침</button></div>
     {status && <p role="status">{status}</p>}
     {error && <p role="alert">{error}</p>}
@@ -162,8 +226,14 @@ function ReviewAdmin({ onChange }: { onChange: () => void }) {
             <option key={person.id} value={person.id}>{person.display_name}</option>)}
         </select></label>
         <label>배정 이름<input required maxLength={120} value={batch} onChange={(event) => setBatch(event.target.value)} /></label>
-        <label>단원<select value={group} required onChange={(event) => { setGroup(event.target.value); setSelected(new Set()); }}>
-          <option value="">선택</option>{[...groups.keys()].map((key) => <option key={key}>{key}</option>)}
+        <label>단원<select value={group} required onChange={(event) => {
+          const nextGroup = event.target.value;
+          setGroup(nextGroup);
+          setSelected(nextGroup === ALL_GROUPS ? new Set(data.items.map((item) => item.static_id)) : new Set());
+        }}>
+          <option value="">선택</option>
+          {data.items.length > 0 && <option value={ALL_GROUPS}>전체 단원 ({data.items.length}문항)</option>}
+          {[...groups.keys()].map((key) => <option key={key}>{key}</option>)}
         </select></label>
         {!data.items.length && <p>등록된 테스트 배포에 문항이 없습니다.</p>}
         {items.length > 0 && <details open><summary>{selected.size}/{items.length}문항 선택</summary>
@@ -177,7 +247,7 @@ function ReviewAdmin({ onChange }: { onChange: () => void }) {
             })} />{item.title}
           </label>)}</div>
         </details>}
-        <button disabled={busy || !selected.size || selected.size > 500}>문항 배정</button>
+        <button disabled={busy || !selected.size}>문항 배정</button>
       </form>
       <h4>검토자별 진행</h4>
       {!data.reviewers.length && <p>등록된 검토자가 없습니다.</p>}

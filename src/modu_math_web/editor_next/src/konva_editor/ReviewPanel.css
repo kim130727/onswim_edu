@@ -1,4 +1,4 @@
-.editor-review-panel { display: grid; align-content: start; gap: 12px; padding: 12px; min-width: 0; overflow: auto; }
+.editor-review-panel { display: grid; align-content: start; gap: 12px; padding: 12px; min-width: 0; min-height: 0; box-sizing: border-box; overflow: auto; overflow-wrap: anywhere; }
 .editor-review-panel :where(h3, h4, p) { margin: 0; }
 .editor-review-panel :where(form, article, details[open]) { display: grid; gap: 8px; }
 .editor-review-panel :where(form, article) { padding-block: 10px; border-block-start: 1px solid var(--mm-color-border-subtle); }
@@ -7,7 +7,9 @@
 .editor-review-panel textarea { resize: vertical; }
 .editor-review-panel summary { cursor: pointer; }
 .editor-review-actions, .editor-review-record header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.editor-review-panel button { justify-self: start; min-height: 32px; padding: 4px 8px; }
+.editor-review-panel button { justify-self: start; min-height: 36px; padding: 4px 10px; font: inherit; color: inherit; background: var(--mm-color-bg-surface); border: 1px solid var(--mm-color-border-subtle); border-radius: 6px; cursor: pointer; }
+.editor-review-panel button:disabled { cursor: default; opacity: .65; }
+.editor-review-panel button.editor-review-primary { color: var(--mm-color-text-on-primary); background: var(--mm-color-primary); border-color: var(--mm-color-primary); }
 .editor-review-panel button[aria-pressed="true"] { outline: 2px solid var(--mm-color-primary); }
 .editor-review-panel small, .editor-review-summary { color: var(--mm-color-text-secondary); }
 .editor-review-panel [data-verdict="fail"] { border-inline-start: 4px solid var(--mm-p-red-500); }

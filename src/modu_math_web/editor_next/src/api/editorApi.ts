@@ -197,6 +197,12 @@ function csrfHeaders(method: string): Record<string, string> {
   return token ? { "X-CSRFToken": decodeURIComponent(token) } : {};
 }
 
+export class EditorRequestError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(`HTTP ${status}: ${message}`);
+  }
+}
+
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? "GET";
   const response = await fetch(url, {
@@ -213,7 +219,7 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
     }
   }
   if (!response.ok || (isRecord(body) && body.ok === false)) {
-    throw new Error(`HTTP ${response.status}: ${apiErrorMessage(body)}`);
+    throw new EditorRequestError(response.status, apiErrorMessage(body));
   }
   return body as T;
 }

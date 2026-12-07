@@ -45,6 +45,7 @@ import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
 import { ReviewPanel } from "./ReviewPanel";
+import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
@@ -88,41 +89,8 @@ export function EditorKonva() {
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
   const [divisionModalOpen, setDivisionModalOpen] = useState(false);
   const [numberCardsModalOpen, setNumberCardsModalOpen] = useState(false);
-  const [explorerWidth, setExplorerWidth] = useState<number>(() => {
-    try {
-      const saved = Number(window.localStorage.getItem("modu_math_explorer_width_v1"));
-      if (Number.isFinite(saved) && saved >= 180 && saved <= 560) return saved;
-    } catch {
-      // Ignore storage errors.
-    }
-    return 240;
-  });
-  const [resizingExplorer, setResizingExplorer] = useState(false);
-
-  const startExplorerResize = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = explorerWidth;
-    setResizingExplorer(true);
-    const onMove = (moveEvent: PointerEvent) => {
-      const next = Math.max(180, Math.min(560, Math.round(startWidth + (moveEvent.clientX - startX))));
-      setExplorerWidth(next);
-    };
-    const onUp = (upEvent: PointerEvent) => {
-      const finalWidth = Math.max(180, Math.min(560, Math.round(startWidth + (upEvent.clientX - startX))));
-      setExplorerWidth(finalWidth);
-      setResizingExplorer(false);
-      try {
-        window.localStorage.setItem("modu_math_explorer_width_v1", String(finalWidth));
-      } catch {
-        // Ignore storage errors.
-      }
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
+  const explorer = usePanelWidth({ storageKey: "modu_math_explorer_width_v1", minimum: 180, maximum: 560, initial: 240, wide: 380, direction: 1 });
+  const inspector = usePanelWidth({ storageKey: "modu_math_inspector_width_v1", minimum: 240, maximum: 640, initial: 390, wide: 520, direction: -1 });
   const [editorTheme, setEditorTheme] = useState<"light" | "dark">(() => {
     try {
       return window.localStorage.getItem("modu_math_editor_theme_v1") === "dark" ? "dark" : "light";
@@ -1479,7 +1447,9 @@ export function EditorKonva() {
     setMessage(`'${text}' 요소를 캔버스 클릭 보기로 추가했습니다. 정답인 보기에 체크한 뒤 저장하세요.`);
   };
 
-  const editorPanel = (
+  const editorPanel = (<>
+    <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
+      {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
     <div className={`konva-side-panel${activeSidePanel === "answers" ? " answer-authoring-dock" : ""}`}>
       <div className="konva-side-tabs" role="tablist" aria-label="Editor side panels">
         <SidePanelButton
@@ -1510,7 +1480,7 @@ export function EditorKonva() {
           onClick={() => setActiveSidePanel("review")} icon="review" />
       </div>
       <div className="konva-side-content">
-        {activeSidePanel === "review" && <ReviewPanel problemId={selectedProblemId} isAdmin={canManageReviews}
+        {activeSidePanel === "review" && <ReviewPanel problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId} isAdmin={canManageReviews}
           refreshVersion={problemListVersion} onChange={() => setReviewSummaryVersion((value) => value + 1)} />}
         {activeSidePanel === "answers" ? <AnswerReviewPanel key={selectedProblemId} authoring settings={activeReview}
           onAddBlank={addAnswerBlank}
@@ -1562,7 +1532,7 @@ export function EditorKonva() {
         {activeSidePanel === "json" ? <JsonImportExport document={document} message={message} onImport={importDocument} /> : null}
       </div>
     </div>
-  );
+  </>);
 
   const needsPreviewBuild = selectedProblemId !== initialProblem.id &&
     (saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow) || builtDocumentRef.current !== document);
@@ -1817,8 +1787,8 @@ export function EditorKonva() {
         }}
       />
       <div
-        className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen ? " reviewing-answers" : ""}${studentPreviewOpen ? " previewing-student" : ""}${resizingExplorer ? " is-resizing-explorer" : ""}`}
-        style={{ "--explorer-width": `${explorerWidth}px` } as React.CSSProperties}
+        className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen ? " reviewing-answers" : ""}${studentPreviewOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
+        style={{ "--explorer-width": `${explorer.width}px`, "--inspector-width": `${inspector.width}px` } as React.CSSProperties}
       >
         <ProblemList
           key={problemListVersion}
@@ -1831,39 +1801,10 @@ export function EditorKonva() {
           onReviewAdmin={setCanManageReviews}
         />
         <div
-          className={`explorer-resizer${resizingExplorer ? " active" : ""}`}
-          role="separator"
-          aria-orientation="vertical"
+          className={`explorer-resizer${explorer.dragging ? " active" : ""}`}
+          {...explorer.handle}
           aria-label="문제 탐색 패널 너비 조절"
-          aria-valuenow={explorerWidth}
-          aria-valuemin={180}
-          aria-valuemax={560}
-          tabIndex={0}
-          title="좌우로 드래그해 너비를 조절하세요 (더블클릭: 기본/넓게 전환)"
           data-testid="explorer-resizer"
-          onPointerDown={startExplorerResize}
-          onDoubleClick={() => {
-            const next = explorerWidth < 340 ? 380 : 240;
-            setExplorerWidth(next);
-            try {
-              window.localStorage.setItem("modu_math_explorer_width_v1", String(next));
-            } catch {
-              // Ignore storage errors.
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-              e.preventDefault();
-              const delta = e.key === "ArrowRight" ? 20 : -20;
-              const next = Math.max(180, Math.min(560, explorerWidth + delta));
-              setExplorerWidth(next);
-              try {
-                window.localStorage.setItem("modu_math_explorer_width_v1", String(next));
-              } catch {
-                // Ignore storage errors.
-              }
-            }
-          }}
         />
         <div className="konva-main-panel">
           {studentPreviewOpen ? (

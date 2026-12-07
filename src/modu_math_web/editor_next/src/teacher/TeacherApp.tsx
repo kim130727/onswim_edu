@@ -36,12 +36,8 @@ export default function TeacherApp() {
     return () => { active = false; window.removeEventListener("modu-session-expired", expired); };
   }, []);
   async function login(username: string, password: string) {
-    const response = await api.post<{ token: string; user: User }>("/api/v1/auth/login/", { username, password });
-    if (response.user.role === "student") throw new Error("교사 또는 관리자 계정으로 로그인해 주세요.");
-    storeToken(response.token);
-    try { await api.post("/api/v1/auth/editor-session/"); }
-    catch (err) { storeToken(""); throw err; }
-    setError(""); setUser(response.user);
+    const signedIn = await api.signIn(username, password);
+    setError(""); setUser(signedIn);
   }
   async function logout() {
     try { await api.post("/api/v1/auth/logout/"); }

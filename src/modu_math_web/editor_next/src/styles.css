@@ -3358,9 +3358,9 @@ input {
 .konva-editor .konva-question-preview .presentation-role-badge { background: #eeecfc; color: #5b50a2; }
 .konva-editor .konva-question-preview .presentation-zone-empty { color: #718096; }
 .konva-editor .presentation-layout > .konva-side-panel { border-color: #e2e7ef; border-radius: 12px; }
-.konva-editor .konva-side-tabs { justify-content: stretch; padding: 6px; gap: 3px; background: #fff; border-color: #e5e9f0; }
-.konva-editor .konva-side-tab { flex: 1; width: auto; height: 36px; gap: 5px; border: 0; border-radius: 7px; font-size: 11px; cursor: pointer; white-space: nowrap; }
-.konva-editor .konva-side-tab svg { width: 16px; height: 16px; }
+.konva-editor .konva-side-tabs { justify-content: flex-start; flex-wrap: wrap; padding: 6px; gap: 4px; background: #fff; border-color: #e5e9f0; }
+.konva-editor .konva-side-tab { flex: 1 0 auto; width: auto; min-height: 36px; gap: 5px; padding: 4px 7px; border: 0; border-radius: 7px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.konva-editor .konva-side-tab svg { width: 16px; height: 16px; flex: none; }
 .konva-editor .konva-side-tab.active { background: #eeecfc; color: #4338ca; }
 .editor-workspace-footer { display: flex; align-items: center; gap: 18px; padding: 8px 20px; border-top: 1px solid #e2e7ef; background: #fff; color: #64748b; font-size: 10px; }
 .editor-context-help { flex: 1; }
@@ -3828,7 +3828,7 @@ input {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.konva-editor.explorer-collapsed .explorer-resizer {
+.konva-editor.explorer-collapsed .konva-editor-body > .explorer-resizer {
   display: none;
 }
 
@@ -3879,6 +3879,20 @@ input {
 .konva-editor-body.is-resizing-explorer {
   user-select: none;
   cursor: col-resize;
+}
+
+.konva-editor .presentation-with-panel:has(> .inspector-resizer) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--inspector-width, 390px), 66%));
+}
+
+.presentation-layout > .inspector-resizer {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  justify-self: start;
+  align-self: stretch;
+  width: 8px;
+  transform: translateX(-100%);
+  z-index: 2;
 }
 
 
