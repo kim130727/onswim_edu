@@ -56,14 +56,27 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
+        identifier = attrs["username"].strip()
+        password = attrs["password"]
         user = authenticate(
             request=self.context.get("request"),
-            username=attrs["username"],
-            password=attrs["password"],
+            username=identifier,
+            password=password,
         )
+        if user is None and "@" in identifier:
+            matched = User.objects.filter(email__iexact=identifier, is_active=True).order_by("id")
+            for candidate in matched:
+                authed = authenticate(
+                    request=self.context.get("request"),
+                    username=candidate.get_username(),
+                    password=password,
+                )
+                if authed is not None:
+                    user = authed
+                    break
         if user is None or not user.is_active:
             raise serializers.ValidationError(
-                "아이디 또는 비밀번호가 올바르지 않습니다."
+                "아이디(또는 이메일) 또는 비밀번호가 올바르지 않습니다."
             )
         attrs["user"] = user
         return attrs

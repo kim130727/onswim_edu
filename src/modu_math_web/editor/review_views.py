@@ -213,7 +213,7 @@ def invite_reviewer(request, db):
         user_id = existing["id"]
     else:
         if not 8 <= len(password) <= 128:
-            return Response({"detail": "신규 검토자의 초기 비밀번호를 8자 이상 입력해 주세요."}, status=400)
+            return Response({"detail": "Supabase Users에 등록되지 않은 이메일입니다. 먼저 Supabase에서 계정을 생성해 주세요."}, status=400)
         create_req = Request(
             f"{url}/auth/v1/admin/users",
             data=json.dumps({

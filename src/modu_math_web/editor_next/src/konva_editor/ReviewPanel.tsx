@@ -133,16 +133,16 @@ export function ProblemReviewModal({
 export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace }: {
   problemId: string; summary?: ReviewSummary | null; isAdmin: boolean; refreshVersion: number; onChange: () => void; onOpenAdminWorkspace?: () => void;
 }) {
-  const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
-  const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
   return <section className="editor-review-panel" role="tabpanel" aria-label="검토 기록">
     <div className="editor-review-actions" style={{ justifyContent: "space-between" }}>
       <ReviewTrafficLight summary={summary} />
-      {signedIn && isAdmin && onOpenAdminWorkspace && (
+      {!needsSignIn && isAdmin && onOpenAdminWorkspace && (
         <button type="button" onClick={onOpenAdminWorkspace}>검토 관리 ↗</button>
       )}
     </div>
-    {!signedIn ? <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
+    {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
       : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
@@ -151,8 +151,8 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onCha
 export function ReviewAdminWorkspace({ onChange, onClose }: {
   onChange: () => void; onClose: () => void;
 }) {
-  const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
-  const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
   return (
     <section className="review-admin-workspace" aria-label="검토 관리">
       <header className="review-admin-header">
@@ -165,9 +165,9 @@ export function ReviewAdminWorkspace({ onChange, onClose }: {
         </div>
       </header>
       <div className="review-admin-body">
-        {!signedIn ? (
+        {needsSignIn ? (
           <div className="review-admin-signin-card">
-            <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
+            <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
           </div>
         ) : (
           <ReviewAdmin onChange={onChange} onUnauthorized={requireSignIn} />
@@ -202,7 +202,7 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
     <h3>검토 기록 로그인</h3>
     <p>교사 또는 관리자 계정으로 로그인해 주세요. 관리자는 검토자도 초대할 수 있습니다.</p>
     <form onSubmit={submit}>
-      <label>아이디<input name="username" autoComplete="username" required /></label>
+      <label>아이디 또는 이메일<input name="username" autoComplete="username" required /></label>
       <label>비밀번호<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p role="alert">{error}</p>}
       <button className="editor-review-primary" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>
@@ -294,20 +294,13 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorize
 const ALL_GROUPS = "__ALL__";
 const ASSIGN_CHUNK_SIZE = 500;
 
-function parseBulkReviewers(raw: string): Array<{ name: string; email: string; password?: string }> {
-  const results: Array<{ name: string; email: string; password?: string }> = [];
+function parseBulkReviewers(raw: string): Array<{ name: string; email: string }> {
+  const results: Array<{ name: string; email: string }> = [];
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const parts = trimmed.split(/[,\t]/).map((part) => part.trim()).filter(Boolean);
-    if (parts.length >= 3) {
-      const [first, second, third] = parts;
-      if (first.includes("@") && !second.includes("@")) {
-        results.push({ name: second, email: first, password: third });
-      } else {
-        results.push({ name: first, email: second, password: third });
-      }
-    } else if (parts.length === 2) {
+    if (parts.length >= 2) {
       const [first, second] = parts;
       if (first.includes("@") && !second.includes("@")) {
         results.push({ name: second, email: first });
@@ -328,10 +321,8 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
   const [busy, setBusy] = useState(false);
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkText, setBulkText] = useState("");
-  const [bulkPassword, setBulkPassword] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
   const [reviewerId, setReviewerId] = useState("");
   const [batch, setBatch] = useState("");
   const [group, setGroup] = useState(ALL_GROUPS);
@@ -367,23 +358,18 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
         if (bulkMode) {
           const entries = parseBulkReviewers(bulkText);
           if (!entries.length) {
-            setError("한 줄에 '이름, 이메일' 또는 '이름, 이메일, 비밀번호' 형식으로 입력해 주세요.");
+            setError("한 줄에 '이름, 이메일' 형식으로 입력해 주세요.");
             return;
           }
-          let createdCount = 0;
-          let linkedCount = 0;
           for (const entry of entries) {
-            const entryPassword = entry.password ?? bulkPassword;
-            const result = await saveReviewAdmin({ action, email: entry.email, name: entry.name, password: entryPassword || undefined });
-            if (result.created || result.invited) createdCount += 1; else linkedCount += 1;
+            await saveReviewAdmin({ action, email: entry.email, name: entry.name });
           }
-          setStatus(`총 ${entries.length}명 등록 완료 (신규 계정 생성 ${createdCount}명, 기존 계정 연결 ${linkedCount}명)`);
+          setStatus(`총 ${entries.length}명을 검토자로 등록했습니다.`);
           setBulkText("");
-          setBulkPassword("");
         } else {
-          const result = await saveReviewAdmin({ action, email, name, password: password || undefined });
-          setStatus(result.created || result.invited ? "Supabase 검토자 계정을 생성하고 등록했습니다." : "기존 Supabase 계정을 검토자로 등록했습니다.");
-          setEmail(""); setName(""); setPassword("");
+          await saveReviewAdmin({ action, email, name });
+          setStatus("검토자로 등록했습니다.");
+          setEmail(""); setName("");
         }
       } else {
         const allItems = data?.items ?? [];
@@ -423,55 +409,31 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
           <aside className="review-admin-sidebar">
             <section className="review-admin-card">
               <div className="review-admin-card-head">
-                <h3>검토자 계정 생성 · 등록</h3>
+                <h3>검토자 등록</h3>
                 <button type="button" className="review-admin-link-btn" onClick={() => setBulkMode((v) => !v)}>
                   {bulkMode ? "1명씩 입력" : "여러 명 일괄 등록"}
                 </button>
               </div>
               <form className="review-admin-form" onSubmit={(event) => { event.preventDefault(); void submit("invite"); }}>
                 {bulkMode ? (
-                  <>
-                    <label>
-                      공통 초기 비밀번호 (신규 계정 8자 이상)
-                      <input
-                        type="text"
-                        minLength={8}
-                        maxLength={128}
-                        value={bulkPassword}
-                        placeholder="예: onswim2026!"
-                        onChange={(event) => setBulkPassword(event.target.value)}
-                      />
-                    </label>
-                    <label>
-                      이름, 이메일[, 개별비밀번호] (한 줄에 1명)
-                      <textarea
-                        rows={4}
-                        value={bulkText}
-                        placeholder={"홍길동, hong@example.com\n김철수, kim@example.com, custom1234"}
-                        onChange={(event) => setBulkText(event.target.value)}
-                        required
-                      />
-                    </label>
-                  </>
+                  <label>
+                    이름, 이메일 (한 줄에 1명)
+                    <textarea
+                      rows={4}
+                      value={bulkText}
+                      placeholder={"홍길동, hong@example.com\n김철수, kim@example.com"}
+                      onChange={(event) => setBulkText(event.target.value)}
+                      required
+                    />
+                  </label>
                 ) : (
                   <>
                     <label>이름<input value={name} required maxLength={120} placeholder="예: 김선생" onChange={(event) => setName(event.target.value)} /></label>
                     <label>이메일<input value={email} required type="email" placeholder="reviewer@example.com" onChange={(event) => setEmail(event.target.value)} /></label>
-                    <label>
-                      초기 비밀번호 (신규 계정 8자 이상)
-                      <input
-                        type="text"
-                        minLength={8}
-                        maxLength={128}
-                        value={password}
-                        placeholder="기존 Supabase 계정은 비워도 됨"
-                        onChange={(event) => setPassword(event.target.value)}
-                      />
-                    </label>
                   </>
                 )}
-                <p className="review-admin-hint">메일 발송 없이 Supabase 계정을 즉시 생성(인증 완료)하고 검토자로 등록합니다. 검토자는 로그인 후 직접 비밀번호를 변경할 수 있습니다.</p>
-                <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 계정 생성 · 등록" : "계정 생성 · 등록"}</button>
+                <p className="review-admin-hint">Supabase Users에 생성된 검토자 계정의 이메일을 입력해 등록합니다.</p>
+                <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 등록" : "검토자 등록"}</button>
               </form>
             </section>
 
