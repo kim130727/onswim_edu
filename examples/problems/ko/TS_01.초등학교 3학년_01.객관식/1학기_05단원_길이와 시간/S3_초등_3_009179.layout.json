@@ -333,7 +333,9 @@
         "height": 53,
         "valign": "middle",
         "line_height": 1.2,
-        "kind": "text_box"
+        "kind": "text_box",
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
       }
     },
     {

@@ -85,11 +85,13 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
       if (!reviews || reviewFilter === "all") return true;
       const review = reviews[problem.problem_id];
       if (!review) return reviewFilter === "unreviewed";
-      if (reviewFilter === "fail") return review.fail > 0;
-      if (reviewFilter === "improve") return review.improve > 0;
+      if (reviewFilter === "fixed") return review.workflow_status === "fixed_pending_deploy";
+      if (reviewFilter === "approved") return review.workflow_status === "approved";
+      if (reviewFilter === "fail") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.fail > 0;
+      if (reviewFilter === "improve") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.improve > 0;
       if (reviewFilter === "pass") return review.pass > 0 && review.fail === 0 && review.improve === 0;
       if (reviewFilter === "pending") return review.pending > 0;
-      return review.fail + review.improve + review.pass === 0;
+      return review.fail + review.improve + review.pass === 0 && review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved";
     });
   }, [query, languageProblems, reviews, reviewFilter]);
 
@@ -154,7 +156,9 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>전체</button>
           <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />불량</button>
           <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />개선</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "fixed" ? " is-active" : ""}`} onClick={() => setReviewFilter("fixed")}><i className="review-filter-dot is-blue" />수정완료</button>
           <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />합격</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "approved" ? " is-active" : ""}`} onClick={() => setReviewFilter("approved")}><i className="review-filter-dot is-approved" />확정</button>
           <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>미검토</button>
         </div>
       )}
@@ -234,17 +238,23 @@ function ProblemTree({
       })}
       {files.map((problem) => {
         const summary = reviews?.[problem.problem_id];
-        const lightState = !summary
-          ? "none"
-          : summary.fail > 0
-            ? "red"
-            : summary.improve > 0
-              ? "yellow"
-              : summary.pass > 0
-                ? "green"
-                : "none";
+        const wf = summary?.workflow_status;
+        const lightState = wf === "approved"
+          ? "approved"
+          : wf === "fixed_pending_deploy"
+            ? "blue"
+            : !summary
+              ? "none"
+              : summary.fail > 0
+                ? "red"
+                : summary.improve > 0
+                  ? "yellow"
+                  : summary.pass > 0
+                    ? "green"
+                    : "none";
+        const wfLabel = wf === "approved" ? " · 최종 확정" : wf === "fixed_pending_deploy" ? " · 수정 완료(재배포 대기)" : "";
         const lightTitle = summary
-          ? `검토 투표: 불량 ${summary.fail} · 개선 ${summary.improve} · 합격 ${summary.pass}`
+          ? `검토 투표: 불량 ${summary.fail} · 개선 ${summary.improve} · 합격 ${summary.pass}${wfLabel}`
           : "미검토";
         const hasVotes = Boolean(summary && (summary.fail + summary.improve + summary.pass > 0));
         return (

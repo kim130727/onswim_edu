@@ -2,7 +2,7 @@
   "problem_id": "S3_초등_3_009180",
   "view_box": {
     "width": 886.0,
-    "height": 380.0,
+    "height": 393.13,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -314,22 +314,24 @@
       "id": "slot.diagram.sent_1.text",
       "type": "text_box",
       "attributes": {
-        "x": 320.53,
+        "x": 431.72,
         "y": 297.13,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "width": 448.0,
-        "height": 53.0,
-        "max_width": 448.0,
+        "width": 252.49,
+        "height": 80.0,
+        "max_width": 252.49,
         "data-slot-kind": "text_box",
-        "data-box-x": 320.53,
+        "data-box-x": 431.72,
         "data-box-y": 297.13,
-        "data-box-width": 448.0,
-        "data-box-height": 53.0,
+        "data-box-width": 252.49,
+        "data-box-height": 80.0,
         "data-text-align": "left",
         "data-vertical-align": "middle",
-        "data-line-height": 1.2
+        "data-line-height": 1.2,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
       },
       "source_ref": "slot.diagram.sent_1",
       "refs": {

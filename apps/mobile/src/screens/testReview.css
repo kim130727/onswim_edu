@@ -170,6 +170,44 @@
 .test-review-cat-node .test-review-list {
   padding: 0 12px 4px;
 }
+
+/* Answer Guide Card in Review Mode */
+.test-review-answer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.test-review-answer-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--mm-p-radius-xs);
+  border: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-subtle);
+}
+
+.test-review-answer-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--mm-color-text-secondary);
+}
+
+.test-review-answer-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--mm-color-primary-hover);
+  word-break: break-all;
+}
+
+.test-review-answer-value small {
+  font-weight: 500;
+  color: var(--mm-color-text-secondary);
+}
 .test-review-assessment summary { min-height: 48px; align-content: center; cursor: pointer; font-weight: 700; }
 .test-review-assessment form, .test-review-assessment fieldset { display: grid; gap: var(--mm-p-space-4); }
 .test-review-assessment fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

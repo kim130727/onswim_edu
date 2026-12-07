@@ -412,9 +412,17 @@
 }
 
 /* Traffic-Light Voting Indicator (Red / Yellow / Green) */
-.review-traffic-light {
+.review-traffic-light,
+.editor-toolbox button.review-traffic-light {
   display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: max-content;
+  height: auto;
+  min-height: 28px;
   gap: 8px;
   padding: 4px 10px;
   border-radius: 999px;
@@ -425,7 +433,9 @@
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 button.review-traffic-light {
@@ -523,7 +533,9 @@ button.review-traffic-light:hover {
 }
 .review-filter-dot.is-red { background: #ef4444; }
 .review-filter-dot.is-yellow { background: #f59e0b; }
+.review-filter-dot.is-blue { background: #2563eb; }
 .review-filter-dot.is-green { background: #10b981; }
+.review-filter-dot.is-approved { background: #047857; box-shadow: 0 0 0 1.5px #a7f3d0; }
 
 /* Left-side traffic-light status dot next to each problem name */
 .problem-traffic-dot {
@@ -544,15 +556,76 @@ button.review-traffic-light:hover {
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
 }
 
+.problem-traffic-dot.is-blue {
+  background: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.24);
+}
+
 .problem-traffic-dot.is-green {
   background: #10b981;
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+}
+
+.problem-traffic-dot.is-approved {
+  background: #047857;
+  box-shadow: 0 0 0 2px #a7f3d0, 0 0 0 3.5px rgba(4, 120, 87, 0.28);
 }
 
 .problem-traffic-dot.is-none {
   background: #475569;
   box-shadow: 0 0 0 1px rgba(71, 85, 105, 0.25);
   opacity: 0.85;
+}
+
+/* Workflow status bar in ReviewHistoryPanel & CSV report buttons */
+.editor-workflow-bar {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-subtle, #f1f4f0);
+}
+
+.editor-workflow-badge {
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.editor-workflow-badge.is-blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.editor-workflow-badge.is-approved {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.review-admin-csv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review-admin-csv-actions button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: inherit;
+  background: var(--mm-color-bg-surface);
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.review-admin-csv-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Problem Review Detail Modal */

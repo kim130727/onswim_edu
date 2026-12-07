@@ -4,7 +4,7 @@
   "metadata": {
     "title": "표시된 길이에 알맞은 단위 선택하기 (클립)",
     "tags": [],
-    "question": "알맞은 단위에 클릭하세요.",
+    "question": "알맞은 단위에 클릭하세요.\n표시된 길이는 8 (cm, mm)입니다.",
     "required_layout_ids": [
       "slot.diagram.clip_outer",
       "slot.diagram.clip_inner",
@@ -20,7 +20,8 @@
     "language": "ko-KR",
     "presentation_sources": {
       "question": [
-        "slot.stem.question"
+        "slot.stem.question",
+        "slot.diagram.sent_left"
       ],
       "instruction": [],
       "choice": [
@@ -29,7 +30,7 @@
       ],
       "answer_prompt": []
     },
-    "presentation_prompt": "알맞은 단위에 클릭하세요."
+    "presentation_prompt": "알맞은 단위에 클릭하세요.\n표시된 길이는 8 (cm, mm)입니다."
   },
   "domain": {
     "objects": [

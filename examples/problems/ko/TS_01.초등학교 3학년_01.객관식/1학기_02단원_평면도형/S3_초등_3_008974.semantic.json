@@ -4,7 +4,7 @@
   "metadata": {
     "title": "곧은 선 찾아 기호 선택하기",
     "tags": [],
-    "question": "8. 곧은 선을 찾아 기호를 선택하세요.",
+    "question": "곧은 선을 찾아 기호를 선택하세요.",
     "required_layout_ids": [
       "slot.diagram.line_ga",
       "slot.diagram.line_na",
@@ -27,7 +27,7 @@
       "choice": [],
       "answer_prompt": []
     },
-    "presentation_prompt": "8. 곧은 선을 찾아 기호를 선택하세요."
+    "presentation_prompt": "곧은 선을 찾아 기호를 선택하세요."
   },
   "domain": {
     "objects": [

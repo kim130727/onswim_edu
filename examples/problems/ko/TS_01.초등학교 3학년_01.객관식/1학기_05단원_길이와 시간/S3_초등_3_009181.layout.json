@@ -4,7 +4,7 @@
   "title": "학교에서 약 1 km 500 m 떨어진 장소 선택하기",
   "canvas": {
     "width": 886,
-    "height": 380,
+    "height": 417.6,
     "coordinate_mode": "logical",
     "background": "#FFFFFF"
   },
@@ -55,7 +55,7 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "43. 학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요.",
+        "text": "학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요.",
         "style_role": "body",
         "x": 32.0,
         "y": 18.0,
@@ -316,17 +316,19 @@
       "content": {
         "text": "학교에서 약 1 km 500 m 떨어진 곳에 있는 장소는 (문구점, 도서관, 시청)입니다.",
         "style_role": "body",
-        "x": 313.67,
+        "x": 433.67,
         "y": 295.6,
         "font_size": 22,
         "align": "left",
         "font_family": "\"Noto Sans KR\", sans-serif",
         "fill": "#111827",
-        "width": 516,
-        "height": 53,
+        "width": 258.39,
+        "height": 106,
         "valign": "middle",
         "line_height": 1.2,
-        "kind": "text_box"
+        "kind": "text_box",
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
       }
     }
   ],

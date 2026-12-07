@@ -329,7 +329,9 @@
         "data-box-height": 53.0,
         "data-text-align": "left",
         "data-vertical-align": "middle",
-        "data-line-height": 1.2
+        "data-line-height": 1.2,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
       },
       "source_ref": "slot.diagram.sent_1",
       "refs": {

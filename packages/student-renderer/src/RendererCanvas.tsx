@@ -280,9 +280,12 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return Math.max(150, viewportHeight - 175);
     }
     if (containerWidth <= 440) {
-      return Math.min(hasOperatorSlots ? 340 : 390, Math.max(220, Math.round(viewportHeight * 0.48)));
+      return Math.min(hasOperatorSlots ? 320 : 350, Math.max(220, Math.round(viewportHeight * 0.42)));
     }
-    return Math.min(hasOperatorSlots ? 520 : 640, Math.max(340, Math.round(viewportHeight * 0.72)));
+    if (containerWidth <= 560) {
+      return Math.min(hasOperatorSlots ? 420 : 460, Math.max(280, Math.round(viewportHeight * 0.56)));
+    }
+    return Math.min(hasOperatorSlots ? 480 : 540, Math.max(320, Math.round(viewportHeight * 0.62)));
   }, [containerWidth, hasOperatorSlots, maxCanvasHeight, viewportHeight]);
 
   const squareSide = useMemo(
@@ -1184,7 +1187,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             width={metrics.originalWidth * metrics.scale}
             height={metrics.originalHeight * metrics.scale}
             viewBox={`0 0 ${metrics.originalWidth} ${metrics.originalHeight}`}
-            style={{ display: "block", position: "absolute", inset: 0, pointerEvents: "none" }}
+            style={{ display: "block", position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}
           >
             {visibleElements.map((el, idx) => renderSvgElement(el, idx))}
           </svg>

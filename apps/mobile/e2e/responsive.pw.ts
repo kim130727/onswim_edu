@@ -51,11 +51,11 @@ async function verifyProblemStory(page: Page, storyId: string, width: number, ex
     expect(answerBox).not.toBeNull();
     if (promptBox && canvasBox && answerBox) {
       const containerWidth = (await problem.boundingBox())?.width ?? width;
-      if (containerWidth >= 1120) {
+      if (containerWidth >= 960) {
         // Type 1: prompt | canvas | answer
         expect(promptBox.x + promptBox.width).toBeLessThanOrEqual(canvasBox.x + 2);
         expect(canvasBox.x + canvasBox.width).toBeLessThanOrEqual(answerBox.x + 2);
-      } else if (containerWidth >= 720) {
+      } else if (containerWidth >= 640) {
         // Type 2: left [prompt / canvas], right [answer]
         expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(canvasBox.y + 2);
         expect(canvasBox.x + canvasBox.width).toBeLessThanOrEqual(answerBox.x + 2);

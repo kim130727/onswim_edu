@@ -2,7 +2,7 @@
   "problem_id": "S3_초등_3_009181",
   "view_box": {
     "width": 886.0,
-    "height": 380.0,
+    "height": 417.6,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -33,7 +33,7 @@
       "refs": {
         "layout_slot_id": "slot.stem.question"
       },
-      "text": "43. 학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요."
+      "text": "학교에서 주변에 있는 장소까지의 거리를 어림해 보려고 합니다. 알맞은 장소를 선택하세요."
     },
     {
       "id": "slot.diagram.map_bg.rect",
@@ -314,22 +314,24 @@
       "id": "slot.diagram.sent_1.text",
       "type": "text_box",
       "attributes": {
-        "x": 313.67,
+        "x": 433.67,
         "y": 295.6,
         "fill": "#111827",
         "font-family": "\"Noto Sans KR\", sans-serif",
         "font-size": 22.0,
-        "width": 516.0,
-        "height": 53.0,
-        "max_width": 516.0,
+        "width": 258.39,
+        "height": 106.0,
+        "max_width": 258.39,
         "data-slot-kind": "text_box",
-        "data-box-x": 313.67,
+        "data-box-x": 433.67,
         "data-box-y": 295.6,
-        "data-box-width": 516.0,
-        "data-box-height": 53.0,
+        "data-box-width": 258.39,
+        "data-box-height": 106.0,
         "data-text-align": "left",
         "data-vertical-align": "middle",
-        "data-line-height": 1.2
+        "data-line-height": 1.2,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
       },
       "source_ref": "slot.diagram.sent_1",
       "refs": {

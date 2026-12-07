@@ -13,9 +13,11 @@ import {
   type StudentLocale,
   type StudentProblemContent,
 } from "@modu/student-renderer";
-import { checkStudentPreview, loadStudentPreview } from "../api/editorApi";
+import { checkStudentPreview, EditorRequestError, loadStudentPreview } from "../api/editorApi";
+import { editReview, verdictLabels, type ReviewSummary } from "../api/reviewApi";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
 import { PreviewViewportTabs, type PreviewViewport } from "./PreviewViewportTabs";
+import { ReviewTrafficLight } from "./ReviewPanel";
 
 interface GuideAnswerEntry {
   label: string;
@@ -219,11 +221,15 @@ export function ReactStudentPreview({
   problemId,
   theme,
   review,
+  reviewSummary,
+  onReviewChange,
   onClose,
 }: {
   problemId: string;
   theme: "light" | "dark";
   review?: AnswerReviewSettings;
+  reviewSummary?: ReviewSummary | null;
+  onReviewChange?: () => void;
   onClose: () => void;
 }) {
   const [problem, setProblem] = useState<StudentProblemContent | null>(null);
@@ -241,6 +247,45 @@ export function ReactStudentPreview({
   const [submitting, setSubmitting] = useState(false);
   const [grading, setGrading] = useState<GradingResultModel | null>(null);
   const submissionInProgress = useRef(false);
+  const [verdict, setVerdict] = useState<keyof typeof verdictLabels | null>(null);
+  const [reviewNote, setReviewNote] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewStatus, setReviewStatus] = useState("");
+  const [reviewError, setReviewError] = useState("");
+
+  useEffect(() => {
+    setVerdict(null);
+    setReviewNote("");
+    setReviewStatus("");
+    setReviewError("");
+  }, [problemId]);
+
+  const canSaveReview = Boolean(verdict && (verdict === "pass" || reviewNote.trim()));
+
+  async function handleSaveReview(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!verdict || !canSaveReview || reviewBusy) return;
+    setReviewBusy(true);
+    setReviewStatus("");
+    setReviewError("");
+    try {
+      await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
+      setReviewStatus("검토 저장 완료");
+      onReviewChange?.();
+    } catch (reason) {
+      if (reason instanceof EditorRequestError) {
+        if (reason.status === 401) {
+          setReviewError("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요.");
+        } else {
+          setReviewError(reason.message.replace(/^HTTP \d+: /, ""));
+        }
+      } else {
+        setReviewError(String(reason));
+      }
+    } finally {
+      setReviewBusy(false);
+    }
+  }
 
   useEffect(() => {
     const surface = frame.current;
@@ -447,52 +492,111 @@ export function ReactStudentPreview({
             </form>
           )}
         </div>
-        {review && showAnswerGuide && (
-          <aside className="student-preview-answer-guide" aria-label="검토용 정답 가이드">
-            <div className="student-preview-answer-guide-head">
-              <strong>정답 가이드</strong>
-              {review.accept_any_order && (
-                <span className="student-preview-answer-badge">순서 무관</span>
+        <aside className="student-preview-right-rail" aria-label="정답 가이드 및 문항 평가">
+          {review && showAnswerGuide && (
+            <section className="student-preview-answer-guide" aria-label="검토용 정답 가이드">
+              <div className="student-preview-answer-guide-head">
+                <strong>정답 가이드</strong>
+                {review.accept_any_order && (
+                  <span className="student-preview-answer-badge">순서 무관</span>
+                )}
+              </div>
+              <p className="student-preview-answer-guide-hint">
+                항목을 누르거나 아래 버튼으로 정답을 바로 채울 수 있습니다.
+              </p>
+              {answerGuide.entries.length > 0 ? (
+                <ul className="student-preview-answer-list">
+                  {answerGuide.entries.map((entry, idx) => (
+                    <li key={`${entry.label}-${idx}`}>
+                      <button
+                        type="button"
+                        className="student-preview-answer-item"
+                        disabled={isLocked || entry.fillToken === undefined}
+                        onClick={() => applySingleEntry(entry)}
+                        title="클릭하여 이 답 입력"
+                      >
+                        <span className="student-preview-answer-label">{entry.label}</span>
+                        <span className="student-preview-answer-value">
+                          {entry.displayValue}
+                          {entry.unit ? <small className="student-preview-answer-unit">{entry.unit}</small> : null}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="student-preview-answer-empty">등록된 정답이 없습니다.</p>
               )}
+              <div className="student-preview-answer-actions">
+                <button
+                  type="button"
+                  className="primary student-preview-fill-btn"
+                  disabled={isLocked || !answerGuide.canFill}
+                  onClick={() => changeAnswer(answerGuide.fillValue)}
+                >
+                  정답 채우기
+                </button>
+              </div>
+            </section>
+          )}
+
+          <section className="student-preview-review-box" aria-label="문항 평가">
+            <div className="student-preview-answer-guide-head">
+              <strong>문항 평가 {verdict ? `· ${verdictLabels[verdict]}` : ""}</strong>
+              <ReviewTrafficLight summary={reviewSummary} compact />
             </div>
-            <p className="student-preview-answer-guide-hint">
-              항목을 누르거나 아래 버튼으로 정답을 바로 채울 수 있습니다.
-            </p>
-            {answerGuide.entries.length > 0 ? (
-              <ul className="student-preview-answer-list">
-                {answerGuide.entries.map((entry, idx) => (
-                  <li key={`${entry.label}-${idx}`}>
-                    <button
-                      type="button"
-                      className="student-preview-answer-item"
-                      disabled={isLocked || entry.fillToken === undefined}
-                      onClick={() => applySingleEntry(entry)}
-                      title="클릭하여 이 답 입력"
-                    >
-                      <span className="student-preview-answer-label">{entry.label}</span>
-                      <span className="student-preview-answer-value">
-                        {entry.displayValue}
-                        {entry.unit ? <small className="student-preview-answer-unit">{entry.unit}</small> : null}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="student-preview-answer-empty">등록된 정답이 없습니다.</p>
-            )}
-            <div className="student-preview-answer-actions">
-              <button
-                type="button"
-                className="primary student-preview-fill-btn"
-                disabled={isLocked || !answerGuide.canFill}
-                onClick={() => changeAnswer(answerGuide.fillValue)}
-              >
-                정답 채우기
-              </button>
-            </div>
-          </aside>
-        )}
+            <form className="student-preview-review-form" onSubmit={(event) => { void handleSaveReview(event); }}>
+              <fieldset className="student-preview-verdict-fieldset">
+                <legend>문항 판정</legend>
+                <div className="student-preview-verdicts">
+                  {(Object.entries(verdictLabels) as Array<[keyof typeof verdictLabels, string]>).map(([val, label]) => (
+                    <label key={val} data-verdict={val} className={verdict === val ? "is-checked" : undefined}>
+                      <input
+                        type="radio"
+                        name="preview-review-verdict"
+                        checked={verdict === val}
+                        disabled={reviewBusy}
+                        onChange={() => {
+                          setVerdict(val);
+                          setReviewStatus("");
+                          setReviewError("");
+                        }}
+                      />
+                      <span className="student-preview-verdict-dot" aria-hidden="true" />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="student-preview-review-note">
+                <span>검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}</span>
+                <textarea
+                  rows={4}
+                  maxLength={4000}
+                  value={reviewNote}
+                  readOnly={reviewBusy}
+                  placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
+                  onChange={(event) => {
+                    setReviewNote(event.target.value);
+                    setReviewStatus("");
+                    setReviewError("");
+                  }}
+                />
+              </label>
+              {reviewStatus && <p className="student-preview-review-status" role="status">{reviewStatus}</p>}
+              {reviewError && <p className="student-preview-review-error" role="alert">{reviewError}</p>}
+              <div className="student-preview-answer-actions">
+                <button
+                  type="submit"
+                  className="primary student-preview-fill-btn"
+                  disabled={!canSaveReview || reviewBusy}
+                >
+                  {reviewBusy ? "저장 중…" : "검토 저장"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </aside>
       </div>
     </section>
   );

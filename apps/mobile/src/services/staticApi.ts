@@ -268,7 +268,8 @@ export class StaticStudentApiClient extends StudentApiClient {
   private readonly revisionCache = new Map<number, string>();
 
   constructor(private readonly review?: { key: string; language: string; version: string; buildId: string;
-    onLoad: (state: "loaded" | "error" | "mismatch") => void }) {
+    onLoad: (state: "loaded" | "error" | "mismatch") => void;
+    onAnswerLoaded?: (payload: { answer?: Record<string, unknown>; content: StudentProblemContent }) => void }) {
     super();
   }
 
@@ -381,6 +382,7 @@ export class StaticStudentApiClient extends StudentApiClient {
     }
     this.revisionCache.set(problemId, String(data.revision ?? "static"));
     const { _answer: _unused, _review_version: _version, _review_build_id: _build, ...clean } = data;
+    this.review?.onAnswerLoaded?.({ answer: data._answer, content: clean });
     return clean;
   }
 

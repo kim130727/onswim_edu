@@ -143,7 +143,7 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onCha
       )}
     </div>
     {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
-      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
+      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
 }
@@ -210,8 +210,8 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
   </>;
 }
 
-function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorized }: {
-  problemId: string; refreshVersion: number; onChange: () => void; onUnauthorized: () => void;
+function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChange, onUnauthorized }: {
+  problemId: string; isAdmin?: boolean; refreshVersion: number; onChange: () => void; onUnauthorized: () => void;
 }) {
   const [data, setData] = useState<ReviewHistory>();
   const [error, setError] = useState("");
@@ -253,9 +253,61 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorize
     }
   }
 
+  async function saveWorkflow(action: "mark_fixed" | "approve" | "reopen") {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await editReview(problemId, { action });
+      setStatus(
+        action === "mark_fixed"
+          ? "수정 완료(재배포 대기)로 표시했습니다."
+          : action === "approve"
+            ? "문항을 최종 확정했습니다."
+            : "문항 상태를 기본(진행 중)으로 되돌렸습니다.",
+      );
+      setReload((value) => value + 1);
+      onChange();
+    } catch (reason) {
+      if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+      else setError(reviewAccessError(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const wfStatus = data?.workflow_status ?? "open";
+
   return <>
     <div className="editor-review-actions"><h3>문항 검토 이력</h3>
       <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button></div>
+    {data && (
+      <div className="editor-workflow-bar">
+        {wfStatus === "fixed_pending_deploy" && (
+          <span className="editor-workflow-badge is-blue">수정 완료 (재배포 대기)</span>
+        )}
+        {wfStatus === "approved" && (
+          <span className="editor-workflow-badge is-approved">최종 확정</span>
+        )}
+        <div className="editor-review-actions">
+          {wfStatus !== "fixed_pending_deploy" && (
+            <button type="button" disabled={busy} onClick={() => void saveWorkflow("mark_fixed")}>
+              수정 완료 표시
+            </button>
+          )}
+          {isAdmin && wfStatus !== "approved" && (
+            <button type="button" className="editor-review-primary" disabled={busy} onClick={() => void saveWorkflow("approve")}>
+              최종 확정
+            </button>
+          )}
+          {wfStatus !== "open" && (
+            <button type="button" disabled={busy} onClick={() => void saveWorkflow("reopen")}>
+              상태 해제
+            </button>
+          )}
+        </div>
+      </div>
+    )}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {!error && !data && <p role="status">검토 기록 불러오는 중…</p>}
@@ -293,6 +345,32 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorize
 
 const ALL_GROUPS = "__ALL__";
 const ASSIGN_CHUNK_SIZE = 500;
+
+function csvCell(value: unknown): string {
+  const str = String(value ?? "");
+  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {
+  const lines = [headers.map(csvCell).join(","), ...rows.map((row) => row.map(csvCell).join(","))];
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function formatDurationSeconds(seconds?: number | null): string {
+  if (!seconds || seconds <= 0) return "-";
+  if (seconds < 60) return `${seconds}초`;
+  const min = Math.floor(seconds / 60);
+  const sec = seconds % 60;
+  return sec > 0 ? `${min}분 ${sec}초` : `${min}분`;
+}
 
 function parseBulkReviewers(raw: string): Array<{ name: string; email: string }> {
   const results: Array<{ name: string; email: string }> = [];
@@ -393,6 +471,75 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
     }
   }
 
+  async function handleBulkRetest() {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      const result = await saveReviewAdmin({ action: "bulk_retest" });
+      const created = typeof result.created === "number" ? result.created : 0;
+      const skipped = result.skipped ?? 0;
+      if (result.detail) {
+        setStatus(result.detail);
+      } else if (created > 0) {
+        setStatus(`수정 완료 문항 ${created}건을 원래 검토자에게 일괄 재검토 요청했습니다.${skipped > 0 ? ` (미배포·대상 없음 ${skipped}건 건너뜀)` : ""}`);
+      } else {
+        setStatus(`재검토 요청을 보낼 수 있는 새 배포 문항이 없습니다.${skipped > 0 ? ` (Cloudflare 새 빌드 배포·등록 후 다시 시도해 주세요 · 대기 ${skipped}건)` : ""}`);
+      }
+      onChange();
+      await refresh();
+    } catch (reason) {
+      handleError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleExportSummaryCsv() {
+    if (!data) return;
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(
+      `onswim-reviewer-summary-${today}.csv`,
+      ["검토자", "상태", "배정", "완료", "남음", "오늘 완료", "재검토 대기", "불량", "개선 필요", "합격", "평균 소요시간(초)"],
+      data.reviewers.map((p) => [
+        p.display_name,
+        p.active ? "활성" : "비활성",
+        p.assigned,
+        p.completed,
+        p.assigned - p.completed,
+        p.today_completed ?? 0,
+        p.pending,
+        p.fail_count ?? 0,
+        p.improve_count ?? 0,
+        p.pass_count ?? 0,
+        p.avg_seconds ?? "",
+      ]),
+    );
+  }
+
+  function handleExportActivityCsv() {
+    if (!data?.activity?.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    downloadCsv(
+      `onswim-review-activity-${today}.csv`,
+      ["기록ID", "검토자", "배정", "언어", "문제ID", "문항 제목", "판정", "검토 메모", "빌드ID", "재검토 원본ID", "열람 시각", "제출 시각"],
+      data.activity.map((row) => [
+        row.id,
+        row.reviewer_name,
+        row.batch,
+        row.language,
+        row.problem_key,
+        row.title,
+        verdictLabels[row.verdict] ?? row.verdict,
+        row.note ?? "",
+        row.tested_build_id ?? "",
+        row.original_review_id ?? "",
+        row.opened_at ?? "",
+        row.submitted_at,
+      ]),
+    );
+  }
+
   const allVisibleSelected = visibleItems.length > 0 && visibleItems.every((item) => selected.has(item.static_id));
 
   return (
@@ -439,8 +586,29 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
 
             <section className="review-admin-card">
               <div className="review-admin-card-head">
-                <h3>검토자 현황 ({data.reviewers.length}명)</h3>
+                <h3>수정 완료 · 일괄 재검토</h3>
+              </div>
+              <p className="review-admin-hint">
+                수정 완료(재배포 대기) <strong>{data.fixed_pending_count ?? 0}문항</strong> · 최종 확정 <strong>{data.approved_count ?? 0}문항</strong>
+              </p>
+              <button
+                type="button"
+                className="editor-review-primary"
+                disabled={busy || !(data.fixed_pending_count ?? 0)}
+                onClick={() => void handleBulkRetest()}
+              >
+                수정 완료 문항 일괄 재검토 요청 ({data.fixed_pending_count ?? 0})
+              </button>
+            </section>
+
+            <section className="review-admin-card">
+              <div className="review-admin-card-head">
+                <h3>검토자 활동 리포트 ({data.reviewers.length}명)</h3>
                 <button type="button" disabled={busy} onClick={() => { setError(""); void refresh().catch(handleError); }}>새로고침</button>
+              </div>
+              <div className="review-admin-csv-actions">
+                <button type="button" disabled={!data.reviewers.length} onClick={handleExportSummaryCsv}>검토자 요약 CSV</button>
+                <button type="button" disabled={!data.activity?.length} onClick={handleExportActivityCsv}>상세 활동 CSV ({data.activity?.length ?? 0})</button>
               </div>
               {!data.reviewers.length && <p className="review-admin-empty">등록된 검토자가 없습니다.</p>}
               <div className="review-admin-reviewer-list">
@@ -455,7 +623,8 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                       onClick={() => setReviewerId(person.id)}
                     >
                       <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
-                      <span>배정 {person.assigned} · 완료 {person.completed} · 남음 {person.assigned - person.completed}{person.pending ? ` · 재검토 ${person.pending}` : ""}</span>
+                      <span>배정 {person.assigned} · 완료 {person.completed} (오늘 {person.today_completed ?? 0}) · 남음 {person.assigned - person.completed}{person.pending ? ` · 재검토 ${person.pending}` : ""}</span>
+                      <span>불량 {person.fail_count ?? 0} · 개선 {person.improve_count ?? 0} · 합격 {person.pass_count ?? 0} · 평균 {formatDurationSeconds(person.avg_seconds)}</span>
                     </button>
                   );
                 })}

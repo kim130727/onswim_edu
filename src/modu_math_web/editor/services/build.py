@@ -352,9 +352,10 @@ def compile_problem_artifacts(problem_paths, *, include_svg: bool = True) -> dic
                 slot_id for slot_id in deleted_slots if isinstance(slot_id, str)
             }
         if pruned:
-            editor_overrides_path.write_text(
+            from .dsl_patch import _write_text_resilient
+            _write_text_resilient(
+                editor_overrides_path,
                 json.dumps(editor_overrides, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
             )
         layout = apply_editor_overrides(layout, editor_overrides)
 

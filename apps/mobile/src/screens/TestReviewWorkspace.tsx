@@ -1,8 +1,92 @@
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { normalizeProblemContent, type StudentProblemContent } from "@modu/student-renderer";
 import { StaticStudentApiClient } from "../services/staticApi";
 import { PracticeLearningScreen } from "./PracticeLearningScreen";
 import "./testReview.css";
+
+interface ReviewAnswerEntry {
+  label: string;
+  value: string;
+  unit?: string;
+}
+
+interface ReviewAnswerGuide {
+  entries: ReviewAnswerEntry[];
+  orderInsensitive: boolean;
+}
+
+function formatAnswerToken(raw: unknown, choiceMap: Map<string, string>): string {
+  if (raw === null || raw === undefined) return "";
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    const obj = raw as Record<string, unknown>;
+    const inner = obj.label ?? obj.value ?? obj.answer ?? obj.choice_id ?? obj.id;
+    if (inner !== undefined && inner !== raw) return formatAnswerToken(inner, choiceMap);
+    return JSON.stringify(obj);
+  }
+  const str = String(raw).trim();
+  return choiceMap.get(str) ?? str;
+}
+
+function buildReviewAnswerGuide(
+  answer: Record<string, unknown> | undefined,
+  content: StudentProblemContent | undefined,
+): ReviewAnswerGuide {
+  if (!answer) return { entries: [], orderInsensitive: false };
+  const item = content ? normalizeProblemContent(content, content.problem_id ?? 0) : null;
+  const choiceMap = new Map<string, string>();
+  for (const field of item?.fields ?? []) {
+    for (const choice of field.choices ?? []) {
+      if (choice.choice_id) choiceMap.set(choice.choice_id, choice.label || choice.value);
+      if (choice.value) choiceMap.set(choice.value, choice.label || choice.value);
+    }
+  }
+  for (const choice of item?.canvasChoices ?? []) {
+    const text = choice.label || choice.value || choice.choice_id || "";
+    if (choice.choice_id) choiceMap.set(choice.choice_id, text);
+    if (choice.value) choiceMap.set(choice.value, text);
+  }
+
+  const orderInsensitive = Boolean(answer.order_insensitive || answer.accept_any_order || answer.unordered);
+  const rawList = Array.isArray(answer.values)
+    ? answer.values
+    : Array.isArray(answer.answers)
+      ? answer.answers
+      : Array.isArray(answer.choice_ids)
+        ? answer.choice_ids
+        : null;
+
+  if (rawList && rawList.length > 0) {
+    return {
+      orderInsensitive,
+      entries: rawList.map((entry, index) => {
+        const field = item?.fields?.[index];
+        return {
+          label: field?.label || (rawList.length === 1 ? "정답" : `답 ${index + 1}`),
+          value: formatAnswerToken(entry, choiceMap),
+          unit: field?.unit || (rawList.length === 1 ? item?.unit : undefined) || undefined,
+        };
+      }),
+    };
+  }
+
+  const single = answer.choice_id ?? answer.value ?? answer.answer ?? answer.expected;
+  if (single !== undefined && single !== null && String(single).trim() !== "") {
+    const field = item?.fields?.[0];
+    return {
+      orderInsensitive,
+      entries: [
+        {
+          label: field?.label || "정답",
+          value: formatAnswerToken(single, choiceMap),
+          unit: field?.unit || item?.unit || undefined,
+        },
+      ],
+    };
+  }
+
+  return { entries: [], orderInsensitive };
+}
 
 const verdicts = { fail: "불량", improve: "개선 필요", pass: "합격" } as const;
 type Verdict = keyof typeof verdicts;
@@ -432,11 +516,15 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
+  const [showAnswerGuide, setShowAnswerGuide] = useState(true);
+  const [answerGuide, setAnswerGuide] = useState<ReviewAnswerGuide>({ entries: [], orderInsensitive: false });
   const version = useRef(assignment.draft_version);
   const saving = useRef(false);
   const mounted = useRef(false);
   const api = useMemo(() => new StaticStudentApiClient({ key: assignment.problem_key, language: assignment.language,
-    version: assignment.version, buildId, onLoad: setProblemState }), [assignment.problem_key, assignment.language, assignment.version, buildId]);
+    version: assignment.version, buildId, onLoad: setProblemState,
+    onAnswerLoaded: ({ answer, content }) => setAnswerGuide(buildReviewAnswerGuide(answer, content)) }),
+    [assignment.problem_key, assignment.language, assignment.version, buildId]);
   const available = item?.version === assignment.version && problemState !== "mismatch";
   const canSubmit = Boolean(available && verdict && (verdict === "pass" || note.trim())
     && (problemState === "loaded" || (problemState === "error" && verdict === "fail")));
@@ -501,13 +589,42 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
   return <>
     <div className="test-review-heading">
       <div><h1>{assignment.title}</h1><p>{assignment.batch}{assignment.original_review_id ? " · 재검토" : ""}</p></div>
-      <button type="button" className="student-btn" disabled={busy} onClick={() => void back()}>내 검토 목록</button>
+      <div className="test-review-actions">
+        <button
+          type="button"
+          className="student-btn"
+          aria-pressed={showAnswerGuide}
+          onClick={() => setShowAnswerGuide((open) => !open)}
+        >
+          {showAnswerGuide ? "정답 숨기기" : "정답 보기"}
+        </button>
+        <button type="button" className="student-btn" disabled={busy} onClick={() => void back()}>내 검토 목록</button>
+      </div>
     </div>
     {item && item.version === assignment.version && <PracticeLearningScreen api={api} review
       locale={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
       initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
         classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 0 }} />}
     {!available && <p role="alert">배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.</p>}
+    {showAnswerGuide && answerGuide.entries.length > 0 && (
+      <section className="test-review-card test-review-answer-guide" aria-label="검토용 정답 가이드">
+        <div className="test-review-batch-head">
+          <h2>정답 가이드</h2>
+          {answerGuide.orderInsensitive && <span className="test-review-progress-pill">순서 무관</span>}
+        </div>
+        <ul className="test-review-answer-list">
+          {answerGuide.entries.map((entry, idx) => (
+            <li key={`${entry.label}-${idx}`}>
+              <span className="test-review-answer-label">{entry.label}</span>
+              <strong className="test-review-answer-value">
+                {entry.value}
+                {entry.unit ? <small> {entry.unit}</small> : null}
+              </strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
     <section className="test-review-card test-review-assessment" aria-label="문항 평가">
       <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}</h2>
       <form onSubmit={(event) => { event.preventDefault(); if (verdict) void save(true).then((ok) => { if (ok) onComplete(verdict); }); }}>

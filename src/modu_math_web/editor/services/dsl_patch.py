@@ -839,6 +839,55 @@ def _path_number_bounds(d: str) -> tuple[float, float, float, float] | None:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def _write_text_resilient(path: Path, text: str) -> None:
+    """Write UTF-8 text safely across Windows/Docker Desktop bind mounts.
+
+    Docker Desktop's host filesystem bridge can raise transient Errno 22 (EINVAL),
+    Errno 16 (EBUSY), or Errno 13 (EACCES) during direct O_TRUNC writes.
+    """
+    import errno
+    import os
+    import tempfile
+    import time
+
+    encoded = text.encode("utf-8")
+    retryable = {errno.EINVAL, errno.EBUSY, errno.EACCES, errno.EAGAIN}
+    last_exc: OSError | None = None
+    for attempt in range(4):
+        try:
+            path.write_bytes(encoded)
+            return
+        except OSError as exc:
+            last_exc = exc
+            if exc.errno not in retryable:
+                raise
+            # Fallback to atomic temp-file replace in the same directory.
+            tmp_path: Path | None = None
+            try:
+                fd, tmp_name = tempfile.mkstemp(
+                    prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent)
+                )
+                tmp_path = Path(tmp_name)
+                try:
+                    os.write(fd, encoded)
+                finally:
+                    os.close(fd)
+                os.replace(tmp_path, path)
+                return
+            except OSError as replace_exc:
+                last_exc = replace_exc
+                if tmp_path is not None:
+                    try:
+                        tmp_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                if replace_exc.errno not in retryable:
+                    raise
+            time.sleep(0.05 * (attempt + 1))
+    if last_exc is not None:
+        raise last_exc
+
+
 def _editor_overrides_path(paths: Any):
     from modu_math.layout.shared_layout import override_path
     return override_path(paths.dsl_path)
@@ -1015,8 +1064,8 @@ def _save_editor_slot_override(paths: Any, target: str, fields: dict[str, Any]) 
     if not slots:
         data.pop("slots", None)
     data["version"] = 1
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    _write_text_resilient(
+        path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     )
 
 
@@ -1039,8 +1088,8 @@ def _save_editor_slot_region(paths: Any, target: str, region_id: str | None) -> 
     if not regions:
         data.pop("slot_regions", None)
     data["version"] = 1
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    _write_text_resilient(
+        path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     )
 
 
@@ -1068,8 +1117,8 @@ def _save_editor_canvas_override(paths: Any, fields: dict[str, Any]) -> None:
     if not canvas:
         data.pop("canvas", None)
     data["version"] = 1
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    _write_text_resilient(
+        path, json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     )
 
 
@@ -1082,8 +1131,8 @@ def _clear_editor_canvas_override(paths: Any) -> None:
         return
     loaded.pop("canvas", None)
     loaded["version"] = 1
-    path.write_text(
-        json.dumps(loaded, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    _write_text_resilient(
+        path, json.dumps(loaded, ensure_ascii=False, indent=2) + "\n"
     )
 
 

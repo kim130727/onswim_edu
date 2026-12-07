@@ -4,10 +4,8 @@
   "metadata": {
     "title": "지우개의 두께에 알맞은 단위 선택하기",
     "tags": [],
-    "question": "□ 안에 들어갈 알맞은 단위를 선택해 보세요.",
+    "question": "□ 안에 들어갈 알맞은 단위를 선택해 보세요.\n지우개의 두께는 약 9 (mm, cm)입니다.",
     "required_layout_ids": [
-      "slot.diagram.outer_box",
-      "slot.diagram.divider",
       "slot.diagram.eraser_shadow",
       "slot.diagram.eraser_rubber_top",
       "slot.diagram.eraser_rubber_front",
@@ -21,8 +19,7 @@
       "slot.diagram.eraser_right_inner",
       "slot.diagram.eraser_thick_line",
       "slot.diagram.eraser_thick_top",
-      "slot.diagram.eraser_thick_bottom",
-      "slot.diagram.blank"
+      "slot.diagram.eraser_thick_bottom"
     ],
     "extraction_confidence": 1.0,
     "grade": 3,
@@ -32,13 +29,14 @@
     "language": "ko-KR",
     "presentation_sources": {
       "question": [
-        "slot.stem.question"
+        "slot.stem.question",
+        "slot.diagram.sent_left"
       ],
       "instruction": [],
       "choice": [],
       "answer_prompt": []
     },
-    "presentation_prompt": "□ 안에 들어갈 알맞은 단위를 선택해 보세요."
+    "presentation_prompt": "□ 안에 들어갈 알맞은 단위를 선택해 보세요.\n지우개의 두께는 약 9 (mm, cm)입니다."
   },
   "domain": {
     "objects": [

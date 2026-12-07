@@ -47,7 +47,7 @@
       "kind": "text_box",
       "prompt": "",
       "content": {
-        "text": "8. 곧은 선을 찾아 기호를 선택하세요.",
+        "text": "곧은 선을 찾아 기호를 선택하세요.",
         "style_role": "body",
         "x": 16.0,
         "y": 16.0,
