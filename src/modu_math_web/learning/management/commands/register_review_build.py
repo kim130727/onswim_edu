@@ -24,7 +24,14 @@ class Command(BaseCommand):
         url = os.environ.get("REVIEW_APP_URL", "").rstrip("/")
         if not BUILD_ID_PATTERN.fullmatch(build_id) or urlsplit(url).scheme != "https":
             raise CommandError("A valid build ID and HTTPS REVIEW_APP_URL are required.")
-        request = Request(f"{url}/static-data/review-manifest.json?build={build_id}", headers={"Cache-Control": "no-cache"})
+        request = Request(
+            f"{url}/static-data/review-manifest.json?build={build_id}",
+            headers={
+                "Accept": "application/json",
+                "Cache-Control": "no-cache",
+                "User-Agent": "OnswimEdu-ReviewBuildVerifier/1.0",
+            },
+        )
         try:
             with urlopen(request, timeout=12) as response:
                 manifest = json.load(response)
