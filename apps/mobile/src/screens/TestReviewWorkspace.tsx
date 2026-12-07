@@ -27,6 +27,29 @@ interface BuildItem {
   language: string;
   version: string;
   static_id: number;
+  grade?: string | null;
+  category?: string | null;
+}
+
+function formatGradeLabel(grade?: string | null): string {
+  const trimmed = (grade ?? "").trim();
+  if (!trimmed) return "학년 미지정";
+  return /^\d+$/.test(trimmed) ? `${trimmed}학년` : trimmed;
+}
+
+function formatCategoryLabel(category?: string | null): string {
+  const trimmed = (category ?? "").trim();
+  if (!trimmed) return "단원 미지정";
+  return trimmed.replace(/_/g, " · ");
+}
+
+function compareGradeKeys(a: string, b: string): number {
+  const na = Number(a);
+  const nb = Number(b);
+  if (Number.isFinite(na) && Number.isFinite(nb) && a !== "" && b !== "") return na - nb;
+  if (!a) return 1;
+  if (!b) return -1;
+  return a.localeCompare(b, "ko");
 }
 
 interface WorkspaceData {
@@ -237,6 +260,7 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   const [selected, setSelected] = useState<number>();
   const [logoutError, setLogoutError] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "done">("all");
   const refresh = useCallback(() => {
     setError("");
     return loadWorkspace(client).then(setData).catch((reason) => setError(displayError(reason)));
@@ -249,8 +273,13 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   const pending = assignments.filter((assignment) => !assignment.verdict && items.get(itemKey(assignment))?.version === assignment.version);
   const resume = [...pending].filter((assignment) => assignment.opened_at)
     .sort((a, b) => (b.opened_at ?? "").localeCompare(a.opened_at ?? ""))[0] ?? pending[0];
+  const filteredAssignments = assignments.filter((row) => {
+    if (statusFilter === "pending") return !row.verdict;
+    if (statusFilter === "done") return Boolean(row.verdict);
+    return true;
+  });
   const byBatch = new Map<string, Assignment[]>();
-  for (const assignment of assignments) {
+  for (const assignment of filteredAssignments) {
     const batch = byBatch.get(assignment.batch) ?? [];
     batch.push(assignment);
     byBatch.set(assignment.batch, batch);
@@ -288,19 +317,105 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
     {logoutError && <p role="alert">{logoutError}</p>}
     {error ? <p role="alert">{error} <button className="student-btn" onClick={() => void refresh()}>다시 불러오기</button></p>
       : !data ? <p role="status">내 검토 불러오는 중…</p> : <>
-        {resume && <button className="student-btn primary" onClick={() => setSelected(resume.id)}>이어서 검토</button>}
+        <div className="test-review-toolbar">
+          {resume && <button type="button" className="student-btn primary" onClick={() => setSelected(resume.id)}>이어서 검토</button>}
+          {assignments.length > 0 && (
+            <div className="test-review-filter-chips" role="group" aria-label="문항 상태 필터">
+              <button type="button" className={`test-review-chip${statusFilter === "all" ? " is-active" : ""}`} onClick={() => setStatusFilter("all")}>
+                전체 ({assignments.length})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "pending" ? " is-active" : ""}`} onClick={() => setStatusFilter("pending")}>
+                미검토 ({assignments.filter((row) => !row.verdict).length})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "done" ? " is-active" : ""}`} onClick={() => setStatusFilter("done")}>
+                완료 ({assignments.filter((row) => row.verdict).length})
+              </button>
+            </div>
+          )}
+        </div>
         {!assignments.length && <p>배정된 문항이 없습니다.</p>}
-        {[...byBatch].map(([batch, rows]) => <section key={batch} className="test-review-card">
-          <h2>{batch} <small>{rows.filter((row) => row.verdict).length}/{rows.length}</small></h2>
-          <ul className="test-review-list">{rows.map((row) => {
-            const available = items.get(itemKey(row))?.version === row.version;
-            return <li key={row.id}>
-              <div>{row.title}<small>{row.language.toUpperCase()} · {row.verdict ? verdicts[row.verdict] : row.original_review_id ? "재검토 대기" : "미검토"}</small></div>
-              {!row.verdict && (available ? <button className="student-btn" onClick={() => setSelected(row.id)} aria-label={`${row.title} 열기`}>열기</button>
-                : <span>배정 버전 확인 필요</span>)}
-            </li>;
-          })}</ul>
-        </section>)}
+        {assignments.length > 0 && !filteredAssignments.length && <p>선택한 조건에 맞는 문항이 없습니다.</p>}
+        {[...byBatch].map(([batch, rows]) => {
+          const byGrade = new Map<string, Map<string, Assignment[]>>();
+          for (const row of rows) {
+            const meta = items.get(itemKey(row));
+            const gradeKey = (meta?.grade ?? "").trim();
+            const catKey = (meta?.category ?? "").trim();
+            const catMap = byGrade.get(gradeKey) ?? new Map<string, Assignment[]>();
+            const list = catMap.get(catKey) ?? [];
+            list.push(row);
+            catMap.set(catKey, list);
+            byGrade.set(gradeKey, catMap);
+          }
+          const sortedGrades = [...byGrade.entries()].sort(([a], [b]) => compareGradeKeys(a, b));
+          const batchDone = rows.filter((row) => row.verdict).length;
+          const firstPendingGrade = sortedGrades.find(([, cats]) =>
+            [...cats.values()].some((list) => list.some((row) => !row.verdict)))?.[0] ?? sortedGrades[0]?.[0];
+
+          return (
+            <section key={batch} className="test-review-card test-review-batch">
+              <div className="test-review-batch-head">
+                <h2>{batch}</h2>
+                <span className="test-review-progress-pill">{batchDone} / {rows.length} 완료</span>
+              </div>
+              <div className="test-review-tree">
+                {sortedGrades.map(([gradeKey, catMap]) => {
+                  const gradeRows = [...catMap.values()].flat();
+                  const gradeDone = gradeRows.filter((row) => row.verdict).length;
+                  const sortedCats = [...catMap.entries()].sort(([a], [b]) => a.localeCompare(b, "ko"));
+                  const firstPendingCat = sortedCats.find(([, list]) => list.some((row) => !row.verdict))?.[0] ?? sortedCats[0]?.[0];
+                  const openGradeByDefault = sortedGrades.length === 1 || gradeKey === firstPendingGrade;
+
+                  return (
+                    <details key={gradeKey || "__none__"} className="test-review-grade-node" open={openGradeByDefault}>
+                      <summary className="test-review-grade-summary">
+                        <span className="test-review-node-title">{formatGradeLabel(gradeKey)}</span>
+                        <span className="test-review-node-meta">
+                          {sortedCats.length}단원 · {gradeDone}/{gradeRows.length}
+                        </span>
+                      </summary>
+                      <div className="test-review-cat-list">
+                        {sortedCats.map(([catKey, catRows]) => {
+                          const catDone = catRows.filter((row) => row.verdict).length;
+                          const openCatByDefault = sortedCats.length === 1 || (openGradeByDefault && catKey === firstPendingCat);
+
+                          return (
+                            <details key={catKey || "__none__"} className="test-review-cat-node" open={openCatByDefault}>
+                              <summary className="test-review-cat-summary">
+                                <span className="test-review-node-title">{formatCategoryLabel(catKey)}</span>
+                                <span className="test-review-node-meta">{catDone}/{catRows.length}</span>
+                              </summary>
+                              <ul className="test-review-list">
+                                {catRows.map((row) => {
+                                  const available = items.get(itemKey(row))?.version === row.version;
+                                  return (
+                                    <li key={row.id}>
+                                      <div>
+                                        {row.title}
+                                        <small>
+                                          {row.language.toUpperCase()} · {row.verdict ? verdicts[row.verdict] : row.original_review_id ? "재검토 대기" : "미검토"}
+                                        </small>
+                                      </div>
+                                      {!row.verdict && (available ? (
+                                        <button type="button" className="student-btn" onClick={() => setSelected(row.id)} aria-label={`${row.title} 열기`}>열기</button>
+                                      ) : (
+                                        <span>배정 버전 확인 필요</span>
+                                      ))}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </details>
+                          );
+                        })}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </>}
   </>;
 }

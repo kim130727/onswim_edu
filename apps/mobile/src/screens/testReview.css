@@ -30,7 +30,146 @@
 .test-review-list li > .student-btn,
 .test-review-list li > span { flex: 0 0 auto; white-space: nowrap; }
 .test-review-list li > .student-btn { min-width: 64px; padding-inline: 14px; justify-content: center; }
-.test-review-list li small { display: block; margin-top: 2px; }
+.test-review-list small { display: block; margin-top: 2px; }
+
+/* Toolbar & status filter chips */
+.test-review-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.test-review-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.test-review-chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--mm-color-border-strong);
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.test-review-chip.is-active {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+}
+
+/* Batch -> Grade -> Category hierarchical tree */
+.test-review-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.test-review-progress-pill {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--mm-color-primary-hover);
+  background: var(--mm-color-primary-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.test-review-tree {
+  display: grid;
+  gap: 10px;
+}
+
+.test-review-grade-node {
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: var(--mm-p-radius-sm);
+  background: var(--mm-color-bg-subtle);
+  overflow: hidden;
+}
+
+.test-review-grade-summary,
+.test-review-cat-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.test-review-grade-summary::-webkit-details-marker,
+.test-review-cat-summary::-webkit-details-marker {
+  display: none;
+}
+
+.test-review-grade-summary::before,
+.test-review-cat-summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 6px;
+  transition: transform 0.16s ease;
+  color: var(--mm-color-text-secondary);
+}
+
+.test-review-grade-node[open] > .test-review-grade-summary::before,
+.test-review-cat-node[open] > .test-review-cat-summary::before {
+  transform: rotate(90deg);
+}
+
+.test-review-grade-summary {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.test-review-node-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: keep-all;
+}
+
+.test-review-node-meta {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--mm-color-text-secondary);
+  white-space: nowrap;
+}
+
+.test-review-cat-list {
+  display: grid;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.test-review-cat-node {
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: var(--mm-p-radius-xs);
+  background: var(--mm-color-bg-surface);
+  overflow: hidden;
+}
+
+.test-review-cat-summary {
+  font-size: 0.94rem;
+  font-weight: 650;
+  padding: 8px 12px;
+}
+
+.test-review-cat-node .test-review-list {
+  padding: 0 12px 4px;
+}
 .test-review-assessment summary { min-height: 48px; align-content: center; cursor: pointer; font-weight: 700; }
 .test-review-assessment form, .test-review-assessment fieldset { display: grid; gap: var(--mm-p-space-4); }
 .test-review-assessment fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
