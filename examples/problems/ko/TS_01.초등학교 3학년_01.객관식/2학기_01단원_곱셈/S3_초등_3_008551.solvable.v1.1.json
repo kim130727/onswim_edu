@@ -77,8 +77,74 @@
     }
   ],
   "answer": {
-    "value": 5390,
+    "value": "77 × 70",
     "unit": "",
-    "derived_from": "step.2"
+    "derived_from": "step.2",
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "5390"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.a",
+            "text": "83 × 60",
+            "correct": false,
+            "label": "1",
+            "sourceRefs": []
+          },
+          {
+            "id": "slot.choice.b",
+            "text": "77 × 70",
+            "correct": true,
+            "label": "2",
+            "sourceRefs": []
+          },
+          {
+            "id": "slot.choice.c",
+            "text": "95 × 40",
+            "correct": false,
+            "label": "3",
+            "sourceRefs": []
+          }
+        ]
+      }
+    },
+    "choices": [
+      {
+        "id": "slot.choice.a",
+        "label": "1",
+        "text": "83 × 60",
+        "source_refs": []
+      },
+      {
+        "id": "slot.choice.b",
+        "label": "2",
+        "text": "77 × 70",
+        "source_refs": []
+      },
+      {
+        "id": "slot.choice.c",
+        "label": "3",
+        "text": "95 × 40",
+        "source_refs": []
+      }
+    ],
+    "answer_key": [
+      {
+        "id": "slot.choice.b",
+        "value": "77 × 70"
+      }
+    ],
+    "blanks": []
   }
 }

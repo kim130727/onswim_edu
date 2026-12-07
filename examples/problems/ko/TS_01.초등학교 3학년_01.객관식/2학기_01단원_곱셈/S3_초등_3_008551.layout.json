@@ -14,11 +14,7 @@
       "role": "stem",
       "flow": "absolute",
       "slot_ids": [
-        "slot.choice.box",
-        "slot.q.text",
-        "slot.choice.a",
-        "slot.choice.b",
-        "slot.choice.c"
+        "slot.q.text"
       ]
     }
   ],
@@ -33,60 +29,10 @@
         "x": 59.0,
         "y": 56.0,
         "font_size": 28,
-        "fill": "#111111"
-      }
-    },
-    {
-      "id": "slot.choice.box",
-      "kind": "rect",
-      "prompt": "",
-      "content": {
-        "x": 75.993,
-        "y": 100.0,
-        "width": 744.0,
-        "height": 79.0,
-        "stroke": "#A79CDC",
-        "stroke_width": 2.0,
-        "fill": "#D9DDF3"
-      }
-    },
-    {
-      "id": "slot.choice.a",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "83 × 60",
-        "style_role": "choice",
-        "x": 163.993,
-        "y": 148.0,
-        "font_size": 28,
-        "fill": "#111111"
-      }
-    },
-    {
-      "id": "slot.choice.b",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "77 × 70",
-        "style_role": "choice",
-        "x": 404.993,
-        "y": 148.0,
-        "font_size": 28,
-        "fill": "#111111"
-      }
-    },
-    {
-      "id": "slot.choice.c",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "95 × 40",
-        "style_role": "choice",
-        "x": 651.993,
-        "y": 148.0,
-        "font_size": 28,
-        "fill": "#111111"
+        "fill": "#111111",
+        "semantic_role": "question",
+        "semantic_role_source": "inferred",
+        "font_family": "\"Noto Sans KR\", sans-serif"
       }
     }
   ],
@@ -95,10 +41,6 @@
   "diagrams": [],
   "reading_order": [
     "region.stem",
-    "slot.choice.box",
-    "slot.q.text",
-    "slot.choice.a",
-    "slot.choice.b",
-    "slot.choice.c"
+    "slot.q.text"
   ]
 }

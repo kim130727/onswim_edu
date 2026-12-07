@@ -1,0 +1,15 @@
+{
+  "slots": {
+    "slot.q.text": {
+      "font_family": "\"Noto Sans KR\", sans-serif"
+    }
+  },
+  "version": 1,
+  "deleted_slots": [
+    "slot.choice.box",
+    "slot.choice",
+    "slot.choice.a",
+    "slot.choice.b",
+    "slot.choice.c"
+  ]
+}

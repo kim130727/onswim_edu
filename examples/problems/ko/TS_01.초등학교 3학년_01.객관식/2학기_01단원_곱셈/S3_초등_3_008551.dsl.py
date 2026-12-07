@@ -228,3 +228,23 @@ SOLVABLE = {
 
 
 SEMANTIC_ANSWER = SOLVABLE["answer"]
+EDITOR_ANSWER_REVIEW = {'mode': 'choice',
+ 'show_canvas': True,
+ 'status': 'pending',
+ 'note': '',
+ 'answers': [{'value': '5390'}],
+ 'choices': [{'id': 'slot.choice.a',
+              'text': '83 × 60',
+              'correct': False,
+              'label': '1',
+              'sourceRefs': []},
+             {'id': 'slot.choice.b',
+              'text': '77 × 70',
+              'correct': True,
+              'label': '2',
+              'sourceRefs': []},
+             {'id': 'slot.choice.c',
+              'text': '95 × 40',
+              'correct': False,
+              'label': '3',
+              'sourceRefs': []}]}
