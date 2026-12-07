@@ -1,0 +1,9 @@
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:${MODU_WEB_PORT:-8080}:8000"
+    environment:
+      MODU_LOCAL_EDITOR_LOGIN: "true"
+      MODU_WEB_PORT: ${MODU_WEB_PORT:-8080}
+      MODU_LOCAL_EDITOR_USERNAME: ${MODU_LOCAL_EDITOR_USERNAME:-}
+      MODU_LOCAL_EDITOR_PASSWORD: ${MODU_LOCAL_EDITOR_PASSWORD:-}

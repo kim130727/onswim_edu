@@ -89,6 +89,26 @@ docker compose exec web python manage.py sync_problems
 
 Chrome이나 Edge에서 다음 주소를 엽니다.
 
+## 개인 PC에서 검토 기록 자동 로그인
+
+Docker로 각각 실행하는 개인 PC에서 아래 설정을 한 번씩 적용합니다. 프로젝트의
+`.env`에 그 PC의 Django 에디터에서 사용하는 교사 또는 관리자 계정을 입력합니다.
+
+```dotenv
+MODU_LOCAL_EDITOR_USERNAME='교사 또는 관리자 아이디'
+MODU_LOCAL_EDITOR_PASSWORD='그 계정의 비밀번호'
+```
+
+프로젝트 폴더에서 웹 컨테이너를 실행합니다.
+
+```powershell
+docker compose -f compose.yaml -f compose.local-login.yaml up -d web
+```
+
+[웹 에디터](http://localhost:8080/editor-konva/)를 열면 검토 기록에 자동으로 로그인합니다.
+포트를 변경한 경우 해당 포트로 접속하세요. 이 구성의 에디터는 해당 PC의
+`localhost`에서 접속할 수 있습니다. 이후에도 위 명령으로 시작하면 자동 로그인 설정이 적용됩니다.
+
 ### Konva 웹 에디터
 
 ```text

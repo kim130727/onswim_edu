@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{% static 'editor_next/konva_assets/editor-konva.css' %}?v={{ editor_asset_version }}">
 </head>
 <body>
-  <div id="root" data-editor-mode="konva" data-local-editor="{{ local_editor|yesno:'true,false' }}" data-student-app-version="{{ student_app_version }}"></div>
+  <div id="root" data-editor-mode="konva" data-local-editor="{{ local_editor|yesno:'true,false' }}" data-student-app-version="{{ student_app_version }}"{% if local_editor_login %} data-local-login-csrf="{{ csrf_token }}"{% endif %}></div>
   <script type="module" src="{% static 'editor_next/konva_assets/editor-konva.js' %}?v={{ editor_asset_version }}"></script>
 </body>
 </html>
