@@ -194,7 +194,11 @@
 @media (max-width: 700px) {
   .reviewer-report-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 14px; }
   .reviewer-report-header, .reviewer-report-body { padding: 12px; }
-  .reviewer-report-header { flex-wrap: wrap; }
+  .reviewer-report-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .reviewer-report-person, .reviewer-report-actions { gap: 6px; }
+  .reviewer-report-person .reviewer-avatar { width: 42px; height: 42px; }
+  .reviewer-report-person h2 span { display: block; }
+  .reviewer-photo summary { padding-inline: 6px; font-size: .77rem; }
   .reviewer-report-card, .reviewer-stats > div { padding: 12px; }
   .reviewer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reviewer-report-columns { grid-template-columns: minmax(0, 1fr); }

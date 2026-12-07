@@ -34,10 +34,17 @@ export function ReviewerHeatmap({ year, days, selected, onSelect }: {
     const area = scroller.current;
     const cell = highlighted.current;
     if (!area || !cell) return;
-    const frame = area.getBoundingClientRect();
-    const bounds = cell.getBoundingClientRect();
-    if (bounds.left < frame.left) area.scrollLeft += bounds.left - frame.left - 5;
-    if (bounds.right > frame.right) area.scrollLeft += bounds.right - frame.right + 5;
+    function revealDay() {
+      if (!area || !cell) return;
+      const frame = area.getBoundingClientRect();
+      const bounds = cell.getBoundingClientRect();
+      if (bounds.left < frame.left) area.scrollLeft += bounds.left - frame.left - 5;
+      if (bounds.right > frame.right) area.scrollLeft += bounds.right - frame.right + 5;
+    }
+    revealDay();
+    const observer = new ResizeObserver(revealDay);
+    observer.observe(area);
+    return () => observer.disconnect();
   }, [activeDay]);
 
   return <div className="ux u151">
