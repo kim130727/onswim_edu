@@ -31,13 +31,16 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
   };
 
   const allInputFields = item.fields.length > 1 && item.fields.every((f) => f.choices.length === 0);
+  const hasSubPrompts = item.fields.some((f) => Boolean(f.label && f.label.trim().length >= 6));
 
   const fields = (
     <div
       className="modu-answer-panel modu-keypad-subject"
       style={
         allInputFields
-          ? { display: "flex", flexDirection: "row", flexWrap: "wrap", gap: "10px 18px", alignItems: "flex-end" }
+          ? hasSubPrompts
+            ? { display: "flex", flexDirection: "column", gap: "14px", alignItems: "stretch" }
+            : { display: "flex", flexDirection: "row", flexWrap: "wrap", gap: "10px 18px", alignItems: "flex-end" }
           : undefined
       }
     >
@@ -72,7 +75,7 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
               : "..."
             : translateStudent(locale, "write");
 
-        const showFieldLabel = item.fields.length > 1;
+        const showFieldLabel = item.fields.length > 1 || Boolean(field.label?.trim());
 
         return (
           <div key={`${field.id}-${index}`} className="modu-answer-field">

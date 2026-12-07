@@ -734,7 +734,7 @@ export function KonvaStage({
             <small>지문을 클릭하면 이 자리에서 바로 수정할 수 있습니다.</small>
           </div>
           {promptShapes.length ? promptShapes.map((shape) => {
-            const roleLabel = shape.semanticRole === "instruction" ? "풀이 지시문" : "문제 지문";
+            const roleLabel = "문제 지문";
             const isEditing = editingPromptId === shape.id;
             if (isEditing) {
               const commit = () => {

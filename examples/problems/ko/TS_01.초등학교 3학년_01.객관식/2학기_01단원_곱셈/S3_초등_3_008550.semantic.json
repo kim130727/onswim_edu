@@ -8,13 +8,23 @@
       "곱셈",
       "수비교"
     ],
-    "question": "□ 안의 수가 다른 하나를 찾아 기호를 선택해보세요.",
-    "required_layout_ids": [
-      "slot.box"
-    ],
+    "question": "□ 안의 수가 다른 하나를 찾아 기호를 선택해보세요.\nㄱ. 60 × 40 = □ 00\nㄴ. 90 × 30 = □ 00\nㄷ. 30 × 80 = □ 00",
+    "required_layout_ids": [],
     "extraction_confidence": 1.0,
     "language": "ko",
-    "instruction": "세 보기의 곱셈 결과를 비교해 다른 하나의 기호를 찾는다."
+    "instruction": "세 보기의 곱셈 결과를 비교해 다른 하나의 기호를 찾는다.",
+    "presentation_sources": {
+      "question": [
+        "slot.q.text",
+        "slot.choice.1",
+        "slot.choice.2",
+        "slot.choice.3"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "□ 안의 수가 다른 하나를 찾아 기호를 선택해보세요.\nㄱ. 60 × 40 = □ 00\nㄴ. 90 × 30 = □ 00\nㄷ. 30 × 80 = □ 00"
   },
   "domain": {
     "objects": [
@@ -72,6 +82,7 @@
     "blanks": [],
     "choices": [],
     "answer_key": [],
+    "confidence": 1.0,
     "target": {
       "type": "choice_symbol",
       "description": "□ 안의 수가 다른 보기의 기호"

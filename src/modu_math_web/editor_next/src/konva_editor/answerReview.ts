@@ -247,7 +247,7 @@ export interface AnswerReviewSettings {
   accept_any_order?: boolean;
   status: "pending" | "needs_changes" | "verified";
   note: string;
-  answers: { value: string; ref?: string; unit?: string }[];
+  answers: { value: string; ref?: string; unit?: string; label?: string }[];
   choices: AnswerChoiceReview[];
   groups?: { id: string; label: string; choices: string[]; correct_index: number; source_refs?: string[] }[];
 }

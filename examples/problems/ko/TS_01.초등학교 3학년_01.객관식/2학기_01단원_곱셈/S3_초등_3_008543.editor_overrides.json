@@ -5,16 +5,18 @@
       "font_family": "\"Noto Sans KR\", sans-serif"
     },
     "slot.box.eq1": {
-      "font_family": "\"Noto Sans KR\", sans-serif"
+      "font_family": "\"Noto Sans KR\", sans-serif",
+      "x": 408.68,
+      "y": 95.73
     },
     "slot.box.eq2": {
-      "x": 373.5,
-      "y": 164.82,
+      "x": 410.55,
+      "y": 149.3,
       "font_family": "\"Noto Sans KR\", sans-serif"
     },
     "slot.box.eq3": {
-      "x": 530.02,
-      "y": 163.3,
+      "x": 411.31,
+      "y": 201.48,
       "font_family": "\"Noto Sans KR\", sans-serif"
     },
     "slot.choice.1": {

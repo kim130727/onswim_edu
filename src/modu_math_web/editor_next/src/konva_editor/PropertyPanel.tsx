@@ -472,13 +472,6 @@ function TextPlacementFields({ shapes, onChange }: { shapes: EditorShape[]; onCh
       </div>
       <p aria-live="polite">{mixed ? "표시 위치가 서로 다릅니다. 버튼을 누르면 한 번에 변경됩니다." : options.find((option) => option.role === current)?.hint ?? `기존 역할: ${texts[0].semanticRole}`}</p>
       {shapes.length > texts.length ? <p>함께 선택한 도형은 변경하지 않습니다.</p> : null}
-      <details>
-        <summary>지문 · 풀이 지시문 구분</summary>
-        <div className="konva-placement-buttons" role="group" aria-label="상단 문장 역할">
-          <button type="button" aria-pressed={texts.every((text) => text.semanticRole === "question")} onClick={() => onChange("question")}>문제 지문</button>
-          <button type="button" aria-pressed={texts.every((text) => text.semanticRole === "instruction")} onClick={() => onChange("instruction")}>풀이 지시문</button>
-        </div>
-      </details>
       <p>Shift + 클릭으로 여러 글자를 선택해 한 번에 지정할 수 있습니다.</p>
     </div>
   );

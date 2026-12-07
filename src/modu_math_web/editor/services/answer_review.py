@@ -108,6 +108,7 @@ def normalize_review(value):
         not isinstance(a, dict) or not isinstance(a.get("value"), str)
         or not a["value"].strip() or not isinstance(a.get("ref", ""), str)
         or not isinstance(a.get("unit", ""), str) or len(a.get("unit", "")) > 100
+        or not isinstance(a.get("label", ""), str) or len(a.get("label", "")) > 300
         for a in answers
     ):
         raise ValueError("각 입력 항목의 정답을 입력하세요.")
@@ -286,6 +287,7 @@ def apply_answer_review(
             keys = [
                 {
                     "value": a["value"],
+                    **({"label": a["label"].strip()} if a.get("label", "").strip() else {}),
                     **({"unit": a["unit"].strip()} if a.get("unit", "").strip() else {}),
                     **(
                         {"slot_id": a["ref"]}

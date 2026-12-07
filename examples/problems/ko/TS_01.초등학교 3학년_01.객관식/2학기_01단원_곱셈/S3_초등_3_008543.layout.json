@@ -62,8 +62,8 @@
       "content": {
         "text": "ㄱ. 4 × 28",
         "style_role": "body",
-        "x": 212.998,
-        "y": 165.0,
+        "x": 408.68,
+        "y": 95.73,
         "font_size": 28,
         "fill": "#111111",
         "semantic_role": "canvas",
@@ -78,8 +78,8 @@
       "content": {
         "text": "ㄴ. 3 × 34",
         "style_role": "body",
-        "x": 373.5,
-        "y": 164.82,
+        "x": 410.55,
+        "y": 149.3,
         "font_size": 28,
         "fill": "#111111",
         "semantic_role": "canvas",
@@ -94,8 +94,8 @@
       "content": {
         "text": "ㄷ. 2 × 76",
         "style_role": "body",
-        "x": 530.02,
-        "y": 163.3,
+        "x": 411.31,
+        "y": 201.48,
         "font_size": 28,
         "fill": "#111111",
         "semantic_role": "canvas",

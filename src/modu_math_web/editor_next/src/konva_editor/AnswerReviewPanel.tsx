@@ -469,7 +469,30 @@ export function AnswerReviewPanel({
                       />
                     )}
                   </label>
-                  {settings.mode !== "ox" ? <label className="review-answer-unit">단위 (선택)<input aria-label={`답 ${index + 1} 단위`} placeholder="예: cm" value={answer.unit ?? ""} maxLength={100} onChange={event => update({ answers: inputAnswers.map((item, i) => i === index ? { ...item, unit: event.target.value } : item) })} /></label> : null}
+                  {settings.mode !== "ox" ? (
+                    <>
+                      <label className="review-answer-unit">
+                        단위 (선택)
+                        <input
+                          aria-label={`답 ${index + 1} 단위`}
+                          placeholder="예: cm"
+                          value={answer.unit ?? ""}
+                          maxLength={100}
+                          onChange={event => update({ answers: inputAnswers.map((item, i) => i === index ? { ...item, unit: event.target.value } : item) })}
+                        />
+                      </label>
+                      <label className="review-answer-label" style={{ gridColumn: "1 / -1", width: "100%" }}>
+                        소문제 지문 (선택)
+                        <input
+                          aria-label={`답 ${index + 1} 소문제 지문`}
+                          placeholder="예: (1) 낱개 모형끼리 더하면 몇 개입니까?"
+                          value={answer.label ?? ""}
+                          maxLength={300}
+                          onChange={event => update({ answers: inputAnswers.map((item, i) => i === index ? { ...item, label: event.target.value } : item) })}
+                        />
+                      </label>
+                    </>
+                  ) : null}
                   <button type="button" onClick={() => update({ answers: settings.answers.filter((_, i) => i !== index) })}>
                     삭제
                   </button>
@@ -805,7 +828,7 @@ export function AnswerReviewPanel({
 
                 <div className="test-solve-box">
                   {inputAnswers.map((answer, index) => <label key={index}>
-                    학생 답안 {index + 1}
+                    {answer.label?.trim() || `학생 답안 ${index + 1}`}
                     <span className="review-answer-input-with-unit">
                       <input
                         aria-label={`학생 답안 ${index + 1}`}
