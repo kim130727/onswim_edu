@@ -35,7 +35,7 @@ it("resumes a saved note and only advances after the versioned submission succee
   render(<TestReviewWorkspace />);
   fireEvent.click(await screen.findByRole("button", { name: "이어서 검토" }));
   await screen.findByText("문제를 풀어 보세요.");
-  fireEvent.click(screen.getByText("평가 열기 · 개선 필요"));
+  expect(screen.getByText("문항 평가 · 개선 필요")).toBeTruthy();
   expect(screen.getByRole("textbox", { name: /검토 메모/ })).toHaveValue("제출 버튼이 가려짐");
   expect(screen.getByRole("radio", { name: "개선 필요" })).toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "저장 후 다음" }));

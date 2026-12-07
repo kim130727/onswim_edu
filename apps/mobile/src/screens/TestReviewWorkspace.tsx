@@ -432,7 +432,6 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
-  const [assessmentOpen, setAssessmentOpen] = useState(() => window.matchMedia?.("(min-width: 768px)").matches ?? false);
   const version = useRef(assignment.draft_version);
   const saving = useRef(false);
   const mounted = useRef(false);
@@ -509,9 +508,8 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
       initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
         classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 0 }} />}
     {!available && <p role="alert">배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.</p>}
-    <details className="test-review-card test-review-assessment" open={assessmentOpen}
-      onToggle={(event) => setAssessmentOpen(event.currentTarget.open)}>
-      <summary>평가 열기 {verdict && `· ${verdicts[verdict]}`}</summary>
+    <section className="test-review-card test-review-assessment" aria-label="문항 평가">
+      <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}</h2>
       <form onSubmit={(event) => { event.preventDefault(); if (verdict) void save(true).then((ok) => { if (ok) onComplete(verdict); }); }}>
         <fieldset>
           <legend>문항 판정</legend>
@@ -532,6 +530,6 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
           <button className="student-btn primary" disabled={!canSubmit || busy || conflict}>저장 후 다음</button>
         </div>
       </form>
-    </details>
+    </section>
   </>;
 }
