@@ -65,6 +65,7 @@ export interface ReviewAdminData {
     id: string;
     display_name: string;
     active: boolean;
+    avatar_data?: string | null;
     can_review_all?: boolean;
     assigned: number;
     completed: number;
@@ -105,6 +106,46 @@ export function editReview(problemId: string, data:
 
 export function loadReviewAdmin() {
   return requestJson<ReviewAdminData>("/api/editor/reviews/admin/");
+}
+
+export type ReviewVerdict = keyof typeof verdictLabels;
+export type ReviewCounts = Record<ReviewVerdict, number>;
+
+export interface ReviewerReport {
+  current_year: number;
+  years: number[];
+  days: { day: string; verdict: ReviewVerdict; count: number; retests: number }[];
+  categories: Record<string, ReviewCounts>;
+  problem_types: Record<string, ReviewCounts>;
+}
+
+export interface ReviewerEntry extends Omit<ReviewActivityRow, "reviewer_name" | "opened_at"> {
+  category: string | null;
+  grade: string | null;
+  problem_type: string | null;
+  original_verdict: ReviewVerdict | null;
+  editor_notes: { id: number; editor_name: string; note: string; created_at: string; previous: boolean }[];
+}
+
+function reviewerPath(reviewerId: string) {
+  return `/api/editor/reviews/admin/reviewers/${encodeURIComponent(reviewerId)}/`;
+}
+
+export function loadReviewerReport(reviewerId: string, year: number, signal: AbortSignal) {
+  return requestJson<ReviewerReport>(`${reviewerPath(reviewerId)}?year=${year}`, { signal });
+}
+
+export function loadReviewerEntries(reviewerId: string, query: URLSearchParams, signal: AbortSignal) {
+  return requestJson<{ entries: ReviewerEntry[]; has_more: boolean }>(
+    `${reviewerPath(reviewerId)}?${query}`, { signal },
+  );
+}
+
+export function saveReviewerAvatar(reviewerId: string, avatarData: string | null) {
+  return requestJson<{ avatar_data: string | null }>(reviewerPath(reviewerId), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ avatar_data: avatarData }),
+  });
 }
 
 export function saveReviewAdmin(data:

@@ -1860,6 +1860,7 @@ export function EditorKonva() {
               theme={editorTheme}
               review={activeReview}
               reviewSummary={reviewSummaries?.[selectedProblemId]}
+              isReviewAdmin={canManageReviews}
               onReviewChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setStudentPreviewOpen(false)}
             />

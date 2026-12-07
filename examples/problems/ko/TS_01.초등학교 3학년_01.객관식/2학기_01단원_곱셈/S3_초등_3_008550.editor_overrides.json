@@ -2,22 +2,13 @@
   "slots": {
     "slot.q.text": {
       "font_family": "\"Noto Sans KR\", sans-serif"
-    },
-    "slot.choice.1": {
-      "font_family": "\"Noto Sans KR\", sans-serif",
-      "semantic_role": "canvas"
-    },
-    "slot.choice.2": {
-      "font_family": "\"Noto Sans KR\", sans-serif",
-      "semantic_role": "canvas"
-    },
-    "slot.choice.3": {
-      "font_family": "\"Noto Sans KR\", sans-serif",
-      "semantic_role": "canvas"
     }
   },
   "version": 1,
   "deleted_slots": [
-    "slot.box"
+    "slot.box",
+    "slot.choice.1",
+    "slot.choice.2",
+    "slot.choice.3"
   ]
 }

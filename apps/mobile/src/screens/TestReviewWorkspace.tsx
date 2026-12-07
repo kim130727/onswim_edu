@@ -903,17 +903,63 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   </>;
 }
 
+interface LocalDraftBackup {
+  draft_version: number;
+  verdict: Verdict | null;
+  note: string;
+}
+
+function localDraftKey(assignmentId: number): string {
+  return `onswim-review-draft:${assignmentId}`;
+}
+
+function readLocalDraft(assignmentId: number, expectedVersion: number): LocalDraftBackup | null {
+  try {
+    const raw = window.localStorage.getItem(localDraftKey(assignmentId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LocalDraftBackup>;
+    if (parsed.draft_version !== expectedVersion || typeof parsed.note !== "string") return null;
+    const v = parsed.verdict;
+    const validVerdict = v === null || v === "fail" || v === "improve" || v === "pass" ? v : null;
+    return { draft_version: expectedVersion, verdict: validVerdict, note: parsed.note };
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalDraft(assignmentId: number, draft: LocalDraftBackup): void {
+  try {
+    window.localStorage.setItem(localDraftKey(assignmentId), JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota or private-mode errors.
+  }
+}
+
+function clearLocalDraft(assignmentId: number): void {
+  try {
+    window.localStorage.removeItem(localDraftKey(assignmentId));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onComplete }: {
   client: SupabaseClient; assignment: Assignment; item?: BuildItem; collab?: CollaborativeStatus; buildId: string;
   onBack: () => void; onComplete: (verdict: Verdict) => void;
 }) {
-  const [verdict, setVerdict] = useState(assignment.draft_verdict);
-  const [note, setNote] = useState(assignment.draft_note);
+  const restoredDraft = useMemo(() => {
+    const saved = readLocalDraft(assignment.id, assignment.draft_version);
+    if (!saved) return null;
+    if (saved.verdict === assignment.draft_verdict && saved.note === assignment.draft_note) return null;
+    return saved;
+  }, [assignment.id, assignment.draft_version, assignment.draft_verdict, assignment.draft_note]);
+  const [verdict, setVerdict] = useState<Verdict | null>(() => restoredDraft ? restoredDraft.verdict : assignment.draft_verdict);
+  const [note, setNote] = useState(() => restoredDraft ? restoredDraft.note : assignment.draft_note);
   const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch">("loading");
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(() => Boolean(restoredDraft));
   const [submitting, setSubmitting] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(() => restoredDraft ? "브라우저에 백업된 작성 내용을 불러왔습니다." : "");
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [showAnswerGuide, setShowAnswerGuide] = useState(true);
@@ -993,7 +1039,10 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
           return false;
         }
         version.current = data;
-        if (editSeq.current === startSeq) setDirty(false);
+        if (editSeq.current === startSeq) {
+          setDirty(false);
+          clearLocalDraft(assignment.id);
+        }
         setStatus(submit ? (isBlueFixCheck && currentVerdict === "pass" ? "수정 확인 및 최종 확정 완료" : "검토 저장 완료") : "임시저장 완료");
         return true;
       } catch {
@@ -1012,11 +1061,19 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
     return task;
   }, [assignment.id, buildId, canSubmit, client, isBlueFixCheck, submitting]);
 
-  useEffect(() => {
-    if (!dirty || draftSaving || submitting || error || conflict) return;
-    const timer = window.setTimeout(() => void runSave(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [conflict, dirty, draftSaving, error, runSave, submitting]);
+  const updateDraft = useCallback((nextVerdict: Verdict | null, nextNote: string) => {
+    editSeq.current += 1;
+    setVerdict(nextVerdict);
+    setNote(nextNote);
+    setDirty(true);
+    setError("");
+    setStatus("");
+    writeLocalDraft(assignment.id, {
+      draft_version: version.current,
+      verdict: nextVerdict,
+      note: nextNote,
+    });
+  }, [assignment.id]);
 
   async function back() {
     if (inFlightSave.current) await inFlightSave.current;
@@ -1095,13 +1152,12 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
           <legend>문항 판정</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
             <input type="radio" name="verdict" checked={verdict === value} disabled={submitting || conflict} onChange={() => {
-              editSeq.current += 1;
-              setVerdict(value as Verdict); setDirty(true); setError(""); setStatus("");
+              updateDraft(value as Verdict, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{label}
           </label>)}</div>
           <label className="test-review-note">검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}
             <textarea value={note} maxLength={4000} rows={4} readOnly={submitting || conflict} placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
-              onChange={(event) => { editSeq.current += 1; setNote(event.target.value); setDirty(true); setError(""); setStatus(""); }} />
+              onChange={(event) => { updateDraft(verdictRef.current, event.target.value); }} />
           </label>
         </fieldset>
         {status && <p role="status">{status}</p>}

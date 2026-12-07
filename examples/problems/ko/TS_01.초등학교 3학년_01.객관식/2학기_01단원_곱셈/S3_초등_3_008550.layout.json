@@ -21,11 +21,7 @@
       "id": "region.choices",
       "role": "diagram",
       "flow": "absolute",
-      "slot_ids": [
-        "slot.choice.1",
-        "slot.choice.2",
-        "slot.choice.3"
-      ]
+      "slot_ids": []
     },
     {
       "id": "region.answer",
@@ -49,51 +45,6 @@
         "semantic_role_source": "inferred",
         "font_family": "\"Noto Sans KR\", sans-serif"
       }
-    },
-    {
-      "id": "slot.choice.1",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "ㄱ. 60 × 40 = □ 00",
-        "style_role": "question",
-        "x": 205.0,
-        "y": 110.0,
-        "font_size": 28,
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
-      }
-    },
-    {
-      "id": "slot.choice.2",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "ㄴ. 90 × 30 = □ 00",
-        "style_role": "question",
-        "x": 205.0,
-        "y": 160.0,
-        "font_size": 28,
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
-      }
-    },
-    {
-      "id": "slot.choice.3",
-      "kind": "text",
-      "prompt": "",
-      "content": {
-        "text": "ㄷ. 30 × 80 = □ 00",
-        "style_role": "question",
-        "x": 205.0,
-        "y": 210.0,
-        "font_size": 28,
-        "semantic_role": "canvas",
-        "semantic_role_source": "explicit",
-        "font_family": "\"Noto Sans KR\", sans-serif"
-      }
     }
   ],
   "groups": [],
@@ -103,9 +54,6 @@
     "region.stem",
     "slot.q.text",
     "region.choices",
-    "slot.choice.1",
-    "slot.choice.2",
-    "slot.choice.3",
     "region.answer"
   ]
 }

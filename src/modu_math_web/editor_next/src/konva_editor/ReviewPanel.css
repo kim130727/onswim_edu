@@ -653,22 +653,53 @@ button.review-traffic-light:hover {
   opacity: 0.85;
 }
 
-/* Workflow status bar in ReviewHistoryPanel & CSV report buttons */
+/* Workflow status bar in ReviewHistoryPanel & ReactStudentPreview */
 .editor-workflow-bar {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
   border: 1px solid var(--mm-color-border-subtle);
   background: var(--mm-color-bg-subtle, #f1f4f0);
 }
 
-.editor-workflow-badge {
-  justify-self: start;
-  padding: 3px 9px;
-  border-radius: 999px;
+.editor-workflow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.editor-workflow-label {
   font-size: 0.78rem;
   font-weight: 700;
+  color: var(--mm-color-text-secondary);
+}
+
+.editor-workflow-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--mm-color-text-secondary);
+  word-break: keep-all;
+}
+
+.editor-workflow-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.editor-workflow-badge.is-open {
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-secondary);
+  border: 1px solid var(--mm-color-border-subtle);
 }
 
 .editor-workflow-badge.is-blue {
@@ -679,6 +710,80 @@ button.review-traffic-light:hover {
 .editor-workflow-badge.is-approved {
   background: #d1fae5;
   color: #065f46;
+}
+
+.editor-workflow-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.editor-workflow-dot.is-blue {
+  background: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
+
+.editor-workflow-dot.is-approved {
+  background: #047857;
+  box-shadow: 0 0 0 2px #a7f3d0;
+}
+
+.editor-workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.editor-workflow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-color-border-strong);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.editor-workflow-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.editor-workflow-btn.is-blue {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.editor-workflow-btn.is-blue:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+
+.editor-workflow-btn.is-approved {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.editor-workflow-btn.is-approved:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #10b981;
+}
+
+.editor-workflow-btn.is-reset {
+  color: var(--mm-color-text-secondary);
+  font-weight: 600;
 }
 
 .review-admin-csv-actions {

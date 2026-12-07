@@ -5,7 +5,7 @@ import TestReviewWorkspace from "../screens/TestReviewWorkspace";
 const { rpc, createClient } = vi.hoisted(() => ({ rpc: vi.fn(), createClient: vi.fn() }));
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks(); window.localStorage.clear(); });
 
 it("resumes a saved note and only advances after the versioned submission succeeds", async () => {
   vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
@@ -136,4 +136,70 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
   fireEvent.click(screen.getByRole("radio", { name: "합격" }));
   fireEvent.click(screen.getByRole("button", { name: "수정 확인 · 확정 저장" }));
   await screen.findByText("회색 미진행 문항 지문");
+});
+
+it("backs up edits locally without periodic auto-save and saves only on explicit draft save or back", async () => {
+  vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
+  vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");
+  const items = [{ problem_key: "p-1", version: "v1", language: "ko", static_id: 1, title: "문항 1" }];
+  const assignments = [{
+    id: 77,
+    batch: "1차",
+    problem_key: "p-1",
+    language: "ko",
+    version: "v1",
+    title: "문항 1",
+    original_review_id: null,
+    opened_at: null,
+    draft_version: 0,
+    draft_verdict: null,
+    draft_note: "",
+    verdict: null,
+  }];
+  createClient.mockReturnValue({
+    auth: { onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
+      callback("INITIAL_SESSION", { user: { id: "reviewer" } });
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    } },
+    from: (table: string) => ({ select: () => table === "review_reviewers"
+      ? { maybeSingle: async () => ({ data: { display_name: "검토자", can_review_all: false }, error: null }) }
+      : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
+    rpc,
+  });
+  rpc.mockImplementation(async (name: string) => {
+    if (name === "review_collaborative_status") return { data: [], error: null };
+    if (name === "review_save") return { data: 1, error: null };
+    return { data: null, error: null };
+  });
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "b1", items });
+    return Response.json({ id: 1, problem_id: "p-1", language: "ko", _review_version: "v1", _review_build_id: "b1", prompt: "테스트 문제" });
+  }));
+
+  render(<TestReviewWorkspace />);
+  fireEvent.click(await screen.findByRole("button", { name: "이어서 검토" }));
+  await screen.findByText("테스트 문제");
+
+  fireEvent.click(screen.getByRole("radio", { name: "개선 필요" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /검토 메모/ }), { target: { value: "보기 간격이 좁음" } });
+
+  // Local backup is written immediately, and review_save is NOT called automatically.
+  expect(JSON.parse(window.localStorage.getItem("onswim-review-draft:77") ?? "{}")).toMatchObject({
+    draft_version: 0,
+    verdict: "improve",
+    note: "보기 간격이 좁음",
+  });
+  expect(rpc).not.toHaveBeenCalledWith("review_save", expect.anything());
+
+  // Explicit "임시저장" saves to server and clears local backup.
+  fireEvent.click(screen.getByRole("button", { name: "임시저장" }));
+  await screen.findByText("임시저장 완료");
+  expect(rpc).toHaveBeenCalledWith("review_save", {
+    assignment_id: 77,
+    expected_version: 0,
+    selected_verdict: "improve",
+    review_note: "보기 간격이 좁음",
+    submitted_build: null,
+  });
+  expect(window.localStorage.getItem("onswim-review-draft:77")).toBeNull();
 });

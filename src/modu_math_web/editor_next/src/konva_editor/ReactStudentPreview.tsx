@@ -17,7 +17,7 @@ import { checkStudentPreview, EditorRequestError, loadStudentPreview } from "../
 import { editReview, verdictLabels, type ReviewSummary } from "../api/reviewApi";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
 import { PreviewViewportTabs, type PreviewViewport } from "./PreviewViewportTabs";
-import { ReviewTrafficLight } from "./ReviewPanel";
+import { ReviewTrafficLight, ReviewWorkflowControls } from "./ReviewPanel";
 
 interface GuideAnswerEntry {
   label: string;
@@ -222,6 +222,7 @@ export function ReactStudentPreview({
   theme,
   review,
   reviewSummary,
+  isReviewAdmin = false,
   onReviewChange,
   onClose,
 }: {
@@ -229,6 +230,7 @@ export function ReactStudentPreview({
   theme: "light" | "dark";
   review?: AnswerReviewSettings;
   reviewSummary?: ReviewSummary | null;
+  isReviewAdmin?: boolean;
   onReviewChange?: () => void;
   onClose: () => void;
 }) {
@@ -261,6 +263,36 @@ export function ReactStudentPreview({
   }, [problemId]);
 
   const canSaveReview = Boolean(verdict && (verdict === "pass" || reviewNote.trim()));
+
+  async function handleWorkflowAction(action: "mark_fixed" | "approve" | "reopen") {
+    if (reviewBusy) return;
+    setReviewBusy(true);
+    setReviewStatus("");
+    setReviewError("");
+    try {
+      await editReview(problemId, { action });
+      setReviewStatus(
+        action === "mark_fixed"
+          ? "파란불(수정완료 · 재검토 대기)로 변경했습니다."
+          : action === "approve"
+            ? "문항을 최종 확정(검토 마감)했습니다."
+            : "검토 진행중 상태로 되돌렸습니다.",
+      );
+      onReviewChange?.();
+    } catch (reason) {
+      if (reason instanceof EditorRequestError) {
+        if (reason.status === 401) {
+          setReviewError("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요.");
+        } else {
+          setReviewError(reason.message.replace(/^HTTP \d+: /, ""));
+        }
+      } else {
+        setReviewError(String(reason));
+      }
+    } finally {
+      setReviewBusy(false);
+    }
+  }
 
   async function handleSaveReview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -545,6 +577,12 @@ export function ReactStudentPreview({
               <strong>문항 평가 {verdict ? `· ${verdictLabels[verdict]}` : ""}</strong>
               <ReviewTrafficLight summary={reviewSummary} compact />
             </div>
+            <ReviewWorkflowControls
+              status={reviewSummary?.workflow_status ?? "open"}
+              isAdmin={isReviewAdmin}
+              busy={reviewBusy}
+              onAction={(action) => void handleWorkflowAction(action)}
+            />
             <form className="student-preview-review-form" onSubmit={(event) => { void handleSaveReview(event); }}>
               <fieldset className="student-preview-verdict-fieldset">
                 <legend>문항 판정</legend>

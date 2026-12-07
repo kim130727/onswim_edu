@@ -79,28 +79,88 @@
     "blanks": [],
     "choices": [
       {
-        "text": "ㄱ. 60 × 40 = □ 00",
-        "slot_id": "slot.choice.1",
-        "id": "slot.choice.1"
+        "id": "slot.choice.1",
+        "label": "1",
+        "text": "60 × 40 = □ 00",
+        "source_refs": [
+          "slot.choice.1"
+        ]
       },
       {
-        "text": "ㄴ. 90 × 30 = □ 00",
-        "slot_id": "slot.choice.2",
-        "id": "slot.choice.2"
+        "id": "slot.choice.2",
+        "label": "2",
+        "text": "90 × 30 = □ 00",
+        "source_refs": [
+          "slot.choice.2"
+        ]
       },
       {
-        "text": "ㄷ. 30 × 80 = □ 00",
-        "slot_id": "slot.choice.3",
-        "id": "slot.choice.3"
+        "id": "slot.choice.3",
+        "label": "3",
+        "text": "30 × 80 = □ 00",
+        "source_refs": [
+          "slot.choice.3"
+        ]
       }
     ],
-    "answer_key": [],
+    "answer_key": [
+      {
+        "id": "slot.choice.2",
+        "value": "90 × 30 = □ 00"
+      }
+    ],
     "confidence": 1.0,
     "target": {
       "type": "choice_symbol",
       "description": "□ 안의 수가 다른 보기의 기호"
     },
-    "value": "ㄴ",
-    "unit": ""
+    "value": "90 × 30 = □ 00",
+    "unit": "",
+    "presentation": {
+      "mode": "choice",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "choice",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "ㄴ",
+            "ref": "answer.value"
+          }
+        ],
+        "choices": [
+          {
+            "id": "slot.choice.1",
+            "text": "60 × 40 = □ 00",
+            "correct": false,
+            "label": "1",
+            "sourceRefs": [
+              "slot.choice.1"
+            ]
+          },
+          {
+            "id": "slot.choice.2",
+            "text": "90 × 30 = □ 00",
+            "correct": true,
+            "label": "2",
+            "sourceRefs": [
+              "slot.choice.2"
+            ]
+          },
+          {
+            "id": "slot.choice.3",
+            "text": "30 × 80 = □ 00",
+            "correct": false,
+            "label": "3",
+            "sourceRefs": [
+              "slot.choice.3"
+            ]
+          }
+        ]
+      }
+    }
   }
 }

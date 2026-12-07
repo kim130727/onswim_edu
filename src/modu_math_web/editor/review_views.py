@@ -1,22 +1,27 @@
 """Review records for editors and reviewer administration for staff."""
 
+import base64
+import binascii
 import json
 import os
 from collections.abc import Mapping
+from datetime import date, timedelta
 from functools import wraps
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
-from modu_math_web.learning.models import ProblemPublication
+from modu_math_web.learning.models import Problem, ProblemPublication
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin
 from modu_math_web.learning.services.assignment_content import freeze_images
 from modu_math_web.learning.services.assignments import student_problem
@@ -303,6 +308,7 @@ def review_admin(request, *, db):
         has_all_access_col = ensure_can_review_all_column(db)
         all_access_expr = "r.can_review_all" if has_all_access_col else "false as can_review_all"
         db.execute(f"""select r.id, r.display_name, r.active, {all_access_expr},
+                          to_jsonb(r)->>'avatar_data' as avatar_data,
                           count(a.id) as assigned,
                           count(a.submitted_at) as completed,
                           count(*) filter (where a.original_review_id is not null and a.submitted_at is null) as pending,
@@ -447,6 +453,141 @@ def review_admin(request, *, db):
         from public.review_build_items where build_id = %s and static_id = any(%s)
         order by array_position(%s::bigint[], static_id) on conflict do nothing""", (reviewer, batch.strip(), build, items, items))
     return Response({"created": db.rowcount}, status=201)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsReviewAdmin])
+@with_review_store
+def reviewer_report(request, reviewer_id, *, db):
+    db.execute("select 1 from public.review_reviewers where id = %s", (reviewer_id,))
+    if not db.fetchone():
+        raise NotFound()
+    if request.method == "POST":
+        return save_reviewer_avatar(request, reviewer_id, db)
+
+    current_year = timezone.localdate(timezone=ZoneInfo("Asia/Seoul")).year
+    try:
+        year = int(request.query_params.get("year", current_year))
+        if not 2000 <= year <= current_year:
+            raise ValueError
+    except ValueError:
+        return Response({"detail": "조회 연도를 확인해 주세요."}, status=400)
+
+    if request.query_params.get("view") == "entries":
+        return reviewer_report_entries(request, reviewer_id, year, db)
+
+    db.execute("""
+        select distinct extract(year from submitted_at at time zone 'Asia/Seoul')::int as year
+        from public.review_assignments where reviewer_id = %s and submitted_at is not null
+        order by year desc
+    """, (reviewer_id,))
+    years = [row["year"] for row in db.fetchall()]
+    bounds = (reviewer_id, date(year, 1, 1), date(year + 1, 1, 1))
+    db.execute(f"""
+        select (a.submitted_at at time zone 'Asia/Seoul')::date as day, a.verdict,
+               count(*) as count, count(*) filter (where a.original_review_id is not null) as retests
+        from public.review_assignments a where {REVIEWER_PERIOD}
+        group by day, a.verdict order by day
+    """, bounds)
+    days = db.fetchall()
+    db.execute(f"""
+        select a.problem_key, a.language, {REVIEW_CATEGORY} as category, a.verdict, count(*) as count
+        from public.review_assignments a {REVIEW_BUILD_METADATA} where {REVIEWER_PERIOD}
+        group by a.problem_key, a.language, {REVIEW_CATEGORY}, a.verdict
+    """, bounds)
+    rows = db.fetchall()
+    types = reviewer_problem_types(rows)
+    categories, problem_types = {}, {}
+    for row in rows:
+        verdict = row["verdict"]
+        for totals, label in [(categories, row["category"]), (problem_types, types.get((row["problem_key"], row["language"])))]:
+            counts = totals.setdefault(label or "", {"pass": 0, "improve": 0, "fail": 0})
+            if verdict in counts:
+                counts[verdict] += row["count"]
+    return Response({"current_year": current_year, "years": years, "days": days,
+                     "categories": categories, "problem_types": problem_types})
+
+
+REVIEWER_PERIOD = """a.reviewer_id = %s and a.submitted_at is not null
+    and a.submitted_at >= (%s::timestamp at time zone 'Asia/Seoul')
+    and a.submitted_at < (%s::timestamp at time zone 'Asia/Seoul')"""
+REVIEW_BUILD_METADATA = """
+    join public.review_build_items assigned
+      on (assigned.build_id, assigned.problem_key, assigned.language) = (a.build_id, a.problem_key, a.language)
+    left join public.review_build_items tested
+      on (tested.build_id, tested.problem_key, tested.language) = (a.tested_build_id, a.problem_key, a.language)
+"""
+REVIEW_CATEGORY = "coalesce(nullif(tested.category, ''), nullif(assigned.category, ''))"
+REVIEW_AVATAR_PREFIX = "data:image/jpeg;base64,"
+
+
+def reviewer_problem_types(rows):
+    keys = {row["problem_key"] for row in rows}
+    return {(key, language): problem_type for key, language, problem_type in
+            Problem.objects.filter(problem_id__in=keys).order_by().values_list("problem_id", "language", "problem_type")}
+
+
+def reviewer_report_entries(request, reviewer_id, year, db):
+    query = request.query_params
+    verdict = query.get("verdict", "")
+    try:
+        offset = int(query.get("offset", 0))
+        if offset < 0 or offset >= 2**63 or verdict not in ("", "pass", "improve", "fail"):
+            raise ValueError
+        if query.get("day"):
+            start = date.fromisoformat(query["day"])
+            if start.year != year:
+                raise ValueError
+            end = start + timedelta(days=1)
+        elif query.get("month"):
+            month = int(query["month"])
+            start = date(year, month, 1)
+            end = date(year + (month == 12), 1 if month == 12 else month + 1, 1)
+        else:
+            start, end = date(year, 1, 1), date(year + 1, 1, 1)
+    except (ValueError, OverflowError):
+        return Response({"detail": "조회 기간이나 판정을 확인해 주세요."}, status=400)
+
+    db.execute(f"""
+        with page as (
+            select a.id, a.problem_key, a.language, a.title, a.verdict, a.note, a.batch,
+                   a.submitted_at, a.tested_build_id, a.original_review_id,
+                   coalesce(tested.grade, assigned.grade) as grade, {REVIEW_CATEGORY} as category
+            from public.review_assignments a {REVIEW_BUILD_METADATA}
+            where {REVIEWER_PERIOD} and (%s = '' or a.verdict = %s)
+            order by a.submitted_at desc, a.id desc limit 21 offset %s
+        )
+        select page.*, original.verdict as original_verdict,
+               coalesce((select json_agg(json_build_object('id', n.id, 'editor_name', n.editor_name,
+                        'note', n.note, 'created_at', n.created_at, 'previous', n.review_id <> page.id)
+                        order by n.created_at, n.id)
+                        from public.review_editor_notes n
+                        where n.review_id in (page.id, page.original_review_id)), '[]') as editor_notes
+        from page left join public.review_assignments original on original.id = page.original_review_id
+        order by page.submitted_at desc, page.id desc
+    """, (reviewer_id, start, end, verdict, verdict, offset))
+    rows = db.fetchall()
+    types = reviewer_problem_types(rows)
+    for row in rows:
+        row["problem_type"] = types.get((row["problem_key"], row["language"]))
+    return Response({"entries": rows[:20], "has_more": len(rows) > 20})
+
+
+def save_reviewer_avatar(request, reviewer_id, db):
+    avatar = request.data.get("avatar_data")
+    if "avatar_data" not in request.data:
+        return Response({"detail": "저장할 프로필 사진을 선택해 주세요."}, status=400)
+    if avatar is not None:
+        try:
+            if not isinstance(avatar, str) or len(avatar) > 40000 or not avatar.startswith(REVIEW_AVATAR_PREFIX):
+                raise ValueError
+            image = base64.b64decode(avatar.removeprefix(REVIEW_AVATAR_PREFIX), validate=True)
+            if not image.startswith(b"\xff\xd8\xff") or not image.endswith(b"\xff\xd9"):
+                raise ValueError
+        except (ValueError, binascii.Error):
+            return Response({"detail": "프로필 사진 형식이나 크기를 확인해 주세요."}, status=400)
+    db.execute("update public.review_reviewers set avatar_data = %s where id = %s", (avatar, reviewer_id))
+    return Response({"avatar_data": avatar})
 
 
 def invite_reviewer(request, db):

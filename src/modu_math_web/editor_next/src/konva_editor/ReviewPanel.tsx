@@ -3,7 +3,8 @@ import { EditorRequestError } from "../api/editorApi";
 import { sessionToken, storeToken } from "../auth/session";
 import { ApiError, TeacherApi } from "../teacher/api";
 import { editReview, loadReviewAdmin, loadReviewHistory, saveReviewAdmin, verdictLabels,
-  type ReviewAdminData, type ReviewHistory, type ReviewSummary } from "../api/reviewApi";
+  type ReviewAdminData, type ReviewHistory, type ReviewSummary, type ReviewWorkflowStatus } from "../api/reviewApi";
+import { ReviewerAvatar, ReviewerReportDialog } from "./ReviewerReportDialog";
 import "./ReviewPanel.css";
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
@@ -13,6 +14,84 @@ function reviewAccessError(reason: unknown) {
   if (!(reason instanceof EditorRequestError)) return String(reason);
   if (reason.status === 403 || reason.status === 404) return "이 문항의 검토 기록을 볼 수 있는 교사 또는 관리자 권한을 확인해 주세요.";
   return reason.message.replace(/^HTTP \d+: /, "");
+}
+
+export function ReviewWorkflowControls({
+  status,
+  isAdmin,
+  busy,
+  onAction,
+}: {
+  status: ReviewWorkflowStatus;
+  isAdmin: boolean;
+  busy: boolean;
+  onAction: (action: "mark_fixed" | "approve" | "reopen") => void;
+}) {
+  const hint =
+    status === "fixed_pending_deploy"
+      ? "파란불 상태입니다. 검토자가 확인 후 합격을 저장하면 자동으로 최종 확정됩니다."
+      : status === "approved"
+        ? "검토가 마감된 문항입니다. 다시 검토가 필요하면 상태를 되돌릴 수 있습니다."
+        : "수정 후 파란불(재검토 요청)을 켜거나, 완료된 문항을 최종 확정할 수 있습니다.";
+
+  return (
+    <div className="editor-workflow-bar" role="group" aria-label="문항 진행 상태">
+      <div className="editor-workflow-head">
+        <span className="editor-workflow-label">진행 상태</span>
+        {status === "fixed_pending_deploy" ? (
+          <span className="editor-workflow-badge is-blue">
+            <i className="editor-workflow-dot is-blue" aria-hidden="true" />
+            수정완료 · 재검토 대기
+          </span>
+        ) : status === "approved" ? (
+          <span className="editor-workflow-badge is-approved">
+            <i className="editor-workflow-dot is-approved" aria-hidden="true" />
+            최종 확정
+          </span>
+        ) : (
+          <span className="editor-workflow-badge is-open">검토 진행중</span>
+        )}
+      </div>
+      <p className="editor-workflow-hint">{hint}</p>
+      <div className="editor-workflow-actions">
+        {status !== "fixed_pending_deploy" && (
+          <button
+            type="button"
+            className="editor-workflow-btn is-blue"
+            disabled={busy}
+            title="문항을 수정한 뒤 파란불로 표시해 검토자에게 최우선 재검토를 요청합니다."
+            onClick={() => onAction("mark_fixed")}
+          >
+            <i className="editor-workflow-dot is-blue" aria-hidden="true" />
+            수정완료 (파란불)
+          </button>
+        )}
+        {isAdmin && status !== "approved" && (
+          <button
+            type="button"
+            className="editor-workflow-btn is-approved"
+            disabled={busy}
+            title="추가 검토 없이 문항을 최종 확정(검토 마감) 상태로 완료 처리합니다."
+            onClick={() => onAction("approve")}
+          >
+            <i className="editor-workflow-dot is-approved" aria-hidden="true" />
+            최종 확정
+          </button>
+        )}
+        {status !== "open" && (
+          <button
+            type="button"
+            className="editor-workflow-btn is-reset"
+            disabled={busy}
+            title="파란불 또는 최종 확정을 해제하고 기본 신호등 상태로 되돌립니다."
+            onClick={() => onAction("reopen")}
+          >
+            상태 되돌리기
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function ReviewTrafficLight({
@@ -261,10 +340,10 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
       await editReview(problemId, { action });
       setStatus(
         action === "mark_fixed"
-          ? "수정 완료(재배포 대기)로 표시했습니다."
+          ? "파란불(수정완료 · 재검토 대기)로 변경했습니다."
           : action === "approve"
-            ? "문항을 최종 확정했습니다."
-            : "문항 상태를 기본(진행 중)으로 되돌렸습니다.",
+            ? "문항을 최종 확정(검토 마감)했습니다."
+            : "검토 진행중 상태로 되돌렸습니다.",
       );
       setReload((value) => value + 1);
       onChange();
@@ -282,31 +361,12 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
     <div className="editor-review-actions"><h3>문항 검토 이력</h3>
       <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button></div>
     {data && (
-      <div className="editor-workflow-bar">
-        {wfStatus === "fixed_pending_deploy" && (
-          <span className="editor-workflow-badge is-blue">수정 완료 (재배포 대기)</span>
-        )}
-        {wfStatus === "approved" && (
-          <span className="editor-workflow-badge is-approved">최종 확정</span>
-        )}
-        <div className="editor-review-actions">
-          {wfStatus !== "fixed_pending_deploy" && (
-            <button type="button" disabled={busy} onClick={() => void saveWorkflow("mark_fixed")}>
-              수정 완료 표시
-            </button>
-          )}
-          {isAdmin && wfStatus !== "approved" && (
-            <button type="button" className="editor-review-primary" disabled={busy} onClick={() => void saveWorkflow("approve")}>
-              최종 확정
-            </button>
-          )}
-          {wfStatus !== "open" && (
-            <button type="button" disabled={busy} onClick={() => void saveWorkflow("reopen")}>
-              상태 해제
-            </button>
-          )}
-        </div>
-      </div>
+      <ReviewWorkflowControls
+        status={wfStatus}
+        isAdmin={isAdmin}
+        busy={busy}
+        onAction={(action) => void saveWorkflow(action)}
+      />
     )}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
@@ -403,6 +463,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
   const [name, setName] = useState("");
   const [inviteAllAccess, setInviteAllAccess] = useState(true);
   const [reviewerId, setReviewerId] = useState("");
+  const [reportReviewerId, setReportReviewerId] = useState("");
   const [batch, setBatch] = useState("");
   const [group, setGroup] = useState(ALL_GROUPS);
   const [search, setSearch] = useState("");
@@ -561,6 +622,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
   }
 
   const allVisibleSelected = visibleItems.length > 0 && visibleItems.every((item) => selected.has(item.static_id));
+  const reportReviewer = data?.reviewers.find((person) => person.id === reportReviewerId);
 
   return (
     <div className="review-admin-grid">
@@ -651,13 +713,14 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                       <button
                         type="button"
                         className="review-admin-reviewer-select"
-                        disabled={!person.active}
-                        onClick={() => setReviewerId(person.id)}
+                        aria-label={`${person.display_name} 활동 리포트 열기`}
+                        onClick={() => setReportReviewerId(person.id)}
                       >
-                        <div className="review-admin-reviewer-head">
+                        <span className="review-admin-reviewer-head">
+                          <ReviewerAvatar reviewer={person} />
                           <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
                           {hasAllAccess && <span className="review-admin-access-badge">전체 문항 권한</span>}
-                        </div>
+                        </span>
                         <span>
                           {hasAllAccess ? `완료 ${person.completed} (오늘 ${person.today_completed ?? 0})` : `배정 ${person.assigned} · 완료 ${person.completed} (오늘 ${person.today_completed ?? 0}) · 남음 ${person.assigned - person.completed}`}
                           {person.pending ? ` · 재검토 ${person.pending}` : ""}
@@ -682,6 +745,17 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
               </div>
             </section>
           </aside>
+          {reportReviewer && <ReviewerReportDialog
+            key={reportReviewer.id}
+            reviewer={reportReviewer}
+            onClose={() => setReportReviewerId("")}
+            onUnauthorized={onUnauthorized}
+            onAvatar={(avatar_data) => setData((current) => current && ({
+              ...current,
+              reviewers: current.reviewers.map((person) =>
+                person.id === reportReviewer.id ? { ...person, avatar_data } : person),
+            }))}
+          />}
 
           <section className="review-admin-main review-admin-card">
             <form className="review-admin-assign-form" onSubmit={(event) => { event.preventDefault(); void submit("assign"); }}>
