@@ -90,6 +90,21 @@ def fetch_workflow_states(db):
         return {}
 
 
+def ensure_can_review_all_column(db):
+    db.execute(
+        """select 1 from information_schema.columns
+           where table_schema = 'public' and table_name = 'review_reviewers'
+             and column_name = 'can_review_all'"""
+    )
+    if db.fetchone():
+        return True
+    try:
+        db.execute("alter table public.review_reviewers add column if not exists can_review_all boolean not null default false")
+        return True
+    except Exception:
+        return False
+
+
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 @with_review_store
@@ -285,7 +300,9 @@ def problem_reviews(request, problem_id, *, db):
 @with_review_store
 def review_admin(request, *, db):
     if request.method == "GET":
-        db.execute("""select r.id, r.display_name, r.active,
+        has_all_access_col = ensure_can_review_all_column(db)
+        all_access_expr = "r.can_review_all" if has_all_access_col else "false as can_review_all"
+        db.execute(f"""select r.id, r.display_name, r.active, {all_access_expr},
                           count(a.id) as assigned,
                           count(a.submitted_at) as completed,
                           count(*) filter (where a.original_review_id is not null and a.submitted_at is null) as pending,
@@ -324,6 +341,23 @@ def review_admin(request, *, db):
         })
     if request.data.get("action") == "invite":
         return invite_reviewer(request, db)
+    if request.data.get("action") == "set_all_access":
+        try:
+            reviewer = UUID(str(request.data.get("reviewer_id")))
+        except ValueError:
+            return Response({"detail": "검토자를 선택해 주세요."}, status=400)
+        can_review_all = request.data.get("can_review_all")
+        if type(can_review_all) is not bool:
+            return Response({"detail": "전체 문항 권한 값을 확인해 주세요."}, status=400)
+        if not ensure_can_review_all_column(db):
+            return Response({"detail": "can_review_all 컬럼 생성 권한이 없습니다. 협업 검토 마이그레이션 SQL을 적용해 주세요."}, status=503)
+        db.execute(
+            "update public.review_reviewers set can_review_all = %s where id = %s returning id",
+            (can_review_all, reviewer),
+        )
+        if not db.fetchone():
+            return Response({"detail": "검토자를 찾지 못했습니다."}, status=404)
+        return Response({"ok": True, "can_review_all": can_review_all}, status=200)
     if request.data.get("action") == "bulk_retest":
         states = fetch_workflow_states(db)
         fixed_pairs = [k for k, v in states.items() if v["status"] == "fixed_pending_deploy"]
@@ -456,6 +490,17 @@ def invite_reviewer(request, db):
                 user_id = UUID(json.load(response)["id"])
         except (URLError, TimeoutError, KeyError, ValueError):
             return Response({"detail": "Supabase 검토자 계정 생성에 실패했습니다. 키 권한과 이메일 형식을 확인해 주세요."}, status=502)
-    db.execute("""insert into public.review_reviewers (id, display_name) values (%s, %s)
-                  on conflict (id) do update set display_name = excluded.display_name, active = true""", (user_id, name.strip()))
+    can_review_all = bool(request.data.get("can_review_all", True))
+    if ensure_can_review_all_column(db):
+        db.execute(
+            """insert into public.review_reviewers (id, display_name, can_review_all) values (%s, %s, %s)
+               on conflict (id) do update set
+                 display_name = excluded.display_name,
+                 active = true,
+                 can_review_all = excluded.can_review_all""",
+            (user_id, name.strip(), can_review_all),
+        )
+    else:
+        db.execute("""insert into public.review_reviewers (id, display_name) values (%s, %s)
+                      on conflict (id) do update set display_name = excluded.display_name, active = true""", (user_id, name.strip()))
     return Response({"ok": True, "created": not bool(existing), "invited": not bool(existing)}, status=201)

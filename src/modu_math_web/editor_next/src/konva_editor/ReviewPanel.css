@@ -269,7 +269,7 @@
 
 .review-admin-reviewer-item {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   text-align: left;
   padding: 10px 12px;
   border-radius: 10px;
@@ -277,12 +277,88 @@
   background: var(--mm-color-bg-subtle, #f1f4f0);
   color: inherit;
   font: inherit;
-  cursor: pointer;
 }
 
 .review-admin-reviewer-item.is-selected {
   border-color: var(--mm-color-primary);
   background: var(--mm-color-primary-soft);
+}
+
+.review-admin-reviewer-select {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.review-admin-reviewer-select:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.review-admin-reviewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.review-admin-access-badge {
+  font-size: 0.72rem !important;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8 !important;
+  white-space: nowrap;
+}
+
+.review-admin-reviewer-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid var(--mm-color-border-subtle);
+}
+
+.review-admin-access-toggle {
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mm-color-primary-border, var(--mm-color-border-strong));
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-primary);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-admin-access-toggle.is-on {
+  border-color: var(--mm-color-border-strong);
+  color: var(--mm-color-text-secondary);
+}
+
+.review-admin-checkbox-label {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.review-admin-checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
 }
 
 .review-admin-reviewer-item span {

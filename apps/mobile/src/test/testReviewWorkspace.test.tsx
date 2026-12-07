@@ -48,3 +48,92 @@ it("resumes a saved note and only advances after the versioned submission succee
     assignment_id: 1, expected_version: 3, selected_verdict: "improve", review_note: "제출 버튼이 가려짐", submitted_build: "test-build",
   }));
 });
+
+it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supports all-problem access", async () => {
+  vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
+  vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");
+  const items = [
+    { problem_key: "p-green", version: "v1", language: "ko", static_id: 1, title: "초록 문항", grade: "3", category: "곱셈" },
+    { problem_key: "p-yellow", version: "v1", language: "ko", static_id: 2, title: "노랑 문항", grade: "3", category: "곱셈" },
+    { problem_key: "p-gray", version: "v1", language: "ko", static_id: 3, title: "회색 미진행 문항", grade: "3", category: "곱셈" },
+    { problem_key: "p-blue", version: "v2", language: "ko", static_id: 4, title: "파랑 수정완료 문항", grade: "3", category: "곱셈" },
+  ];
+  const collaborativeRows = [
+    { problem_key: "p-green", language: "ko", fail_count: 0, improve_count: 0, pass_count: 1, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
+    { problem_key: "p-yellow", language: "ko", fail_count: 0, improve_count: 1, pass_count: 0, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
+    { problem_key: "p-gray", language: "ko", fail_count: 0, improve_count: 0, pass_count: 0, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
+    { problem_key: "p-blue", language: "ko", fail_count: 1, improve_count: 0, pass_count: 0, workflow_status: "fixed_pending_deploy", workflow_updated_by: "editor", workflow_note: "오타 수정함" },
+  ];
+
+  createClient.mockReturnValue({
+    auth: { onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
+      callback("INITIAL_SESSION", { user: { id: "reviewer-all" } });
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    } },
+    from: (table: string) => ({ select: () => table === "review_reviewers"
+      ? { maybeSingle: async () => ({ data: { display_name: "협업검토자", can_review_all: true }, error: null }) }
+      : { order: () => ({ range: async () => ({ data: [], error: null }) }) } }),
+    rpc,
+  });
+
+  rpc.mockImplementation(async (name: string, args?: Record<string, unknown>) => {
+    if (name === "review_collaborative_status") return { data: collaborativeRows, error: null };
+    if (name === "review_ensure_assignment") {
+      const target = items.find((i) => i.problem_key === args?.target_problem_key)!;
+      return {
+        data: {
+          id: 100 + target.static_id,
+          batch: "전체 협업 검토",
+          problem_key: target.problem_key,
+          language: target.language,
+          version: target.version,
+          title: target.title,
+          original_review_id: null,
+          opened_at: "2026-12-07T00:00:00Z",
+          draft_version: 0,
+          draft_verdict: null,
+          draft_note: "",
+          verdict: null,
+        },
+        error: null,
+      };
+    }
+    if (name === "review_save") return { data: 1, error: null };
+    return { data: null, error: null };
+  });
+
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "collab-build", items });
+    const item = items.find((i) => url.endsWith(`${i.static_id}.json`)) ?? items[3];
+    return Response.json({
+      id: item.static_id,
+      problem_id: item.problem_key,
+      language: "ko",
+      _review_version: item.version,
+      _review_build_id: "collab-build",
+      prompt: `${item.title} 지문`,
+    });
+  }));
+
+  render(<TestReviewWorkspace />);
+  await screen.findByText("전체 문항 권한");
+
+  // Verify priority ordering in the rendered list: blue -> gray -> yellow -> green
+  const listItems = await screen.findAllByRole("listitem");
+  const titles = listItems.map((el) => el.textContent ?? "");
+  expect(titles[0]).toContain("파랑 수정완료 문항");
+  expect(titles[1]).toContain("회색 미진행 문항");
+  expect(titles[2]).toContain("노랑 문항");
+  expect(titles[3]).toContain("초록 문항");
+
+  // Clicking "이어서 검토" opens the highest-priority (blue) item via review_ensure_assignment
+  fireEvent.click(screen.getByRole("button", { name: "이어서 검토" }));
+  await screen.findByText("파랑 수정완료 문항 지문");
+  expect(screen.getByText("파란색 · 수정 완료 확인 대상")).toBeTruthy();
+  expect(screen.getByText("수정 메모: 오타 수정함")).toBeTruthy();
+
+  // Selecting 합격 shows the confirm button and advances to the 2nd priority (gray) item
+  fireEvent.click(screen.getByRole("radio", { name: "합격" }));
+  fireEvent.click(screen.getByRole("button", { name: "수정 확인 · 확정 저장" }));
+  await screen.findByText("회색 미진행 문항 지문");
+});

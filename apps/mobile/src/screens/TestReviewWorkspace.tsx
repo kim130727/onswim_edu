@@ -91,6 +91,28 @@ function buildReviewAnswerGuide(
 const verdicts = { fail: "불량", improve: "개선 필요", pass: "합격" } as const;
 type Verdict = keyof typeof verdicts;
 
+type WorkflowStatus = "open" | "fixed_pending_deploy" | "approved";
+type TrafficLightState = "blue" | "none" | "red" | "yellow" | "green" | "approved";
+type FilterKey = "all" | TrafficLightState | "my_done";
+
+const TRAFFIC_PRIORITY: Record<TrafficLightState, number> = {
+  blue: 0,      // 1순위: 파란색 (수정 완료 · 확정 대기)
+  none: 1,      // 2순위: 회색 (미진행)
+  red: 2,       // 3순위: 빨간색 (불량)
+  yellow: 3,    // 4순위: 노란색 (개선 필요 — 다른 사람 검토)
+  green: 4,     // 5순위: 초록색 (합격 — 다른 사람 검토)
+  approved: 5,  // 6순위: 최종 확정
+};
+
+const TRAFFIC_LABELS: Record<TrafficLightState, string> = {
+  blue: "수정 완료 · 확정 대기",
+  none: "미진행",
+  red: "불량",
+  yellow: "개선 필요",
+  green: "합격",
+  approved: "최종 확정",
+};
+
 interface Assignment {
   id: number;
   batch: string;
@@ -111,8 +133,65 @@ interface BuildItem {
   language: string;
   version: string;
   static_id: number;
+  title?: string;
   grade?: string | null;
   category?: string | null;
+}
+
+interface CollaborativeStatus {
+  problem_key: string;
+  language: string;
+  fail_count: number;
+  improve_count: number;
+  pass_count: number;
+  workflow_status: WorkflowStatus;
+  workflow_updated_by: string;
+  workflow_note: string;
+}
+
+interface ReviewRow {
+  rowKey: string;
+  batch: string;
+  problem_key: string;
+  language: string;
+  version: string;
+  title: string;
+  grade: string;
+  category: string;
+  item?: BuildItem;
+  assignment: Assignment | null;
+  available: boolean;
+  collab: CollaborativeStatus;
+  lightState: TrafficLightState;
+  priority: number;
+  myVerdict: Verdict | null;
+  canOpen: boolean;
+  orderIndex: number;
+}
+
+function defaultCollab(problem_key: string, language: string): CollaborativeStatus {
+  return {
+    problem_key,
+    language,
+    fail_count: 0,
+    improve_count: 0,
+    pass_count: 0,
+    workflow_status: "open",
+    workflow_updated_by: "",
+    workflow_note: "",
+  };
+}
+
+function computeLightState(collab: CollaborativeStatus, myVerdict: Verdict | null): TrafficLightState {
+  if (collab.workflow_status === "approved") return "approved";
+  if (collab.workflow_status === "fixed_pending_deploy") return "blue";
+  const fail = collab.fail_count || (myVerdict === "fail" ? 1 : 0);
+  const improve = collab.improve_count || (myVerdict === "improve" ? 1 : 0);
+  const pass = collab.pass_count || (myVerdict === "pass" ? 1 : 0);
+  if (fail > 0) return "red";
+  if (improve > 0) return "yellow";
+  if (pass > 0) return "green";
+  return "none";
 }
 
 function formatGradeLabel(grade?: string | null): string {
@@ -136,9 +215,29 @@ function compareGradeKeys(a: string, b: string): number {
   return a.localeCompare(b, "ko");
 }
 
+function compareReviewRows(a: ReviewRow, b: ReviewRow): number {
+  if (a.priority !== b.priority) return a.priority - b.priority;
+  const aDone = a.myVerdict ? 1 : 0;
+  const bDone = b.myVerdict ? 1 : 0;
+  if (aDone !== bDone) return aDone - bDone;
+  return a.orderIndex - b.orderIndex;
+}
+
+function comparePendingQueue(a: ReviewRow, b: ReviewRow): number {
+  if (a.priority !== b.priority) return a.priority - b.priority;
+  const aOpened = a.assignment?.opened_at ?? "";
+  const bOpened = b.assignment?.opened_at ?? "";
+  if (aOpened && !bOpened) return -1;
+  if (!aOpened && bOpened) return 1;
+  if (aOpened && bOpened && aOpened !== bOpened) return bOpened.localeCompare(aOpened);
+  return a.orderIndex - b.orderIndex;
+}
+
 interface WorkspaceData {
   name: string;
+  canReviewAll: boolean;
   assignments: Assignment[];
+  collaborative: Record<string, CollaborativeStatus>;
   build: { build_id: string; items: BuildItem[] };
 }
 
@@ -148,15 +247,22 @@ function itemKey(item: { problem_key: string; language: string }) {
 
 async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
   const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
-  const [profile, response] = await Promise.all([
-    client.from("review_reviewers").select("display_name").maybeSingle(),
+  const [profileRes, response] = await Promise.all([
+    client.from("review_reviewers").select("display_name,can_review_all").maybeSingle(),
     fetch(`${base}/static-data/review-manifest.json`, { cache: "no-store" }),
   ]);
-  if (profile.error) throw new Error("검토자 정보를 확인하지 못했습니다.");
-  if (!profile.data) throw new Error("관리자가 지정한 활성 검토자 계정으로 로그인해 주세요.");
+
+  let profileData = profileRes.data as { display_name: string; can_review_all?: boolean } | null;
+  if (profileRes.error) {
+    const fallbackProfile = await client.from("review_reviewers").select("display_name").maybeSingle();
+    if (fallbackProfile.error) throw new Error("검토자 정보를 확인하지 못했습니다.");
+    profileData = fallbackProfile.data as { display_name: string } | null;
+  }
+  if (!profileData) throw new Error("관리자가 지정한 활성 검토자 계정으로 로그인해 주세요.");
   if (!response.ok) throw new Error("Cloudflare 테스트 배포 정보를 불러오지 못했습니다.");
   const build = await response.json();
   if (!build.build_id || !Array.isArray(build.items)) throw new Error("테스트 배포 정보를 읽지 못했습니다.");
+
   const assignments: Assignment[] = [];
   const size = 250;
   for (let start = 0; ; start += size) {
@@ -167,7 +273,35 @@ async function loadWorkspace(client: SupabaseClient): Promise<WorkspaceData> {
     assignments.push(...data);
     if (data.length < size) break;
   }
-  return { name: profile.data.display_name, assignments, build };
+
+  const collaborative: Record<string, CollaborativeStatus> = {};
+  try {
+    const collabRes = await client.rpc("review_collaborative_status", { target_build_id: build.build_id });
+    if (collabRes && !collabRes.error && Array.isArray(collabRes.data)) {
+      for (const row of collabRes.data as CollaborativeStatus[]) {
+        collaborative[itemKey(row)] = {
+          problem_key: row.problem_key,
+          language: row.language,
+          fail_count: Number(row.fail_count) || 0,
+          improve_count: Number(row.improve_count) || 0,
+          pass_count: Number(row.pass_count) || 0,
+          workflow_status: (row.workflow_status as WorkflowStatus) || "open",
+          workflow_updated_by: row.workflow_updated_by || "",
+          workflow_note: row.workflow_note || "",
+        };
+      }
+    }
+  } catch {
+    // Graceful fallback when collaborative RPC is not yet deployed.
+  }
+
+  return {
+    name: profileData.display_name,
+    canReviewAll: Boolean(profileData.can_review_all),
+    assignments,
+    collaborative,
+    build,
+  };
 }
 
 function displayError(error: unknown) {
@@ -338,56 +472,246 @@ function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClo
   );
 }
 
+function buildReviewRows(data: WorkspaceData | undefined): ReviewRow[] {
+  if (!data) return [];
+  const itemsByKey = new Map(data.build.items.map((item) => [itemKey(item), item]));
+
+  if (data.canReviewAll) {
+    const assignmentsByKeyVersion = new Map<string, Assignment>();
+    for (const assignment of data.assignments) {
+      const key = `${itemKey(assignment)}::${assignment.version}`;
+      const existing = assignmentsByKeyVersion.get(key);
+      if (!existing || (existing.verdict && !assignment.verdict) || assignment.id > existing.id) {
+        assignmentsByKeyVersion.set(key, assignment);
+      }
+    }
+
+    return data.build.items.map((item, idx) => {
+      const key = itemKey(item);
+      const assignment = assignmentsByKeyVersion.get(`${key}::${item.version}`) ?? null;
+      const collab = data.collaborative[key] ?? defaultCollab(item.problem_key, item.language);
+      const myVerdict = assignment?.verdict ?? null;
+      const lightState = computeLightState(collab, myVerdict);
+      return {
+        rowKey: key,
+        batch: "전체 협업 검토",
+        problem_key: item.problem_key,
+        language: item.language,
+        version: item.version,
+        title: item.title || assignment?.title || item.problem_key,
+        grade: (item.grade ?? "").trim(),
+        category: (item.category ?? "").trim(),
+        item,
+        assignment,
+        available: true,
+        collab,
+        lightState,
+        priority: TRAFFIC_PRIORITY[lightState],
+        myVerdict,
+        canOpen: !myVerdict && lightState !== "approved",
+        orderIndex: idx,
+      };
+    });
+  }
+
+  return data.assignments.map((assignment, idx) => {
+    const key = itemKey(assignment);
+    const item = itemsByKey.get(key);
+    const available = item?.version === assignment.version;
+    const collab = data.collaborative[key] ?? defaultCollab(assignment.problem_key, assignment.language);
+    const myVerdict = assignment.verdict;
+    const lightState = computeLightState(collab, myVerdict);
+    return {
+      rowKey: `assignment:${assignment.id}`,
+      batch: assignment.batch,
+      problem_key: assignment.problem_key,
+      language: assignment.language,
+      version: assignment.version,
+      title: assignment.title,
+      grade: (item?.grade ?? "").trim(),
+      category: (item?.category ?? "").trim(),
+      item,
+      assignment,
+      available,
+      collab,
+      lightState,
+      priority: TRAFFIC_PRIORITY[lightState],
+      myVerdict,
+      canOpen: available && !myVerdict && lightState !== "approved",
+      orderIndex: idx,
+    };
+  });
+}
+
 function ReviewAssignments({ client }: { client: SupabaseClient }) {
   const [data, setData] = useState<WorkspaceData>();
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState<number>();
+  const [openError, setOpenError] = useState("");
+  const [openingKey, setOpeningKey] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<number>();
   const [logoutError, setLogoutError] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "done">("all");
+  const [statusFilter, setStatusFilter] = useState<FilterKey>("all");
+
   const refresh = useCallback(() => {
     setError("");
     return loadWorkspace(client).then(setData).catch((reason) => setError(displayError(reason)));
   }, [client]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const assignments = data?.assignments ?? [];
-  const current = assignments.find((assignment) => assignment.id === selected);
-  const items = new Map(data?.build.items.map((item) => [itemKey(item), item]));
-  const pending = assignments.filter((assignment) => !assignment.verdict && items.get(itemKey(assignment))?.version === assignment.version);
-  const resume = [...pending].filter((assignment) => assignment.opened_at)
-    .sort((a, b) => (b.opened_at ?? "").localeCompare(a.opened_at ?? ""))[0] ?? pending[0];
-  const filteredAssignments = assignments.filter((row) => {
-    if (statusFilter === "pending") return !row.verdict;
-    if (statusFilter === "done") return Boolean(row.verdict);
-    return true;
-  });
-  const byBatch = new Map<string, Assignment[]>();
-  for (const assignment of filteredAssignments) {
-    const batch = byBatch.get(assignment.batch) ?? [];
-    batch.push(assignment);
-    byBatch.set(assignment.batch, batch);
-  }
+  const rows = useMemo(() => buildReviewRows(data), [data]);
+  const items = useMemo(() => new Map(data?.build.items.map((item) => [itemKey(item), item])), [data]);
+  const currentAssignment = data?.assignments.find((assignment) => assignment.id === selectedId);
+  const currentCollab = currentAssignment
+    ? (data?.collaborative[itemKey(currentAssignment)] ?? defaultCollab(currentAssignment.problem_key, currentAssignment.language))
+    : undefined;
+
+  const pendingQueue = useMemo(
+    () => rows.filter((row) => row.canOpen).sort(comparePendingQueue),
+    [rows],
+  );
+  const resumeRow = pendingQueue[0];
+
+  const counts = useMemo(() => {
+    const result: Record<FilterKey, number> = {
+      all: rows.length,
+      blue: 0,
+      none: 0,
+      red: 0,
+      yellow: 0,
+      green: 0,
+      approved: 0,
+      my_done: 0,
+    };
+    for (const row of rows) {
+      result[row.lightState] += 1;
+      if (row.myVerdict) result.my_done += 1;
+    }
+    return result;
+  }, [rows]);
+
+  const filteredRows = useMemo(() => rows.filter((row) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "my_done") return Boolean(row.myVerdict);
+    return row.lightState === statusFilter;
+  }), [rows, statusFilter]);
+
+  const byBatch = useMemo(() => {
+    const map = new Map<string, ReviewRow[]>();
+    for (const row of filteredRows) {
+      const list = map.get(row.batch) ?? [];
+      list.push(row);
+      map.set(row.batch, list);
+    }
+    return map;
+  }, [filteredRows]);
+
+  const openRow = useCallback(async (row: ReviewRow) => {
+    setOpenError("");
+    if (row.assignment) {
+      setSelectedId(row.assignment.id);
+      return;
+    }
+    if (!data) return;
+    setOpeningKey(row.rowKey);
+    try {
+      const { data: ensured, error: ensureError } = await client.rpc("review_ensure_assignment", {
+        target_build_id: data.build.build_id,
+        target_problem_key: row.problem_key,
+        target_language: row.language,
+      });
+      if (ensureError || !ensured) {
+        setOpenError(
+          ensureError?.message === "review_build_mismatch"
+            ? "최신 테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
+            : "문항을 열지 못했습니다. 다시 시도해 주세요.",
+        );
+        return;
+      }
+      const ensuredAssignment = ensured as Assignment;
+      setData((previous) => {
+        if (!previous) return previous;
+        const exists = previous.assignments.some((a) => a.id === ensuredAssignment.id);
+        return {
+          ...previous,
+          assignments: exists
+            ? previous.assignments.map((a) => (a.id === ensuredAssignment.id ? ensuredAssignment : a))
+            : [...previous.assignments, ensuredAssignment],
+        };
+      });
+      setSelectedId(ensuredAssignment.id);
+    } catch {
+      setOpenError("문항을 열지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      setOpeningKey(null);
+    }
+  }, [client, data]);
 
   function complete(assignment: Assignment, verdict: Verdict) {
-    const next = pending.find((row) => row.id > assignment.id && row.batch === assignment.batch)
-      ?? pending.find((row) => row.id !== assignment.id && row.batch === assignment.batch)
-      ?? pending.find((row) => row.id !== assignment.id);
-    setData((previous) => previous && { ...previous, assignments: previous.assignments.map((row) =>
-      row.id === assignment.id ? { ...row, verdict } : row) });
-    setSelected(next?.id);
+    const completedKey = itemKey(assignment);
+    const remaining = pendingQueue.filter((row) => itemKey(row) !== completedKey);
+    const nextRow = remaining[0];
+
+    setData((previous) => {
+      if (!previous) return previous;
+      const prevCollab = previous.collaborative[completedKey] ?? defaultCollab(assignment.problem_key, assignment.language);
+      const nextCollab: CollaborativeStatus = {
+        ...prevCollab,
+        fail_count: prevCollab.fail_count + (verdict === "fail" ? 1 : 0),
+        improve_count: prevCollab.improve_count + (verdict === "improve" ? 1 : 0),
+        pass_count: prevCollab.pass_count + (verdict === "pass" ? 1 : 0),
+        workflow_status:
+          prevCollab.workflow_status === "fixed_pending_deploy"
+            ? (verdict === "pass" ? "approved" : "open")
+            : prevCollab.workflow_status,
+      };
+      return {
+        ...previous,
+        assignments: previous.assignments.map((row) =>
+          row.id === assignment.id ? { ...row, verdict } : row),
+        collaborative: {
+          ...previous.collaborative,
+          [completedKey]: nextCollab,
+        },
+      };
+    });
+
+    if (!nextRow) {
+      setSelectedId(undefined);
+      return;
+    }
+    if (nextRow.assignment) {
+      setSelectedId(nextRow.assignment.id);
+    } else {
+      setSelectedId(undefined);
+      void openRow(nextRow);
+    }
   }
 
-  if (data && current) {
-    const item = items.get(itemKey(current));
-    return <ReviewProblem key={current.id} client={client} assignment={current} item={item}
-      buildId={data.build.build_id} onBack={() => { setSelected(undefined); void refresh(); }}
-      onComplete={(verdict) => complete(current, verdict)} />;
+  if (data && currentAssignment) {
+    const item = items.get(itemKey(currentAssignment));
+    return <ReviewProblem key={currentAssignment.id} client={client} assignment={currentAssignment} item={item}
+      collab={currentCollab} buildId={data.build.build_id}
+      onBack={() => { setSelectedId(undefined); void refresh(); }}
+      onComplete={(verdict) => complete(currentAssignment, verdict)} />;
   }
+
+  const reviewedByTeamCount = rows.length - counts.none;
 
   return <>
     <div className="test-review-heading">
-      <div><h1>내 검토</h1>{data && <p>{data.name} · {assignments.length}문항 중 {assignments.filter((row) => row.verdict).length}문항 완료</p>}</div>
+      <div>
+        <div className="test-review-title-row">
+          <h1>{data?.canReviewAll ? "협업 검토" : "내 검토"}</h1>
+          {data?.canReviewAll && <span className="test-review-access-pill">전체 문항 권한</span>}
+        </div>
+        {data && (
+          <p>
+            {data.name} · 전체 {rows.length}문항 중 팀 진행 {reviewedByTeamCount}문항 · 내 완료 {counts.my_done}문항
+            {counts.blue > 0 ? ` · 수정 확인 대기 ${counts.blue}문항` : ""}
+          </p>
+        )}
+      </div>
       <div className="test-review-actions">
         <button type="button" className="student-btn" onClick={() => setChangingPassword((open) => !open)}>
           {changingPassword ? "비밀번호 변경 닫기" : "비밀번호 변경"}
@@ -399,92 +723,167 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
     </div>
     {changingPassword && <ChangePasswordCard client={client} onClose={() => setChangingPassword(false)} />}
     {logoutError && <p role="alert">{logoutError}</p>}
+    {openError && <p role="alert">{openError}</p>}
     {error ? <p role="alert">{error} <button className="student-btn" onClick={() => void refresh()}>다시 불러오기</button></p>
       : !data ? <p role="status">내 검토 불러오는 중…</p> : <>
         <div className="test-review-toolbar">
-          {resume && <button type="button" className="student-btn primary" onClick={() => setSelected(resume.id)}>이어서 검토</button>}
-          {assignments.length > 0 && (
+          <div className="test-review-toolbar-left">
+            {resumeRow && (
+              <button
+                type="button"
+                className="student-btn primary"
+                disabled={openingKey !== null}
+                onClick={() => void openRow(resumeRow)}
+              >
+                이어서 검토
+              </button>
+            )}
+            <span className="test-review-priority-hint">
+              우선순위: 파랑(수정확인) → 회색(미진행) → 빨강·노랑·초록(추가검토)
+            </span>
+          </div>
+          {rows.length > 0 && (
             <div className="test-review-filter-chips" role="group" aria-label="문항 상태 필터">
               <button type="button" className={`test-review-chip${statusFilter === "all" ? " is-active" : ""}`} onClick={() => setStatusFilter("all")}>
-                전체 ({assignments.length})
+                전체 ({counts.all})
               </button>
-              <button type="button" className={`test-review-chip${statusFilter === "pending" ? " is-active" : ""}`} onClick={() => setStatusFilter("pending")}>
-                미검토 ({assignments.filter((row) => !row.verdict).length})
+              <button type="button" className={`test-review-chip${statusFilter === "blue" ? " is-active" : ""}`} onClick={() => setStatusFilter("blue")}>
+                <i className="test-review-traffic-dot is-blue" aria-hidden="true" />수정완료 ({counts.blue})
               </button>
-              <button type="button" className={`test-review-chip${statusFilter === "done" ? " is-active" : ""}`} onClick={() => setStatusFilter("done")}>
-                완료 ({assignments.filter((row) => row.verdict).length})
+              <button type="button" className={`test-review-chip${statusFilter === "none" ? " is-active" : ""}`} onClick={() => setStatusFilter("none")}>
+                <i className="test-review-traffic-dot is-none" aria-hidden="true" />미진행 ({counts.none})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "red" ? " is-active" : ""}`} onClick={() => setStatusFilter("red")}>
+                <i className="test-review-traffic-dot is-red" aria-hidden="true" />불량 ({counts.red})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "yellow" ? " is-active" : ""}`} onClick={() => setStatusFilter("yellow")}>
+                <i className="test-review-traffic-dot is-yellow" aria-hidden="true" />개선 ({counts.yellow})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "green" ? " is-active" : ""}`} onClick={() => setStatusFilter("green")}>
+                <i className="test-review-traffic-dot is-green" aria-hidden="true" />합격 ({counts.green})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "approved" ? " is-active" : ""}`} onClick={() => setStatusFilter("approved")}>
+                <i className="test-review-traffic-dot is-approved" aria-hidden="true" />확정 ({counts.approved})
+              </button>
+              <button type="button" className={`test-review-chip${statusFilter === "my_done" ? " is-active" : ""}`} onClick={() => setStatusFilter("my_done")}>
+                내 완료 ({counts.my_done})
               </button>
             </div>
           )}
         </div>
-        {!assignments.length && <p>배정된 문항이 없습니다.</p>}
-        {assignments.length > 0 && !filteredAssignments.length && <p>선택한 조건에 맞는 문항이 없습니다.</p>}
-        {[...byBatch].map(([batch, rows]) => {
-          const byGrade = new Map<string, Map<string, Assignment[]>>();
-          for (const row of rows) {
-            const meta = items.get(itemKey(row));
-            const gradeKey = (meta?.grade ?? "").trim();
-            const catKey = (meta?.category ?? "").trim();
-            const catMap = byGrade.get(gradeKey) ?? new Map<string, Assignment[]>();
-            const list = catMap.get(catKey) ?? [];
+        {!rows.length && <p>배정된 문항이 없습니다.</p>}
+        {rows.length > 0 && !filteredRows.length && <p>선택한 조건에 맞는 문항이 없습니다.</p>}
+        {[...byBatch].map(([batch, batchRows]) => {
+          const byGrade = new Map<string, Map<string, ReviewRow[]>>();
+          for (const row of batchRows) {
+            const catMap = byGrade.get(row.grade) ?? new Map<string, ReviewRow[]>();
+            const list = catMap.get(row.category) ?? [];
             list.push(row);
-            catMap.set(catKey, list);
-            byGrade.set(gradeKey, catMap);
+            catMap.set(row.category, list);
+            byGrade.set(row.grade, catMap);
           }
           const sortedGrades = [...byGrade.entries()].sort(([a], [b]) => compareGradeKeys(a, b));
-          const batchDone = rows.filter((row) => row.verdict).length;
-          const firstPendingGrade = sortedGrades.find(([, cats]) =>
-            [...cats.values()].some((list) => list.some((row) => !row.verdict)))?.[0] ?? sortedGrades[0]?.[0];
+          const batchApprovedOrReviewed = batchRows.filter((row) => row.lightState !== "none").length;
+          const batchBlue = batchRows.filter((row) => row.lightState === "blue").length;
+          const firstPriorityGrade =
+            sortedGrades.find(([, cats]) => [...cats.values()].some((list) => list.some((r) => r.lightState === "blue" && r.canOpen)))?.[0]
+            ?? sortedGrades.find(([, cats]) => [...cats.values()].some((list) => list.some((r) => r.lightState === "none" && r.canOpen)))?.[0]
+            ?? sortedGrades.find(([, cats]) => [...cats.values()].some((list) => list.some((r) => r.canOpen)))?.[0]
+            ?? sortedGrades[0]?.[0];
 
           return (
             <section key={batch} className="test-review-card test-review-batch">
               <div className="test-review-batch-head">
                 <h2>{batch}</h2>
-                <span className="test-review-progress-pill">{batchDone} / {rows.length} 완료</span>
+                <div className="test-review-batch-pills">
+                  {batchBlue > 0 && <span className="test-review-priority-pill is-blue">수정 확인 {batchBlue}</span>}
+                  <span className="test-review-progress-pill">{batchApprovedOrReviewed} / {batchRows.length} 진행</span>
+                </div>
               </div>
               <div className="test-review-tree">
                 {sortedGrades.map(([gradeKey, catMap]) => {
                   const gradeRows = [...catMap.values()].flat();
-                  const gradeDone = gradeRows.filter((row) => row.verdict).length;
+                  const gradeBlue = gradeRows.filter((row) => row.lightState === "blue").length;
+                  const gradeGray = gradeRows.filter((row) => row.lightState === "none").length;
                   const sortedCats = [...catMap.entries()].sort(([a], [b]) => a.localeCompare(b, "ko"));
-                  const firstPendingCat = sortedCats.find(([, list]) => list.some((row) => !row.verdict))?.[0] ?? sortedCats[0]?.[0];
-                  const openGradeByDefault = sortedGrades.length === 1 || gradeKey === firstPendingGrade;
+                  const firstPriorityCat =
+                    sortedCats.find(([, list]) => list.some((r) => r.lightState === "blue" && r.canOpen))?.[0]
+                    ?? sortedCats.find(([, list]) => list.some((r) => r.lightState === "none" && r.canOpen))?.[0]
+                    ?? sortedCats.find(([, list]) => list.some((r) => r.canOpen))?.[0]
+                    ?? sortedCats[0]?.[0];
+                  const openGradeByDefault = sortedGrades.length === 1 || gradeKey === firstPriorityGrade;
 
                   return (
                     <details key={gradeKey || "__none__"} className="test-review-grade-node" open={openGradeByDefault}>
                       <summary className="test-review-grade-summary">
                         <span className="test-review-node-title">{formatGradeLabel(gradeKey)}</span>
                         <span className="test-review-node-meta">
-                          {sortedCats.length}단원 · {gradeDone}/{gradeRows.length}
+                          {gradeBlue > 0 && <span className="test-review-mini-badge is-blue">수정확인 {gradeBlue}</span>}
+                          {gradeGray > 0 && <span className="test-review-mini-badge is-gray">미진행 {gradeGray}</span>}
+                          <span>{sortedCats.length}단원 · {gradeRows.length - gradeGray}/{gradeRows.length}</span>
                         </span>
                       </summary>
                       <div className="test-review-cat-list">
-                        {sortedCats.map(([catKey, catRows]) => {
-                          const catDone = catRows.filter((row) => row.verdict).length;
-                          const openCatByDefault = sortedCats.length === 1 || (openGradeByDefault && catKey === firstPendingCat);
+                        {sortedCats.map(([catKey, rawCatRows]) => {
+                          const catRows = [...rawCatRows].sort(compareReviewRows);
+                          const catBlue = catRows.filter((row) => row.lightState === "blue").length;
+                          const catGray = catRows.filter((row) => row.lightState === "none").length;
+                          const openCatByDefault = sortedCats.length === 1 || (openGradeByDefault && catKey === firstPriorityCat);
 
                           return (
                             <details key={catKey || "__none__"} className="test-review-cat-node" open={openCatByDefault}>
                               <summary className="test-review-cat-summary">
                                 <span className="test-review-node-title">{formatCategoryLabel(catKey)}</span>
-                                <span className="test-review-node-meta">{catDone}/{catRows.length}</span>
+                                <span className="test-review-node-meta">
+                                  {catBlue > 0 && <span className="test-review-mini-badge is-blue">수정확인 {catBlue}</span>}
+                                  {catGray > 0 && <span className="test-review-mini-badge is-gray">미진행 {catGray}</span>}
+                                  <span>{catRows.length - catGray}/{catRows.length}</span>
+                                </span>
                               </summary>
                               <ul className="test-review-list">
                                 {catRows.map((row) => {
-                                  const available = items.get(itemKey(row))?.version === row.version;
+                                  const { fail_count, improve_count, pass_count } = row.collab;
+                                  const totalVotes = fail_count + improve_count + pass_count;
+                                  const voteParts: string[] = [];
+                                  if (fail_count > 0) voteParts.push(`불량 ${fail_count}`);
+                                  if (improve_count > 0) voteParts.push(`개선 ${improve_count}`);
+                                  if (pass_count > 0) voteParts.push(`합격 ${pass_count}`);
+                                  const isOpening = openingKey === row.rowKey;
+
                                   return (
-                                    <li key={row.id}>
-                                      <div>
-                                        {row.title}
-                                        <small>
-                                          {row.language.toUpperCase()} · {row.verdict ? verdicts[row.verdict] : row.original_review_id ? "재검토 대기" : "미검토"}
-                                        </small>
+                                    <li key={row.rowKey} className={`test-review-item is-state-${row.lightState}`}>
+                                      <div className="test-review-item-main">
+                                        <span
+                                          className={`test-review-traffic-dot is-${row.lightState}`}
+                                          aria-label={TRAFFIC_LABELS[row.lightState]}
+                                          title={TRAFFIC_LABELS[row.lightState]}
+                                        />
+                                        <div className="test-review-item-text">
+                                          <span className="test-review-item-title">{row.title}</span>
+                                          <small>
+                                            {row.language.toUpperCase()} · {TRAFFIC_LABELS[row.lightState]}
+                                            {totalVotes > 0 ? ` (${voteParts.join(" · ")})` : ""}
+                                            {row.myVerdict ? ` · 내 판정: ${verdicts[row.myVerdict]}` : row.assignment?.original_review_id ? " · 재검토 대기" : ""}
+                                          </small>
+                                        </div>
                                       </div>
-                                      {!row.verdict && (available ? (
-                                        <button type="button" className="student-btn" onClick={() => setSelected(row.id)} aria-label={`${row.title} 열기`}>열기</button>
+                                      {row.canOpen ? (
+                                        <button
+                                          type="button"
+                                          className={`student-btn${row.lightState === "blue" ? " primary" : ""}`}
+                                          disabled={openingKey !== null}
+                                          onClick={() => void openRow(row)}
+                                          aria-label={`${row.title} 열기`}
+                                        >
+                                          {isOpening ? "여는 중…" : row.lightState === "blue" ? "수정 확인" : "열기"}
+                                        </button>
+                                      ) : row.lightState === "approved" ? (
+                                        <span className="test-review-status-pill is-approved">확정됨</span>
+                                      ) : row.myVerdict ? (
+                                        <span className="test-review-status-pill">완료</span>
                                       ) : (
                                         <span>배정 버전 확인 필요</span>
-                                      ))}
+                                      )}
                                     </li>
                                   );
                                 })}
@@ -504,8 +903,8 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   </>;
 }
 
-function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }: {
-  client: SupabaseClient; assignment: Assignment; item?: BuildItem; buildId: string;
+function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onComplete }: {
+  client: SupabaseClient; assignment: Assignment; item?: BuildItem; collab?: CollaborativeStatus; buildId: string;
   onBack: () => void; onComplete: (verdict: Verdict) => void;
 }) {
   const [verdict, setVerdict] = useState(assignment.draft_verdict);
@@ -535,6 +934,8 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
   const available = item?.version === assignment.version && problemState !== "mismatch";
   const canSubmit = Boolean(available && verdict && (verdict === "pass" || note.trim())
     && (problemState === "loaded" || (problemState === "error" && verdict === "fail")));
+  const isBlueFixCheck = collab?.workflow_status === "fixed_pending_deploy";
+  const lightState = collab ? computeLightState(collab, assignment.verdict) : "none";
 
   useEffect(() => {
     mounted.current = true;
@@ -593,7 +994,7 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
         }
         version.current = data;
         if (editSeq.current === startSeq) setDirty(false);
-        setStatus(submit ? "검토 저장 완료" : "임시저장 완료");
+        setStatus(submit ? (isBlueFixCheck && currentVerdict === "pass" ? "수정 확인 및 최종 확정 완료" : "검토 저장 완료") : "임시저장 완료");
         return true;
       } catch {
         if (mounted.current) { setError("저장을 확인하지 못했습니다. 다시 시도해 주세요."); setStatus(""); }
@@ -609,7 +1010,7 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
 
     inFlightSave.current = task;
     return task;
-  }, [assignment.id, buildId, canSubmit, client, submitting]);
+  }, [assignment.id, buildId, canSubmit, client, isBlueFixCheck, submitting]);
 
   useEffect(() => {
     if (!dirty || draftSaving || submitting || error || conflict) return;
@@ -624,7 +1025,19 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
 
   return <>
     <div className="test-review-heading">
-      <div><h1>{assignment.title}</h1><p>{assignment.batch}{assignment.original_review_id ? " · 재검토" : ""}</p></div>
+      <div>
+        <div className="test-review-title-row">
+          <span
+            className={`test-review-traffic-dot is-${lightState}`}
+            aria-label={TRAFFIC_LABELS[lightState]}
+            title={TRAFFIC_LABELS[lightState]}
+          />
+          <h1>{assignment.title}</h1>
+        </div>
+        <p>
+          {assignment.batch}{assignment.original_review_id ? " · 재검토" : ""} · {TRAFFIC_LABELS[lightState]}
+        </p>
+      </div>
       <div className="test-review-actions">
         <button
           type="button"
@@ -634,9 +1047,16 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
         >
           {showAnswerGuide ? "정답 숨기기" : "정답 보기"}
         </button>
-        <button type="button" className="student-btn" disabled={submitting} onClick={() => void back()}>내 검토 목록</button>
+        <button type="button" className="student-btn" disabled={submitting} onClick={() => void back()}>검토 목록</button>
       </div>
     </div>
+    {isBlueFixCheck && (
+      <section className="test-review-card test-review-fix-banner" aria-label="수정 완료 확인 안내">
+        <strong>파란색 · 수정 완료 확인 대상</strong>
+        <p>에디터에서 수정이 완료된 문항입니다. 문제를 확인한 뒤 <strong>합격</strong>을 저장하면 문항이 <strong>최종 확정</strong>됩니다. 추가 수정이 필요하면 불량 또는 개선 필요로 저장해 주세요.</p>
+        {collab?.workflow_note && <small>수정 메모: {collab.workflow_note}</small>}
+      </section>
+    )}
     {item && item.version === assignment.version && <PracticeLearningScreen api={api} review
       locale={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
       initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
@@ -688,7 +1108,9 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
         {error && <p role="alert">{error}</p>}
         <div className="test-review-actions">
           <button type="button" className="student-btn" disabled={!dirty || draftSaving || submitting || conflict} onClick={() => void runSave(false)}>임시저장</button>
-          <button className="student-btn primary" disabled={!canSubmit || submitting || conflict}>{submitting ? "저장 중…" : "저장 후 다음"}</button>
+          <button className="student-btn primary" disabled={!canSubmit || submitting || conflict}>
+            {submitting ? "저장 중…" : isBlueFixCheck && verdict === "pass" ? "수정 확인 · 확정 저장" : "저장 후 다음"}
+          </button>
         </div>
       </form>
     </section>

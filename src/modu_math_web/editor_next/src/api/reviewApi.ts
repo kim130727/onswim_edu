@@ -65,6 +65,7 @@ export interface ReviewAdminData {
     id: string;
     display_name: string;
     active: boolean;
+    can_review_all?: boolean;
     assigned: number;
     completed: number;
     pending: number;
@@ -107,11 +108,12 @@ export function loadReviewAdmin() {
 }
 
 export function saveReviewAdmin(data:
-  | { action: "invite"; email: string; name: string; password?: string }
+  | { action: "invite"; email: string; name: string; password?: string; can_review_all?: boolean }
   | { action: "assign"; reviewer_id: string; batch: string; build_id: string; items: number[] }
+  | { action: "set_all_access"; reviewer_id: string; can_review_all: boolean }
   | { action: "bulk_retest" }
 ) {
-  return requestJson<{ ok?: boolean; created?: number | boolean; skipped?: number; invited?: boolean; detail?: string }>("/api/editor/reviews/admin/", {
+  return requestJson<{ ok?: boolean; created?: number | boolean; skipped?: number; invited?: boolean; can_review_all?: boolean; detail?: string }>("/api/editor/reviews/admin/", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   });
 }

@@ -401,6 +401,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
   const [bulkText, setBulkText] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [inviteAllAccess, setInviteAllAccess] = useState(true);
   const [reviewerId, setReviewerId] = useState("");
   const [batch, setBatch] = useState("");
   const [group, setGroup] = useState(ALL_GROUPS);
@@ -440,12 +441,12 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
             return;
           }
           for (const entry of entries) {
-            await saveReviewAdmin({ action, email: entry.email, name: entry.name });
+            await saveReviewAdmin({ action, email: entry.email, name: entry.name, can_review_all: inviteAllAccess });
           }
           setStatus(`총 ${entries.length}명을 검토자로 등록했습니다.`);
           setBulkText("");
         } else {
-          await saveReviewAdmin({ action, email, name });
+          await saveReviewAdmin({ action, email, name, can_review_all: inviteAllAccess });
           setStatus("검토자로 등록했습니다.");
           setEmail(""); setName("");
         }
@@ -463,6 +464,25 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
         setSelected(new Set());
         onChange();
       }
+      await refresh();
+    } catch (reason) {
+      handleError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleToggleAllAccess(personId: string, displayName: string, nextValue: boolean) {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await saveReviewAdmin({ action: "set_all_access", reviewer_id: personId, can_review_all: nextValue });
+      setStatus(
+        nextValue
+          ? `${displayName}님에게 전체 문항 자동 검토 권한을 부여했습니다. 문항이 추가·수정되어도 계속 검토할 수 있습니다.`
+          : `${displayName}님의 전체 문항 자동 검토 권한을 해제했습니다.`,
+      );
       await refresh();
     } catch (reason) {
       handleError(reason);
@@ -579,6 +599,14 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                     <label>이메일<input value={email} required type="email" placeholder="reviewer@example.com" onChange={(event) => setEmail(event.target.value)} /></label>
                   </>
                 )}
+                <label className="review-admin-checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={inviteAllAccess}
+                    onChange={(event) => setInviteAllAccess(event.target.checked)}
+                  />
+                  <span>전체 문항 자동 검토 권한 부여 (문항 추가·수정 시 자동 반영)</span>
+                </label>
                 <p className="review-admin-hint">Supabase Users에 생성된 검토자 계정의 이메일을 입력해 등록합니다.</p>
                 <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 등록" : "검토자 등록"}</button>
               </form>
@@ -614,18 +642,41 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
               <div className="review-admin-reviewer-list">
                 {data.reviewers.map((person) => {
                   const isPicked = reviewerId === person.id;
+                  const hasAllAccess = Boolean(person.can_review_all);
                   return (
-                    <button
-                      type="button"
+                    <div
                       key={person.id}
                       className={`review-admin-reviewer-item${isPicked ? " is-selected" : ""}`}
-                      disabled={!person.active}
-                      onClick={() => setReviewerId(person.id)}
                     >
-                      <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
-                      <span>배정 {person.assigned} · 완료 {person.completed} (오늘 {person.today_completed ?? 0}) · 남음 {person.assigned - person.completed}{person.pending ? ` · 재검토 ${person.pending}` : ""}</span>
-                      <span>불량 {person.fail_count ?? 0} · 개선 {person.improve_count ?? 0} · 합격 {person.pass_count ?? 0} · 평균 {formatDurationSeconds(person.avg_seconds)}</span>
-                    </button>
+                      <button
+                        type="button"
+                        className="review-admin-reviewer-select"
+                        disabled={!person.active}
+                        onClick={() => setReviewerId(person.id)}
+                      >
+                        <div className="review-admin-reviewer-head">
+                          <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
+                          {hasAllAccess && <span className="review-admin-access-badge">전체 문항 권한</span>}
+                        </div>
+                        <span>
+                          {hasAllAccess ? `완료 ${person.completed} (오늘 ${person.today_completed ?? 0})` : `배정 ${person.assigned} · 완료 ${person.completed} (오늘 ${person.today_completed ?? 0}) · 남음 ${person.assigned - person.completed}`}
+                          {person.pending ? ` · 재검토 ${person.pending}` : ""}
+                        </span>
+                        <span>불량 {person.fail_count ?? 0} · 개선 {person.improve_count ?? 0} · 합격 {person.pass_count ?? 0} · 평균 {formatDurationSeconds(person.avg_seconds)}</span>
+                      </button>
+                      {person.active && (
+                        <div className="review-admin-reviewer-footer">
+                          <button
+                            type="button"
+                            className={`review-admin-access-toggle${hasAllAccess ? " is-on" : ""}`}
+                            disabled={busy}
+                            onClick={() => void handleToggleAllAccess(person.id, person.display_name, !hasAllAccess)}
+                          >
+                            {hasAllAccess ? "전체 권한 해제" : "전체 문항 권한 부여"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>

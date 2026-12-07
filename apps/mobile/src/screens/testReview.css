@@ -26,11 +26,168 @@
 .test-review .student-btn { min-height: 48px; }
 .test-review-list { margin: 0; padding: 0; list-style: none; }
 .test-review-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--mm-color-border-subtle); }
-.test-review-list li > div { flex: 1 1 auto; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.4; }
 .test-review-list li > .student-btn,
 .test-review-list li > span { flex: 0 0 auto; white-space: nowrap; }
 .test-review-list li > .student-btn { min-width: 64px; padding-inline: 14px; justify-content: center; }
 .test-review-list small { display: block; margin-top: 2px; }
+
+/* Collaborative traffic-light dots & badges */
+.test-review-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.test-review-access-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.test-review-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.test-review-priority-hint {
+  font-size: 0.82rem;
+  color: var(--mm-color-text-secondary);
+}
+
+.test-review-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.test-review-item-main > .test-review-traffic-dot {
+  margin-top: 6px;
+}
+
+.test-review-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.test-review-item-title {
+  display: block;
+  font-weight: 500;
+}
+
+.test-review-item.is-state-blue .test-review-item-title {
+  font-weight: 700;
+}
+
+.test-review-traffic-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.test-review-traffic-dot.is-blue {
+  background: #2563eb;
+  box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.24);
+}
+
+.test-review-traffic-dot.is-none {
+  background: #94a3b8;
+  box-shadow: 0 0 0 1.5px rgba(148, 163, 184, 0.28);
+}
+
+.test-review-traffic-dot.is-red {
+  background: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+}
+
+.test-review-traffic-dot.is-yellow {
+  background: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+
+.test-review-traffic-dot.is-green {
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+}
+
+.test-review-traffic-dot.is-approved {
+  background: #047857;
+  box-shadow: 0 0 0 2px #a7f3d0, 0 0 0 3.5px rgba(4, 120, 87, 0.28);
+}
+
+.test-review-batch-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.test-review-priority-pill.is-blue {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #dbeafe;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.test-review-mini-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.test-review-mini-badge.is-blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.test-review-mini-badge.is-gray {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.test-review-status-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mm-color-bg-subtle);
+  color: var(--mm-color-text-secondary);
+}
+
+.test-review-status-pill.is-approved {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.test-review-fix-banner {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e3a8a;
+  gap: 6px;
+}
+
+.test-review-fix-banner strong {
+  color: #1d4ed8;
+}
 
 /* Toolbar & status filter chips */
 .test-review-toolbar {
@@ -48,7 +205,10 @@
 }
 
 .test-review-chip {
-  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--mm-color-border-strong);
@@ -58,6 +218,11 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.test-review-chip .test-review-traffic-dot {
+  width: 8px;
+  height: 8px;
 }
 
 .test-review-chip.is-active {
