@@ -512,14 +512,21 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
   const [note, setNote] = useState(assignment.draft_note);
   const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch">("loading");
   const [dirty, setDirty] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [draftSaving, setDraftSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [showAnswerGuide, setShowAnswerGuide] = useState(true);
   const [answerGuide, setAnswerGuide] = useState<ReviewAnswerGuide>({ entries: [], orderInsensitive: false });
   const version = useRef(assignment.draft_version);
-  const saving = useRef(false);
+  const inFlightSave = useRef<Promise<boolean> | null>(null);
+  const editSeq = useRef(0);
+  const conflictRef = useRef(false);
+  const verdictRef = useRef(verdict);
+  const noteRef = useRef(note);
+  verdictRef.current = verdict;
+  noteRef.current = note;
   const mounted = useRef(false);
   const api = useMemo(() => new StaticStudentApiClient({ key: assignment.problem_key, language: assignment.language,
     version: assignment.version, buildId, onLoad: setProblemState,
@@ -542,48 +549,77 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty]);
 
-  const save = useCallback(async (submit = false) => {
-    if (saving.current || conflict || (submit && !canSubmit)) return false;
-    saving.current = true;
-    setBusy(true);
-    setError("");
-    setStatus("저장 중…");
-    try {
-      const { data, error } = await client.rpc("review_save", {
-        assignment_id: assignment.id, expected_version: version.current, selected_verdict: verdict,
-        review_note: note, submitted_build: submit ? buildId : null,
-      });
-      if (!mounted.current) return false;
-      if (error) {
-        const changed = ["review_draft_changed", "review_already_submitted"].includes(error.message);
-        setConflict(changed);
-        setError(changed ? "다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요."
-          : error.message === "review_build_mismatch" ? "테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
-          : "저장을 확인하지 못했습니다. 다시 시도해 주세요.");
-        setStatus("");
-        return false;
+  const runSave = useCallback(async (submit: boolean): Promise<boolean> => {
+    if (conflictRef.current) return false;
+    if (submit && !canSubmit) return false;
+    if (submit) {
+      if (submitting) return false;
+      setSubmitting(true);
+      setError("");
+      setStatus("저장 중…");
+      if (inFlightSave.current) {
+        await inFlightSave.current;
+        if (!mounted.current || conflictRef.current) {
+          if (mounted.current) setSubmitting(false);
+          return false;
+        }
       }
-      version.current = data;
-      setDirty(false);
-      setStatus(submit ? "검토 저장 완료" : "임시저장 완료");
-      return true;
-    } catch {
-      if (mounted.current) { setError("저장을 확인하지 못했습니다. 다시 시도해 주세요."); setStatus(""); }
-      return false;
-    } finally {
-      saving.current = false;
-      if (mounted.current) setBusy(false);
+    } else {
+      if (inFlightSave.current || submitting) return false;
+      setDraftSaving(true);
+      setError("");
+      setStatus("임시저장 중…");
     }
-  }, [assignment.id, buildId, canSubmit, client, conflict, note, verdict]);
+
+    const startSeq = editSeq.current;
+    const currentVerdict = verdictRef.current;
+    const currentNote = noteRef.current;
+    const task = (async () => {
+      try {
+        const { data, error } = await client.rpc("review_save", {
+          assignment_id: assignment.id, expected_version: version.current, selected_verdict: currentVerdict,
+          review_note: currentNote, submitted_build: submit ? buildId : null,
+        });
+        if (!mounted.current) return false;
+        if (error) {
+          const changed = ["review_draft_changed", "review_already_submitted"].includes(error.message);
+          conflictRef.current = changed;
+          setConflict(changed);
+          setError(changed ? "다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요."
+            : error.message === "review_build_mismatch" ? "테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
+            : "저장을 확인하지 못했습니다. 다시 시도해 주세요.");
+          setStatus("");
+          return false;
+        }
+        version.current = data;
+        if (editSeq.current === startSeq) setDirty(false);
+        setStatus(submit ? "검토 저장 완료" : "임시저장 완료");
+        return true;
+      } catch {
+        if (mounted.current) { setError("저장을 확인하지 못했습니다. 다시 시도해 주세요."); setStatus(""); }
+        return false;
+      } finally {
+        inFlightSave.current = null;
+        if (mounted.current) {
+          if (submit) setSubmitting(false);
+          else setDraftSaving(false);
+        }
+      }
+    })();
+
+    inFlightSave.current = task;
+    return task;
+  }, [assignment.id, buildId, canSubmit, client, submitting]);
 
   useEffect(() => {
-    if (!dirty || busy || error) return;
-    const timer = window.setTimeout(() => void save(), 700);
+    if (!dirty || draftSaving || submitting || error || conflict) return;
+    const timer = window.setTimeout(() => void runSave(false), 1500);
     return () => window.clearTimeout(timer);
-  }, [busy, dirty, error, save]);
+  }, [conflict, dirty, draftSaving, error, runSave, submitting]);
 
   async function back() {
-    if (!dirty || conflict || await save()) onBack();
+    if (inFlightSave.current) await inFlightSave.current;
+    if (!dirty || conflictRef.current || await runSave(false)) onBack();
   }
 
   return <>
@@ -598,7 +634,7 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
         >
           {showAnswerGuide ? "정답 숨기기" : "정답 보기"}
         </button>
-        <button type="button" className="student-btn" disabled={busy} onClick={() => void back()}>내 검토 목록</button>
+        <button type="button" className="student-btn" disabled={submitting} onClick={() => void back()}>내 검토 목록</button>
       </div>
     </div>
     {item && item.version === assignment.version && <PracticeLearningScreen api={api} review
@@ -627,24 +663,32 @@ function ReviewProblem({ client, assignment, item, buildId, onBack, onComplete }
     )}
     <section className="test-review-card test-review-assessment" aria-label="문항 평가">
       <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}</h2>
-      <form onSubmit={(event) => { event.preventDefault(); if (verdict) void save(true).then((ok) => { if (ok) onComplete(verdict); }); }}>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        if (verdictRef.current) {
+          void runSave(true).then((ok) => {
+            if (ok && verdictRef.current) onComplete(verdictRef.current);
+          });
+        }
+      }}>
         <fieldset>
           <legend>문항 판정</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
-            <input type="radio" name="verdict" checked={verdict === value} disabled={busy || conflict} onChange={() => {
+            <input type="radio" name="verdict" checked={verdict === value} disabled={submitting || conflict} onChange={() => {
+              editSeq.current += 1;
               setVerdict(value as Verdict); setDirty(true); setError(""); setStatus("");
             }} /><span className="test-review-dot" aria-hidden="true" />{label}
           </label>)}</div>
           <label className="test-review-note">검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}
-            <textarea value={note} maxLength={4000} rows={4} readOnly={busy || conflict} placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
-              onChange={(event) => { setNote(event.target.value); setDirty(true); setError(""); setStatus(""); }} />
+            <textarea value={note} maxLength={4000} rows={4} readOnly={submitting || conflict} placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
+              onChange={(event) => { editSeq.current += 1; setNote(event.target.value); setDirty(true); setError(""); setStatus(""); }} />
           </label>
         </fieldset>
         {status && <p role="status">{status}</p>}
         {error && <p role="alert">{error}</p>}
         <div className="test-review-actions">
-          <button type="button" className="student-btn" disabled={!dirty || busy || conflict} onClick={() => void save()}>임시저장</button>
-          <button className="student-btn primary" disabled={!canSubmit || busy || conflict}>저장 후 다음</button>
+          <button type="button" className="student-btn" disabled={!dirty || draftSaving || submitting || conflict} onClick={() => void runSave(false)}>임시저장</button>
+          <button className="student-btn primary" disabled={!canSubmit || submitting || conflict}>{submitting ? "저장 중…" : "저장 후 다음"}</button>
         </div>
       </form>
     </section>
