@@ -280,14 +280,19 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return Math.max(150, viewportHeight - 175);
     }
     if (containerWidth <= 480) {
-      return Math.min(hasOperatorSlots ? 300 : 340, Math.max(220, Math.round(viewportHeight * 0.44)));
+      return Math.min(hasOperatorSlots ? 340 : 380, Math.max(220, Math.round(viewportHeight * 0.48)));
     }
-    return Math.min(hasOperatorSlots ? 360 : 420, Math.max(260, Math.round(viewportHeight * 0.52)));
+    return Math.min(hasOperatorSlots ? 460 : 540, Math.max(300, Math.round(viewportHeight * 0.62)));
   }, [containerWidth, hasOperatorSlots, maxCanvasHeight, viewportHeight]);
 
+  const squareSide = useMemo(
+    () => Math.max(120, Math.min(containerWidth, effectiveMaxHeight)),
+    [containerWidth, effectiveMaxHeight],
+  );
+
   const metrics = useMemo(
-    () => computeCanvasMetrics(renderer, containerWidth, effectiveMaxHeight),
-    [renderer, containerWidth, effectiveMaxHeight],
+    () => computeCanvasMetrics(renderer, squareSide, squareSide),
+    [renderer, squareSide],
   );
 
   useEffect(() => {
@@ -1146,6 +1151,14 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       <>
       <div className={`modu-student-canvas-scroll${metrics.overflowX ? " is-scrollable" : ""}`}>
       <div
+        className={`modu-student-canvas-square${metrics.overflowX ? " is-overflow-x" : ""}`}
+        style={{
+          width: metrics.overflowX ? "100%" : squareSide,
+          height: squareSide,
+          background: metrics.background,
+        }}
+      >
+      <div
         className="modu-student-canvas-frame"
         style={{
           width: metrics.canvasWidth,
@@ -1345,6 +1358,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             </button>
           ))}
         </div>
+      </div>
       </div>
       </div>
       {metrics.overflowX ? (

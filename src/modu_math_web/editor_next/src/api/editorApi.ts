@@ -457,7 +457,7 @@ export async function synthesizeTutorSpeech(options: { text: string; locale: str
 export function problemDetailToCanonicalProblem(detail: ProblemDetailResponse): ProblemJson {
   const layout = detail.layout;
   const renderer = detail.renderer;
-  const canvas = renderer?.canvas ?? renderer?.view_box ?? layout?.canvas ?? { width: 400, height: 520 };
+  const canvas = renderer?.canvas ?? renderer?.view_box ?? layout?.canvas ?? { width: 640, height: 640 };
   const slotRegions = slotRegionMap(layout);
   const slotRoles = slotRoleMap(layout);
 

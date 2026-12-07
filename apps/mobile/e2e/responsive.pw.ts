@@ -32,6 +32,41 @@ async function verifyProblemStory(page: Page, storyId: string, width: number, ex
     }
   }
 
+  const squareStage = problem.locator(".modu-student-canvas-square:not(.is-overflow-x)").first();
+  if ((await squareStage.count()) > 0 && (await squareStage.isVisible())) {
+    const sqRect = await squareStage.boundingBox();
+    expect(sqRect).not.toBeNull();
+    if (sqRect) {
+      expect(Math.abs(sqRect.width - sqRect.height)).toBeLessThanOrEqual(2);
+    }
+  }
+
+  const layout = problem.locator(".modu-student-layout.has-prompt.has-canvas.has-answer");
+  if ((await layout.count()) > 0) {
+    const promptBox = await problem.locator(".modu-student-area-prompt").boundingBox();
+    const canvasBox = await problem.locator(".modu-student-area-canvas").boundingBox();
+    const answerBox = await problem.locator(".modu-student-area-answer").boundingBox();
+    expect(promptBox).not.toBeNull();
+    expect(canvasBox).not.toBeNull();
+    expect(answerBox).not.toBeNull();
+    if (promptBox && canvasBox && answerBox) {
+      const containerWidth = (await problem.boundingBox())?.width ?? width;
+      if (containerWidth >= 1120) {
+        // Type 1: prompt | canvas | answer
+        expect(promptBox.x + promptBox.width).toBeLessThanOrEqual(canvasBox.x + 2);
+        expect(canvasBox.x + canvasBox.width).toBeLessThanOrEqual(answerBox.x + 2);
+      } else if (containerWidth >= 720) {
+        // Type 2: left [prompt / canvas], right [answer]
+        expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(canvasBox.y + 2);
+        expect(canvasBox.x + canvasBox.width).toBeLessThanOrEqual(answerBox.x + 2);
+      } else {
+        // Type 3: prompt -> canvas -> answer
+        expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(canvasBox.y + 2);
+        expect(canvasBox.y + canvasBox.height).toBeLessThanOrEqual(answerBox.y + 2);
+      }
+    }
+  }
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 

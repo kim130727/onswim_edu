@@ -39,9 +39,9 @@ interface PropertyPanelProps {
 }
 
 const CANVAS_PRESETS = [
-  { label: "모바일 세로 (400×520)", width: 400, height: 520 },
-  { label: "모바일 컴팩트 (400×380)", width: 400, height: 380 },
-  { label: "가로·태블릿 (720×420)", width: 720, height: 420 },
+  { label: "표준 정사각형 (640×640)", width: 640, height: 640 },
+  { label: "넓은 정사각형 (800×800)", width: 800, height: 800 },
+  { label: "컴팩트 정사각형 (480×480)", width: 480, height: 480 },
 ] as const;
 
 export type { AnswerBindingOption } from "./answerReview";
@@ -68,17 +68,19 @@ export function PropertyPanel({ shape, selectedShapes = [], activeTableCell = nu
           {syncPanel && <div className="konva-field-wide">{syncPanel}</div>}
           {canvas && onCanvasChange && (
             <details className="konva-property-details konva-accordion-group konva-field-wide" open>
-              <summary>캔버스 크기 (모바일 세로 기준)</summary>
+              <summary>캔버스 크기 (정사각형 1:1 기준)</summary>
               <div className="konva-property-detail-grid">
                 <NumberField
-                  label="너비 (px)"
-                  value={Math.round(canvas.width)}
-                  onChange={(width) => onCanvasChange({ width: Math.max(240, Math.min(1600, Math.round(width))), height: canvas.height })}
+                  label="한 변 크기 (px)"
+                  value={Math.round(Math.max(canvas.width, canvas.height))}
+                  onChange={(size) => {
+                    const side = Math.max(240, Math.min(1600, Math.round(size)));
+                    onCanvasChange({ width: side, height: side });
+                  }}
                 />
-                <NumberField
-                  label="높이 (px)"
-                  value={Math.round(canvas.height)}
-                  onChange={(height) => onCanvasChange({ width: canvas.width, height: Math.max(200, Math.min(2000, Math.round(height))) })}
+                <ReadOnlyField
+                  label="현재 비율"
+                  value={`${Math.round(canvas.width)} × ${Math.round(canvas.height)}`}
                 />
                 <div className="konva-field-wide" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {CANVAS_PRESETS.map((preset) => (

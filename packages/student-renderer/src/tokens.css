@@ -191,7 +191,9 @@
   --mm-solve-gap: var(--mm-p-space-4);
   --mm-solve-inset: clamp(0.75rem, 3cqi, 1.5rem);
   min-width: 0;
+  width: 100%;
   container-type: inline-size;
+  container-name: student-problem;
   display: flex;
   flex-direction: column;
   gap: var(--mm-solve-gap);
@@ -201,6 +203,137 @@
 
 .modu-student-problem-view.is-compact {
   gap: 10px;
+}
+
+/* Responsive 3-tier problem layout:
+   Type 3 (< 720px): prompt -> square canvas -> answer (stacked)
+   Type 2 (720px ~ 1119px): left [prompt / square canvas] + right [answer]
+   Type 1 (>= 1120px): [prompt | square canvas | answer] */
+.modu-student-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "prompt"
+    "canvas"
+    "answer"
+    "credits";
+  gap: var(--mm-solve-gap);
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.modu-student-problem-view.is-compact .modu-student-layout {
+  gap: 10px;
+}
+
+.modu-student-area-prompt {
+  grid-area: prompt;
+  min-width: 0;
+  width: 100%;
+}
+
+.modu-student-area-canvas {
+  grid-area: canvas;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.modu-student-area-answer {
+  grid-area: answer;
+  min-width: 0;
+  width: 100%;
+}
+
+.modu-student-layout > .modu-student-credits {
+  grid-area: credits;
+}
+
+/* Type 2: Tablet / Laptop (720px ~ 1119px) */
+@container student-problem (min-width: 720px) and (max-width: 1119.98px) {
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-canvas.has-answer {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "prompt answer"
+      "canvas answer"
+      "credits credits";
+    align-items: stretch;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-canvas.has-answer .modu-student-area-answer {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-canvas.no-answer {
+    max-width: 680px;
+    margin-inline: auto;
+  }
+}
+
+/* Type 1: Wide Desktop / Landscape Tablet (>= 1120px) */
+@container student-problem (min-width: 1120px) {
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.has-answer {
+    grid-template-columns: minmax(260px, 0.85fr) minmax(360px, 1.3fr) minmax(260px, 0.85fr);
+    grid-template-areas:
+      "prompt canvas answer"
+      "credits credits credits";
+    align-items: stretch;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.has-answer .modu-student-area-prompt,
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.has-answer .modu-student-area-answer {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.has-answer .modu-student-prompt-wrap {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.has-answer .modu-student-area-answer {
+    justify-content: center;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.no-prompt.has-canvas.has-answer {
+    grid-template-columns: minmax(360px, 1.3fr) minmax(280px, 0.9fr);
+    grid-template-areas:
+      "canvas answer"
+      "credits credits";
+    align-items: stretch;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.no-answer {
+    grid-template-columns: minmax(280px, 0.9fr) minmax(420px, 1.3fr);
+    grid-template-areas:
+      "prompt canvas"
+      "credits credits";
+    align-items: stretch;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.has-canvas.no-answer .modu-student-prompt-wrap {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .modu-student-problem-view:not(.is-compact) .modu-student-layout.has-prompt.no-canvas.has-answer {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr);
+    grid-template-areas:
+      "prompt answer"
+      "credits credits";
+    align-items: stretch;
+  }
 }
 
 /* 4.1 상단 문제 안내 카드 (Instruction Card) */
@@ -301,13 +434,34 @@
 .modu-student-canvas-scroll {
   width: 100%;
   max-width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 .modu-student-canvas-scroll.is-scrollable {
+  display: block;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 6px;
+}
+
+/* Always-square 1:1 canvas stage */
+.modu-student-canvas-square {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0 auto;
+  border-radius: var(--mm-p-radius-xs, 8px);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.modu-student-canvas-square.is-overflow-x {
+  justify-content: flex-start;
+  overflow: visible;
 }
 
 .modu-student-canvas-scroll-hint {

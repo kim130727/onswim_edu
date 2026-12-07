@@ -95,7 +95,7 @@ body,
 .student-main {
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: var(--mm-p-space-4)
     calc(var(--mm-p-space-4) + env(safe-area-inset-right, 0px))
@@ -122,7 +122,7 @@ body,
 
 .student-problem-card {
   width: 100%;
-  max-width: 820px;
+  max-width: 1240px;
   margin-inline: auto;
   background: transparent;
   border: none;
