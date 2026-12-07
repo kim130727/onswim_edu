@@ -44,7 +44,8 @@ import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
-import { ReviewAdminWorkspace, ReviewPanel } from "./ReviewPanel";
+import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
+import type { ReviewSummary } from "../api/reviewApi";
 import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
@@ -114,6 +115,7 @@ export function EditorKonva() {
   const [draftReview, setDraftReview] = useState<AnswerReviewSettings | null>(null);
   const [problemListVersion, setProblemListVersion] = useState(0);
   const [reviewSummaryVersion, setReviewSummaryVersion] = useState(0);
+  const [reviewSummaries, setReviewSummaries] = useState<Record<string, ReviewSummary> | undefined>();
   const [canManageReviews, setCanManageReviews] = useState(false);
   const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("properties");
   const [explorerOpen, setExplorerOpen] = useState(true);
@@ -1484,8 +1486,9 @@ export function EditorKonva() {
         {activeSidePanel === "review" && (
           <ReviewPanel
             problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
+            summary={reviewSummaries?.[selectedProblemId]}
             isAdmin={canManageReviews}
-            refreshVersion={problemListVersion}
+            refreshVersion={reviewSummaryVersion}
             onChange={() => setReviewSummaryVersion((value) => value + 1)}
             onOpenAdminWorkspace={() => {
               setStudentPreviewOpen(false);
@@ -1578,6 +1581,17 @@ export function EditorKonva() {
             <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
           </div>
           <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? "문제를 여는 중…" : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
+          {selectedProblemId !== initialProblem.id && (
+            <ReviewTrafficLight
+              summary={reviewSummaries?.[selectedProblemId]}
+              onClick={() => {
+                setReviewAdminOpen(false);
+                setStudentPreviewOpen(false);
+                setInspectorOpen(true);
+                setActiveSidePanel("review");
+              }}
+            />
+          )}
           <EditorPublication sourceId={selectedProblemId} busy={saveStatus === "saving" || saveStatus === "building" || saveStatus === "unsaved"} />
         </>}
         headerStatus={
@@ -1820,6 +1834,13 @@ export function EditorKonva() {
           onLanguageChange={setActiveProblemLanguage}
           reviewVersion={reviewSummaryVersion}
           onReviewAdmin={setCanManageReviews}
+          onReviewsLoaded={setReviewSummaries}
+          onOpenProblemReview={() => {
+            setReviewAdminOpen(false);
+            setStudentPreviewOpen(false);
+            setInspectorOpen(true);
+            setActiveSidePanel("review");
+          }}
         />
         <div
           className={`explorer-resizer${explorer.dragging ? " active" : ""}`}

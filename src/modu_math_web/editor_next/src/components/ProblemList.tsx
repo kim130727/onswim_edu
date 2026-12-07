@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { listProblems, type ProblemSummary } from "../api/editorApi";
 import { loadReviewSummary, type ReviewSummary } from "../api/reviewApi";
+import { ReviewTrafficLight } from "../konva_editor/ReviewPanel";
 
 export const problemLanguages = ["ko", "uk"] as const;
 export type ProblemLanguage = (typeof problemLanguages)[number];
@@ -13,6 +14,8 @@ interface ProblemListProps {
   onLanguageChange: (language: ProblemLanguage) => void;
   reviewVersion?: number;
   onReviewAdmin?: (allowed: boolean) => void;
+  onReviewsLoaded?: (items: Record<string, ReviewSummary> | undefined) => void;
+  onOpenProblemReview?: (problemId: string) => void;
 }
 
 interface ProblemTreeNode {
@@ -23,7 +26,7 @@ interface ProblemTreeNode {
 }
 
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
-  reviewVersion, onReviewAdmin }: ProblemListProps) {
+  reviewVersion, onReviewAdmin, onReviewsLoaded, onOpenProblemReview }: ProblemListProps) {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +44,13 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
       setReviews(data.items);
       setReviewError(false);
       onReviewAdmin?.(data.admin);
+      onReviewsLoaded?.(data.items);
     }).catch((reason) => {
       if (cancelled) return;
       setReviews(undefined);
       setReviewError(!/^Error: HTTP (401|403)\b/.test(String(reason)));
       onReviewAdmin?.(false);
+      onReviewsLoaded?.(undefined);
     });
     return () => { cancelled = true; };
   }, [reviewVersion, onReviewAdmin]);
@@ -79,9 +84,11 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
       if (normalizedQuery && !problemMatches(problem, normalizedQuery)) return false;
       if (!reviews || reviewFilter === "all") return true;
       const review = reviews[problem.problem_id];
-      if (!review) return false;
+      if (!review) return reviewFilter === "unreviewed";
+      if (reviewFilter === "fail") return review.fail > 0;
+      if (reviewFilter === "improve") return review.improve > 0;
+      if (reviewFilter === "pass") return review.pass > 0 && review.fail === 0 && review.improve === 0;
       if (reviewFilter === "pending") return review.pending > 0;
-      if (reviewFilter === "issues") return review.fail + review.improve > 0;
       return review.fail + review.improve + review.pass === 0;
     });
   }, [query, languageProblems, reviews, reviewFilter]);
@@ -142,11 +149,15 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           {filteredProblems.length} / {languageProblems.length}개
         </div>
       </div>
-      {reviews && <select className="editor-review-filter" aria-label="검토 상태 필터" value={reviewFilter}
-        onChange={(event) => setReviewFilter(event.target.value)}>
-        <option value="all">모든 검토 상태</option><option value="unreviewed">미검토</option>
-        <option value="issues">불량·개선 필요</option><option value="pending">재검토 대기</option>
-      </select>}
+      {reviews && (
+        <div className="review-filter-chips" role="group" aria-label="검토 신호등 필터">
+          <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>전체</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />불량</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />개선</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />합격</button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>미검토</button>
+        </div>
+      )}
       {reviewError && <small role="status">검토 현황을 불러오지 못했습니다.</small>}
       {loading ? <div className="problem-list-status">문제를 불러오는 중…</div> : null}
       {error ? <div className="problem-list-error">{error}</div> : null}
@@ -161,6 +172,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
             onOpenProblem={onOpenProblem}
             onPrefetchProblem={onPrefetchProblem}
             reviews={reviews}
+            onOpenProblemReview={onOpenProblemReview}
           />
         ) : (
           <div className="problem-empty">검색 결과가 없습니다.</div>
@@ -179,6 +191,7 @@ function ProblemTree({
   onOpenProblem,
   onPrefetchProblem,
   reviews,
+  onOpenProblemReview,
 }: {
   node: ProblemTreeNode;
   selectedProblemId: string;
@@ -188,6 +201,7 @@ function ProblemTree({
   onOpenProblem: (problemId: string) => void;
   onPrefetchProblem?: (problemId: string) => void;
   reviews?: Record<string, ReviewSummary>;
+  onOpenProblemReview?: (problemId: string) => void;
 }) {
   const folders = Array.from(node.folders.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const files = [...node.problems].sort((a, b) => problemFileName(a).localeCompare(problemFileName(b), "ko"));
@@ -212,26 +226,61 @@ function ProblemTree({
                 onOpenProblem={onOpenProblem}
                 onPrefetchProblem={onPrefetchProblem}
                 reviews={reviews}
+                onOpenProblemReview={onOpenProblemReview}
               />
             )}
           </li>
         );
       })}
-      {files.map((problem) => (
-        <li className="problem-tree-item" key={problem.problem_id}>
-          <button
-            type="button"
-            className={problem.problem_id === selectedProblemId ? "problem-file-row active" : "problem-file-row"}
-            title={problemTitle(problem)}
-            onClick={() => onOpenProblem(problem.problem_id)}
-            onPointerEnter={() => onPrefetchProblem?.(problem.problem_id)}
-            onFocus={() => onPrefetchProblem?.(problem.problem_id)}
-          >
-            <span className="problem-file-name">{problemDisplayName(problem)}</span>
-            {reviews?.[problem.problem_id] && <small className="editor-review-summary">{reviewLabel(reviews[problem.problem_id])}</small>}
-          </button>
-        </li>
-      ))}
+      {files.map((problem) => {
+        const summary = reviews?.[problem.problem_id];
+        const lightState = !summary
+          ? "none"
+          : summary.fail > 0
+            ? "red"
+            : summary.improve > 0
+              ? "yellow"
+              : summary.pass > 0
+                ? "green"
+                : "none";
+        const lightTitle = summary
+          ? `검토 투표: 불량 ${summary.fail} · 개선 ${summary.improve} · 합격 ${summary.pass}`
+          : "미검토";
+        const hasVotes = Boolean(summary && (summary.fail + summary.improve + summary.pass > 0));
+        return (
+          <li className="problem-tree-item" key={problem.problem_id}>
+            <div className="problem-file-row-wrap" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <button
+                type="button"
+                className={problem.problem_id === selectedProblemId ? "problem-file-row active" : "problem-file-row"}
+                style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6 }}
+                title={`${problemTitle(problem)} (${lightTitle})`}
+                onClick={() => onOpenProblem(problem.problem_id)}
+                onPointerEnter={() => onPrefetchProblem?.(problem.problem_id)}
+                onFocus={() => onPrefetchProblem?.(problem.problem_id)}
+              >
+                <span
+                  className={`problem-traffic-dot is-${lightState}`}
+                  aria-label={lightTitle}
+                  title={lightTitle}
+                />
+                <span className="problem-file-name">{problemDisplayName(problem)}</span>
+              </button>
+              {hasVotes && (
+                <ReviewTrafficLight
+                  summary={summary}
+                  compact
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpenProblem(problem.problem_id);
+                    onOpenProblemReview?.(problem.problem_id);
+                  }}
+                />
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -241,12 +290,6 @@ function languageLabel(language: ProblemLanguage): string {
     ko: "한국어",
     uk: "Українська",
   }[language];
-}
-
-function reviewLabel(summary: ReviewSummary) {
-  return [summary.fail && `불량 ${summary.fail}`, summary.improve && `개선 필요 ${summary.improve}`,
-    summary.pass && `합격 ${summary.pass}`, summary.pending && `재검토 대기 ${summary.pending}`]
-    .filter(Boolean).join(" · ") || "미검토";
 }
 
 function buildProblemTree(problems: ProblemSummary[]): ProblemTreeNode {

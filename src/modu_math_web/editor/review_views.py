@@ -5,7 +5,7 @@ import os
 from collections.abc import Mapping
 from functools import wraps
 from urllib.error import URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from uuid import UUID
 
@@ -194,6 +194,8 @@ def review_admin(request, *, db):
 def invite_reviewer(request, db):
     email = request.data.get("email", "")
     name = request.data.get("name", "")
+    raw_password = request.data.get("password", "")
+    password = raw_password if isinstance(raw_password, str) else ""
     try:
         validate_email(email)
     except (TypeError, ValidationError):
@@ -202,25 +204,34 @@ def invite_reviewer(request, db):
         return Response({"detail": "검토자 이름을 확인해 주세요."}, status=400)
     url = os.environ.get("REVIEW_SUPABASE_URL", "").rstrip("/")
     secret = os.environ.get("REVIEW_SUPABASE_SECRET_KEY", "")
-    app_url = os.environ.get("REVIEW_APP_URL", "").rstrip("/")
-    if not secret or urlsplit(url).scheme != "https" or urlsplit(app_url).scheme != "https":
-        return Response({"detail": "검토자 초대 환경이 설정되지 않았습니다."}, status=503)
+    if not secret or urlsplit(url).scheme != "https":
+        return Response({"detail": "검토자 계정 생성 환경(REVIEW_SUPABASE_URL, REVIEW_SUPABASE_SECRET_KEY)이 설정되지 않았습니다."}, status=503)
 
     db.execute("select id from auth.users where lower(email) = lower(%s)", (email,))
     existing = db.fetchone()
     if existing:
         user_id = existing["id"]
     else:
-        invite = Request(f"{url}/auth/v1/invite?{urlencode({'redirect_to': app_url + '/?reviewInvite=1'})}",
-                         data=json.dumps({"email": email}).encode(),
-                         headers={"apikey": secret, "Content-Type": "application/json"})
+        if not 8 <= len(password) <= 128:
+            return Response({"detail": "신규 검토자의 초기 비밀번호를 8자 이상 입력해 주세요."}, status=400)
+        create_req = Request(
+            f"{url}/auth/v1/admin/users",
+            data=json.dumps({
+                "email": email,
+                "password": password,
+                "email_confirm": True,
+                "user_metadata": {"display_name": name.strip()},
+            }).encode(),
+            headers={"apikey": secret, "Content-Type": "application/json"},
+            method="POST",
+        )
         if not secret.startswith("sb_secret_"):
-            invite.add_header("Authorization", f"Bearer {secret}")
+            create_req.add_header("Authorization", f"Bearer {secret}")
         try:
-            with urlopen(invite, timeout=10) as response:
+            with urlopen(create_req, timeout=10) as response:
                 user_id = UUID(json.load(response)["id"])
         except (URLError, TimeoutError, KeyError, ValueError):
-            return Response({"detail": "초대 발송을 확인하지 못했습니다."}, status=502)
+            return Response({"detail": "Supabase 검토자 계정 생성에 실패했습니다. 키 권한과 이메일 형식을 확인해 주세요."}, status=502)
     db.execute("""insert into public.review_reviewers (id, display_name) values (%s, %s)
                   on conflict (id) do update set display_name = excluded.display_name, active = true""", (user_id, name.strip()))
-    return Response({"ok": True, "invited": not bool(existing)}, status=201)
+    return Response({"ok": True, "created": not bool(existing), "invited": not bool(existing)}, status=201)

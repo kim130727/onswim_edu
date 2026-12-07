@@ -410,3 +410,261 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Traffic-Light Voting Indicator (Red / Yellow / Green) */
+.review-traffic-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+button.review-traffic-light {
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.review-traffic-light:hover {
+  border-color: var(--mm-color-primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+.review-traffic-light.is-compact {
+  gap: 5px;
+  padding: 2px 6px;
+  font-size: 0.72rem;
+}
+
+.review-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.28;
+}
+
+.review-lamp.is-on {
+  opacity: 1;
+}
+
+.review-lamp-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.review-traffic-light.is-compact .review-lamp-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.review-lamp.is-red .review-lamp-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
+}
+
+.review-lamp.is-yellow .review-lamp-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+
+.review-lamp.is-green .review-lamp-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+}
+
+.review-lamp.is-red.is-on { color: #b91c1c; }
+.review-lamp.is-yellow.is-on { color: #b45309; }
+.review-lamp.is-green.is-on { color: #047857; }
+
+/* ProblemList Traffic-Light Filter Chips */
+.review-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.review-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-secondary);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-filter-chip.is-active {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+}
+
+.review-filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.review-filter-dot.is-red { background: #ef4444; }
+.review-filter-dot.is-yellow { background: #f59e0b; }
+.review-filter-dot.is-green { background: #10b981; }
+
+/* Left-side traffic-light status dot next to each problem name */
+.problem-traffic-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.problem-traffic-dot.is-red {
+  background: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+}
+
+.problem-traffic-dot.is-yellow {
+  background: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+
+.problem-traffic-dot.is-green {
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+}
+
+.problem-traffic-dot.is-none {
+  background: #475569;
+  box-shadow: 0 0 0 1px rgba(71, 85, 105, 0.25);
+  opacity: 0.85;
+}
+
+/* Problem Review Detail Modal */
+.review-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.review-modal-dialog {
+  width: min(680px, 100%);
+  max-height: min(82vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary);
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.review-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-subtle, #f1f4f0);
+}
+
+.review-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.review-modal-title-group h3 {
+  margin: 0;
+  font-size: 1rem;
+  word-break: break-all;
+}
+
+.review-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-color-border-subtle);
+  background: var(--mm-color-bg-surface);
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.review-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.review-modal-body :where(form, article, details[open]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.review-modal-body article {
+  padding: 12px 14px;
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 10px;
+  background: var(--mm-color-bg-surface);
+}
+
+.review-modal-body :where(input:not([type="checkbox"]), textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--mm-color-bg-surface);
+}
+
+.review-modal-body button {
+  justify-self: start;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--mm-color-border-strong);
+  background: var(--mm-color-bg-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.review-modal-signin {
+  max-width: 380px;
+  width: 100%;
+  margin: 12px auto;
+}

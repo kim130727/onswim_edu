@@ -67,9 +67,9 @@ export function loadReviewAdmin() {
   return requestJson<ReviewAdminData>("/api/editor/reviews/admin/");
 }
 
-export function saveReviewAdmin(data: { action: "invite"; email: string; name: string }
+export function saveReviewAdmin(data: { action: "invite"; email: string; name: string; password?: string }
   | { action: "assign"; reviewer_id: string; batch: string; build_id: string; items: number[] }) {
-  return requestJson<{ created?: number; invited?: boolean }>("/api/editor/reviews/admin/", {
+  return requestJson<{ ok?: boolean; created?: number | boolean; invited?: boolean }>("/api/editor/reviews/admin/", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   });
 }

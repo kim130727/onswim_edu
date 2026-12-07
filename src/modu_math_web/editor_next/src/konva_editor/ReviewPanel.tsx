@@ -3,7 +3,7 @@ import { EditorRequestError } from "../api/editorApi";
 import { sessionToken, storeToken } from "../auth/session";
 import { ApiError, TeacherApi } from "../teacher/api";
 import { editReview, loadReviewAdmin, loadReviewHistory, saveReviewAdmin, verdictLabels,
-  type ReviewAdminData, type ReviewHistory } from "../api/reviewApi";
+  type ReviewAdminData, type ReviewHistory, type ReviewSummary } from "../api/reviewApi";
 import "./ReviewPanel.css";
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
@@ -15,15 +15,133 @@ function reviewAccessError(reason: unknown) {
   return reason.message.replace(/^HTTP \d+: /, "");
 }
 
-export function ReviewPanel({ problemId, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace }: {
-  problemId: string; isAdmin: boolean; refreshVersion: number; onChange: () => void; onOpenAdminWorkspace?: () => void;
+export function ReviewTrafficLight({
+  summary,
+  compact = false,
+  onClick,
+  title,
+}: {
+  summary?: ReviewSummary | null;
+  compact?: boolean;
+  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  title?: string;
+}) {
+  const fail = summary?.fail ?? 0;
+  const improve = summary?.improve ?? 0;
+  const pass = summary?.pass ?? 0;
+  const total = fail + improve + pass;
+  const tooltip =
+    title ??
+    (total > 0
+      ? `검토 투표: 불량 ${fail} · 개선 필요 ${improve} · 합격 ${pass} (클릭하여 검토 내용 보기)`
+      : "검토 내용 보기 (아직 투표 없음)");
+
+  const content = (
+    <>
+      <span className={`review-lamp is-red${fail > 0 ? " is-on" : ""}`} aria-label={`불량 ${fail}표`}>
+        <i className="review-lamp-dot" aria-hidden="true" />
+        {(!compact || fail > 0) && <span>{fail}</span>}
+      </span>
+      <span className={`review-lamp is-yellow${improve > 0 ? " is-on" : ""}`} aria-label={`개선 필요 ${improve}표`}>
+        <i className="review-lamp-dot" aria-hidden="true" />
+        {(!compact || improve > 0) && <span>{improve}</span>}
+      </span>
+      <span className={`review-lamp is-green${pass > 0 ? " is-on" : ""}`} aria-label={`합격 ${pass}표`}>
+        <i className="review-lamp-dot" aria-hidden="true" />
+        {(!compact || pass > 0) && <span>{pass}</span>}
+      </span>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={`review-traffic-light${compact ? " is-compact" : ""}${total === 0 ? " is-empty" : ""}`}
+        title={tooltip}
+        onClick={onClick}
+      >
+        {content}
+      </button>
+    );
+  }
+  return (
+    <span className={`review-traffic-light${compact ? " is-compact" : ""}${total === 0 ? " is-empty" : ""}`} title={tooltip}>
+      {content}
+    </span>
+  );
+}
+
+export function ProblemReviewModal({
+  problemId,
+  problemLabel,
+  summary,
+  refreshVersion,
+  onChange,
+  onClose,
+}: {
+  problemId: string;
+  problemLabel: string;
+  summary?: ReviewSummary | null;
+  refreshVersion: number;
+  onChange: () => void;
+  onClose: () => void;
+}) {
+  const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
+  const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="review-modal-backdrop" role="dialog" aria-modal="true" aria-label="문항 검토 내용" onClick={onClose}>
+      <div className="review-modal-dialog" onClick={(event) => event.stopPropagation()}>
+        <header className="review-modal-header">
+          <div className="review-modal-title-group">
+            <h3>{problemLabel || "문항 검토 내용"}</h3>
+            <ReviewTrafficLight summary={summary} />
+          </div>
+          <button type="button" className="review-modal-close" aria-label="닫기" onClick={onClose}>×</button>
+        </header>
+        <div className="review-modal-body">
+          {!signedIn ? (
+            <div className="review-modal-signin">
+              <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
+            </div>
+          ) : !problemId ? (
+            <p className="review-admin-empty">좌측 문제 탐색에서 문항을 먼저 선택해 주세요.</p>
+          ) : (
+            <ReviewHistoryPanel
+              key={problemId}
+              problemId={problemId}
+              refreshVersion={refreshVersion}
+              onChange={onChange}
+              onUnauthorized={requireSignIn}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace }: {
+  problemId: string; summary?: ReviewSummary | null; isAdmin: boolean; refreshVersion: number; onChange: () => void; onOpenAdminWorkspace?: () => void;
 }) {
   const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
   const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
   return <section className="editor-review-panel" role="tabpanel" aria-label="검토 기록">
-    {signedIn && isAdmin && onOpenAdminWorkspace && <div className="editor-review-actions">
-      <button type="button" className="editor-review-primary" onClick={onOpenAdminWorkspace}>검토 관리 화면 열기 ↗</button>
-    </div>}
+    <div className="editor-review-actions" style={{ justifyContent: "space-between" }}>
+      <ReviewTrafficLight summary={summary} />
+      {signedIn && isAdmin && onOpenAdminWorkspace && (
+        <button type="button" onClick={onOpenAdminWorkspace}>검토 관리 ↗</button>
+      )}
+    </div>
     {!signedIn ? <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
       : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
@@ -176,13 +294,20 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorize
 const ALL_GROUPS = "__ALL__";
 const ASSIGN_CHUNK_SIZE = 500;
 
-function parseBulkReviewers(raw: string): Array<{ name: string; email: string }> {
-  const results: Array<{ name: string; email: string }> = [];
+function parseBulkReviewers(raw: string): Array<{ name: string; email: string; password?: string }> {
+  const results: Array<{ name: string; email: string; password?: string }> = [];
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const parts = trimmed.split(/[,\t]/).map((part) => part.trim()).filter(Boolean);
-    if (parts.length >= 2) {
+    if (parts.length >= 3) {
+      const [first, second, third] = parts;
+      if (first.includes("@") && !second.includes("@")) {
+        results.push({ name: second, email: first, password: third });
+      } else {
+        results.push({ name: first, email: second, password: third });
+      }
+    } else if (parts.length === 2) {
       const [first, second] = parts;
       if (first.includes("@") && !second.includes("@")) {
         results.push({ name: second, email: first });
@@ -203,8 +328,10 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
   const [busy, setBusy] = useState(false);
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  const [bulkPassword, setBulkPassword] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [reviewerId, setReviewerId] = useState("");
   const [batch, setBatch] = useState("");
   const [group, setGroup] = useState(ALL_GROUPS);
@@ -240,21 +367,23 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
         if (bulkMode) {
           const entries = parseBulkReviewers(bulkText);
           if (!entries.length) {
-            setError("한 줄에 '이름, 이메일' 형식으로 입력해 주세요.");
+            setError("한 줄에 '이름, 이메일' 또는 '이름, 이메일, 비밀번호' 형식으로 입력해 주세요.");
             return;
           }
-          let invitedCount = 0;
+          let createdCount = 0;
           let linkedCount = 0;
           for (const entry of entries) {
-            const result = await saveReviewAdmin({ action, email: entry.email, name: entry.name });
-            if (result.invited) invitedCount += 1; else linkedCount += 1;
+            const entryPassword = entry.password ?? bulkPassword;
+            const result = await saveReviewAdmin({ action, email: entry.email, name: entry.name, password: entryPassword || undefined });
+            if (result.created || result.invited) createdCount += 1; else linkedCount += 1;
           }
-          setStatus(`총 ${entries.length}명 처리 완료 (신규 초대 ${invitedCount}명, 기존 계정 등록 ${linkedCount}명)`);
+          setStatus(`총 ${entries.length}명 등록 완료 (신규 계정 생성 ${createdCount}명, 기존 계정 연결 ${linkedCount}명)`);
           setBulkText("");
+          setBulkPassword("");
         } else {
-          const result = await saveReviewAdmin({ action, email, name });
-          setStatus(result.invited ? "초대 메일을 발송했습니다." : "기존 계정을 검토자로 등록했습니다.");
-          setEmail(""); setName("");
+          const result = await saveReviewAdmin({ action, email, name, password: password || undefined });
+          setStatus(result.created || result.invited ? "Supabase 검토자 계정을 생성하고 등록했습니다." : "기존 Supabase 계정을 검토자로 등록했습니다.");
+          setEmail(""); setName(""); setPassword("");
         }
       } else {
         const allItems = data?.items ?? [];
@@ -264,7 +393,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
         for (let offset = 0; offset < ids.length; offset += ASSIGN_CHUNK_SIZE) {
           const chunk = ids.slice(offset, offset + ASSIGN_CHUNK_SIZE);
           const result = await saveReviewAdmin({ action, reviewer_id: reviewerId, batch, build_id: buildId, items: chunk });
-          totalCreated += result.created ?? 0;
+          totalCreated += typeof result.created === "number" ? result.created : 0;
         }
         setStatus(totalCreated ? `${totalCreated}문항을 배정했습니다.` : "선택한 문항이 이미 배정되어 있습니다.");
         setSelected(new Set());
@@ -294,31 +423,55 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
           <aside className="review-admin-sidebar">
             <section className="review-admin-card">
               <div className="review-admin-card-head">
-                <h3>검토자 등록 · 초대</h3>
+                <h3>검토자 계정 생성 · 등록</h3>
                 <button type="button" className="review-admin-link-btn" onClick={() => setBulkMode((v) => !v)}>
-                  {bulkMode ? "1명씩 입력" : "여러 명 일괄 입력"}
+                  {bulkMode ? "1명씩 입력" : "여러 명 일괄 등록"}
                 </button>
               </div>
               <form className="review-admin-form" onSubmit={(event) => { event.preventDefault(); void submit("invite"); }}>
                 {bulkMode ? (
-                  <label>
-                    이름, 이메일 (한 줄에 1명)
-                    <textarea
-                      rows={4}
-                      value={bulkText}
-                      placeholder={"홍길동, hong@example.com\n김철수, kim@example.com"}
-                      onChange={(event) => setBulkText(event.target.value)}
-                      required
-                    />
-                  </label>
+                  <>
+                    <label>
+                      공통 초기 비밀번호 (신규 계정 8자 이상)
+                      <input
+                        type="text"
+                        minLength={8}
+                        maxLength={128}
+                        value={bulkPassword}
+                        placeholder="예: onswim2026!"
+                        onChange={(event) => setBulkPassword(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      이름, 이메일[, 개별비밀번호] (한 줄에 1명)
+                      <textarea
+                        rows={4}
+                        value={bulkText}
+                        placeholder={"홍길동, hong@example.com\n김철수, kim@example.com, custom1234"}
+                        onChange={(event) => setBulkText(event.target.value)}
+                        required
+                      />
+                    </label>
+                  </>
                 ) : (
                   <>
                     <label>이름<input value={name} required maxLength={120} placeholder="예: 김선생" onChange={(event) => setName(event.target.value)} /></label>
                     <label>이메일<input value={email} required type="email" placeholder="reviewer@example.com" onChange={(event) => setEmail(event.target.value)} /></label>
+                    <label>
+                      초기 비밀번호 (신규 계정 8자 이상)
+                      <input
+                        type="text"
+                        minLength={8}
+                        maxLength={128}
+                        value={password}
+                        placeholder="기존 Supabase 계정은 비워도 됨"
+                        onChange={(event) => setPassword(event.target.value)}
+                      />
+                    </label>
                   </>
                 )}
-                <p className="review-admin-hint">이미 Supabase에 생성된 이메일이면 메일 없이 즉시 검토자로 등록됩니다.</p>
-                <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 등록 · 초대" : "검토자 등록 · 초대"}</button>
+                <p className="review-admin-hint">메일 발송 없이 Supabase 계정을 즉시 생성(인증 완료)하고 검토자로 등록합니다. 검토자는 로그인 후 직접 비밀번호를 변경할 수 있습니다.</p>
+                <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 계정 생성 · 등록" : "계정 생성 · 등록"}</button>
               </form>
             </section>
 
