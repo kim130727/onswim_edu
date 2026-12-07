@@ -24,6 +24,7 @@ interface ReviewRecord {
 interface BuildItem {
   build_id: string;
   static_id: number;
+  problem_key?: string;
   title: string;
   language: string;
   version: string;

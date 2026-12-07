@@ -15,22 +15,48 @@ function reviewAccessError(reason: unknown) {
   return reason.message.replace(/^HTTP \d+: /, "");
 }
 
-export function ReviewPanel({ problemId, isAdmin, refreshVersion, onChange }: {
-  problemId: string; isAdmin: boolean; refreshVersion: number; onChange: () => void;
+export function ReviewPanel({ problemId, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace }: {
+  problemId: string; isAdmin: boolean; refreshVersion: number; onChange: () => void; onOpenAdminWorkspace?: () => void;
 }) {
-  const [view, setView] = useState<"history" | "admin">("history");
   const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
   const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
   return <section className="editor-review-panel" role="tabpanel" aria-label="검토 기록">
-    {signedIn && isAdmin && <div className="editor-review-actions">
-      <button type="button" aria-pressed={view === "history"} onClick={() => setView("history")}>문항 이력</button>
-      <button type="button" aria-pressed={view === "admin"} onClick={() => setView("admin")}>검토 관리</button>
+    {signedIn && isAdmin && onOpenAdminWorkspace && <div className="editor-review-actions">
+      <button type="button" className="editor-review-primary" onClick={onOpenAdminWorkspace}>검토 관리 화면 열기 ↗</button>
     </div>}
     {!signedIn ? <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
-      : view === "admin" && isAdmin ? <ReviewAdmin onChange={onChange} onUnauthorized={requireSignIn} />
       : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
+}
+
+export function ReviewAdminWorkspace({ onChange, onClose }: {
+  onChange: () => void; onClose: () => void;
+}) {
+  const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
+  const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
+  return (
+    <section className="review-admin-workspace" aria-label="검토 관리">
+      <header className="review-admin-header">
+        <div>
+          <h2>검토 관리</h2>
+          <p>검토자를 초대·등록하고 전체 또는 선택한 문항을 배정해 검토를 요청합니다.</p>
+        </div>
+        <div className="review-admin-header-actions">
+          <button type="button" onClick={onClose}>편집으로 돌아가기</button>
+        </div>
+      </header>
+      <div className="review-admin-body">
+        {!signedIn ? (
+          <div className="review-admin-signin-card">
+            <ReviewSignIn onSuccess={() => { setSignedIn(true); onChange(); }} />
+          </div>
+        ) : (
+          <ReviewAdmin onChange={onChange} onUnauthorized={requireSignIn} />
+        )}
+      </div>
+    </section>
+  );
 }
 
 function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
@@ -150,16 +176,39 @@ function ReviewHistoryPanel({ problemId, refreshVersion, onChange, onUnauthorize
 const ALL_GROUPS = "__ALL__";
 const ASSIGN_CHUNK_SIZE = 500;
 
+function parseBulkReviewers(raw: string): Array<{ name: string; email: string }> {
+  const results: Array<{ name: string; email: string }> = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const parts = trimmed.split(/[,\t]/).map((part) => part.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      const [first, second] = parts;
+      if (first.includes("@") && !second.includes("@")) {
+        results.push({ name: second, email: first });
+      } else {
+        results.push({ name: first, email: second });
+      }
+    } else if (parts.length === 1 && parts[0].includes("@")) {
+      results.push({ name: parts[0].split("@")[0], email: parts[0] });
+    }
+  }
+  return results;
+}
+
 function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUnauthorized: () => void }) {
   const [data, setData] = useState<ReviewAdminData>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [bulkMode, setBulkMode] = useState(false);
+  const [bulkText, setBulkText] = useState("");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [reviewerId, setReviewerId] = useState("");
   const [batch, setBatch] = useState("");
-  const [group, setGroup] = useState("");
+  const [group, setGroup] = useState(ALL_GROUPS);
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const refresh = useCallback(async () => { setData(await loadReviewAdmin()); }, []);
   const handleError = useCallback((reason: unknown) => {
@@ -173,7 +222,14 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
     const key = `${item.language.toUpperCase()} · ${item.grade ? `${item.grade}학년` : "학년 미지정"} · ${item.category || "단원 미지정"}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
-  const items = group === ALL_GROUPS ? (data?.items ?? []) : (groups.get(group) ?? []);
+  const groupItems = group === ALL_GROUPS ? (data?.items ?? []) : (groups.get(group) ?? []);
+  const query = search.trim().toLowerCase();
+  const visibleItems = query
+    ? groupItems.filter((item) =>
+        item.title.toLowerCase().includes(query) ||
+        (item.problem_key ?? String(item.static_id)).toLowerCase().includes(query) ||
+        (item.category ?? "").toLowerCase().includes(query))
+    : groupItems;
 
   async function submit(action: "invite" | "assign") {
     setBusy(true);
@@ -181,12 +237,29 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
     setStatus("");
     try {
       if (action === "invite") {
-        const result = await saveReviewAdmin({ action, email, name });
-        setStatus(result.invited ? "초대 메일을 발송했습니다." : "기존 계정을 검토자로 등록했습니다.");
-        setEmail(""); setName("");
+        if (bulkMode) {
+          const entries = parseBulkReviewers(bulkText);
+          if (!entries.length) {
+            setError("한 줄에 '이름, 이메일' 형식으로 입력해 주세요.");
+            return;
+          }
+          let invitedCount = 0;
+          let linkedCount = 0;
+          for (const entry of entries) {
+            const result = await saveReviewAdmin({ action, email: entry.email, name: entry.name });
+            if (result.invited) invitedCount += 1; else linkedCount += 1;
+          }
+          setStatus(`총 ${entries.length}명 처리 완료 (신규 초대 ${invitedCount}명, 기존 계정 등록 ${linkedCount}명)`);
+          setBulkText("");
+        } else {
+          const result = await saveReviewAdmin({ action, email, name });
+          setStatus(result.invited ? "초대 메일을 발송했습니다." : "기존 계정을 검토자로 등록했습니다.");
+          setEmail(""); setName("");
+        }
       } else {
-        const ids = items.filter((item) => selected.has(item.static_id)).map((item) => item.static_id);
-        const buildId = items[0]?.build_id ?? "";
+        const allItems = data?.items ?? [];
+        const ids = allItems.filter((item) => selected.has(item.static_id)).map((item) => item.static_id);
+        const buildId = allItems[0]?.build_id ?? "";
         let totalCreated = 0;
         for (let offset = 0; offset < ids.length; offset += ASSIGN_CHUNK_SIZE) {
           const chunk = ids.slice(offset, offset + ASSIGN_CHUNK_SIZE);
@@ -205,56 +278,205 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
     }
   }
 
-  return <>
-    <div className="editor-review-actions"><h3>검토 관리</h3><button type="button" disabled={busy} onClick={() => {
-      setError(""); void refresh().catch(handleError);
-    }}>새로고침</button></div>
-    {status && <p role="status">{status}</p>}
-    {error && <p role="alert">{error}</p>}
-    {!data && !error && <p role="status">검토 관리 정보 불러오는 중…</p>}
-    {data && <>
-      <form onSubmit={(event) => { event.preventDefault(); void submit("invite"); }}>
-        <h4>검토자 초대</h4>
-        <label>이름<input value={name} required maxLength={120} onChange={(event) => setName(event.target.value)} /></label>
-        <label>이메일<input value={email} required type="email" onChange={(event) => setEmail(event.target.value)} /></label>
-        <button disabled={busy}>초대</button>
-      </form>
-      <form onSubmit={(event) => { event.preventDefault(); void submit("assign"); }}>
-        <h4>문항 배정</h4>
-        <label>검토자<select required value={reviewerId} onChange={(event) => setReviewerId(event.target.value)}>
-          <option value="">선택</option>{data.reviewers.filter((person) => person.active).map((person) =>
-            <option key={person.id} value={person.id}>{person.display_name}</option>)}
-        </select></label>
-        <label>배정 이름<input required maxLength={120} value={batch} onChange={(event) => setBatch(event.target.value)} /></label>
-        <label>단원<select value={group} required onChange={(event) => {
-          const nextGroup = event.target.value;
-          setGroup(nextGroup);
-          setSelected(nextGroup === ALL_GROUPS ? new Set(data.items.map((item) => item.static_id)) : new Set());
-        }}>
-          <option value="">선택</option>
-          {data.items.length > 0 && <option value={ALL_GROUPS}>전체 단원 ({data.items.length}문항)</option>}
-          {[...groups.keys()].map((key) => <option key={key}>{key}</option>)}
-        </select></label>
-        {!data.items.length && <p>등록된 테스트 배포에 문항이 없습니다.</p>}
-        {items.length > 0 && <details open><summary>{selected.size}/{items.length}문항 선택</summary>
-          <div className="editor-review-actions"><button type="button" onClick={() => setSelected(new Set(items.map((item) => item.static_id)))}>전체 선택</button>
-            <button type="button" onClick={() => setSelected(new Set())}>선택 해제</button></div>
-          <div className="editor-review-item-picker">{items.map((item) => <label key={item.static_id}>
-            <input type="checkbox" checked={selected.has(item.static_id)} onChange={() => setSelected((previous) => {
-              const updated = new Set(previous);
-              if (updated.has(item.static_id)) updated.delete(item.static_id); else updated.add(item.static_id);
-              return updated;
-            })} />{item.title}
-          </label>)}</div>
-        </details>}
-        <button disabled={busy || !selected.size}>문항 배정</button>
-      </form>
-      <h4>검토자별 진행</h4>
-      {!data.reviewers.length && <p>등록된 검토자가 없습니다.</p>}
-      {data.reviewers.map((person) => <div className="editor-review-record" key={person.id}>
-        <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
-        <p>배정 {person.assigned} · 완료 {person.completed} · 남음 {person.assigned - person.completed} · 재검토 대기 {person.pending}</p>
-      </div>)}
-    </>}
-  </>;
+  const allVisibleSelected = visibleItems.length > 0 && visibleItems.every((item) => selected.has(item.static_id));
+
+  return (
+    <div className="review-admin-grid">
+      <div className="review-admin-banner">
+        {status && <p className="review-admin-status" role="status">{status}</p>}
+        {error && <p className="review-admin-error" role="alert">{error}</p>}
+      </div>
+
+      {!data && !error && <p className="review-admin-loading" role="status">검토 관리 정보 불러오는 중…</p>}
+
+      {data && (
+        <>
+          <aside className="review-admin-sidebar">
+            <section className="review-admin-card">
+              <div className="review-admin-card-head">
+                <h3>검토자 등록 · 초대</h3>
+                <button type="button" className="review-admin-link-btn" onClick={() => setBulkMode((v) => !v)}>
+                  {bulkMode ? "1명씩 입력" : "여러 명 일괄 입력"}
+                </button>
+              </div>
+              <form className="review-admin-form" onSubmit={(event) => { event.preventDefault(); void submit("invite"); }}>
+                {bulkMode ? (
+                  <label>
+                    이름, 이메일 (한 줄에 1명)
+                    <textarea
+                      rows={4}
+                      value={bulkText}
+                      placeholder={"홍길동, hong@example.com\n김철수, kim@example.com"}
+                      onChange={(event) => setBulkText(event.target.value)}
+                      required
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <label>이름<input value={name} required maxLength={120} placeholder="예: 김선생" onChange={(event) => setName(event.target.value)} /></label>
+                    <label>이메일<input value={email} required type="email" placeholder="reviewer@example.com" onChange={(event) => setEmail(event.target.value)} /></label>
+                  </>
+                )}
+                <p className="review-admin-hint">이미 Supabase에 생성된 이메일이면 메일 없이 즉시 검토자로 등록됩니다.</p>
+                <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 등록 · 초대" : "검토자 등록 · 초대"}</button>
+              </form>
+            </section>
+
+            <section className="review-admin-card">
+              <div className="review-admin-card-head">
+                <h3>검토자 현황 ({data.reviewers.length}명)</h3>
+                <button type="button" disabled={busy} onClick={() => { setError(""); void refresh().catch(handleError); }}>새로고침</button>
+              </div>
+              {!data.reviewers.length && <p className="review-admin-empty">등록된 검토자가 없습니다.</p>}
+              <div className="review-admin-reviewer-list">
+                {data.reviewers.map((person) => {
+                  const isPicked = reviewerId === person.id;
+                  return (
+                    <button
+                      type="button"
+                      key={person.id}
+                      className={`review-admin-reviewer-item${isPicked ? " is-selected" : ""}`}
+                      disabled={!person.active}
+                      onClick={() => setReviewerId(person.id)}
+                    >
+                      <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
+                      <span>배정 {person.assigned} · 완료 {person.completed} · 남음 {person.assigned - person.completed}{person.pending ? ` · 재검토 ${person.pending}` : ""}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </aside>
+
+          <section className="review-admin-main review-admin-card">
+            <form className="review-admin-assign-form" onSubmit={(event) => { event.preventDefault(); void submit("assign"); }}>
+              <div className="review-admin-card-head">
+                <h3>문항 선택 및 검토 요청</h3>
+                <span className="review-admin-count-badge">선택 {selected.size} / 전체 {data.items.length}문항</span>
+              </div>
+
+              <div className="review-admin-assign-bar">
+                <label>
+                  검토자
+                  <select required value={reviewerId} onChange={(event) => setReviewerId(event.target.value)}>
+                    <option value="">검토자 선택</option>
+                    {data.reviewers.filter((person) => person.active).map((person) => (
+                      <option key={person.id} value={person.id}>{person.display_name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  배정 이름
+                  <input required maxLength={120} value={batch} placeholder="예: 1차 전체 검토" onChange={(event) => setBatch(event.target.value)} />
+                </label>
+                <button className="editor-review-primary review-admin-submit-btn" disabled={busy || !selected.size}>
+                  {selected.size > 0 ? `${selected.size}문항 검토 요청` : "문항을 선택하세요"}
+                </button>
+              </div>
+
+              <div className="review-admin-filter-bar">
+                <select aria-label="단원 필터" value={group} onChange={(event) => setGroup(event.target.value)}>
+                  <option value={ALL_GROUPS}>전체 단원 ({data.items.length}문항)</option>
+                  {[...groups.keys()].map((key) => (
+                    <option key={key} value={key}>{key} ({groups.get(key)?.length ?? 0})</option>
+                  ))}
+                </select>
+                <input
+                  type="search"
+                  aria-label="문항 검색"
+                  value={search}
+                  placeholder="문항 제목 또는 ID 검색…"
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                <div className="review-admin-select-btns">
+                  <button
+                    type="button"
+                    disabled={!visibleItems.length}
+                    onClick={() => setSelected((prev) => {
+                      const next = new Set(prev);
+                      for (const item of visibleItems) next.add(item.static_id);
+                      return next;
+                    })}
+                  >
+                    {allVisibleSelected ? "현재 목록 모두 선택됨" : `현재 목록 전체 선택 (${visibleItems.length})`}
+                  </button>
+                  <button type="button" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 해제</button>
+                </div>
+              </div>
+
+              {!data.items.length ? (
+                <p className="review-admin-empty">등록된 테스트 배포에 문항이 없습니다.</p>
+              ) : !visibleItems.length ? (
+                <p className="review-admin-empty">검색 조건에 맞는 문항이 없습니다.</p>
+              ) : (
+                <div className="review-admin-table-wrap">
+                  <table className="review-admin-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: 38 }}>
+                          <input
+                            type="checkbox"
+                            aria-label="현재 목록 전체 선택"
+                            checked={allVisibleSelected}
+                            onChange={(event) => {
+                              setSelected((prev) => {
+                                const next = new Set(prev);
+                                for (const item of visibleItems) {
+                                  if (event.target.checked) next.add(item.static_id);
+                                  else next.delete(item.static_id);
+                                }
+                                return next;
+                              });
+                            }}
+                          />
+                        </th>
+                        <th>단원</th>
+                        <th>문항 제목</th>
+                        <th>문제 ID</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleItems.map((item) => {
+                        const checked = selected.has(item.static_id);
+                        return (
+                          <tr
+                            key={item.static_id}
+                            className={checked ? "is-checked" : undefined}
+                            onClick={() => setSelected((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(item.static_id)) next.delete(item.static_id);
+                              else next.add(item.static_id);
+                              return next;
+                            })}
+                          >
+                            <td onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => setSelected((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(item.static_id)) next.delete(item.static_id);
+                                  else next.add(item.static_id);
+                                  return next;
+                                })}
+                              />
+                            </td>
+                            <td className="review-admin-cell-unit">
+                              {item.language.toUpperCase()} · {item.grade ? `${item.grade}학년` : "-"} · {item.category || "미지정"}
+                            </td>
+                            <td className="review-admin-cell-title">{item.title}</td>
+                            <td className="review-admin-cell-key"><code>{item.problem_key ?? `#${item.static_id}`}</code></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </form>
+          </section>
+        </>
+      )}
+    </div>
+  );
 }

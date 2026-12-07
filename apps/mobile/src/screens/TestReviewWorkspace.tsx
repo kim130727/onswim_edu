@@ -67,6 +67,18 @@ function displayError(error: unknown) {
   return error instanceof Error ? error.message : "요청을 처리하지 못했습니다. 다시 시도해 주세요.";
 }
 
+function hasAuthCallbackToken(): boolean {
+  const hash = location.hash;
+  const params = new URLSearchParams(location.search);
+  return (
+    hash.includes("access_token=") ||
+    hash.includes("type=invite") ||
+    hash.includes("type=recovery") ||
+    params.has("code") ||
+    params.has("token_hash")
+  );
+}
+
 export default function TestReviewWorkspace() {
   const url = import.meta.env.VITE_REVIEW_SUPABASE_URL?.trim();
   const key = import.meta.env.VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -74,7 +86,9 @@ export default function TestReviewWorkspace() {
     auth: { storageKey: "onswim-review-auth" },
   }) : null, [url, key]);
   const [session, setSession] = useState<Session | null | undefined>();
-  const [settingPassword, setSettingPassword] = useState(() => new URLSearchParams(location.search).has("reviewInvite"));
+  const [settingPassword, setSettingPassword] = useState(
+    () => new URLSearchParams(location.search).has("reviewInvite") && hasAuthCallbackToken(),
+  );
 
   useEffect(() => {
     if (!client) return;
@@ -123,6 +137,9 @@ function ReviewLogin({ client, settingPassword, onPasswordSet }: {
       } else {
         const { error } = await client.auth.signInWithPassword({ email, password });
         if (error) throw new Error("로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.");
+        if (new URLSearchParams(location.search).has("reviewInvite")) {
+          history.replaceState(null, "", location.pathname);
+        }
       }
     } catch (error) {
       setStatus(displayError(error));
@@ -143,11 +160,83 @@ function ReviewLogin({ client, settingPassword, onPasswordSet }: {
   </form>;
 }
 
+function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClose: () => void }) {
+  const [nextPassword, setNextPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setStatus("");
+    if (nextPassword.length < 8) {
+      setError("새 비밀번호는 8자 이상으로 입력해 주세요.");
+      return;
+    }
+    if (nextPassword !== confirmPassword) {
+      setError("비밀번호 확인이 일치하지 않습니다.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: updateError } = await client.auth.updateUser({ password: nextPassword });
+      if (updateError) {
+        setError("비밀번호를 변경하지 못했습니다. 다시 시도해 주세요.");
+        return;
+      }
+      setNextPassword("");
+      setConfirmPassword("");
+      setStatus("비밀번호가 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용해 주세요.");
+    } catch {
+      setError("비밀번호를 변경하지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="test-review-card test-review-login" onSubmit={(event) => { void handleSubmit(event); }}>
+      <h2>비밀번호 변경</h2>
+      <label>
+        새 비밀번호 (8자 이상)
+        <input
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          value={nextPassword}
+          onChange={(event) => setNextPassword(event.target.value)}
+          required
+        />
+      </label>
+      <label>
+        새 비밀번호 확인
+        <input
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          required
+        />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      {status && <p role="status">{status}</p>}
+      <div className="test-review-actions">
+        <button type="submit" className="student-btn primary" disabled={busy}>비밀번호 저장</button>
+        <button type="button" className="student-btn" disabled={busy} onClick={onClose}>닫기</button>
+      </div>
+    </form>
+  );
+}
+
 function ReviewAssignments({ client }: { client: SupabaseClient }) {
   const [data, setData] = useState<WorkspaceData>();
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<number>();
   const [logoutError, setLogoutError] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
   const refresh = useCallback(() => {
     setError("");
     return loadWorkspace(client).then(setData).catch((reason) => setError(displayError(reason)));
@@ -186,10 +275,16 @@ function ReviewAssignments({ client }: { client: SupabaseClient }) {
   return <>
     <div className="test-review-heading">
       <div><h1>내 검토</h1>{data && <p>{data.name} · {assignments.length}문항 중 {assignments.filter((row) => row.verdict).length}문항 완료</p>}</div>
-      <button className="student-btn" onClick={() => void client.auth.signOut().then(({ error }) => {
-        if (error) setLogoutError("로그아웃하지 못했습니다. 다시 시도해 주세요.");
-      })}>로그아웃</button>
+      <div className="test-review-actions">
+        <button type="button" className="student-btn" onClick={() => setChangingPassword((open) => !open)}>
+          {changingPassword ? "비밀번호 변경 닫기" : "비밀번호 변경"}
+        </button>
+        <button type="button" className="student-btn" onClick={() => void client.auth.signOut().then(({ error }) => {
+          if (error) setLogoutError("로그아웃하지 못했습니다. 다시 시도해 주세요.");
+        })}>로그아웃</button>
+      </div>
     </div>
+    {changingPassword && <ChangePasswordCard client={client} onClose={() => setChangingPassword(false)} />}
     {logoutError && <p role="alert">{logoutError}</p>}
     {error ? <p role="alert">{error} <button className="student-btn" onClick={() => void refresh()}>다시 불러오기</button></p>
       : !data ? <p role="status">내 검토 불러오는 중…</p> : <>

@@ -17,6 +17,7 @@
 .test-review-login { max-width: 26rem; width: 100%; justify-self: center; }
 .test-review-login label, .test-review-note { display: grid; gap: var(--mm-p-space-2); font-weight: 600; }
 .test-review :where(input:not([type="radio"]), textarea) {
+  box-sizing: border-box;
   width: 100%; min-height: 48px; padding: var(--mm-p-space-2);
   font: inherit; color: inherit; background: var(--mm-color-bg-surface);
   border-radius: var(--mm-p-radius-xs); border: 1px solid var(--mm-color-border-strong);
@@ -24,8 +25,12 @@
 .test-review textarea { resize: vertical; }
 .test-review .student-btn { min-height: 48px; }
 .test-review-list { margin: 0; padding: 0; list-style: none; }
-.test-review-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--mm-color-border-subtle); }
-.test-review-list li small { display: block; }
+.test-review-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--mm-color-border-subtle); }
+.test-review-list li > div { flex: 1 1 auto; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.4; }
+.test-review-list li > .student-btn,
+.test-review-list li > span { flex: 0 0 auto; white-space: nowrap; }
+.test-review-list li > .student-btn { min-width: 64px; padding-inline: 14px; justify-content: center; }
+.test-review-list li small { display: block; margin-top: 2px; }
 .test-review-assessment summary { min-height: 48px; align-content: center; cursor: pointer; font-weight: 700; }
 .test-review-assessment form, .test-review-assessment fieldset { display: grid; gap: var(--mm-p-space-4); }
 .test-review-assessment fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

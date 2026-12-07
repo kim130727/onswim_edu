@@ -44,7 +44,7 @@ import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
-import { ReviewPanel } from "./ReviewPanel";
+import { ReviewAdminWorkspace, ReviewPanel } from "./ReviewPanel";
 import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
@@ -85,6 +85,7 @@ export function EditorKonva() {
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
+  const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
   const [divisionModalOpen, setDivisionModalOpen] = useState(false);
@@ -1480,8 +1481,18 @@ export function EditorKonva() {
           onClick={() => setActiveSidePanel("review")} icon="review" />
       </div>
       <div className="konva-side-content">
-        {activeSidePanel === "review" && <ReviewPanel problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId} isAdmin={canManageReviews}
-          refreshVersion={problemListVersion} onChange={() => setReviewSummaryVersion((value) => value + 1)} />}
+        {activeSidePanel === "review" && (
+          <ReviewPanel
+            problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
+            isAdmin={canManageReviews}
+            refreshVersion={problemListVersion}
+            onChange={() => setReviewSummaryVersion((value) => value + 1)}
+            onOpenAdminWorkspace={() => {
+              setStudentPreviewOpen(false);
+              setReviewAdminOpen(true);
+            }}
+          />
+        )}
         {activeSidePanel === "answers" ? <AnswerReviewPanel key={selectedProblemId} authoring settings={activeReview}
           onAddBlank={addAnswerBlank}
           onAddSelectedAsCanvasChoice={addSelectedAsCanvasChoice}
@@ -1585,7 +1596,7 @@ export function EditorKonva() {
             >
               {editorTheme === "dark" ? "☀ 라이트" : "🌙 다크"}
             </button>
-            <button type="button" aria-pressed={inspectorOpen} disabled={answerReviewMode || studentPreviewOpen} onClick={() => setInspectorOpen(value => !value)}>속성 패널</button>
+            <button type="button" aria-pressed={inspectorOpen} disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => setInspectorOpen(value => !value)}>속성 패널</button>
           </div>
         }
         onAddAnswerBlank={addAnswerBlank}
@@ -1594,9 +1605,19 @@ export function EditorKonva() {
         hasAnswerSlotCandidate={selectedAnswerSlotShapeIds.length > 0}
         answerReviewMode={answerReviewMode}
         studentPreviewMode={studentPreviewOpen}
+        reviewAdminMode={reviewAdminOpen}
         studentPreviewLabel={previewLabel}
         studentPreviewDisabled={!!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
         onAnswerReviewModeChange={changeAnswerReviewMode}
+        onReviewAdminModeChange={(enabled) => {
+          if (enabled) {
+            setDrawingPreset(null);
+            setStudentPreviewOpen(false);
+            setReviewAdminOpen(true);
+          } else {
+            setReviewAdminOpen(false);
+          }
+        }}
         onStudentPreviewModeChange={(enabled) => {
           if (!enabled) {
             setStudentPreviewOpen(false);
@@ -1787,7 +1808,7 @@ export function EditorKonva() {
         }}
       />
       <div
-        className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen ? " reviewing-answers" : ""}${studentPreviewOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
+        className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen && !reviewAdminOpen ? " reviewing-answers" : ""}${studentPreviewOpen || reviewAdminOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
         style={{ "--explorer-width": `${explorer.width}px`, "--inspector-width": `${inspector.width}px` } as React.CSSProperties}
       >
         <ProblemList
@@ -1807,7 +1828,12 @@ export function EditorKonva() {
           data-testid="explorer-resizer"
         />
         <div className="konva-main-panel">
-          {studentPreviewOpen ? (
+          {reviewAdminOpen ? (
+            <ReviewAdminWorkspace
+              onChange={() => setReviewSummaryVersion((value) => value + 1)}
+              onClose={() => setReviewAdminOpen(false)}
+            />
+          ) : studentPreviewOpen ? (
             <ReactStudentPreview
               problemId={selectedProblemId}
               theme={editorTheme}

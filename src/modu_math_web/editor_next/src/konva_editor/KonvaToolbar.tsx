@@ -90,10 +90,12 @@ interface KonvaToolbarProps {
   hasAnswerSlotCandidate: boolean;
   answerReviewMode: boolean;
   studentPreviewMode: boolean;
+  reviewAdminMode?: boolean;
   studentPreviewLabel: string;
   studentPreviewDisabled?: boolean;
   onAnswerReviewModeChange: (enabled: boolean) => void;
   onStudentPreviewModeChange: (enabled: boolean) => void;
+  onReviewAdminModeChange?: (enabled: boolean) => void;
   onInsertShape: (preset: ShapePreset) => void;
   onOpenAvatarMaker: () => void;
   onOpenIconPicker: () => void;
@@ -561,9 +563,10 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         <button
           type="button"
           title="도형·글자·정답 편집"
-          className={!props.answerReviewMode && !props.studentPreviewMode ? "active" : ""}
-          aria-pressed={!props.answerReviewMode && !props.studentPreviewMode}
+          className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active" : ""}
+          aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
           onClick={() => {
+            props.onReviewAdminModeChange?.(false);
             props.onStudentPreviewModeChange(false);
             props.onAnswerReviewModeChange(false);
           }}
@@ -573,9 +576,10 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         <button
           type="button"
           title="캔버스 정답 표시 및 채점·다국어 검수"
-          className={props.answerReviewMode && !props.studentPreviewMode ? "active review" : ""}
-          aria-pressed={props.answerReviewMode && !props.studentPreviewMode}
+          className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active review" : ""}
+          aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
           onClick={() => {
+            props.onReviewAdminModeChange?.(false);
             props.onStudentPreviewModeChange(false);
             props.onAnswerReviewModeChange(true);
           }}
@@ -585,13 +589,27 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         <button
           type="button"
           title="실제 학생 앱 화면에서 풀어보기"
-          className={props.studentPreviewMode ? "active preview" : ""}
-          aria-pressed={props.studentPreviewMode}
+          className={props.studentPreviewMode && !props.reviewAdminMode ? "active preview" : ""}
+          aria-pressed={props.studentPreviewMode && !props.reviewAdminMode}
           disabled={props.studentPreviewDisabled}
-          onClick={() => props.onStudentPreviewModeChange(true)}
+          onClick={() => {
+            props.onReviewAdminModeChange?.(false);
+            props.onStudentPreviewModeChange(true);
+          }}
         >
           {props.studentPreviewLabel}
         </button>
+        {props.onReviewAdminModeChange && (
+          <button
+            type="button"
+            title="검토자 초대 및 문항 일괄 배정"
+            className={props.reviewAdminMode ? "active review" : ""}
+            aria-pressed={Boolean(props.reviewAdminMode)}
+            onClick={() => props.onReviewAdminModeChange?.(true)}
+          >
+            검토 관리
+          </button>
+        )}
       </div>
       <span className="toolbar-spacer" />
       {props.headerStatus}
@@ -599,7 +617,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <IconButton label="저장하고 화면 반영" icon="saveBuild" onClick={props.onSaveAndBuild} disabled={props.busy} primary />
       {props.inspectorControl}
       </header>
-      {props.studentPreviewMode ? null : (
+      {props.studentPreviewMode || props.reviewAdminMode ? null : (
       <div className="editor-insert-row">
       <div className="editor-tool-groups" role="group" aria-label="도구 분류">
         {([{ id: "basic", label: "기본 요소" }, { id: "math", label: "수학 교구" }, { id: "manage", label: "정답 및 파일" }] as const).map(group => (
