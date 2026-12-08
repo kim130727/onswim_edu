@@ -322,14 +322,8 @@ def problem_reviews(request, problem_id, *, db):
     if action in ("mark_fixed", "approve", "reopen", "reopen_unreviewed", "reopen_improve"):
         if not ensure_workflow_state_table(db):
             return Response({"detail": "review_problem_states 테이블 생성 권한이 없습니다. 마이그레이션 SQL을 적용해 주세요."}, status=503)
-        states = fetch_workflow_states(db)
-        current_status = (states.get(identity) or {}).get("status", "open")
-        needs_admin = (
-            action in ("approve", "reopen_unreviewed", "reopen_improve")
-            or (action == "reopen" and current_status == "approved")
-        )
-        if needs_admin and not is_admin(request.user):
-            return Response({"detail": "최종 확정 및 확정 상태 변경은 관리자만 실행할 수 있습니다."}, status=403)
+        if action == "approve" and not is_admin(request.user):
+            return Response({"detail": "최종 확정은 관리자만 실행할 수 있습니다."}, status=403)
         next_status = (
             "fixed_pending_deploy"
             if action == "mark_fixed"
@@ -502,7 +496,7 @@ def problem_reviews(request, problem_id, *, db):
         return Response({"ok": True}, status=201)
 
     record_id = request.data.get("review_id")
-    if type(record_id) is not int or not 0 < record_id < 2**63 or action not in ("note", "retest"):
+    if type(record_id) is not int or not 0 < record_id < 2**63 or action not in ("note", "edit_note", "retest"):
         return Response({"detail": "검토 기록과 작업을 선택해 주세요."}, status=400)
     db.execute("""select * from public.review_assignments where id = %s and problem_key = %s
                    and language = %s and submitted_at is not null""", (record_id, *identity))
@@ -516,6 +510,21 @@ def problem_reviews(request, problem_id, *, db):
         db.execute("insert into public.review_editor_notes (review_id, editor_name, note) values (%s, %s, %s)",
                    (record_id, request.user.get_username(), note))
         return Response({"ok": True}, status=201)
+    if action == "edit_note":
+        if original["verdict"] not in ("improve", "fail"):
+            return Response({"detail": "개선 필요 또는 불량 검토의견만 보강 수정할 수 있습니다."}, status=400)
+        note = note_value(request)
+        if not note:
+            return Response({"detail": "보강할 검토의견을 1~4,000자로 입력해 주세요."}, status=400)
+        db.execute(
+            """update public.review_assignments
+               set note = %s,
+                   draft_note = %s,
+                   draft_version = draft_version + 1
+               where id = %s""",
+            (note, note, record_id),
+        )
+        return Response({"ok": True, "note": note}, status=200)
 
     version = review_content_version(freeze_images(student_problem(problem), problem), problem.answer)
     if (not published or published["version"] != version or request.data.get("version") != version

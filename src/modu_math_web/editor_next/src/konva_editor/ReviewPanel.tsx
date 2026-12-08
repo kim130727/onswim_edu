@@ -103,9 +103,7 @@ export function ReviewWorkflowControls({
     status === "fixed_pending_deploy"
       ? "파란불 상태입니다. 검토자가 확인 후 합격을 저장하면 자동으로 최종 확정됩니다."
       : status === "approved"
-        ? isAdmin
-          ? "최종 확정된 문항입니다. 관리자 권한으로 미진행 또는 개선 필요 상태로 다시 변경할 수 있습니다."
-          : "최종 확정된 문항입니다. 확정 해제는 관리자만 실행할 수 있습니다."
+        ? "최종 확정된 문항입니다. 필요 시 미진행 또는 개선 필요 상태로 다시 변경할 수 있습니다."
         : "수정 후 파란불(재검토 요청)을 켜거나, 완료된 문항을 최종 확정할 수 있습니다.";
 
   return (
@@ -163,7 +161,7 @@ export function ReviewWorkflowControls({
             상태 되돌리기
           </button>
         )}
-        {isAdmin && status === "approved" && (
+        {status === "approved" && (
           <>
             <button
               type="button"
@@ -411,6 +409,8 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
   const [aiExport, setAiExport] = useState<ReviewAiExportResult | null>(null);
   const [lightboxShot, setLightboxShot] = useState<ReviewScreenshot | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
+  const [editingRecordNote, setEditingRecordNote] = useState("");
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -436,6 +436,27 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
       await editReview(problemId, { review_id: recordId, ...operation });
       if (action === "note") setNotes((previous) => ({ ...previous, [recordId]: "" }));
       setStatus(action === "note" ? "수정 메모를 저장했습니다." : "재검토를 요청했습니다.");
+      setReload((value) => value + 1);
+      onChange();
+    } catch (reason) {
+      if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+      else setError(reviewAccessError(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveEditedReviewNote(recordId: number) {
+    const trimmed = editingRecordNote.trim();
+    if (!trimmed) return;
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await editReview(problemId, { review_id: recordId, action: "edit_note", note: trimmed });
+      setEditingRecordId(null);
+      setEditingRecordNote("");
+      setStatus("검토의견을 보강·수정했습니다.");
       setReload((value) => value + 1);
       onChange();
     } catch (reason) {
@@ -557,7 +578,42 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
           <small>#{record.id} · 버전 <code title={record.version}>{record.version.slice(0, 12)}</code>
             {record.version === data.published?.version ? " · 현재 테스트 버전" : " · 이전 테스트 버전"}</small>
           {record.submitted_at && <small>{dateFormat.format(new Date(record.submitted_at))} · 빌드 {record.tested_build_id}</small>}
-          {record.note && <p className="editor-review-note">{record.note}</p>}
+          {editingRecordId === record.id ? (
+            <div className="editor-review-edit-note">
+              <label>
+                검토의견 보강 · 수정
+                <textarea
+                  rows={4}
+                  maxLength={4000}
+                  value={editingRecordNote}
+                  disabled={busy}
+                  onChange={(event) => setEditingRecordNote(event.target.value)}
+                />
+              </label>
+              <div className="editor-review-actions">
+                <button
+                  type="button"
+                  className="editor-review-primary"
+                  disabled={busy || !editingRecordNote.trim()}
+                  onClick={() => void saveEditedReviewNote(record.id)}
+                >
+                  {busy ? "저장 중…" : "검토의견 저장"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditingRecordId(null);
+                    setEditingRecordNote("");
+                  }}
+                >
+                  취소
+                </button>
+              </div>
+            </div>
+          ) : (
+            record.note && <p className="editor-review-note">{record.note}</p>
+          )}
           {record.screenshots && record.screenshots.length > 0 && (
             <div className="editor-review-shots">
               {record.screenshots.map((shot) => (
@@ -594,6 +650,18 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
           )}
           {record.submitted_at && (
             <div className="editor-review-record-tools">
+              {(record.verdict === "improve" || record.verdict === "fail") && editingRecordId !== record.id && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditingRecordId(record.id);
+                    setEditingRecordNote(record.note ?? "");
+                  }}
+                >
+                  의견 보강/수정
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busy || exportingId !== null}

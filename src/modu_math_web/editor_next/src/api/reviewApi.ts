@@ -130,7 +130,7 @@ export function exportReviewForAi(problemId: string, reviewId?: number) {
 export type ReviewWorkflowAction = "mark_fixed" | "approve" | "reopen" | "reopen_unreviewed" | "reopen_improve";
 
 export function editReview(problemId: string, data:
-  | ({ review_id: number } & ({ action: "note"; note: string } | { action: "retest"; version: string }))
+  | ({ review_id: number } & ({ action: "note"; note: string } | { action: "edit_note"; note: string } | { action: "retest"; version: string }))
   | { action: "verdict"; verdict: keyof typeof verdictLabels; note: string }
   | { action: ReviewWorkflowAction; note?: string }
 ) {

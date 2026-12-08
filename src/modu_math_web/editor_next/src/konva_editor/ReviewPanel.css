@@ -1092,3 +1092,38 @@ button.review-traffic-light:hover {
   border-radius: 8px;
   background: #ffffff;
 }
+
+.editor-review-edit-note {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+}
+
+.editor-review-edit-note label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.editor-review-edit-note textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--mm-color-text-primary, #0f172a);
+  background: var(--mm-color-bg-surface, #ffffff);
+  border: 1px solid var(--mm-color-border-strong, #cbd5e1);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.editor-review-record-tools {
+  flex-wrap: wrap;
+}

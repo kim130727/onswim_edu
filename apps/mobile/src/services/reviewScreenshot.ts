@@ -90,12 +90,24 @@ export async function captureProblemViewScreenshot(
       ? computedBg
       : "#ffffff";
 
-  const rawCanvas = await toCanvas(targetElement, {
-    cacheBust: true,
-    pixelRatio: capturePixelRatio,
-    backgroundColor,
-    filter: (node) => !isExcludedNode(node),
-  });
+  let rawCanvas: HTMLCanvasElement;
+  try {
+    rawCanvas = await toCanvas(targetElement, {
+      cacheBust: true,
+      pixelRatio: capturePixelRatio,
+      backgroundColor,
+      filter: (node) => !isExcludedNode(node),
+    });
+  } catch {
+    // Retry without embedding external font stylesheets (avoids cross-origin cssRules errors)
+    rawCanvas = await toCanvas(targetElement, {
+      cacheBust: true,
+      skipFonts: true,
+      pixelRatio: capturePixelRatio,
+      backgroundColor,
+      filter: (node) => !isExcludedNode(node),
+    });
+  }
 
   const finalCanvas = resizeCanvasIfNeeded(rawCanvas, MAX_CAPTURE_WIDTH);
 
@@ -206,6 +218,12 @@ export async function uploadReviewScreenshot(
     if (error?.message === "review_screenshot_limit") {
       throw new Error(`스크린샷은 문항당 최대 ${MAX_REVIEW_SCREENSHOTS}장까지 첨부할 수 있습니다.`);
     }
+    if (error?.message === "review_already_approved") {
+      throw new Error("최종 확정된 문항에는 스크린샷을 추가할 수 없습니다.");
+    }
+    if (error?.message === "review_already_submitted") {
+      throw new Error("이미 제출된 문항의 수정 권한이 DB에 아직 반영되지 않았습니다. Supabase에서 202612080002_review_edit_submitted.sql을 실행해 주세요.");
+    }
     throw new Error(error?.message || "스크린샷 기록 저장에 실패했습니다.");
   }
 
@@ -222,6 +240,12 @@ export async function deleteReviewScreenshot(
     screenshot_id: screenshotId,
   });
   if (error) {
+    if (error.message === "review_already_approved") {
+      throw new Error("최종 확정된 문항의 스크린샷은 삭제할 수 없습니다.");
+    }
+    if (error.message === "review_already_submitted") {
+      throw new Error("이미 제출된 문항의 수정 권한이 DB에 아직 반영되지 않았습니다. Supabase에서 202612080002_review_edit_submitted.sql을 실행해 주세요.");
+    }
     throw new Error(error.message || "스크린샷을 삭제하지 못했습니다.");
   }
   if (typeof storagePath === "string" && storagePath) {
