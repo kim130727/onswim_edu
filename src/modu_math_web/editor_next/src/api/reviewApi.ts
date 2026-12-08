@@ -12,6 +12,21 @@ export interface ReviewSummary {
   workflow_status?: ReviewWorkflowStatus;
 }
 
+export interface ReviewScreenshot {
+  id: number;
+  review_id: number;
+  storage_path: string;
+  content_type: string;
+  layout_type: "desktop" | "tablet" | "mobile";
+  container_width: number;
+  viewport_width: number;
+  viewport_height: number;
+  device_pixel_ratio: number;
+  caption: string;
+  created_at: string;
+  image_url: string;
+}
+
 interface ReviewRecord {
   id: number;
   display_name: string;
@@ -22,6 +37,15 @@ interface ReviewRecord {
   submitted_at: string | null;
   original_review_id: number | null;
   editor_notes: { id: number; editor_name: string; note: string; created_at: string }[];
+  screenshots?: ReviewScreenshot[];
+}
+
+export interface ReviewAiExportResult {
+  export_dir: string;
+  brief_path: string;
+  files: string[];
+  warnings: string[];
+  prompt: string;
 }
 
 interface BuildItem {
@@ -94,12 +118,21 @@ export function loadReviewHistory(problemId: string) {
   return requestJson<ReviewHistory>(problemPath(problemId));
 }
 
+export function exportReviewForAi(problemId: string, reviewId?: number) {
+  const path = `/api/editor/reviews/problems/${problemId.split("/").map(encodeURIComponent).join("/")}/ai-export/`;
+  return requestJson<ReviewAiExportResult>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(reviewId !== undefined ? { review_id: reviewId } : {}),
+  });
+}
+
 export function editReview(problemId: string, data:
   | ({ review_id: number } & ({ action: "note"; note: string } | { action: "retest"; version: string }))
   | { action: "verdict"; verdict: keyof typeof verdictLabels; note: string }
   | { action: "mark_fixed" | "approve" | "reopen"; note?: string }
 ) {
-  return requestJson<{ ok: boolean; workflow_status?: ReviewWorkflowStatus }>(problemPath(problemId), {
+  return requestJson<{ ok: boolean; workflow_status?: ReviewWorkflowStatus; deleted_screenshots?: number }>(problemPath(problemId), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   });
 }

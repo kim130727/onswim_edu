@@ -1,11 +1,82 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { EditorRequestError } from "../api/editorApi";
-import { sessionToken, storeToken } from "../auth/session";
+import { editorAuthHeaders, sessionToken, storeToken } from "../auth/session";
 import { ApiError, TeacherApi } from "../teacher/api";
-import { editReview, loadReviewAdmin, loadReviewHistory, saveReviewAdmin, verdictLabels,
-  type ReviewAdminData, type ReviewHistory, type ReviewSummary, type ReviewWorkflowStatus } from "../api/reviewApi";
+import {
+  editReview,
+  exportReviewForAi,
+  loadReviewAdmin,
+  loadReviewHistory,
+  saveReviewAdmin,
+  verdictLabels,
+  type ReviewAdminData,
+  type ReviewAiExportResult,
+  type ReviewHistory,
+  type ReviewScreenshot,
+  type ReviewSummary,
+  type ReviewWorkflowStatus,
+} from "../api/reviewApi";
+import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewerAvatar, ReviewerReportDialog } from "./ReviewerReportDialog";
 import "./ReviewPanel.css";
+
+const LAYOUT_BADGE_LABELS: Record<ReviewScreenshot["layout_type"], string> = {
+  desktop: "PC · 유형 1",
+  tablet: "태블릿 · 유형 2",
+  mobile: "모바일 · 유형 3",
+};
+
+function layoutToPreviewViewport(layout: ReviewScreenshot["layout_type"]): PreviewViewport {
+  if (layout === "mobile") return "mobile";
+  if (layout === "tablet") return "tablet";
+  return "full";
+}
+
+function AuthenticatedScreenshotImg({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+    setBlobUrl(null);
+    setFailed(false);
+
+    void fetch(src, {
+      credentials: "same-origin",
+      headers: editorAuthHeaders(),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(blob);
+        setBlobUrl(createdUrl);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [src]);
+
+  if (failed) return <span className="editor-review-shot-fallback">이미지 로드 실패</span>;
+  if (!blobUrl) return <span className="editor-review-shot-fallback">불러오는 중…</span>;
+  return <img src={blobUrl} alt={alt} className={className} />;
+}
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
 const authApi = new TeacherApi();
@@ -213,8 +284,14 @@ export function ProblemReviewModal({
   );
 }
 
-export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace }: {
-  problemId: string; summary?: ReviewSummary | null; isAdmin: boolean; refreshVersion: number; onChange: () => void; onOpenAdminWorkspace?: () => void;
+export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace, onPreviewViewport }: {
+  problemId: string;
+  summary?: ReviewSummary | null;
+  isAdmin: boolean;
+  refreshVersion: number;
+  onChange: () => void;
+  onOpenAdminWorkspace?: () => void;
+  onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
@@ -226,7 +303,7 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onCha
       )}
     </div>
     {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
-      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} />
+      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
 }
@@ -293,13 +370,21 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
   </>;
 }
 
-function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChange, onUnauthorized }: {
-  problemId: string; isAdmin?: boolean; refreshVersion: number; onChange: () => void; onUnauthorized: () => void;
+function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChange, onUnauthorized, onPreviewViewport }: {
+  problemId: string;
+  isAdmin?: boolean;
+  refreshVersion: number;
+  onChange: () => void;
+  onUnauthorized: () => void;
+  onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
   const [data, setData] = useState<ReviewHistory>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exportingId, setExportingId] = useState<number | "all" | null>(null);
+  const [aiExport, setAiExport] = useState<ReviewAiExportResult | null>(null);
+  const [lightboxShot, setLightboxShot] = useState<ReviewScreenshot | null>(null);
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [reload, setReload] = useState(0);
 
@@ -341,12 +426,15 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
     setError("");
     setStatus("");
     try {
-      await editReview(problemId, { action });
+      const result = await editReview(problemId, { action });
+      const deletedCount = result.deleted_screenshots ?? 0;
       setStatus(
         action === "mark_fixed"
-          ? "파란불(수정완료 · 재검토 대기)로 변경했습니다."
+          ? "파란불(수정완료 · 재검토 대기)로 변경했습니다. (스크린샷은 최종 확정 전까지 보관됩니다.)"
           : action === "approve"
-            ? "문항을 최종 확정(검토 마감)했습니다."
+            ? deletedCount > 0
+              ? `문항을 최종 확정(검토 마감)했고, 첨부 스크린샷 ${deletedCount}장을 자동 삭제했습니다.`
+              : "문항을 최종 확정(검토 마감)했습니다."
             : "검토 진행중 상태로 되돌렸습니다.",
       );
       setReload((value) => value + 1);
@@ -359,11 +447,65 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
     }
   }
 
+  async function runAiExport(reviewId?: number) {
+    setExportingId(reviewId ?? "all");
+    setError("");
+    setStatus("");
+    try {
+      const result = await exportReviewForAi(problemId, reviewId);
+      setAiExport(result);
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(result.prompt);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+      setStatus(
+        copied
+          ? `AI 수정용 파일(${result.files.length}개 스크린샷)을 저장하고 프롬프트를 클립보드에 복사했습니다.`
+          : `AI 수정용 파일(${result.files.length}개 스크린샷)을 저장했습니다. 아래 프롬프트를 복사해 AI에게 전달해 주세요.`,
+      );
+    } catch (reason) {
+      if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+      else setError(reviewAccessError(reason));
+    } finally {
+      setExportingId(null);
+    }
+  }
+
   const wfStatus = data?.workflow_status ?? "open";
 
   return <>
     <div className="editor-review-actions"><h3>문항 검토 이력</h3>
+      <button type="button" disabled={busy || exportingId !== null || !data?.records?.length} onClick={() => void runAiExport()}>
+        {exportingId === "all" ? "내보내는 중…" : "AI 수정용 내보내기"}
+      </button>
       <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button></div>
+    {aiExport && (
+      <div className="editor-review-ai-export">
+        <div className="editor-review-ai-export-head">
+          <strong>AI 수정 컨텍스트 저장됨</strong>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard.writeText(aiExport.prompt).then(
+                () => setStatus("AI 수정 프롬프트를 클립보드에 복사했습니다."),
+                () => setError("클립보드 복사에 실패했습니다. 아래 텍스트를 직접 복사해 주세요."),
+              );
+            }}
+          >
+            프롬프트 다시 복사
+          </button>
+        </div>
+        <small>저장 폴더: <code>{aiExport.export_dir}</code></small>
+        {aiExport.warnings.length > 0 && <small className="editor-review-ai-warn">{aiExport.warnings.join(" · ")}</small>}
+        <details>
+          <summary>복사된 AI 프롬프트 보기</summary>
+          <pre className="editor-review-ai-prompt">{aiExport.prompt}</pre>
+        </details>
+      </div>
+    )}
     {data && (
       <ReviewWorkflowControls
         status={wfStatus}
@@ -387,6 +529,51 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
             {record.version === data.published?.version ? " · 현재 테스트 버전" : " · 이전 테스트 버전"}</small>
           {record.submitted_at && <small>{dateFormat.format(new Date(record.submitted_at))} · 빌드 {record.tested_build_id}</small>}
           {record.note && <p className="editor-review-note">{record.note}</p>}
+          {record.screenshots && record.screenshots.length > 0 && (
+            <div className="editor-review-shots">
+              {record.screenshots.map((shot) => (
+                <div key={shot.id} className="editor-review-shot-card">
+                  <button
+                    type="button"
+                    className="editor-review-shot-thumb"
+                    onClick={() => setLightboxShot(shot)}
+                    title="클릭하여 크게 보기"
+                  >
+                    <AuthenticatedScreenshotImg
+                      src={shot.image_url}
+                      alt={`${LAYOUT_BADGE_LABELS[shot.layout_type]} 스크린샷`}
+                    />
+                  </button>
+                  <div className="editor-review-shot-meta">
+                    <span className={`editor-review-layout-badge is-${shot.layout_type}`}>
+                      {LAYOUT_BADGE_LABELS[shot.layout_type]} · {shot.container_width}px
+                    </span>
+                    {onPreviewViewport && (
+                      <button
+                        type="button"
+                        className="editor-review-viewport-jump"
+                        onClick={() => onPreviewViewport(layoutToPreviewViewport(shot.layout_type))}
+                        title="학생 미리보기를 이 화면 크기로 엽니다"
+                      >
+                        이 크기로 보기
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {record.submitted_at && (
+            <div className="editor-review-record-tools">
+              <button
+                type="button"
+                disabled={busy || exportingId !== null}
+                onClick={() => void runAiExport(record.id)}
+              >
+                {exportingId === record.id ? "내보내는 중…" : "이 의견 AI 수정용 내보내기"}
+              </button>
+            </div>
+          )}
           {record.editor_notes.map((note) => <div key={note.id} className="editor-review-response">
             <small>{note.editor_name} · {dateFormat.format(new Date(note.created_at))}</small>
             <p className="editor-review-note">{note.note}</p>
@@ -404,6 +591,43 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
         </article>;
       })}
     </>}
+    {lightboxShot && (
+      <div
+        className="review-modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="검토 스크린샷 크게 보기"
+        onClick={() => setLightboxShot(null)}
+      >
+        <div className="editor-review-shot-lightbox" onClick={(event) => event.stopPropagation()}>
+          <div className="editor-review-shot-lightbox-head">
+            <span className={`editor-review-layout-badge is-${lightboxShot.layout_type}`}>
+              {LAYOUT_BADGE_LABELS[lightboxShot.layout_type]} · 문제영역 {lightboxShot.container_width}px · 화면 {lightboxShot.viewport_width}×{lightboxShot.viewport_height} (DPR {lightboxShot.device_pixel_ratio})
+            </span>
+            <div className="editor-review-actions">
+              {onPreviewViewport && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPreviewViewport(layoutToPreviewViewport(lightboxShot.layout_type));
+                    setLightboxShot(null);
+                  }}
+                >
+                  이 화면 크기로 미리보기
+                </button>
+              )}
+              <button type="button" onClick={() => setLightboxShot(null)}>닫기</button>
+            </div>
+          </div>
+          <div className="editor-review-shot-lightbox-body">
+            <AuthenticatedScreenshotImg
+              src={lightboxShot.image_url}
+              alt={`${LAYOUT_BADGE_LABELS[lightboxShot.layout_type]} 스크린샷`}
+            />
+          </div>
+        </div>
+      </div>
+    )}
   </>;
 }
 

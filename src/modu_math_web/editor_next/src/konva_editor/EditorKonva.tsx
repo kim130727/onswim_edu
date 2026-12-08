@@ -44,6 +44,7 @@ import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
+import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
 import type { ReviewSummary } from "../api/reviewApi";
 import { usePanelWidth } from "./PanelResizeHandle";
@@ -86,6 +87,7 @@ export function EditorKonva() {
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
+  const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
@@ -1494,6 +1496,11 @@ export function EditorKonva() {
               setStudentPreviewOpen(false);
               setReviewAdminOpen(true);
             }}
+            onPreviewViewport={(viewport) => {
+              setReviewAdminOpen(false);
+              setStudentPreviewViewport(viewport);
+              setStudentPreviewOpen(true);
+            }}
           />
         )}
         {activeSidePanel === "answers" ? <AnswerReviewPanel key={selectedProblemId} authoring settings={activeReview}
@@ -1859,6 +1866,7 @@ export function EditorKonva() {
             <ReactStudentPreview
               problemId={selectedProblemId}
               theme={editorTheme}
+              initialViewport={studentPreviewViewport}
               review={activeReview}
               reviewSummary={reviewSummaries?.[selectedProblemId]}
               isReviewAdmin={canManageReviews}

@@ -220,6 +220,7 @@ function buildPreviewAnswerGuide(
 export function ReactStudentPreview({
   problemId,
   theme,
+  initialViewport,
   review,
   reviewSummary,
   isReviewAdmin = false,
@@ -228,6 +229,7 @@ export function ReactStudentPreview({
 }: {
   problemId: string;
   theme: "light" | "dark";
+  initialViewport?: PreviewViewport;
   review?: AnswerReviewSettings;
   reviewSummary?: ReviewSummary | null;
   isReviewAdmin?: boolean;
@@ -238,8 +240,14 @@ export function ReactStudentPreview({
   const [loadingProblem, setLoadingProblem] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [viewport, setViewport] = useState<PreviewViewport>("full");
+  const [viewport, setViewport] = useState<PreviewViewport>(initialViewport ?? "full");
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
+
+  useEffect(() => {
+    if (initialViewport) {
+      setViewport(initialViewport);
+    }
+  }, [initialViewport]);
   const [showAnswerGuide, setShowAnswerGuide] = useState(true);
   const [frameSize, setFrameSize] = useState("");
   const panelId = useId();

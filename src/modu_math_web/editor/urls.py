@@ -8,6 +8,8 @@ urlpatterns = [
     path("reviews/summary/", review_views.review_summary),
     path("reviews/admin/", review_views.review_admin),
     path("reviews/admin/reviewers/<uuid:reviewer_id>/", review_views.reviewer_report),
+    path("reviews/screenshots/<int:screenshot_id>/", review_views.review_screenshot_image),
+    path("reviews/problems/<path:problem_id>/ai-export/", review_views.export_review_for_ai),
     path("reviews/problems/<path:problem_id>/", review_views.problem_reviews),
     path("problems/", views.problems_list),
     path("problems/create/", views.create_problem),

@@ -2,6 +2,15 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeProblemContent, type StudentProblemContent } from "@modu/student-renderer";
 import { StaticStudentApiClient } from "../services/staticApi";
+import {
+  captureProblemViewScreenshot,
+  deleteReviewScreenshot,
+  layoutTypeLabel,
+  listAssignmentScreenshots,
+  MAX_REVIEW_SCREENSHOTS,
+  uploadReviewScreenshot,
+  type ReviewScreenshotRecord,
+} from "../services/reviewScreenshot";
 import { PracticeLearningScreen } from "./PracticeLearningScreen";
 import "./testReview.css";
 
@@ -715,7 +724,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
 
   if (data && currentAssignment) {
     const item = items.get(itemKey(currentAssignment));
-    return <ReviewProblem key={currentAssignment.id} client={client} assignment={currentAssignment} item={item}
+    return <ReviewProblem key={currentAssignment.id} client={client} userId={userId} assignment={currentAssignment} item={item}
       collab={currentCollab} buildId={data.build.build_id}
       onBack={() => { setSelectedId(undefined); void refresh(); }}
       onComplete={(verdict) => complete(currentAssignment, verdict)} />;
@@ -973,8 +982,8 @@ function clearLocalDraft(assignmentId: number): void {
   }
 }
 
-function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onComplete }: {
-  client: SupabaseClient; assignment: Assignment; item?: BuildItem; collab?: CollaborativeStatus; buildId: string;
+function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBack, onComplete }: {
+  client: SupabaseClient; userId: string; assignment: Assignment; item?: BuildItem; collab?: CollaborativeStatus; buildId: string;
   onBack: () => void; onComplete: (verdict: Verdict) => void;
 }) {
   const restoredDraft = useMemo(() => {
@@ -994,6 +1003,13 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
   const [conflict, setConflict] = useState(false);
   const [showAnswerGuide, setShowAnswerGuide] = useState(true);
   const [answerGuide, setAnswerGuide] = useState<ReviewAnswerGuide>({ entries: [], orderInsensitive: false });
+  const [screenshots, setScreenshots] = useState<ReviewScreenshotRecord[]>([]);
+  const [capturing, setCapturing] = useState(false);
+  const [deletingScreenshotId, setDeletingScreenshotId] = useState<number | null>(null);
+  const [screenshotError, setScreenshotError] = useState("");
+  const [lightboxShot, setLightboxShot] = useState<ReviewScreenshotRecord | null>(null);
+  const problemStageRef = useRef<HTMLDivElement | null>(null);
+  const objectUrlsRef = useRef<string[]>([]);
   const version = useRef(assignment.draft_version);
   const inFlightSave = useRef<Promise<boolean> | null>(null);
   const editSeq = useRef(0);
@@ -1016,8 +1032,68 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
   useEffect(() => {
     mounted.current = true;
     void client.rpc("review_open", { assignment_id: assignment.id });
-    return () => { mounted.current = false; };
+    void listAssignmentScreenshots(client, assignment.id).then((rows) => {
+      if (mounted.current) setScreenshots(rows);
+    });
+    return () => {
+      mounted.current = false;
+      for (const url of objectUrlsRef.current) {
+        URL.revokeObjectURL(url);
+      }
+      objectUrlsRef.current = [];
+    };
   }, [client, assignment.id]);
+
+  const handleCaptureScreenshot = useCallback(async () => {
+    if (capturing || submitting || conflict) return;
+    if (screenshots.length >= MAX_REVIEW_SCREENSHOTS) {
+      setScreenshotError(`스크린샷은 문항당 최대 ${MAX_REVIEW_SCREENSHOTS}장까지 첨부할 수 있습니다.`);
+      return;
+    }
+    const target = problemStageRef.current?.querySelector<HTMLElement>(".modu-student-problem-view");
+    if (!target) {
+      setScreenshotError("문제 화면이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    setCapturing(true);
+    setScreenshotError("");
+    try {
+      const captured = await captureProblemViewScreenshot(target);
+      const saved = await uploadReviewScreenshot(client, userId, assignment.id, captured);
+      if (saved.previewUrl?.startsWith("blob:")) {
+        objectUrlsRef.current.push(saved.previewUrl);
+      }
+      if (mounted.current) {
+        setScreenshots((prev) => [...prev, saved]);
+        setStatus(`스크린샷 저장 완료 (${layoutTypeLabel(saved.layout_type)} · ${saved.container_width}px)`);
+      }
+    } catch (reason) {
+      if (mounted.current) {
+        setScreenshotError(reason instanceof Error ? reason.message : "스크린샷을 저장하지 못했습니다.");
+      }
+    } finally {
+      if (mounted.current) setCapturing(false);
+    }
+  }, [assignment.id, capturing, client, conflict, screenshots.length, submitting, userId]);
+
+  const handleDeleteScreenshot = useCallback(async (shotId: number) => {
+    if (deletingScreenshotId !== null || submitting || conflict) return;
+    setDeletingScreenshotId(shotId);
+    setScreenshotError("");
+    try {
+      await deleteReviewScreenshot(client, shotId);
+      if (mounted.current) {
+        setScreenshots((prev) => prev.filter((item) => item.id !== shotId));
+        setLightboxShot((current) => (current?.id === shotId ? null : current));
+      }
+    } catch (reason) {
+      if (mounted.current) {
+        setScreenshotError(reason instanceof Error ? reason.message : "스크린샷을 삭제하지 못했습니다.");
+      }
+    } finally {
+      if (mounted.current) setDeletingScreenshotId(null);
+    }
+  }, [client, conflict, deletingScreenshotId, submitting]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -1144,10 +1220,14 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
         {collab?.workflow_note && <small>수정 메모: {collab.workflow_note}</small>}
       </section>
     )}
-    {item && item.version === assignment.version && <PracticeLearningScreen api={api} review
-      locale={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
-      initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
-        classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 0 }} />}
+    {item && item.version === assignment.version && (
+      <div ref={problemStageRef} className="test-review-problem-stage">
+        <PracticeLearningScreen api={api} review
+          locale={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
+          initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
+            classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 0 }} />
+      </div>
+    )}
     {!available && <p role="alert">배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.</p>}
     {showAnswerGuide && answerGuide.entries.length > 0 && (
       <section className="test-review-card test-review-answer-guide" aria-label="검토용 정답 가이드">
@@ -1185,6 +1265,56 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
               updateDraft(value as Verdict, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{label}
           </label>)}</div>
+          <div className="test-review-screenshots">
+            <div className="test-review-screenshots-head">
+              <div>
+                <strong>화면 스크린샷 ({screenshots.length}/{MAX_REVIEW_SCREENSHOTS})</strong>
+                <small>문제지문·캔버스·답안 영역만 현재 기기 크기 정보와 함께 자동 저장됩니다.</small>
+              </div>
+              <button
+                type="button"
+                className="student-btn"
+                disabled={capturing || submitting || conflict || problemState !== "loaded" || screenshots.length >= MAX_REVIEW_SCREENSHOTS}
+                onClick={() => void handleCaptureScreenshot()}
+              >
+                {capturing ? "캡처 중…" : "📷 현재 화면 캡처"}
+              </button>
+            </div>
+            {screenshotError && <p role="alert" className="test-review-screenshot-error">{screenshotError}</p>}
+            {screenshots.length > 0 && (
+              <ul className="test-review-screenshot-grid">
+                {screenshots.map((shot) => (
+                  <li key={shot.id} className="test-review-screenshot-item">
+                    <button
+                      type="button"
+                      className="test-review-screenshot-thumb"
+                      onClick={() => setLightboxShot(shot)}
+                      aria-label={`${layoutTypeLabel(shot.layout_type)} 스크린샷 크게 보기`}
+                    >
+                      {shot.previewUrl ? (
+                        <img src={shot.previewUrl} alt={`${layoutTypeLabel(shot.layout_type)} 캡처`} />
+                      ) : (
+                        <span className="test-review-screenshot-placeholder">이미지 불러오는 중</span>
+                      )}
+                    </button>
+                    <div className="test-review-screenshot-meta">
+                      <span className={`test-review-layout-badge is-${shot.layout_type}`}>
+                        {layoutTypeLabel(shot.layout_type)} · {shot.container_width}px
+                      </span>
+                      <button
+                        type="button"
+                        className="test-review-screenshot-delete"
+                        disabled={deletingScreenshotId === shot.id || submitting || conflict}
+                        onClick={() => void handleDeleteScreenshot(shot.id)}
+                      >
+                        {deletingScreenshotId === shot.id ? "삭제 중" : "삭제"}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <label className="test-review-note">검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}
             <textarea value={note} maxLength={4000} rows={4} readOnly={submitting || conflict} placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
               onChange={(event) => { updateDraft(verdictRef.current, event.target.value); }} />
@@ -1200,5 +1330,24 @@ function ReviewProblem({ client, assignment, item, collab, buildId, onBack, onCo
         </div>
       </form>
     </section>
+    {lightboxShot?.previewUrl && (
+      <div
+        className="test-review-lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label="스크린샷 크게 보기"
+        onClick={() => setLightboxShot(null)}
+      >
+        <div className="test-review-lightbox-dialog" onClick={(event) => event.stopPropagation()}>
+          <div className="test-review-lightbox-head">
+            <span className={`test-review-layout-badge is-${lightboxShot.layout_type}`}>
+              {layoutTypeLabel(lightboxShot.layout_type)} · 문제영역 {lightboxShot.container_width}px · 화면 {lightboxShot.viewport_width}×{lightboxShot.viewport_height}
+            </span>
+            <button type="button" className="student-btn" onClick={() => setLightboxShot(null)}>닫기</button>
+          </div>
+          <img src={lightboxShot.previewUrl} alt="첨부된 문제 화면 스크린샷" />
+        </div>
+      </div>
+    )}
   </>;
 }

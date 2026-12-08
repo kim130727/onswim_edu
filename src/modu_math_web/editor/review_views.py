@@ -4,17 +4,21 @@ import base64
 import binascii
 import json
 import os
+import re
 from collections.abc import Mapping
 from datetime import date, timedelta
 from functools import wraps
+from pathlib import Path
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied
@@ -95,6 +99,141 @@ def fetch_workflow_states(db):
         return {}
 
 
+REVIEW_SCREENSHOT_BUCKET = "review-screenshots"
+LAYOUT_TYPE_LABELS = {
+    "desktop": "PC (유형 1, >=960px)",
+    "tablet": "태블릿 (유형 2, 640~959px)",
+    "mobile": "모바일 (유형 3, <640px)",
+}
+VERDICT_LABELS = {
+    "fail": "불량",
+    "improve": "개선 필요",
+    "pass": "합격",
+}
+
+
+def has_review_screenshots_table(db) -> bool:
+    db.execute(
+        """select 1 from information_schema.tables
+           where table_schema = 'public' and table_name = 'review_screenshots'"""
+    )
+    return bool(db.fetchone())
+
+
+def fetch_review_screenshots(db, review_ids: list[int]) -> dict[int, list[dict]]:
+    if not review_ids or not has_review_screenshots_table(db):
+        return {}
+    db.execute(
+        """select id, review_id, storage_path, content_type, layout_type,
+                  container_width, viewport_width, viewport_height,
+                  device_pixel_ratio, caption, created_at
+           from public.review_screenshots
+           where review_id = any(%s)
+           order by id asc""",
+        (review_ids,),
+    )
+    grouped: dict[int, list[dict]] = {}
+    for row in db.fetchall():
+        item = dict(row)
+        item["device_pixel_ratio"] = float(item["device_pixel_ratio"]) if item.get("device_pixel_ratio") is not None else 1.0
+        item["image_url"] = f"/api/editor/reviews/screenshots/{item['id']}/"
+        grouped.setdefault(item["review_id"], []).append(item)
+    return grouped
+
+
+def download_supabase_screenshot(storage_path: str) -> bytes:
+    url = os.environ.get("REVIEW_SUPABASE_URL", "").rstrip("/")
+    secret = os.environ.get("REVIEW_SUPABASE_SECRET_KEY", "")
+    if not secret or urlsplit(url).scheme != "https":
+        raise RuntimeError("Supabase Storage 환경(REVIEW_SUPABASE_URL, REVIEW_SUPABASE_SECRET_KEY)이 설정되지 않았습니다.")
+    encoded_path = quote(storage_path.lstrip("/"), safe="/")
+    object_url = f"{url}/storage/v1/object/authenticated/{REVIEW_SCREENSHOT_BUCKET}/{encoded_path}"
+    req = Request(
+        object_url,
+        headers={
+            "Authorization": f"Bearer {secret}",
+            "apikey": secret,
+        },
+        method="GET",
+    )
+    with urlopen(req, timeout=15) as response:
+        return response.read()
+
+
+def delete_supabase_screenshots(storage_paths: list[str]) -> bool:
+    cleaned = [p.lstrip("/") for p in storage_paths if isinstance(p, str) and p.strip()]
+    if not cleaned:
+        return True
+    url = os.environ.get("REVIEW_SUPABASE_URL", "").rstrip("/")
+    secret = os.environ.get("REVIEW_SUPABASE_SECRET_KEY", "")
+    if not secret or urlsplit(url).scheme != "https":
+        return False
+    req = Request(
+        f"{url}/storage/v1/object/{REVIEW_SCREENSHOT_BUCKET}",
+        data=json.dumps({"prefixes": cleaned}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {secret}",
+            "apikey": secret,
+            "Content-Type": "application/json",
+        },
+        method="DELETE",
+    )
+    try:
+        with urlopen(req, timeout=15):
+            return True
+    except (URLError, TimeoutError, OSError):
+        return False
+
+
+def purge_problem_screenshots(db, problem_key: str, language: str) -> int:
+    if not has_review_screenshots_table(db):
+        return 0
+    db.execute(
+        """select s.id, s.storage_path
+           from public.review_screenshots s
+           join public.review_assignments a on a.id = s.review_id
+           where a.problem_key = %s and a.language = %s""",
+        (problem_key, language),
+    )
+    rows = db.fetchall()
+    if not rows:
+        return 0
+    paths = [row["storage_path"] for row in rows]
+    if not delete_supabase_screenshots(paths):
+        return 0
+    ids = [row["id"] for row in rows]
+    db.execute("delete from public.review_screenshots where id = any(%s)", (ids,))
+    return len(ids)
+
+
+def purge_approved_screenshots_batch(db, limit: int = 50) -> int:
+    if not has_review_screenshots_table(db):
+        return 0
+    try:
+        db.execute(
+            """select s.id, s.storage_path
+               from public.review_screenshots s
+               join public.review_assignments a on a.id = s.review_id
+               join public.review_problem_states st
+                 on st.problem_key = a.problem_key and st.language = a.language
+               where st.status = 'approved'
+               order by s.id asc
+               limit %s""",
+            (limit,),
+        )
+        rows = db.fetchall()
+    except Exception:
+        return 0
+    if not rows:
+        return 0
+    paths = [row["storage_path"] for row in rows]
+    if not delete_supabase_screenshots(paths):
+        return 0
+    ids = [row["id"] for row in rows]
+    db.execute("delete from public.review_screenshots where id = any(%s)", (ids,))
+    return len(ids)
+
+
 def ensure_can_review_all_column(db):
     db.execute(
         """select 1 from information_schema.columns
@@ -119,6 +258,8 @@ def review_summary(request, *, db):
         publications = publications.filter(owner=request.user)
     sources = {(pub.problem.problem_id, pub.problem.language): pub.source_path for pub in publications}
     states = fetch_workflow_states(db)
+    # Clean up screenshots for problems that were auto-approved by reviewers
+    purge_approved_screenshots_batch(db, limit=50)
     db.execute(f"""select item.problem_key, item.language,
            count(*) filter (where assignment.verdict = 'fail') as fail,
            count(*) filter (where assignment.verdict = 'improve') as improve,
@@ -162,6 +303,11 @@ def problem_reviews(request, problem_id, *, db):
         records = db.fetchall()
         states = fetch_workflow_states(db)
         state = states.get(identity)
+        if state and state.get("status") == "approved":
+            purge_problem_screenshots(db, *identity)
+        screenshot_map = fetch_review_screenshots(db, [row["id"] for row in records])
+        for row in records:
+            row["screenshots"] = screenshot_map.get(row["id"], [])
         return Response({
             "published": published,
             "ready": bool(published and version == published["version"]),
@@ -197,7 +343,13 @@ def problem_reviews(request, problem_id, *, db):
                  note = excluded.note""",
             (*identity, next_status, request.user.get_username(), cleaned_note),
         )
-        return Response({"ok": True, "workflow_status": next_status}, status=200)
+        deleted_screenshots = 0
+        if next_status == "approved":
+            deleted_screenshots = purge_problem_screenshots(db, *identity)
+        return Response(
+            {"ok": True, "workflow_status": next_status, "deleted_screenshots": deleted_screenshots},
+            status=200,
+        )
     if action == "verdict":
         verdict = request.data.get("verdict")
         raw_note = request.data.get("note")
@@ -645,3 +797,160 @@ def invite_reviewer(request, db):
         db.execute("""insert into public.review_reviewers (id, display_name) values (%s, %s)
                       on conflict (id) do update set display_name = excluded.display_name, active = true""", (user_id, name.strip()))
     return Response({"ok": True, "created": not bool(existing), "invited": not bool(existing)}, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+@with_review_store
+def review_screenshot_image(request, screenshot_id: int, *, db):
+    if not has_review_screenshots_table(db):
+        raise NotFound("스크린샷을 찾을 수 없습니다.")
+    db.execute(
+        """select s.id, s.storage_path, s.content_type, a.problem_key, a.language
+           from public.review_screenshots s
+           join public.review_assignments a on a.id = s.review_id
+           where s.id = %s""",
+        (screenshot_id,),
+    )
+    row = db.fetchone()
+    if not row:
+        raise NotFound("스크린샷을 찾을 수 없습니다.")
+    if not is_admin(request.user):
+        has_access = ProblemPublication.objects.filter(
+            owner=request.user,
+            problem__problem_id=row["problem_key"],
+            problem__language=row["language"],
+        ).exists()
+        if not has_access:
+            raise PermissionDenied()
+    try:
+        raw_bytes = download_supabase_screenshot(row["storage_path"])
+    except RuntimeError as exc:
+        return Response({"detail": str(exc)}, status=503)
+    except (URLError, TimeoutError, OSError):
+        return Response({"detail": "스크린샷 이미지를 불러오지 못했습니다."}, status=502)
+
+    response = HttpResponse(raw_bytes, content_type=row.get("content_type") or "image/webp")
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
+def _safe_export_slug(value: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", value.strip("/"))
+    return cleaned[:100] or "problem"
+
+
+def _screenshot_extension(content_type: str, storage_path: str) -> str:
+    lower = (content_type or "").lower()
+    if lower == "image/png" or storage_path.lower().endswith(".png"):
+        return "png"
+    if lower == "image/jpeg" or storage_path.lower().endswith((".jpg", ".jpeg")):
+        return "jpg"
+    return "webp"
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+@with_review_store
+def export_review_for_ai(request, problem_id: str, *, db):
+    problem = author_problem(request, problem_id)
+    paths = resolve_problem_paths(problem_id)
+    identity = (problem.problem_id, problem.language)
+
+    raw_review_id = request.data.get("review_id")
+    target_review_id = None
+    if raw_review_id is not None:
+        try:
+            target_review_id = int(raw_review_id)
+        except (TypeError, ValueError):
+            return Response({"detail": "올바른 검토 ID가 아닙니다."}, status=400)
+
+    if target_review_id is not None:
+        db.execute(
+            """select a.id, r.display_name, a.version, a.tested_build_id, a.verdict, a.note, a.submitted_at
+               from public.review_assignments a
+               join public.review_reviewers r on r.id = a.reviewer_id
+               where a.id = %s and a.problem_key = %s and a.language = %s""",
+            (target_review_id, *identity),
+        )
+    else:
+        db.execute(
+            """select a.id, r.display_name, a.version, a.tested_build_id, a.verdict, a.note, a.submitted_at
+               from public.review_assignments a
+               join public.review_reviewers r on r.id = a.reviewer_id
+               where a.problem_key = %s and a.language = %s and a.submitted_at is not null
+               order by a.submitted_at desc, a.id desc
+               limit 5""",
+            identity,
+        )
+    records = db.fetchall()
+    if not records:
+        return Response({"detail": "내보낼 검토 기록이 없습니다."}, status=404)
+
+    screenshot_map = fetch_review_screenshots(db, [row["id"] for row in records])
+
+    repo_root = Path(getattr(settings, "BASE_DIR", Path.cwd())).resolve()
+    export_dir = repo_root / ".tmp" / "review_context" / _safe_export_slug(problem_id)
+    export_dir.mkdir(parents=True, exist_ok=True)
+
+    exported_files: list[str] = []
+    warnings: list[str] = []
+    prompt_lines: list[str] = [
+        "# 온쉼에듀 문항 검토 수정 요청",
+        "",
+        f"- 문항 ID: `{problem_id}` (`{problem.problem_id}` / `{problem.language}`)",
+        f"- 문항 DSL 파일: `{paths.dsl_path.as_posix()}`",
+        "- UI/반응형 기준: `DESIGN.md` (유형 1: >=960px, 유형 2: 640~959px, 유형 3: <640px)",
+        "",
+        "## 검토 의견 및 첨부 스크린샷",
+    ]
+
+    for row in records:
+        verdict_label = VERDICT_LABELS.get(row.get("verdict") or "", row.get("verdict") or "미판정")
+        prompt_lines.append("")
+        prompt_lines.append(f"### 검토 #{row['id']} · {verdict_label} ({row['display_name']})")
+        if row.get("tested_build_id"):
+            prompt_lines.append(f"- 테스트 빌드: `{row['tested_build_id']}` / 버전 `{str(row.get('version') or '')[:12]}`")
+        note_text = (row.get("note") or "").strip()
+        prompt_lines.append(f"- 검토 의견:\n  > {note_text.replace(chr(10), chr(10) + '  > ') if note_text else '(메모 없음)'}")
+
+        shots = screenshot_map.get(row["id"], [])
+        if shots:
+            prompt_lines.append("- 첨부 스크린샷 (문제지문·캔버스·답안 영역):")
+            for idx, shot in enumerate(shots, start=1):
+                ext = _screenshot_extension(shot.get("content_type", ""), shot.get("storage_path", ""))
+                filename = f"review_{row['id']}_shot_{idx}_{shot['layout_type']}_{shot['container_width']}px.{ext}"
+                file_path = export_dir / filename
+                layout_desc = LAYOUT_TYPE_LABELS.get(shot["layout_type"], shot["layout_type"])
+                try:
+                    raw_bytes = download_supabase_screenshot(shot["storage_path"])
+                    file_path.write_bytes(raw_bytes)
+                    exported_files.append(file_path.as_posix())
+                    prompt_lines.append(
+                        f"  {idx}. `{file_path.as_posix()}` — {layout_desc}, 문제영역 {shot['container_width']}px, "
+                        f"화면 {shot['viewport_width']}×{shot['viewport_height']} (DPR {shot['device_pixel_ratio']})"
+                    )
+                except Exception:
+                    warnings.append(f"스크린샷 #{shot['id']} 다운로드 실패")
+                    prompt_lines.append(
+                        f"  {idx}. (다운로드 실패 · screenshot #{shot['id']}) — {layout_desc}, 문제영역 {shot['container_width']}px"
+                    )
+
+    prompt_lines.extend([
+        "",
+        "## 요청 사항",
+        "위 첨부 스크린샷과 검토 의견, 기기별 화면 크기(모바일/태블릿/PC)를 함께 확인하고",
+        f"`{paths.dsl_path.as_posix()}`(필요 시 공통 렌더러 `packages/student-renderer`)를 수정해 주세요.",
+    ])
+
+    prompt_text = "\n".join(prompt_lines) + "\n"
+    brief_path = export_dir / "review_brief.md"
+    brief_path.write_text(prompt_text, encoding="utf-8")
+
+    return Response({
+        "export_dir": export_dir.as_posix(),
+        "brief_path": brief_path.as_posix(),
+        "files": exported_files,
+        "warnings": warnings,
+        "prompt": prompt_text,
+    })
