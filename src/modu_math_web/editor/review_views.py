@@ -319,11 +319,17 @@ def problem_reviews(request, problem_id, *, db):
         })
 
     action = request.data.get("action")
-    if action in ("mark_fixed", "approve", "reopen"):
-        if action == "approve" and not is_admin(request.user):
-            return Response({"detail": "최종 확정은 관리자만 실행할 수 있습니다."}, status=403)
+    if action in ("mark_fixed", "approve", "reopen", "reopen_unreviewed", "reopen_improve"):
         if not ensure_workflow_state_table(db):
             return Response({"detail": "review_problem_states 테이블 생성 권한이 없습니다. 마이그레이션 SQL을 적용해 주세요."}, status=503)
+        states = fetch_workflow_states(db)
+        current_status = (states.get(identity) or {}).get("status", "open")
+        needs_admin = (
+            action in ("approve", "reopen_unreviewed", "reopen_improve")
+            or (action == "reopen" and current_status == "approved")
+        )
+        if needs_admin and not is_admin(request.user):
+            return Response({"detail": "최종 확정 및 확정 상태 변경은 관리자만 실행할 수 있습니다."}, status=403)
         next_status = (
             "fixed_pending_deploy"
             if action == "mark_fixed"
@@ -333,6 +339,10 @@ def problem_reviews(request, problem_id, *, db):
         )
         raw_note = request.data.get("note")
         cleaned_note = raw_note.strip()[:1000] if isinstance(raw_note, str) else ""
+        if action == "reopen_unreviewed" and not cleaned_note:
+            cleaned_note = "관리자 미진행 전환"
+        elif action == "reopen_improve" and not cleaned_note:
+            cleaned_note = "관리자 재검토(개선 필요) 전환"
         db.execute(
             """insert into public.review_problem_states (problem_key, language, status, updated_by, updated_at, note)
                values (%s, %s, %s, %s, clock_timestamp(), %s)
@@ -343,6 +353,85 @@ def problem_reviews(request, problem_id, *, db):
                  note = excluded.note""",
             (*identity, next_status, request.user.get_username(), cleaned_note),
         )
+        if action == "reopen_unreviewed":
+            if published:
+                db.execute(
+                    """update public.review_assignments
+                       set verdict = null,
+                           submitted_at = null,
+                           tested_build_id = null,
+                           draft_verdict = null,
+                           draft_version = draft_version + 1
+                       where problem_key = %s and language = %s and version = %s""",
+                    (*identity, published["version"]),
+                )
+            else:
+                db.execute(
+                    """update public.review_assignments
+                       set verdict = null,
+                           submitted_at = null,
+                           tested_build_id = null,
+                           draft_verdict = null,
+                           draft_version = draft_version + 1
+                       where problem_key = %s and language = %s and submitted_at is not null""",
+                    identity,
+                )
+        elif action == "reopen_improve" and published:
+            db.execute(
+                """update public.review_assignments
+                   set verdict = null,
+                       submitted_at = null,
+                       tested_build_id = null,
+                       draft_verdict = null,
+                       draft_version = draft_version + 1
+                   where problem_key = %s and language = %s and version = %s and verdict = 'pass'""",
+                (*identity, published["version"]),
+            )
+            reviewer_id = None
+            user_email = getattr(request.user, "email", "") or ""
+            if user_email:
+                db.execute("select id from auth.users where lower(email) = lower(%s)", (user_email,))
+                matched_auth = db.fetchone()
+                if matched_auth:
+                    reviewer_id = matched_auth["id"]
+                    display_name = (request.user.get_full_name() or request.user.get_username() or user_email).strip()[:120]
+                    db.execute(
+                        "insert into public.review_reviewers (id, display_name) values (%s, %s) on conflict (id) do nothing",
+                        (reviewer_id, display_name),
+                    )
+            if reviewer_id is None:
+                db.execute("select id from public.review_reviewers where active = true order by display_name, id limit 1")
+                fallback_reviewer = db.fetchone()
+                if fallback_reviewer:
+                    reviewer_id = fallback_reviewer["id"]
+            if reviewer_id is not None:
+                db.execute(
+                    """insert into public.review_assignments
+                        (reviewer_id, batch, build_id, problem_key, language, version, static_id, title,
+                         draft_verdict, draft_note, verdict, note, tested_build_id, submitted_at)
+                       values (%s, %s, %s, %s, %s, %s, %s, %s, 'improve', %s, 'improve', %s, %s, clock_timestamp())
+                       on conflict (reviewer_id, problem_key, language, version, original_review_id)
+                       do update set
+                         draft_verdict = 'improve',
+                         draft_note = excluded.draft_note,
+                         draft_version = public.review_assignments.draft_version + 1,
+                         verdict = 'improve',
+                         note = excluded.note,
+                         tested_build_id = excluded.tested_build_id,
+                         submitted_at = clock_timestamp()""",
+                    (
+                        reviewer_id,
+                        "관리자 재검토",
+                        published["build_id"],
+                        *identity,
+                        published["version"],
+                        published["static_id"],
+                        published["title"],
+                        cleaned_note,
+                        cleaned_note,
+                        published["build_id"],
+                    ),
+                )
         deleted_screenshots = 0
         if next_status == "approved":
             deleted_screenshots = purge_problem_screenshots(db, *identity)

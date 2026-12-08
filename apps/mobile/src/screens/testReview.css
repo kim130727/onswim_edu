@@ -549,3 +549,21 @@
   border-radius: 6px;
   background: #ffffff;
 }
+
+.test-review-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.test-review-approved-banner {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+  color: #065f46;
+  gap: 6px;
+}
+
+.test-review-approved-banner strong {
+  color: #047857;
+}

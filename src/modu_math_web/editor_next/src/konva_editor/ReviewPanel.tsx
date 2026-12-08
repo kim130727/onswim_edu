@@ -14,6 +14,7 @@ import {
   type ReviewHistory,
   type ReviewScreenshot,
   type ReviewSummary,
+  type ReviewWorkflowAction,
   type ReviewWorkflowStatus,
 } from "../api/reviewApi";
 import type { PreviewViewport } from "./PreviewViewportTabs";
@@ -96,13 +97,15 @@ export function ReviewWorkflowControls({
   status: ReviewWorkflowStatus;
   isAdmin: boolean;
   busy: boolean;
-  onAction: (action: "mark_fixed" | "approve" | "reopen") => void;
+  onAction: (action: ReviewWorkflowAction) => void;
 }) {
   const hint =
     status === "fixed_pending_deploy"
       ? "파란불 상태입니다. 검토자가 확인 후 합격을 저장하면 자동으로 최종 확정됩니다."
       : status === "approved"
-        ? "검토가 마감된 문항입니다. 다시 검토가 필요하면 상태를 되돌릴 수 있습니다."
+        ? isAdmin
+          ? "최종 확정된 문항입니다. 관리자 권한으로 미진행 또는 개선 필요 상태로 다시 변경할 수 있습니다."
+          : "최종 확정된 문항입니다. 확정 해제는 관리자만 실행할 수 있습니다."
         : "수정 후 파란불(재검토 요청)을 켜거나, 완료된 문항을 최종 확정할 수 있습니다.";
 
   return (
@@ -125,7 +128,7 @@ export function ReviewWorkflowControls({
       </div>
       <p className="editor-workflow-hint">{hint}</p>
       <div className="editor-workflow-actions">
-        {status !== "fixed_pending_deploy" && (
+        {status !== "fixed_pending_deploy" && status !== "approved" && (
           <button
             type="button"
             className="editor-workflow-btn is-blue"
@@ -149,16 +152,38 @@ export function ReviewWorkflowControls({
             최종 확정
           </button>
         )}
-        {status !== "open" && (
+        {status === "fixed_pending_deploy" && (
           <button
             type="button"
             className="editor-workflow-btn is-reset"
             disabled={busy}
-            title="파란불 또는 최종 확정을 해제하고 기본 신호등 상태로 되돌립니다."
+            title="파란불을 해제하고 기본 신호등 상태로 되돌립니다."
             onClick={() => onAction("reopen")}
           >
             상태 되돌리기
           </button>
+        )}
+        {isAdmin && status === "approved" && (
+          <>
+            <button
+              type="button"
+              className="editor-workflow-btn is-reset"
+              disabled={busy}
+              title="최종 확정을 해제하고 현재 버전 검토를 초기화해 미진행(회색) 상태로 되돌립니다."
+              onClick={() => onAction("reopen_unreviewed")}
+            >
+              미진행으로 변경
+            </button>
+            <button
+              type="button"
+              className="editor-workflow-btn is-reset"
+              disabled={busy}
+              title="최종 확정을 해제하고 개선 필요(노란색) 상태로 전환해 재검토를 진행합니다."
+              onClick={() => onAction("reopen_improve")}
+            >
+              개선 필요로 변경
+            </button>
+          </>
         )}
       </div>
     </div>
@@ -421,7 +446,7 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
     }
   }
 
-  async function saveWorkflow(action: "mark_fixed" | "approve" | "reopen") {
+  async function saveWorkflow(action: ReviewWorkflowAction) {
     setBusy(true);
     setError("");
     setStatus("");
@@ -435,7 +460,11 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
             ? deletedCount > 0
               ? `문항을 최종 확정(검토 마감)했고, 첨부 스크린샷 ${deletedCount}장을 자동 삭제했습니다.`
               : "문항을 최종 확정(검토 마감)했습니다."
-            : "검토 진행중 상태로 되돌렸습니다.",
+            : action === "reopen_unreviewed"
+              ? "최종 확정을 해제하고 미진행(회색) 상태로 변경했습니다."
+              : action === "reopen_improve"
+                ? "최종 확정을 해제하고 개선 필요(노란색) 상태로 변경했습니다."
+                : "검토 진행중 상태로 되돌렸습니다.",
       );
       setReload((value) => value + 1);
       onChange();

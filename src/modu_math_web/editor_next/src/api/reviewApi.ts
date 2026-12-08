@@ -127,10 +127,12 @@ export function exportReviewForAi(problemId: string, reviewId?: number) {
   });
 }
 
+export type ReviewWorkflowAction = "mark_fixed" | "approve" | "reopen" | "reopen_unreviewed" | "reopen_improve";
+
 export function editReview(problemId: string, data:
   | ({ review_id: number } & ({ action: "note"; note: string } | { action: "retest"; version: string }))
   | { action: "verdict"; verdict: keyof typeof verdictLabels; note: string }
-  | { action: "mark_fixed" | "approve" | "reopen"; note?: string }
+  | { action: ReviewWorkflowAction; note?: string }
 ) {
   return requestJson<{ ok: boolean; workflow_status?: ReviewWorkflowStatus; deleted_screenshots?: number }>(problemPath(problemId), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),

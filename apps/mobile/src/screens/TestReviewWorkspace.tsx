@@ -571,6 +571,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
   const [openError, setOpenError] = useState("");
   const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number>();
+  const [readOnlyRow, setReadOnlyRow] = useState<ReviewRow | null>(null);
   const [logoutError, setLogoutError] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
   const [statusFilter, setStatusFilter] = useState<FilterKey>("all");
@@ -642,6 +643,12 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
 
   const openRow = useCallback(async (row: ReviewRow) => {
     setOpenError("");
+    if (row.lightState === "approved" && !row.assignment) {
+      setReadOnlyRow(row);
+      setSelectedId(undefined);
+      return;
+    }
+    setReadOnlyRow(null);
     if (row.assignment) {
       setSelectedId(row.assignment.id);
       return;
@@ -683,6 +690,8 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
 
   function complete(assignment: Assignment, verdict: Verdict) {
     const completedKey = itemKey(assignment);
+    const prevVerdict = assignment.verdict;
+    const wasAlreadyCompleted = Boolean(prevVerdict);
     const remaining = pendingQueue.filter((row) => itemKey(row) !== completedKey);
     const nextRow = remaining[0];
 
@@ -691,9 +700,9 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       const prevCollab = previous.collaborative[completedKey] ?? defaultCollab(assignment.problem_key, assignment.language);
       const nextCollab: CollaborativeStatus = {
         ...prevCollab,
-        fail_count: prevCollab.fail_count + (verdict === "fail" ? 1 : 0),
-        improve_count: prevCollab.improve_count + (verdict === "improve" ? 1 : 0),
-        pass_count: prevCollab.pass_count + (verdict === "pass" ? 1 : 0),
+        fail_count: Math.max(0, prevCollab.fail_count - (prevVerdict === "fail" ? 1 : 0)) + (verdict === "fail" ? 1 : 0),
+        improve_count: Math.max(0, prevCollab.improve_count - (prevVerdict === "improve" ? 1 : 0)) + (verdict === "improve" ? 1 : 0),
+        pass_count: Math.max(0, prevCollab.pass_count - (prevVerdict === "pass" ? 1 : 0)) + (verdict === "pass" ? 1 : 0),
         workflow_status:
           prevCollab.workflow_status === "fixed_pending_deploy"
             ? (verdict === "pass" ? "approved" : "open")
@@ -702,7 +711,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       return {
         ...previous,
         assignments: previous.assignments.map((row) =>
-          row.id === assignment.id ? { ...row, verdict } : row),
+          row.id === assignment.id ? { ...row, verdict, draft_verdict: verdict } : row),
         collaborative: {
           ...previous.collaborative,
           [completedKey]: nextCollab,
@@ -710,8 +719,9 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       };
     });
 
-    if (!nextRow) {
+    if (wasAlreadyCompleted || !nextRow) {
       setSelectedId(undefined);
+      if (wasAlreadyCompleted) void refresh();
       return;
     }
     if (nextRow.assignment) {
@@ -722,10 +732,32 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
     }
   }
 
+  if (data && readOnlyRow) {
+    const syntheticAssignment: Assignment = {
+      id: 0,
+      batch: readOnlyRow.batch,
+      problem_key: readOnlyRow.problem_key,
+      language: readOnlyRow.language,
+      version: readOnlyRow.version,
+      title: readOnlyRow.title,
+      original_review_id: null,
+      opened_at: null,
+      draft_version: 0,
+      draft_verdict: null,
+      draft_note: "",
+      verdict: null,
+    };
+    return <ReviewProblem key={`ro:${readOnlyRow.rowKey}`} client={client} userId={userId} assignment={syntheticAssignment}
+      item={readOnlyRow.item} collab={readOnlyRow.collab} buildId={data.build.build_id} readOnly
+      onBack={() => { setReadOnlyRow(null); void refresh(); }}
+      onComplete={() => { setReadOnlyRow(null); }} />;
+  }
+
   if (data && currentAssignment) {
     const item = items.get(itemKey(currentAssignment));
+    const isApproved = currentCollab?.workflow_status === "approved";
     return <ReviewProblem key={currentAssignment.id} client={client} userId={userId} assignment={currentAssignment} item={item}
-      collab={currentCollab} buildId={data.build.build_id}
+      collab={currentCollab} buildId={data.build.build_id} readOnly={isApproved}
       onBack={() => { setSelectedId(undefined); void refresh(); }}
       onComplete={(verdict) => complete(currentAssignment, verdict)} />;
   }
@@ -917,9 +949,35 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                           {isOpening ? "여는 중…" : row.lightState === "blue" ? "수정 확인" : "열기"}
                                         </button>
                                       ) : row.lightState === "approved" ? (
-                                        <span className="test-review-status-pill is-approved">확정됨</span>
+                                        <span className="test-review-item-actions">
+                                          <span className="test-review-status-pill is-approved">확정됨</span>
+                                          {row.available && (
+                                            <button
+                                              type="button"
+                                              className="student-btn"
+                                              disabled={openingKey !== null}
+                                              onClick={() => void openRow(row)}
+                                              aria-label={`${row.title} 보기`}
+                                            >
+                                              보기
+                                            </button>
+                                          )}
+                                        </span>
                                       ) : row.myVerdict ? (
-                                        <span className="test-review-status-pill">완료</span>
+                                        <span className="test-review-item-actions">
+                                          <span className="test-review-status-pill">완료</span>
+                                          {row.available && (
+                                            <button
+                                              type="button"
+                                              className="student-btn"
+                                              disabled={openingKey !== null}
+                                              onClick={() => void openRow(row)}
+                                              aria-label={`${row.title} 수정`}
+                                            >
+                                              수정
+                                            </button>
+                                          )}
+                                        </span>
                                       ) : (
                                         <span>배정 버전 확인 필요</span>
                                       )}
@@ -982,17 +1040,19 @@ function clearLocalDraft(assignmentId: number): void {
   }
 }
 
-function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBack, onComplete }: {
+function ReviewProblem({ client, userId, assignment, item, collab, buildId, readOnly = false, onBack, onComplete }: {
   client: SupabaseClient; userId: string; assignment: Assignment; item?: BuildItem; collab?: CollaborativeStatus; buildId: string;
-  onBack: () => void; onComplete: (verdict: Verdict) => void;
+  readOnly?: boolean; onBack: () => void; onComplete: (verdict: Verdict) => void;
 }) {
+  const initialVerdict = assignment.draft_verdict ?? assignment.verdict;
   const restoredDraft = useMemo(() => {
+    if (readOnly || assignment.id <= 0) return null;
     const saved = readLocalDraft(assignment.id, assignment.draft_version);
     if (!saved) return null;
-    if (saved.verdict === assignment.draft_verdict && saved.note === assignment.draft_note) return null;
+    if (saved.verdict === initialVerdict && saved.note === assignment.draft_note) return null;
     return saved;
-  }, [assignment.id, assignment.draft_version, assignment.draft_verdict, assignment.draft_note]);
-  const [verdict, setVerdict] = useState<Verdict | null>(() => restoredDraft ? restoredDraft.verdict : assignment.draft_verdict);
+  }, [assignment.id, assignment.draft_version, initialVerdict, assignment.draft_note, readOnly]);
+  const [verdict, setVerdict] = useState<Verdict | null>(() => restoredDraft ? restoredDraft.verdict : initialVerdict);
   const [note, setNote] = useState(() => restoredDraft ? restoredDraft.note : assignment.draft_note);
   const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch">("loading");
   const [dirty, setDirty] = useState(() => Boolean(restoredDraft));
@@ -1024,17 +1084,22 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
     onAnswerLoaded: ({ answer, content }) => setAnswerGuide(buildReviewAnswerGuide(answer, content)) }),
     [assignment.problem_key, assignment.language, assignment.version, buildId]);
   const available = item?.version === assignment.version && problemState !== "mismatch";
-  const canSubmit = Boolean(available && verdict && (verdict === "pass" || note.trim())
+  const isRevising = Boolean(assignment.verdict && !readOnly);
+  const canSubmit = Boolean(!readOnly && available && verdict && (verdict === "pass" || note.trim())
     && (problemState === "loaded" || (problemState === "error" && verdict === "fail")));
   const isBlueFixCheck = collab?.workflow_status === "fixed_pending_deploy";
   const lightState = collab ? computeLightState(collab, assignment.verdict) : "none";
 
   useEffect(() => {
     mounted.current = true;
-    void client.rpc("review_open", { assignment_id: assignment.id });
-    void listAssignmentScreenshots(client, assignment.id).then((rows) => {
-      if (mounted.current) setScreenshots(rows);
-    });
+    if (!readOnly && assignment.id > 0) {
+      void client.rpc("review_open", { assignment_id: assignment.id });
+    }
+    if (assignment.id > 0) {
+      void listAssignmentScreenshots(client, assignment.id).then((rows) => {
+        if (mounted.current) setScreenshots(rows);
+      });
+    }
     return () => {
       mounted.current = false;
       for (const url of objectUrlsRef.current) {
@@ -1042,10 +1107,10 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
       }
       objectUrlsRef.current = [];
     };
-  }, [client, assignment.id]);
+  }, [client, assignment.id, readOnly]);
 
   const handleCaptureScreenshot = useCallback(async () => {
-    if (capturing || submitting || conflict) return;
+    if (readOnly || capturing || submitting || conflict) return;
     if (screenshots.length >= MAX_REVIEW_SCREENSHOTS) {
       setScreenshotError(`스크린샷은 문항당 최대 ${MAX_REVIEW_SCREENSHOTS}장까지 첨부할 수 있습니다.`);
       return;
@@ -1077,7 +1142,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
   }, [assignment.id, capturing, client, conflict, screenshots.length, submitting, userId]);
 
   const handleDeleteScreenshot = useCallback(async (shotId: number) => {
-    if (deletingScreenshotId !== null || submitting || conflict) return;
+    if (readOnly || deletingScreenshotId !== null || submitting || conflict) return;
     setDeletingScreenshotId(shotId);
     setScreenshotError("");
     try {
@@ -1103,7 +1168,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
   }, [dirty]);
 
   const runSave = useCallback(async (submit: boolean): Promise<boolean> => {
-    if (conflictRef.current) return false;
+    if (readOnly || conflictRef.current) return false;
     if (submit && !canSubmit) return false;
     if (submit) {
       if (submitting) return false;
@@ -1135,12 +1200,18 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
         });
         if (!mounted.current) return false;
         if (error) {
-          const changed = ["review_draft_changed", "review_already_submitted"].includes(error.message);
+          const changed = ["review_draft_changed", "review_already_submitted", "review_already_approved"].includes(error.message);
           conflictRef.current = changed;
           setConflict(changed);
-          setError(changed ? "다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요."
-            : error.message === "review_build_mismatch" ? "테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
-            : "저장을 확인하지 못했습니다. 다시 시도해 주세요.");
+          setError(
+            error.message === "review_already_approved"
+              ? "최종 확정된 문항이라 수정할 수 없습니다."
+              : changed
+                ? "다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요."
+                : error.message === "review_build_mismatch"
+                  ? "테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
+                  : "저장을 확인하지 못했습니다. 다시 시도해 주세요.",
+          );
           setStatus("");
           return false;
         }
@@ -1182,6 +1253,10 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
   }, [assignment.id]);
 
   async function back() {
+    if (readOnly) {
+      onBack();
+      return;
+    }
     if (inFlightSave.current) await inFlightSave.current;
     if (!dirty || conflictRef.current || await runSave(false)) onBack();
   }
@@ -1213,6 +1288,12 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
         <button type="button" className="student-btn" disabled={submitting} onClick={() => void back()}>검토 목록</button>
       </div>
     </div>
+    {readOnly && (
+      <section className="test-review-card test-review-approved-banner" aria-label="최종 확정 읽기 전용 안내">
+        <strong>최종 확정 완료 (읽기 전용)</strong>
+        <p>최종 확정된 문항입니다. 문제와 기존 검토 기록을 확인할 수 있으며 수정은 할 수 없습니다.</p>
+      </section>
+    )}
     {isBlueFixCheck && (
       <section className="test-review-card test-review-fix-banner" aria-label="수정 완료 확인 안내">
         <strong>파란색 · 수정 완료 확인 대상</strong>
@@ -1249,10 +1330,10 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
       </section>
     )}
     <section className="test-review-card test-review-assessment" aria-label="문항 평가">
-      <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}</h2>
+      <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}{readOnly ? " (읽기 전용)" : isRevising ? " · 수정 모드" : ""}</h2>
       <form onSubmit={(event) => {
         event.preventDefault();
-        if (verdictRef.current) {
+        if (!readOnly && verdictRef.current) {
           void runSave(true).then((ok) => {
             if (ok && verdictRef.current) onComplete(verdictRef.current);
           });
@@ -1261,7 +1342,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
         <fieldset>
           <legend>문항 판정</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
-            <input type="radio" name="verdict" checked={verdict === value} disabled={submitting || conflict} onChange={() => {
+            <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict} onChange={() => {
               updateDraft(value as Verdict, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{label}
           </label>)}</div>
@@ -1269,16 +1350,18 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
             <div className="test-review-screenshots-head">
               <div>
                 <strong>화면 스크린샷 ({screenshots.length}/{MAX_REVIEW_SCREENSHOTS})</strong>
-                <small>문제지문·캔버스·답안 영역만 현재 기기 크기 정보와 함께 자동 저장됩니다.</small>
+                <small>{readOnly ? "최종 확정된 문항의 스크린샷은 자동 정리됩니다." : "문제지문·캔버스·답안 영역만 현재 기기 크기 정보와 함께 자동 저장됩니다."}</small>
               </div>
-              <button
-                type="button"
-                className="student-btn"
-                disabled={capturing || submitting || conflict || problemState !== "loaded" || screenshots.length >= MAX_REVIEW_SCREENSHOTS}
-                onClick={() => void handleCaptureScreenshot()}
-              >
-                {capturing ? "캡처 중…" : "📷 현재 화면 캡처"}
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="student-btn"
+                  disabled={capturing || submitting || conflict || problemState !== "loaded" || screenshots.length >= MAX_REVIEW_SCREENSHOTS}
+                  onClick={() => void handleCaptureScreenshot()}
+                >
+                  {capturing ? "캡처 중…" : "📷 현재 화면 캡처"}
+                </button>
+              )}
             </div>
             {screenshotError && <p role="alert" className="test-review-screenshot-error">{screenshotError}</p>}
             {screenshots.length > 0 && (
@@ -1301,33 +1384,38 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, onBa
                       <span className={`test-review-layout-badge is-${shot.layout_type}`}>
                         {layoutTypeLabel(shot.layout_type)} · {shot.container_width}px
                       </span>
-                      <button
-                        type="button"
-                        className="test-review-screenshot-delete"
-                        disabled={deletingScreenshotId === shot.id || submitting || conflict}
-                        onClick={() => void handleDeleteScreenshot(shot.id)}
-                      >
-                        {deletingScreenshotId === shot.id ? "삭제 중" : "삭제"}
-                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          className="test-review-screenshot-delete"
+                          disabled={deletingScreenshotId === shot.id || submitting || conflict}
+                          onClick={() => void handleDeleteScreenshot(shot.id)}
+                        >
+                          {deletingScreenshotId === shot.id ? "삭제 중" : "삭제"}
+                        </button>
+                      )}
                     </div>
                   </li>
                 ))}
               </ul>
             )}
           </div>
-          <label className="test-review-note">검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}
-            <textarea value={note} maxLength={4000} rows={4} readOnly={submitting || conflict} placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
-              onChange={(event) => { updateDraft(verdictRef.current, event.target.value); }} />
+          <label className="test-review-note">검토 메모 {!readOnly && verdict && verdict !== "pass" ? "(필수)" : ""}
+            <textarea value={note} maxLength={4000} rows={4} readOnly={readOnly || submitting || conflict}
+              placeholder={readOnly ? "작성된 내 검토 메모가 없습니다." : "어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."}
+              onChange={(event) => { if (!readOnly) updateDraft(verdictRef.current, event.target.value); }} />
           </label>
         </fieldset>
         {status && <p role="status">{status}</p>}
         {error && <p role="alert">{error}</p>}
-        <div className="test-review-actions">
-          <button type="button" className="student-btn" disabled={!dirty || draftSaving || submitting || conflict} onClick={() => void runSave(false)}>임시저장</button>
-          <button className="student-btn primary" disabled={!canSubmit || submitting || conflict}>
-            {submitting ? "저장 중…" : isBlueFixCheck && verdict === "pass" ? "수정 확인 · 확정 저장" : "저장 후 다음"}
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="test-review-actions">
+            <button type="button" className="student-btn" disabled={!dirty || draftSaving || submitting || conflict} onClick={() => void runSave(false)}>임시저장</button>
+            <button className="student-btn primary" disabled={!canSubmit || submitting || conflict}>
+              {submitting ? "저장 중…" : isRevising ? "수정 저장" : isBlueFixCheck && verdict === "pass" ? "수정 확인 · 확정 저장" : "저장 후 다음"}
+            </button>
+          </div>
+        )}
       </form>
     </section>
     {lightboxShot?.previewUrl && (

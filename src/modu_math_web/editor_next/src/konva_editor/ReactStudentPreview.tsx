@@ -14,7 +14,7 @@ import {
   type StudentProblemContent,
 } from "@modu/student-renderer";
 import { checkStudentPreview, EditorRequestError, loadStudentPreview } from "../api/editorApi";
-import { editReview, verdictLabels, type ReviewSummary } from "../api/reviewApi";
+import { editReview, verdictLabels, type ReviewSummary, type ReviewWorkflowAction } from "../api/reviewApi";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
 import { PreviewViewportTabs, type PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewTrafficLight, ReviewWorkflowControls } from "./ReviewPanel";
@@ -272,19 +272,26 @@ export function ReactStudentPreview({
 
   const canSaveReview = Boolean(verdict && (verdict === "pass" || reviewNote.trim()));
 
-  async function handleWorkflowAction(action: "mark_fixed" | "approve" | "reopen") {
+  async function handleWorkflowAction(action: ReviewWorkflowAction) {
     if (reviewBusy) return;
     setReviewBusy(true);
     setReviewStatus("");
     setReviewError("");
     try {
-      await editReview(problemId, { action });
+      const result = await editReview(problemId, { action });
+      const deletedCount = result.deleted_screenshots ?? 0;
       setReviewStatus(
         action === "mark_fixed"
           ? "파란불(수정완료 · 재검토 대기)로 변경했습니다."
           : action === "approve"
-            ? "문항을 최종 확정(검토 마감)했습니다."
-            : "검토 진행중 상태로 되돌렸습니다.",
+            ? deletedCount > 0
+              ? `문항을 최종 확정(검토 마감)했고, 첨부 스크린샷 ${deletedCount}장을 자동 삭제했습니다.`
+              : "문항을 최종 확정(검토 마감)했습니다."
+            : action === "reopen_unreviewed"
+              ? "최종 확정을 해제하고 미진행(회색) 상태로 변경했습니다."
+              : action === "reopen_improve"
+                ? "최종 확정을 해제하고 개선 필요(노란색) 상태로 변경했습니다."
+                : "검토 진행중 상태로 되돌렸습니다.",
       );
       onReviewChange?.();
     } catch (reason) {
