@@ -74,7 +74,7 @@ try {
   const note = page.getByRole("textbox", { name: /검토 메모/ });
   assert.equal(await note.getAttribute("required"), "");
   await note.fill("검토 의견");
-  assert.ok(await page.getByRole("button", { name: /검토 저장/ }).isEnabled());
+  assert.ok(await page.getByRole("button", { name: /저장하고 화면 반영|검토 저장/ }).first().isEnabled());
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 840 });

@@ -309,12 +309,38 @@ export function ProblemReviewModal({
   );
 }
 
-export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, hasUnsavedChanges = false, onSaveAndBuild, onChange, onOpenAdminWorkspace, onPreviewViewport }: {
+export function ReviewPanel({
+  problemId,
+  summary,
+  isAdmin,
+  refreshVersion,
+  hasUnsavedChanges = false,
+  verdict,
+  onVerdictChange,
+  reviewNote,
+  onReviewNoteChange,
+  parentSaving = false,
+  parentStatus = "",
+  parentError = "",
+  onUnifiedSave,
+  onSaveAndBuild,
+  onChange,
+  onOpenAdminWorkspace,
+  onPreviewViewport,
+}: {
   problemId: string;
   summary?: ReviewSummary | null;
   isAdmin: boolean;
   refreshVersion: number;
   hasUnsavedChanges?: boolean;
+  verdict?: keyof typeof verdictLabels | null;
+  onVerdictChange?: (next: keyof typeof verdictLabels | null) => void;
+  reviewNote?: string;
+  onReviewNoteChange?: (next: string) => void;
+  parentSaving?: boolean;
+  parentStatus?: string;
+  parentError?: string;
+  onUnifiedSave?: () => Promise<boolean>;
   onSaveAndBuild?: () => Promise<boolean>;
   onChange: (updatedSummary?: ReviewSummary) => void;
   onOpenAdminWorkspace?: () => void;
@@ -332,7 +358,7 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, hasUn
       </div>
     )}
     {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
-      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} hasUnsavedChanges={hasUnsavedChanges} onSaveAndBuild={onSaveAndBuild} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
+      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} hasUnsavedChanges={hasUnsavedChanges} verdict={verdict} onVerdictChange={onVerdictChange} reviewNote={reviewNote} onReviewNoteChange={onReviewNoteChange} parentSaving={parentSaving} parentStatus={parentStatus} parentError={parentError} onUnifiedSave={onUnifiedSave} onSaveAndBuild={onSaveAndBuild} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
 }
@@ -399,11 +425,36 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
   </>;
 }
 
-function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUnsavedChanges = false, onSaveAndBuild, onChange, onUnauthorized, onPreviewViewport }: {
+function ReviewHistoryPanel({
+  problemId,
+  isAdmin = false,
+  refreshVersion,
+  hasUnsavedChanges = false,
+  verdict: controlledVerdict,
+  onVerdictChange,
+  reviewNote: controlledReviewNote,
+  onReviewNoteChange,
+  parentSaving = false,
+  parentStatus = "",
+  parentError = "",
+  onUnifiedSave,
+  onSaveAndBuild,
+  onChange,
+  onUnauthorized,
+  onPreviewViewport,
+}: {
   problemId: string;
   isAdmin?: boolean;
   refreshVersion: number;
   hasUnsavedChanges?: boolean;
+  verdict?: keyof typeof verdictLabels | null;
+  onVerdictChange?: (next: keyof typeof verdictLabels | null) => void;
+  reviewNote?: string;
+  onReviewNoteChange?: (next: string) => void;
+  parentSaving?: boolean;
+  parentStatus?: string;
+  parentError?: string;
+  onUnifiedSave?: () => Promise<boolean>;
   onSaveAndBuild?: () => Promise<boolean>;
   onChange: (updatedSummary?: ReviewSummary) => void;
   onUnauthorized: () => void;
@@ -412,9 +463,17 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
   const [data, setData] = useState<ReviewHistory>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [verdict, setVerdict] = useState<keyof typeof verdictLabels | null>(null);
-  const [reviewNote, setReviewNote] = useState("");
+  const [localBusy, setLocalBusy] = useState(false);
+  const [localVerdict, setLocalVerdict] = useState<keyof typeof verdictLabels | null>(null);
+  const [localReviewNote, setLocalReviewNote] = useState("");
+  const verdict = controlledVerdict !== undefined ? controlledVerdict : localVerdict;
+  const setVerdict = onVerdictChange ?? setLocalVerdict;
+  const reviewNote = controlledReviewNote !== undefined ? controlledReviewNote : localReviewNote;
+  const setReviewNote = onReviewNoteChange ?? setLocalReviewNote;
+  const busy = localBusy || parentSaving;
+  const setBusy = setLocalBusy;
+  const displayError = error || parentError;
+  const displayStatus = status || parentStatus;
   const [exportingId, setExportingId] = useState<number | "all" | null>(null);
   const [aiExport, setAiExport] = useState<ReviewAiExportResult | null>(null);
   const [lightboxShot, setLightboxShot] = useState<ReviewScreenshot | null>(null);
@@ -551,7 +610,14 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
 
   async function saveVerdict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!verdict || !canSaveVerdict || busy) return;
+    if ((!canSaveVerdict && !hasUnsavedChanges) || busy) return;
+    if (onUnifiedSave) {
+      setError("");
+      setStatus("");
+      await onUnifiedSave();
+      return;
+    }
+    if (!verdict || !canSaveVerdict) return;
     setBusy(true);
     setError("");
     setStatus("");
@@ -645,14 +711,14 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
             }}
           />
         </label>
-        <button type="submit" className="editor-review-primary" disabled={!canSaveVerdict || busy}>
-          {busy ? "저장 중…" : hasUnsavedChanges ? "저장·화면 반영 및 검토 저장" : "검토 저장"}
+        <button type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges) || busy}>
+          {busy ? "저장 중…" : "저장하고 화면 반영"}
         </button>
       </form>
     )}
-    {error && <p role="alert">{error}</p>}
-    {status && <p role="status">{status}</p>}
-    {!error && !data && <p role="status">검토 기록 불러오는 중…</p>}
+    {displayError && <p role="alert">{displayError}</p>}
+    {displayStatus && <p role="status">{displayStatus}</p>}
+    {!displayError && !data && <p role="status">검토 기록 불러오는 중…</p>}
     {data && <section className="editor-review-history" aria-label="저장된 검토 기록">
       <h4>저장된 검토 기록 <span>{data.records.length}건</span></h4>
       <p className="editor-review-build">{data.published ? `테스트 빌드 ${data.published.build_id} · ${data.ready ? "저장된 문항과 일치" : "저장된 문항과 배포 버전이 다름"}` : "테스트 배포에 포함되지 않은 문항입니다."}</p>

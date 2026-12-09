@@ -225,6 +225,14 @@ export function ReactStudentPreview({
   reviewSummary,
   isReviewAdmin = false,
   hasUnsavedChanges = false,
+  verdict: controlledVerdict,
+  onVerdictChange,
+  reviewNote: controlledReviewNote,
+  onReviewNoteChange,
+  saving = false,
+  externalReviewStatus = "",
+  externalReviewError = "",
+  onUnifiedSave,
   onSaveAndBuild,
   onReviewChange,
   onClose,
@@ -236,6 +244,14 @@ export function ReactStudentPreview({
   reviewSummary?: ReviewSummary | null;
   isReviewAdmin?: boolean;
   hasUnsavedChanges?: boolean;
+  verdict?: keyof typeof verdictLabels | null;
+  onVerdictChange?: (next: keyof typeof verdictLabels | null) => void;
+  reviewNote?: string;
+  onReviewNoteChange?: (next: string) => void;
+  saving?: boolean;
+  externalReviewStatus?: string;
+  externalReviewError?: string;
+  onUnifiedSave?: () => Promise<boolean>;
   onSaveAndBuild?: () => Promise<boolean>;
   onReviewChange?: (updatedSummary?: ReviewSummary) => void;
   onClose: () => void;
@@ -261,17 +277,28 @@ export function ReactStudentPreview({
   const [submitting, setSubmitting] = useState(false);
   const [grading, setGrading] = useState<GradingResultModel | null>(null);
   const submissionInProgress = useRef(false);
-  const [verdict, setVerdict] = useState<keyof typeof verdictLabels | null>(null);
-  const [reviewNote, setReviewNote] = useState("");
-  const [reviewBusy, setReviewBusy] = useState(false);
-  const [reviewStatus, setReviewStatus] = useState("");
-  const [reviewError, setReviewError] = useState("");
+  const [localVerdict, setLocalVerdict] = useState<keyof typeof verdictLabels | null>(null);
+  const [localReviewNote, setLocalReviewNote] = useState("");
+  const [workflowBusy, setWorkflowBusy] = useState(false);
+  const [localReviewStatus, setLocalReviewStatus] = useState("");
+  const [localReviewError, setLocalReviewError] = useState("");
+
+  const verdict = controlledVerdict !== undefined ? controlledVerdict : localVerdict;
+  const setVerdict = onVerdictChange ?? setLocalVerdict;
+  const reviewNote = controlledReviewNote !== undefined ? controlledReviewNote : localReviewNote;
+  const setReviewNote = onReviewNoteChange ?? setLocalReviewNote;
+  const reviewBusy = workflowBusy || saving;
+  const reviewStatus = localReviewStatus || externalReviewStatus;
+  const reviewError = localReviewError || externalReviewError;
+  const setReviewStatus = setLocalReviewStatus;
+  const setReviewError = setLocalReviewError;
+  const setReviewBusy = setWorkflowBusy;
 
   useEffect(() => {
-    setVerdict(null);
-    setReviewNote("");
-    setReviewStatus("");
-    setReviewError("");
+    setLocalVerdict(null);
+    setLocalReviewNote("");
+    setLocalReviewStatus("");
+    setLocalReviewError("");
   }, [problemId]);
 
   const canSaveReview = Boolean(verdict && (verdict === "pass" || reviewNote.trim()));
@@ -315,7 +342,18 @@ export function ReactStudentPreview({
 
   async function handleSaveReview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!verdict || !canSaveReview || reviewBusy) return;
+    if ((!canSaveReview && !hasUnsavedChanges) || reviewBusy) return;
+    if (onUnifiedSave) {
+      const hadUnsaved = hasUnsavedChanges;
+      setReviewStatus("");
+      setReviewError("");
+      const ok = await onUnifiedSave();
+      if (ok && hadUnsaved) {
+        setAttempt((value) => value + 1);
+      }
+      return;
+    }
+    if (!verdict || !canSaveReview) return;
     setReviewBusy(true);
     setReviewStatus("");
     setReviewError("");
@@ -655,9 +693,9 @@ export function ReactStudentPreview({
                 <button
                   type="submit"
                   className="primary student-preview-fill-btn"
-                  disabled={!canSaveReview || reviewBusy}
+                  disabled={(!canSaveReview && !hasUnsavedChanges) || reviewBusy}
                 >
-                  {reviewBusy ? "저장 중…" : hasUnsavedChanges ? "저장·화면 반영 및 검토 저장" : "검토 저장"}
+                  {reviewBusy ? "저장 중…" : "저장하고 화면 반영"}
                 </button>
               </div>
             </form>

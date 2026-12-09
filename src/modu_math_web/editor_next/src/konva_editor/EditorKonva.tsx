@@ -50,7 +50,8 @@ import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
 import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
-import type { ReviewSummary } from "../api/reviewApi";
+import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/reviewApi";
+import { EditorRequestError } from "../api/editorApi";
 import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
@@ -139,6 +140,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [problemListVersion, setProblemListVersion] = useState(0);
   const [reviewSummaryVersion, setReviewSummaryVersion] = useState(0);
   const [reviewSummaries, setReviewSummaries] = useState<Record<string, ReviewSummary> | undefined>();
+  const [draftReviewVerdict, setDraftReviewVerdict] = useState<ReviewVerdict | null>(null);
+  const [draftReviewNote, setDraftReviewNote] = useState("");
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewSavedNotice, setReviewSavedNotice] = useState("");
+  const [reviewSavedError, setReviewSavedError] = useState("");
+  const [reviewHistoryReloadVersion, setReviewHistoryReloadVersion] = useState(0);
   const [canManageReviews, setCanManageReviews] = useState(false);
   const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("properties");
   const [explorerOpen, setExplorerOpen] = useState(true);
@@ -243,6 +250,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setActiveTutorOverlayIndex(null);
     setDraftTutorFlow(null);
     setDraftReview(null);
+    setDraftReviewVerdict(null);
+    setDraftReviewNote("");
+    setReviewSavedNotice("");
+    setReviewSavedError("");
     saveRetry.current = null;
     setBuildFailed(false);
     setMessage(nextMessage);
@@ -1620,6 +1631,85 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const needsPreviewBuild = selectedProblemId !== initialProblem.id &&
     (saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow) || builtDocumentRef.current !== document);
 
+  const saveAllChanges = useCallback(
+    async (options?: { reviewOverride?: AnswerReviewSettings; openPreview?: boolean; forceBuild?: boolean }): Promise<boolean> => {
+      if (reviewSaving) return false;
+      const hasPendingVerdict = Boolean(draftReviewVerdict);
+      const shouldBuildProblem = Boolean(
+        options?.reviewOverride ||
+        needsPreviewBuild ||
+        (options?.forceBuild && !hasPendingVerdict)
+      );
+
+      if (hasPendingVerdict && draftReviewVerdict !== "pass" && !draftReviewNote.trim()) {
+        const msg = "불량 또는 개선 필요 판정에는 검토 메모를 입력해 주세요.";
+        setReviewSavedError(msg);
+        setReviewSavedNotice("");
+        setMessage(msg);
+        return false;
+      }
+
+      let savedProblem = false;
+      if (shouldBuildProblem) {
+        savedProblem = await buildCurrentProblem(options?.reviewOverride, Boolean(options?.openPreview));
+        if (!savedProblem) {
+          if (hasPendingVerdict) {
+            setReviewSavedError("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다.");
+            setReviewSavedNotice("");
+          }
+          return false;
+        }
+      }
+
+      if (hasPendingVerdict && draftReviewVerdict && selectedProblemId !== initialProblem.id) {
+        setReviewSaving(true);
+        setReviewSavedError("");
+        setReviewSavedNotice("");
+        try {
+          const result = await editReview(selectedProblemId, {
+            action: "verdict",
+            verdict: draftReviewVerdict,
+            note: draftReviewNote.trim(),
+          });
+          setDraftReviewVerdict(null);
+          setDraftReviewNote("");
+          const statusText = savedProblem ? "저장하고 화면 반영 완료 (검토 저장 포함)" : "검토 저장 완료";
+          setReviewSavedNotice(statusText);
+          setMessage(statusText);
+          setReviewHistoryReloadVersion((value) => value + 1);
+          handleReviewChange(result.summary);
+        } catch (reason) {
+          const errText =
+            reason instanceof EditorRequestError && reason.status === 401
+              ? "먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요."
+              : reason instanceof EditorRequestError
+                ? reason.message.replace(/^HTTP \d+: /, "")
+                : String(reason);
+          setReviewSavedError(errText);
+          setMessage(errText);
+          return false;
+        } finally {
+          setReviewSaving(false);
+        }
+      }
+
+      return true;
+    },
+    [
+      reviewSaving,
+      draftReviewVerdict,
+      draftReviewNote,
+      needsPreviewBuild,
+      buildCurrentProblem,
+      selectedProblemId,
+      handleReviewChange,
+    ],
+  );
+
+  const saveAndBuildCurrentProblemUnified = useCallback(async () => {
+    await saveAllChanges({ forceBuild: true });
+  }, [saveAllChanges]);
+
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
@@ -1658,9 +1748,24 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
             summary={reviewSummaries?.[selectedProblemId]}
             isAdmin={canManageReviews}
-            refreshVersion={reviewSummaryVersion}
+            refreshVersion={reviewSummaryVersion + reviewHistoryReloadVersion}
             hasUnsavedChanges={needsPreviewBuild}
-            onSaveAndBuild={() => buildCurrentProblem()}
+            verdict={draftReviewVerdict}
+            onVerdictChange={(next) => {
+              setDraftReviewVerdict(next);
+              setReviewSavedNotice("");
+              setReviewSavedError("");
+            }}
+            reviewNote={draftReviewNote}
+            onReviewNoteChange={(next) => {
+              setDraftReviewNote(next);
+              setReviewSavedNotice("");
+              setReviewSavedError("");
+            }}
+            parentSaving={reviewSaving || saveStatus === "saving" || saveStatus === "building"}
+            parentStatus={reviewSavedNotice}
+            parentError={reviewSavedError}
+            onUnifiedSave={() => saveAllChanges()}
             onChange={handleReviewChange}
             onOpenAdminWorkspace={() => {
               setStudentPreviewOpen(false);
@@ -1678,8 +1783,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onAddSelectedAsCanvasChoice={addSelectedAsCanvasChoice}
           hasCanvasSelection={selectedShapeIds.length > 0}
           onChange={changeAnswerSettings}
-          onSave={override => { void buildCurrentProblem(override); }}
-          busy={saveStatus === "saving" || saveStatus === "building"}
+          onSave={override => { void saveAllChanges({ reviewOverride: override }); }}
+          busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
           feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 변경" : ""}
           onSelect={ids => { setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
           onEditLayout={() => setActiveSidePanel("properties")}
@@ -1836,7 +1941,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           </div>
         }
         onAddAnswerBlank={addAnswerBlank}
-        busy={saveStatus === "saving" || saveStatus === "building"}
+        busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
         hasSelection={selectedShapeIds.length > 0}
         hasAnswerSlotCandidate={selectedAnswerSlotShapeIds.length > 0}
         answerReviewMode={answerReviewMode}
@@ -1904,8 +2009,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         onMarkSelectedAsAnswerSlot={markSelectedAsAnswerSlot}
         onDeleteSelected={deleteSelected}
         onRefreshJson={refreshJson}
-        onSave={saveAndBuildCurrentProblem}
-        onSaveAndBuild={saveAndBuildCurrentProblem}
+        onSave={saveAndBuildCurrentProblemUnified}
+        onSaveAndBuild={saveAndBuildCurrentProblemUnified}
         canUndo={undoStack.length > 0 || prevSavedRevision != null}
         canRedo={redoStack.length > 0 || nextSavedRevision != null}
         onUndo={handleUndo}
@@ -2094,7 +2199,22 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               reviewSummary={reviewSummaries?.[selectedProblemId]}
               isReviewAdmin={canManageReviews}
               hasUnsavedChanges={needsPreviewBuild}
-              onSaveAndBuild={() => buildCurrentProblem()}
+              verdict={draftReviewVerdict}
+              onVerdictChange={(next) => {
+                setDraftReviewVerdict(next);
+                setReviewSavedNotice("");
+                setReviewSavedError("");
+              }}
+              reviewNote={draftReviewNote}
+              onReviewNoteChange={(next) => {
+                setDraftReviewNote(next);
+                setReviewSavedNotice("");
+                setReviewSavedError("");
+              }}
+              saving={reviewSaving || saveStatus === "saving" || saveStatus === "building"}
+              externalReviewStatus={reviewSavedNotice}
+              externalReviewError={reviewSavedError}
+              onUnifiedSave={() => saveAllChanges()}
               onReviewChange={handleReviewChange}
               onClose={() => setStudentPreviewOpen(false)}
             />
@@ -2155,8 +2275,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               unit={answerBindingOptions.find((option) => option.unit)?.unit}
               syncPanel={<AnswerReviewSyncPanel key={selectedProblemId} problemId={selectedProblemId} parentBusy={saveStatus === "saving" || saveStatus === "building"} />}
               onChange={changeAnswerSettings}
-              onSave={(override) => { void buildCurrentProblem(override); }}
-              busy={saveStatus === "saving" || saveStatus === "building"}
+              onSave={(override) => { void saveAllChanges({ reviewOverride: override }); }}
+              busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
               feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 수정" : saveStatus === "built" ? "저장 및 Build 완료" : ""}
               onSelect={(ids) => { setAnswerReviewMode(false); setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
               onEditLayout={() => { setAnswerReviewMode(false); setActiveSidePanel("properties"); }}
