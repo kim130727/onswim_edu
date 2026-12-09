@@ -566,6 +566,14 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         <ToolbarIcon name="newFile" />
         <span>새파일</span>
       </button>
+      <a
+        className="editor-teacher-link"
+        href="/teacher/"
+        title="교사 학습관리로 이동"
+        data-testid="editor-teacher-link"
+      >
+        교사 학습관리
+      </a>
       <div className="answer-review-toggle" role="group" aria-label="작업 모드">
         <button
           type="button"

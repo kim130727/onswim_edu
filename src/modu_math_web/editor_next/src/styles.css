@@ -3530,7 +3530,37 @@ input {
 .konva-editor .editor-action-row .answer-review-toggle button { height: 26px; padding: 0 10px; font-size: 11px; }
 .konva-editor .editor-action-row button.icon-button,
 .konva-editor .editor-action-row .new-file-button,
+.konva-editor .editor-action-row .editor-teacher-link,
 .konva-editor .editor-action-row button.editor-answer-setup { height: 30px; padding: 0 8px; font-size: 11px; }
+.konva-editor .editor-action-row .editor-teacher-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.konva-editor .editor-action-row .editor-teacher-link:hover {
+  border-color: var(--mm-color-border-focus, #2d6a4f);
+  background: var(--mm-color-primary-soft, #edf3eb);
+  color: var(--mm-color-primary-hover, #275e45);
+}
+[data-mm-surface="editor"][data-theme="dark"] .editor-action-row .editor-teacher-link {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+[data-mm-surface="editor"][data-theme="dark"] .editor-action-row .editor-teacher-link:hover {
+  border-color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+  color: #86efac;
+}
 .konva-editor .editor-action-row .new-file-button svg { width: 17px; height: 17px; }
 .konva-editor .editor-insert-row { gap: 6px; padding: 3px 10px; align-items: center; }
 .konva-editor .editor-tool-groups { flex-basis: auto; }
@@ -3576,10 +3606,17 @@ input {
   .konva-editor .editor-body { grid-template-columns: 170px minmax(0, 1fr); }
   .konva-editor .presentation-with-panel { grid-template-columns: minmax(0, 1fr) 260px; }
 }
-.editor-layout-controls { display: flex; flex-shrink: 0; gap: 4px; }
+.editor-layout-controls { display: flex; align-items: center; flex-shrink: 0; gap: 4px; }
 .editor-layout-controls button { padding: 6px 9px; border: 1px solid #e2e7ef; border-radius: 6px; background: #fff; color: #64748b; font-size: 11px; cursor: pointer; }
 .editor-layout-controls button[aria-pressed="true"] { background: var(--mm-color-primary-soft); color: var(--mm-color-primary-hover); border-color: var(--mm-color-border-focus); }
 .editor-layout-controls button:disabled { opacity: .45; cursor: default; }
+.editor-account-controls { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; margin-left: 2px; border-left: 1px solid var(--mm-color-border-subtle, #e2e7ef); }
+.editor-account-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mm-color-text-secondary, #475569); font-size: 11px; font-weight: 600; }
+.editor-layout-controls .editor-relogin-button { border-color: var(--mm-color-border-focus, #2d6a4f); color: var(--mm-color-primary, #2d6a4f); font-weight: 600; }
+[data-mm-surface="editor"][data-theme="dark"] .editor-account-controls { border-left-color: rgba(148, 163, 184, 0.28); }
+[data-mm-surface="editor"][data-theme="dark"] .editor-account-name { color: #cbd5e1; }
+[data-mm-surface="editor"][data-theme="dark"] .editor-layout-controls button { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+[data-mm-surface="editor"][data-theme="dark"] .editor-layout-controls .editor-relogin-button { border-color: #4ade80; color: #86efac; }
 .konva-editor.explorer-collapsed .editor-body { grid-template-columns: minmax(0, 1fr); }
 .konva-editor.explorer-collapsed .problem-list-panel { display: none; }
 .review-canvas-toolbar { min-width: 0; flex-wrap: wrap; padding: 0 4px; font-size: 11px; }

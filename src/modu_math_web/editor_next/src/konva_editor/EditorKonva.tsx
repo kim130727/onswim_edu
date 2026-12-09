@@ -66,7 +66,18 @@ const initialProblem = sampleProblem as ProblemJson;
 type SidePanelTab = "properties" | "answers" | "flow" | "json" | "review";
 type CachedProblemRequest = { expiresAt: number; promise: Promise<ProblemDetailResponse> };
 
-export function EditorKonva() {
+export type EditorAccountProps = {
+  local: boolean;
+  authenticated: boolean;
+  username?: string;
+  role?: string;
+  busy?: boolean;
+  canLocalRelogin?: boolean;
+  onLogout?: () => void | Promise<void>;
+  onLocalRelogin?: () => void | Promise<void>;
+};
+
+export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) {
   const [baseProblemJson, setBaseProblemJson] = useState<ProblemJson>(initialProblem);
   const [document, setDocument] = useState<EditorShapeDocument>(() => problemJsonToEditorDocument(initialProblem));
   const builtDocumentRef = useRef<EditorShapeDocument | null>(null);
@@ -1729,7 +1740,7 @@ export function EditorKonva() {
     >
       <KonvaToolbar
         workspaceHeader={<>
-          <a className="editor-workspace-brand" href="/teacher/" title="교사 학습관리로 돌아가기"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>문제 스튜디오</strong></a>
+          <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>문제 스튜디오</strong></div>
           {!reviewAdminOpen && (
             <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
               <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
@@ -1755,7 +1766,7 @@ export function EditorKonva() {
             onRetry={saveRetry.current && selectedProblemId !== initialProblem.id ? () => void retrySave() : undefined} />
         }
         inspectorControl={
-          <div className="editor-layout-controls" aria-label="속성 패널 및 테마 표시">
+          <div className="editor-layout-controls" aria-label="속성 패널, 테마 및 계정">
             <button
               type="button"
               className="editor-theme-toggle"
@@ -1767,6 +1778,49 @@ export function EditorKonva() {
               {editorTheme === "dark" ? "☀ 라이트" : "🌙 다크"}
             </button>
             <button type="button" aria-pressed={inspectorOpen} disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => setInspectorOpen(value => !value)}>속성 패널</button>
+            {account?.authenticated && account.onLogout && (
+              <div className="editor-account-controls" data-testid="editor-account-controls">
+                {account.username && (
+                  <span
+                    className="editor-account-name"
+                    title={account.role ? `${account.username} (${account.role})` : account.username}
+                  >
+                    {account.username}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="editor-logout-button"
+                  data-testid="editor-logout-button"
+                  disabled={Boolean(account.busy)}
+                  onClick={() => {
+                    if (
+                      saveStatus === "unsaved" &&
+                      !window.confirm("저장하지 않은 변경 사항이 있습니다. 로그아웃할까요?")
+                    ) {
+                      return;
+                    }
+                    void account.onLogout?.();
+                  }}
+                >
+                  {account.busy ? "로그아웃 중…" : "로그아웃"}
+                </button>
+              </div>
+            )}
+            {!account?.authenticated && account?.local && account.canLocalRelogin && account.onLocalRelogin && (
+              <button
+                type="button"
+                className="editor-relogin-button"
+                data-testid="editor-local-relogin-button"
+                disabled={Boolean(account.busy)}
+                title="로컬 자동 로그인을 다시 실행합니다"
+                onClick={() => {
+                  void account.onLocalRelogin?.();
+                }}
+              >
+                {account.busy ? "로그인 중…" : "다시 로그인"}
+              </button>
+            )}
           </div>
         }
         onAddAnswerBlank={addAnswerBlank}
