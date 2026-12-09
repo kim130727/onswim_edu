@@ -314,24 +314,30 @@ def review_summary(request, *, db):
     return Response({"items": result, "admin": is_admin(request.user)})
 
 
+_REVIEWER_ID_CACHE: dict[str, str] = {}
+
+
 def _problem_review_summary(db, identity, published):
-    state = fetch_workflow_state(db, *identity)
-    workflow_status = state["status"] if state else "open"
     if not published:
+        state = fetch_workflow_state(db, *identity)
+        workflow_status = state["status"] if state else "open"
         return {"fail": 0, "improve": 0, "pass": 0, "pending": 0, "workflow_status": workflow_status}
     db.execute(
         """select
                count(*) filter (where verdict = 'fail') as fail,
                count(*) filter (where verdict = 'improve') as improve,
                count(*) filter (where verdict = 'pass') as pass,
-               count(*) filter (where original_review_id is not null and submitted_at is null) as pending
+               count(*) filter (where original_review_id is not null and submitted_at is null) as pending,
+               coalesce(
+                   (select status from public.review_problem_states
+                    where problem_key = %s and language = %s limit 1),
+                   'open'
+               ) as workflow_status
            from public.review_assignments
            where problem_key = %s and language = %s and version = %s""",
-        (*identity, published["version"]),
+        (*identity, *identity, published["version"]),
     )
-    row = db.fetchone() or {"fail": 0, "improve": 0, "pass": 0, "pending": 0}
-    row["workflow_status"] = workflow_status
-    return row
+    return db.fetchone() or {"fail": 0, "improve": 0, "pass": 0, "pending": 0, "workflow_status": "open"}
 
 
 @api_view(["GET", "POST"])
@@ -505,17 +511,20 @@ def problem_reviews(request, problem_id, *, db):
             return Response({"detail": "최신 테스트 배포에 등록된 문항만 검토를 저장할 수 있습니다."}, status=409)
 
         reviewer_id = None
-        user_email = getattr(request.user, "email", "") or ""
+        user_email = (getattr(request.user, "email", "") or "").strip().lower()
         if user_email:
-            db.execute("select id from auth.users where lower(email) = lower(%s)", (user_email,))
-            matched_auth = db.fetchone()
-            if matched_auth:
-                reviewer_id = matched_auth["id"]
-                display_name = (request.user.get_full_name() or request.user.get_username() or user_email).strip()[:120]
-                db.execute(
-                    "insert into public.review_reviewers (id, display_name) values (%s, %s) on conflict (id) do nothing",
-                    (reviewer_id, display_name),
-                )
+            reviewer_id = _REVIEWER_ID_CACHE.get(user_email)
+            if not reviewer_id:
+                db.execute("select id from auth.users where lower(email) = %s", (user_email,))
+                matched_auth = db.fetchone()
+                if matched_auth:
+                    reviewer_id = matched_auth["id"]
+                    display_name = (request.user.get_full_name() or request.user.get_username() or user_email).strip()[:120]
+                    db.execute(
+                        "insert into public.review_reviewers (id, display_name) values (%s, %s) on conflict (id) do nothing",
+                        (reviewer_id, display_name),
+                    )
+                    _REVIEWER_ID_CACHE[user_email] = reviewer_id
         if reviewer_id is None:
             db.execute("select id from public.review_reviewers where active = true order by display_name, id limit 1")
             fallback_reviewer = db.fetchone()

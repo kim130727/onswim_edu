@@ -1662,6 +1662,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       }
 
       if (hasPendingVerdict && draftReviewVerdict && selectedProblemId !== initialProblem.id) {
+        const previousSummary = reviewSummaries?.[selectedProblemId];
+        const optimisticSummary: ReviewSummary = {
+          fail: (previousSummary?.fail ?? 0) + (draftReviewVerdict === "fail" ? 1 : 0),
+          improve: (previousSummary?.improve ?? 0) + (draftReviewVerdict === "improve" ? 1 : 0),
+          pass: (previousSummary?.pass ?? 0) + (draftReviewVerdict === "pass" ? 1 : 0),
+          pending: previousSummary?.pending ?? 0,
+          workflow_status: previousSummary?.workflow_status ?? "open",
+        };
+        setReviewSummaries((prev) => ({ ...(prev ?? {}), [selectedProblemId]: optimisticSummary }));
         setReviewSaving(true);
         setReviewSavedError("");
         setReviewSavedNotice("");
@@ -1679,6 +1688,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           setReviewHistoryReloadVersion((value) => value + 1);
           handleReviewChange(result.summary);
         } catch (reason) {
+          setReviewSummaries((prev) => {
+            if (!prev) return prev;
+            const next = { ...prev };
+            if (previousSummary) next[selectedProblemId] = previousSummary;
+            else delete next[selectedProblemId];
+            return next;
+          });
           const errText =
             reason instanceof EditorRequestError && reason.status === 401
               ? "먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요."
@@ -1702,6 +1718,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       needsPreviewBuild,
       buildCurrentProblem,
       selectedProblemId,
+      reviewSummaries,
       handleReviewChange,
     ],
   );
