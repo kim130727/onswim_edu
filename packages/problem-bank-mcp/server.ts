@@ -1,0 +1,144 @@
+﻿import { readFileSync } from "node:fs";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+
+const endpoint = new URL(process.env.MODU_PROBLEM_BANK_RPC ?? "http://127.0.0.1:8765/api/editor/problem-bank/rpc/");
+if (endpoint.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(endpoint.hostname)) {
+  throw new Error("The problem bank RPC requires a local HTTP endpoint.");
+}
+const token = process.env.MODU_PROBLEM_BANK_TOKEN?.trim() ??
+  readFileSync(process.env.MODU_PROBLEM_BANK_TOKEN_FILE ??
+    new URL("../../../.tmp/problem-bank/mcp-token.txt", import.meta.url), "utf8").trim();
+
+const server = new McpServer({ name: "onswim-problem-bank", version: "0.1.0" });
+const id = z.string().min(1).max(1000);
+const editorId = { editor_id: id };
+const reviewKey = { problem_id: id, language: z.enum(["ko", "uk"]) };
+const pagination = { limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().nonnegative().optional() };
+const target = z.string().min(1).max(400);
+const coordinate = z.number().finite().min(-10000).max(10000);
+const size = coordinate.positive();
+
+type Values = Record<string, string | number>;
+type Patch = { target: string; op: "update"; value: Values };
+type Document = { editor_id: string; expected_revision: number; expected_digest: string; patches: Patch[] };
+const openDocuments = new Map<string, Document>();
+
+async function call(action: string, input: object): Promise<unknown> {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ action, input }),
+    signal: AbortSignal.timeout(30_000),
+    redirect: "error",
+  });
+  const result = await response.json() as { error?: string };
+  if (!response.ok) throw new Error(result.error ?? `Trial service error ${response.status}`);
+  return result;
+}
+
+function result(value: unknown) {
+  if (typeof value === "object" && value !== null && "data" in value && "mimeType" in value &&
+      typeof value.data === "string" && typeof value.mimeType === "string") {
+    return { content: [{ type: "image" as const, data: value.data, mimeType: value.mimeType }] };
+  }
+  return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
+}
+
+function tool<Shape extends z.ZodRawShape>(
+  name: string, description: string, inputSchema: Shape,
+  run: (args: z.output<z.ZodObject<Shape>>) => unknown | Promise<unknown>,
+) {
+  server.registerTool(name, { description, inputSchema: z.object(inputSchema) }, async args => {
+    try {
+      return result(await run(args));
+    } catch (error) {
+      return { isError: true, content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }] };
+    }
+  });
+}
+
+function proxy<Shape extends z.ZodRawShape>(name: string, description: string, shape: Shape) {
+  tool(name, description, shape, args => call(name, args));
+}
+
+proxy("list_components", "List existing authored components and trial editing capabilities.", {});
+proxy("get_component_schema", "Read an existing component definition.", { kind: id });
+proxy("get_component_examples", "Find real authored uses of a component.", { kind: id, limit: z.number().int().min(1).max(20).optional() });
+proxy("search_problems", "Find imported problems by ID, original path, title, language or type.", {
+  query: z.string().max(500).optional(), language: z.enum(["ko", "uk"]).optional(), ...pagination,
+});
+proxy("get_problem", "Read the current SQLite trial problem and its JSON artifacts.", editorId);
+proxy("get_problem_dsl", "Read the original DSL and its file hash without executing it.", editorId);
+proxy("get_problem_revisions", "Read revision history for an imported problem.", editorId);
+proxy("list_review_issues", "Read improvements on the active review build that currently show yellow.", pagination);
+proxy("get_review_issue", "Read latest-build review notes and screenshot references for a yellow issue.", reviewKey);
+proxy("get_review_screenshot", "Read a screenshot attached to the matching active yellow issue.", {
+  ...reviewKey, screenshot_id: z.number().int().positive(),
+});
+proxy("get_original_image", "Read a hash-checked original problem image, if available.", editorId);
+proxy("request_feature", "Record a local component, MCP or engine improvement request.", {
+  editor_id: id.optional(), category: z.enum(["component", "mcp", "engine"]), description: z.string().min(1).max(4000),
+});
+
+function documentFor(editor_id: string): Document {
+  const doc = openDocuments.get(editor_id);
+  if (!doc) throw new Error("Open the document first.");
+  return doc;
+}
+
+tool("open_document", "Open the current trial revision. Reopening clears staged edits.", editorId, async ({ editor_id }) => {
+  const current = await call("open_document", { editor_id }) as { revision: number; digest: string };
+  if (!openDocuments.has(editor_id) && openDocuments.size >= 32) {
+    const oldest = openDocuments.keys().next().value;
+    if (oldest) openDocuments.delete(oldest);
+  }
+  openDocuments.set(editor_id, {
+    editor_id, expected_revision: current.revision, expected_digest: current.digest, patches: [],
+  });
+  return current;
+});
+
+function stage(editor_id: string, target: string, value: Values) {
+  const document = documentFor(editor_id);
+  const previous = document.patches.find(patch => patch.target === target);
+  if (previous) {
+    Object.assign(previous.value, value);
+  } else {
+    if (document.patches.length >= 80) throw new Error("This trial document has reached its patch limit.");
+    document.patches.push({ target, op: "update", value });
+  }
+  return { editor_id, target, staged: value };
+}
+
+tool("update_component", "Stage position, size, font size or whitespace-only text adjustment on an existing component.", {
+  ...editorId, target, value: z.object({
+    x: coordinate.optional(), y: coordinate.optional(), width: size.optional(), height: size.optional(),
+    font_size: size.optional(), text: z.string().max(2000).optional(),
+  }).strict().refine(value => Object.keys(value).length > 0),
+}, ({ editor_id, target, value }) => stage(editor_id, target, value as Values));
+tool("move_component", "Stage absolute x/y coordinates for an existing component.", {
+  ...editorId, target, x: coordinate, y: coordinate,
+}, ({ editor_id, target, x, y }) => stage(editor_id, target, { x, y }));
+tool("resize_component", "Stage absolute width and height for an existing component.", {
+  ...editorId, target, width: size, height: size,
+}, ({ editor_id, target, width, height }) => stage(editor_id, target, { width, height }));
+
+for (const [name, description] of [
+  ["render_preview", "Render staged changes using the existing Python SVG renderer."],
+  ["validate_problem", "Validate the candidate JSON, answer and interaction contracts."],
+  ["preview_changes", "Review the before and after slot values and obtain a save receipt."],
+]) {
+  tool(name, description, editorId, ({ editor_id }) => call(name, documentFor(editor_id)));
+}
+tool("save_problem", "Save a validated trial revision using the receipt from preview_changes.", {
+  ...editorId, receipt: z.string().regex(/^[a-f0-9]{64}$/), reason: z.string().min(1).max(1000),
+}, async ({ editor_id, receipt, reason }) => {
+  const document = documentFor(editor_id);
+  const saved = await call("save_problem", { ...document, receipt, reason });
+  if (openDocuments.get(editor_id) === document) openDocuments.delete(editor_id);
+  return saved;
+});
+
+await server.connect(new StdioServerTransport());

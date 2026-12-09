@@ -25,6 +25,8 @@ export interface ProblemsListResponse {
 }
 
 export interface ProblemDetailResponse {
+  bank_revision?: number;
+  bank_digest?: string;
   problem_id: string;
   base_dir: string;
   dsl: string;
@@ -114,6 +116,8 @@ export interface LayoutPatch {
 }
 
 export interface LayoutPatchResponse {
+  bank_revision?: number;
+  bank_digest?: string;
   ok: boolean;
   problem_id: string;
   applied: Array<{ target: string; op: string; fields: string[] }>;
@@ -178,7 +182,20 @@ function encodedProblemPath(problemId: string, suffix = ""): string {
     .split("/")
     .map((part) => encodeURIComponent(part))
     .join("/");
-  return `/api/editor/problems/${safe}${suffix}`;
+  const prefix = trialMode() ? "/api/editor/problem-bank/editor" : "/api/editor/problems";
+  return `${prefix}/${safe}${suffix}`;
+}
+
+function trialMode(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("problemBank") === "trial";
+}
+
+const trialRevisions = new Map<string, { expected_revision: number; expected_digest: string }>();
+
+function rememberTrialRevision(problemId: string, detail: Pick<ProblemDetailResponse, "bank_revision" | "bank_digest">) {
+  if (detail.bank_revision !== undefined && detail.bank_digest) {
+    trialRevisions.set(problemId, { expected_revision: detail.bank_revision, expected_digest: detail.bank_digest });
+  }
 }
 
 function getCookie(name: string): string {
@@ -205,9 +222,17 @@ export class EditorRequestError extends Error {
 
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? "GET";
+  if (trialMode() && url.startsWith("/api/editor/reviews/")) {
+    throw new EditorRequestError(403, "Use the trial MCP review tools to read review records.");
+  }
   const response = await fetch(url, {
     ...init,
-    headers: { Accept: "application/json", ...editorAuthHeaders(), ...csrfHeaders(method), ...init?.headers },
+    headers: {
+      Accept: "application/json",
+      ...(trialMode() ? {} : editorAuthHeaders()),
+      ...csrfHeaders(method),
+      ...init?.headers,
+    },
   });
   const responseText = await response.text();
   let body: unknown = responseText;
@@ -334,8 +359,10 @@ export function listProblems(): Promise<ProblemsListResponse> {
   return requestJson<ProblemsListResponse>("/api/editor/problems/");
 }
 
-export function loadProblem(problemId: string): Promise<ProblemDetailResponse> {
-  return requestJson<ProblemDetailResponse>(encodedProblemPath(problemId, "/"));
+export async function loadProblem(problemId: string): Promise<ProblemDetailResponse> {
+  const detail = await requestJson<ProblemDetailResponse>(encodedProblemPath(problemId, "/"));
+  rememberTrialRevision(problemId, detail);
+  return detail;
 }
 
 export function loadStudentPreview(problemId: string): Promise<Record<string, unknown>> {
@@ -350,6 +377,7 @@ export function checkStudentPreview(problemId: string, answer: unknown, revision
 }
 
 export function createProblem(problemId: string, title?: string): Promise<ProblemDetailResponse> {
+  if (trialMode()) return Promise.reject(new Error("Trial mode edits existing components only."));
   return requestJson<ProblemDetailResponse>("/api/editor/problems/create/", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -362,15 +390,20 @@ export async function applyLayoutPatches(
   patches: LayoutPatch[],
   options: { format?: boolean; fast?: boolean } = {},
 ): Promise<LayoutPatchResponse> {
-  return requestJson<LayoutPatchResponse>(encodedProblemPath(problemId, "/layout-patch/"), {
+  const revision = trialRevisions.get(problemId);
+  if (trialMode() && !revision) throw new Error("Reopen the problem to load its SQLite revision.");
+  const response = await requestJson<LayoutPatchResponse>(encodedProblemPath(problemId, "/layout-patch/"), {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       patches,
       format: options.format ?? false,
       fast: options.fast ?? false,
+      ...revision,
     }),
   });
+  rememberTrialRevision(problemId, response);
+  return response;
 }
 
 export async function saveTutorFlow(

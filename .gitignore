@@ -59,3 +59,11 @@ webapp/staticfiles/
 /apps/mobile/storybook-static/
 /.tmp/onswim-storybook/
 /apps/mobile/test-results/
+
+# Private problem bank artifacts
+/.tmp/problem-bank/
+/.tmp/review_context/
+master.sqlite
+master.sqlite-*
+student.sqlite
+student.sqlite-*
