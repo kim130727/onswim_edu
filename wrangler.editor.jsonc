@@ -1,0 +1,13 @@
+{
+  "name": "onswimeditor",
+  "main": "docker/editor-worker.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vpc_services": [
+    {
+      "binding": "EDITOR_ORIGIN",
+      "service_id": "01a25ade-2458-77d0-a493-04215e1fda19"
+    }
+  ]
+}

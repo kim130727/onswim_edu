@@ -20,6 +20,7 @@ function sectionFromHash(): Section { return menus.find(m => `#${m.id}` === wind
 function resultFromHash(): number | null { const match = window.location.hash.match(/^#results\/(\d+)$/); return match ? Number(match[1]) : null; }
 
 export default function TeacherApp() {
+  const editorLogin = document.getElementById("root")?.dataset.editorLogin === "true";
   const [user, setUser] = useState<User | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [error, setError] = useState("");
@@ -31,12 +32,19 @@ export default function TeacherApp() {
     else void api.get<User>("/api/v1/auth/me/").then(async current => {
       if (current.role === "student") throw new Error("교사 또는 관리자 계정으로 로그인해 주세요.");
       await api.post("/api/v1/auth/editor-session/");
-      if (active) setUser(current);
+      if (active) {
+        if (editorLogin) window.location.reload();
+        else setUser(current);
+      }
     }).catch(err => { if (active) { storeToken(""); setError(err.message); } }).finally(() => { if (active) setRestoring(false); });
     return () => { active = false; window.removeEventListener("modu-session-expired", expired); };
-  }, []);
+  }, [editorLogin]);
   async function login(username: string, password: string) {
     const signedIn = await api.signIn(username, password);
+    if (editorLogin) {
+      window.location.reload();
+      return;
+    }
     setError(""); setUser(signedIn);
   }
   async function logout() {
@@ -44,10 +52,10 @@ export default function TeacherApp() {
     finally { storeToken(""); setUser(null); }
   }
   if (restoring) return <main className="login-shell"><Loading /></main>;
-  return user ? <Workspace user={user} logout={logout} /> : <Login login={login} initialError={error} />;
+  return user ? <Workspace user={user} logout={logout} /> : <Login login={login} initialError={error} editorLogin={editorLogin} />;
 }
 
-function Login({ login, initialError }: { login: (username: string, password: string) => Promise<void>; initialError: string }) {
+function Login({ login, initialError, editorLogin }: { login: (username: string, password: string) => Promise<void>; initialError: string; editorLogin: boolean }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,7 +65,20 @@ function Login({ login, initialError }: { login: (username: string, password: st
     setBusy(true); setError("");
     try { await login(username.trim(), password); } catch (err) { setError(err instanceof Error ? err.message : "로그인하지 못했습니다."); } finally { setBusy(false); }
   }
-  return <main className="login-shell"><div className="login-story"><div className="brand"><span className="brand-mark">m<span>²</span></span><strong>온쉼에듀</strong></div><p className="eyebrow">FOR EVERY LEARNING MOMENT</p><h1>문제에서 배움으로,<br />배움에서 성장으로.</h1><p>좋은 문제를 고르고, 학생에게 전하고,<br />한 명 한 명의 배움을 함께 살펴보세요.</p><div className="math-motif" aria-hidden="true"><span>+</span><span>∑</span><span>÷</span><span>×</span></div></div><section className="login-card"><p className="eyebrow">TEACHER WORKSPACE</p><h2>선생님, 반갑습니다.</h2><p className="muted">교사 또는 관리자 계정으로 로그인하세요.</p><form onSubmit={submit}><Field label="아이디"><input required autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /></Field><Field label="비밀번호"><input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>{error && <p className="form-error" role="alert">{error}</p>}<button className="primary wide" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button></form><p className="login-help">교사 권한이 필요하면 플랫폼 관리자에게 요청해 주세요.</p></section></main>;
+  return <main className={editorLogin ? "login-shell editor-login-shell" : "login-shell"}>
+    {!editorLogin && <div className="login-story"><div className="brand"><span className="brand-mark">m<span>²</span></span><strong>온쉼에듀</strong></div><p className="eyebrow">FOR EVERY LEARNING MOMENT</p><h1>문제에서 배움으로,<br />배움에서 성장으로.</h1><p>좋은 문제를 고르고, 학생에게 전하고,<br />한 명 한 명의 배움을 함께 살펴보세요.</p><div className="math-motif" aria-hidden="true"><span>+</span><span>∑</span><span>÷</span><span>×</span></div></div>}
+    <section className="login-card">
+      {editorLogin ? <h1>온쉼에듀 문제 편집기</h1> : <><p className="eyebrow">TEACHER WORKSPACE</p><h2>선생님, 반갑습니다.</h2></>}
+      <p className="muted">{editorLogin ? "편집 권한이 있는 계정으로 로그인하세요." : "교사 또는 관리자 계정으로 로그인하세요."}</p>
+      <form onSubmit={submit}>
+        <Field label="아이디"><input required autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /></Field>
+        <Field label="비밀번호"><input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="primary wide" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>
+      </form>
+      {!editorLogin && <p className="login-help">교사 권한이 필요하면 플랫폼 관리자에게 요청해 주세요.</p>}
+    </section>
+  </main>;
 }
 
 function Workspace({ user, logout }: { user: User; logout: () => Promise<void> }) {

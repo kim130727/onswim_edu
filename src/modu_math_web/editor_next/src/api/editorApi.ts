@@ -196,7 +196,8 @@ function encodedProblemPath(problemId: string, suffix = ""): string {
 export function trialMode(): boolean {
   if (typeof window === "undefined") return false;
   if (document.getElementById("root")?.dataset.problemBank === "true") return true;
-  return new URLSearchParams(window.location.search).get("problemBank") === "trial";
+  const localEditor = document.getElementById("root")?.dataset.localEditor;
+  return localEditor !== "false" && new URLSearchParams(window.location.search).get("problemBank") === "trial";
 }
 
 const trialRevisions = new Map<string, { expected_revision: number; expected_digest: string }>();
@@ -248,7 +249,8 @@ async function fetchEditorResponse(url: string, init: RequestInit, retryRead: bo
 
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? "GET";
-  const useEditorSession = !trialMode() || url.startsWith("/api/editor/reviews/");
+  const hostedEditor = document.getElementById("root")?.dataset.localEditor === "false";
+  const useEditorSession = hostedEditor || !trialMode() || url.startsWith("/api/editor/reviews/");
   const retryRead = method.toUpperCase() === "GET" && url.startsWith("/api/editor/problem-bank/editor/");
   const { response, responseText } = await fetchEditorResponse(url, {
     ...init,
@@ -448,7 +450,7 @@ export async function applyLayoutPatches(
   options: { format?: boolean; fast?: boolean } = {},
 ): Promise<LayoutPatchResponse> {
   const revision = trialRevisions.get(problemId);
-  if (trialMode() && !revision) throw new Error("Reopen the problem to load its SQLite revision.");
+  if (trialMode() && !revision) throw new Error("Reopen the problem to load its problem bank revision.");
   const response = await requestJson<LayoutPatchResponse>(encodedProblemPath(problemId, "/layout-patch/"), {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },

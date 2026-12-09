@@ -85,6 +85,17 @@ def test_student_forbidden_from_editor_and_authoring_assets(protection_env):
     assert res_dsl.status_code == 403
 
 
+@override_settings(DEBUG=False, PROBLEM_BANK_WEB_EDITOR=True)
+def test_hosted_editor_lands_on_its_own_login():
+    client = Client()
+    response = client.get("/editor-konva/?problem=example")
+    assert response.status_code == 200
+    assert b'data-editor-login="true"' in response.content
+    assert b'data-editor-mode="konva"' not in response.content
+    assert "no-store" in response.headers["Cache-Control"]
+    assert client.get("/api/editor/problem-bank/editor/").status_code == 401
+
+
 @override_settings(DEBUG=False)
 def test_teacher_allowed_with_token_and_cookie(protection_env):
     client = Client()

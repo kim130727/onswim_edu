@@ -68,3 +68,5 @@ master.sqlite
 master.sqlite-*
 student.sqlite
 student.sqlite-*
+/staticfiles/
+/.wrangler/

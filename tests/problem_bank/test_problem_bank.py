@@ -139,6 +139,51 @@ def test_trial_editor_list_excludes_problems_missing_from_sqlite(
     assert [row["problem_id"] for row in json.loads(response.content)["problems"]] == [path]
 
 
+@pytest.mark.django_db
+def test_hosted_editor_requires_admin_and_previews_supabase_only_problem(
+    trial, settings, monkeypatch, tmp_path, client
+):
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import Group
+    from rest_framework.authtoken.models import Token
+
+    from modu_math_web.problem_bank import views
+
+    repo, problem_id = trial
+    settings.DEBUG = False
+    settings.PROBLEM_BANK_WEB_EDITOR = True
+    settings.PROBLEMS_ROOT = tmp_path / "no-local-problems"
+    monkeypatch.setenv("PROBLEM_BANK_DATABASE_URL", "postgresql://fixture.invalid/bank")
+    monkeypatch.setattr(views, "repository", lambda: repo)
+
+    users = get_user_model()
+    admin = users.objects.create_user("hosted-admin", is_staff=True)
+    teacher = users.objects.create_user("hosted-teacher")
+    teacher.groups.add(Group.objects.create(name="modu_teachers"))
+    admin_auth = {"HTTP_AUTHORIZATION": f"Token {Token.objects.create(user=admin).key}"}
+    teacher_auth = {"HTTP_AUTHORIZATION": f"Token {Token.objects.create(user=teacher).key}"}
+    path = "/api/editor/problem-bank/editor/"
+    assert client.get(path).status_code == 401
+    assert client.get(path, **teacher_auth).status_code == 404
+    assert client.get(path, **admin_auth).status_code == 200
+    assert client.get("/api/editor/problem-bank/rpc/", **admin_auth).status_code == 405
+    assert client.post("/api/editor/problem-bank/rpc/", **admin_auth).status_code == 404
+
+    preview = client.get(f"{path}{problem_id}/student-preview/", **admin_auth)
+    assert preview.status_code == 200
+    assert preview.json()["revision"] == repo.get(problem_id)["digest"]
+
+    key, _, patches = edit(repo, problem_id)
+    saved = client.post(
+        f"{path}{problem_id}/layout-patch/",
+        {"expected_revision": key[1], "expected_digest": key[2], "patches": patches},
+        content_type="application/json",
+        **admin_auth,
+    )
+    assert saved.status_code == 200
+    assert repo.get(problem_id)["revision"] == key[1] + 1
+
+
 def test_edit_survives_reload_and_rejects_stale_hash(trial):
     repo, path = trial
     key, artifacts, patches = edit(repo, path)

@@ -3,6 +3,7 @@
 .env
 db.sqlite3
 .tmp
+staticfiles
 data/problem-bank
 .pytest_cache
 __pycache__

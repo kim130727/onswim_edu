@@ -56,9 +56,9 @@ def problem_publication(request, problem_id):
     from modu_math_web.learning.platform_serializers import PublicationSerializer
     from rest_framework.exceptions import NotFound, PermissionDenied
 
-    from modu_math_web.problem_bank.views import _safe_resolve_paths, enabled, repository
+    from modu_math_web.problem_bank.views import _safe_resolve_paths, editor_enabled, repository
 
-    if os.environ.get("PROBLEM_BANK_DATABASE_URL") and enabled(request):
+    if os.environ.get("PROBLEM_BANK_DATABASE_URL") and editor_enabled(request):
         from modu_math_web.learning.models import ProblemPublication
         from modu_math_web.learning.services.problem_access import can_edit
 

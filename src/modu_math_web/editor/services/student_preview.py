@@ -13,7 +13,8 @@ from .problems import read_problem_detail, resolve_problem_paths
 def saved_student_preview(problem_id):
     paths = resolve_problem_paths(problem_id)
     detail = read_problem_detail(problem_id)
-    problem = _preview_problem(paths, detail, paths.artifact_base)
+    relative = paths.dsl_path.relative_to(paths.root_dir)
+    problem = _preview_problem(relative.parts[0], relative.parent.as_posix(), detail, paths.artifact_base)
     publication = source_publication(paths)
     if publication:
         problem.publication = publication
@@ -32,31 +33,30 @@ def saved_student_preview(problem_id):
     return problem, paths, revision
 
 
-def _preview_problem(paths, detail, problem_id):
+def _preview_problem(language, directory, detail, problem_id):
     if not detail.get("semantic") or not detail.get("renderer"):
         raise ValueError("문제를 저장하고 화면 반영한 뒤 다시 열어주세요.")
     semantic = detail["semantic"]
     return Problem(
         pk=0,
         problem_id=problem_id,
-        language=paths.dsl_path.relative_to(paths.root_dir).parts[0],
+        language=language,
         problem_type=semantic.get("problem_type", ""),
         answer=semantic.get("answer") or {},
         semantic_data=semantic,
         solvable_data=detail.get("solvable") or {},
         layout_data=detail.get("layout") or {},
         renderer_data=detail["renderer"],
-        catalog_data={
-            "path": paths.dsl_path.parent.relative_to(paths.root_dir).as_posix()
-        },
+        catalog_data={"path": directory},
         updated_at=timezone.now(),
     )
 
 
-def preview_from_artifacts(paths, artifacts, revision, problem_id):
-    problem = _preview_problem(paths, artifacts, problem_id)
+def preview_from_artifacts(source_path, language, artifacts, revision, problem_id):
+    directory = source_path.rsplit("/", 1)[0]
+    problem = _preview_problem(language, directory, artifacts, problem_id)
     Problem._meta.get_field("publication").set_cached_value(problem, None)
-    content = freeze_images(student_problem(problem), problem, root=paths.root_dir)
+    content = freeze_images(student_problem(problem), problem)
     content["revision"] = revision
     return problem, content
 

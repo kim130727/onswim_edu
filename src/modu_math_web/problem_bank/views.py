@@ -1,4 +1,4 @@
-﻿"""Django entry points for the explicitly enabled, loopback-only trial."""
+﻿"""Django entry points for the problem bank editor and loopback-only MCP."""
 
 from __future__ import annotations
 
@@ -18,8 +18,10 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from modu_math_web.editor.services.problems import (
     _language_problem_metadata,
     resolve_problem_paths,
+    validate_problem_id,
 )
 from modu_math_web.editor.views import _canvas_presentation
+from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.learning.services.review_store import ReviewStoreUnavailable
 
 from . import components, reviews
@@ -50,6 +52,16 @@ def enabled(request):
             or bool(docker_gateway and peer == docker_gateway)
         )
         and request.get_host().split(":")[0] in {"localhost", "127.0.0.1"}
+    )
+
+
+def editor_enabled(request):
+    if settings.DEBUG:
+        return enabled(request)
+    return bool(
+        settings.PROBLEM_BANK_WEB_EDITOR
+        and os.environ.get("PROBLEM_BANK_DATABASE_URL")
+        and is_admin(getattr(request, "user", None))
     )
 
 
@@ -264,8 +276,8 @@ def mcp_rpc(request):
 
 @require_GET
 def editor_list(request):
-    if not enabled(request):
-        return reply({"error": "Trial API is disabled"}, 404)
+    if not editor_enabled(request):
+        return reply({"error": "Problem bank API is disabled"}, 404)
     try:
         problems = []
         equivalents = defaultdict(dict)
@@ -336,7 +348,7 @@ def editor_detail(repo, current, paths):
 @csrf_exempt
 @require_POST
 def editor_create(request):
-    if not enabled(request):
+    if not editor_enabled(request):
         return reply({"error": "Problem bank API is disabled"}, 404)
     try:
         data = from_request(request)
@@ -346,6 +358,7 @@ def editor_create(request):
         editor_id = raw_id if raw_id.endswith(".dsl.py") else f"{raw_id}.dsl.py"
         if not editor_id.startswith(("ko/", "uk/", "en/")):
             editor_id = f"ko/{editor_id}"
+        editor_id = validate_problem_id(editor_id)
         stem = PurePosixPath(editor_id).name.removesuffix(".dsl.py")
         language, canonical = _language_problem_metadata(editor_id)
         title = str(data.get("title") or stem).strip() or stem
@@ -370,7 +383,7 @@ def editor_create(request):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def editor(request, problem_id, operation="detail"):
-    if not enabled(request):
+    if not editor_enabled(request):
         return reply({"error": "Problem bank API is disabled"}, 404)
     try:
         repo = repository()
@@ -384,7 +397,8 @@ def editor(request, problem_id, operation="detail"):
             )
 
             problem, content = preview_from_artifacts(
-                paths, current["artifacts"], current["digest"], current["problem_id"]
+                current["source_path"], current["language"], current["artifacts"],
+                current["digest"], current["problem_id"],
             )
             if request.method == "GET":
                 return reply(content)
@@ -398,7 +412,7 @@ def editor(request, problem_id, operation="detail"):
                     **editor_detail(repo, current, paths),
                     "ok": True,
                     "artifacts": current["artifacts"],
-                    "stdout": "Saved SQLite problem bank artifacts",
+                    "stdout": "Saved problem bank artifacts",
                     "stderr": "",
                 }
             )

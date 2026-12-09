@@ -75,7 +75,7 @@ def student_workspace(request: HttpRequest):
 
 
 @require_GET
-def teacher_workspace(request: HttpRequest):
+def teacher_workspace(request: HttpRequest, *, editor_login=False):
     fingerprints = []
     for name in ("teacher.js", "teacher.css"):
         asset = _ASSET_ROOT / name
@@ -87,6 +87,7 @@ def teacher_workspace(request: HttpRequest):
         request,
         "editor_next/teacher.html",
         {
+            "editor_login": editor_login,
             "teacher_asset_version": hashlib.sha256(
                 ":".join(fingerprints).encode()
             ).hexdigest()[:12],
@@ -95,8 +96,15 @@ def teacher_workspace(request: HttpRequest):
 
 
 @require_GET
+@never_cache
 @csrf_protect
 def editor_konva(request: HttpRequest):
+    from modu_math_web.problem_bank.views import editor_enabled
+
+    user = getattr(request, "user", None)
+    if not settings.DEBUG and settings.PROBLEM_BANK_WEB_EDITOR and not (user and user.is_authenticated):
+        return teacher_workspace(request, editor_login=True)
+
     return render(
         request,
         "editor_next/konva.html",
@@ -105,10 +113,7 @@ def editor_konva(request: HttpRequest):
             "student_app_version": student_app_asset_version(),
             "local_editor": settings.DEBUG,
             "local_editor_login": local_editor_login_enabled(request),
-            "problem_bank_enabled": bool(
-                os.environ.get("PROBLEM_BANK_DATABASE_URL")
-                or os.environ.get("MODU_PROBLEM_BANK_DB")
-            ),
+            "problem_bank_enabled": editor_enabled(request),
         },
     )
 

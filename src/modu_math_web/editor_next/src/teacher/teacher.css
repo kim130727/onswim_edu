@@ -32,3 +32,15 @@
 @media (prefers-reduced-motion: reduce) {
   button, .button { transition: none; }
 }
+.login-shell.editor-login-shell {
+  grid-template-columns: minmax(0, 28rem);
+  justify-content: center;
+  max-width: none;
+}
+.editor-login-shell .login-card h1 {
+  font-size: 23px;
+  margin: 0 0 10px;
+}
+.editor-login-shell .login-card .primary {
+  min-height: 48px;
+}

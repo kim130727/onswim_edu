@@ -108,6 +108,8 @@ class EditorAccessMiddleware:
 
             if user is None:
                 if request.path == "/editor-konva/":
+                    if settings.PROBLEM_BANK_WEB_EDITOR and request.method == "GET":
+                        return self.get_response(request)
                     return HttpResponseRedirect("/teacher/")
                 if request.path.startswith("/api/"):
                     return JsonResponse(
@@ -131,6 +133,13 @@ class EditorAccessMiddleware:
             return None
         user = getattr(request, "user", None)
         if settings.DEBUG and not (user and user.is_authenticated):
+            return None
+        from modu_math_web.problem_bank.views import editor_enabled
+
+        if not settings.DEBUG and editor_enabled(request) and (
+            request.path.startswith("/api/editor/problem-bank/editor/")
+            or request.path.endswith("/publication/")
+        ):
             return None
         from modu_math_web.editor.services.problems import resolve_problem_paths
         from .services.authoring_access import may_author

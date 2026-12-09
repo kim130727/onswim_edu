@@ -1,0 +1,31 @@
+services:
+  editor:
+    image: onswimeditor:local
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+      - .tmp/problem-bank/onswimeditor.env
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: onswimeditor.kim130727.workers.dev,localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://onswimeditor.kim130727.workers.dev
+      MODU_PROBLEM_BANK_WEB_EDITOR: "true"
+    ports:
+      - "127.0.0.1:8090:8000"
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    network_mode: service:editor
+    depends_on:
+      editor:
+        condition: service_started
+        restart: true
+    command: ["tunnel", "--no-autoupdate", "--protocol", "quic", "run", "--token-file", "/run/secrets/editor_tunnel_token"]
+    secrets:
+      - editor_tunnel_token
+
+secrets:
+  editor_tunnel_token:
+    file: .tmp/problem-bank/onswimeditor-tunnel-token

@@ -31,13 +31,16 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app/src
+    PYTHONPATH=/app/src \
+    DJANGO_DEBUG=false \
+    MODU_STUDENT_STATIC_ROOT=/app/student-static
 
 WORKDIR /app
 COPY . /app
 COPY --from=editor-builder /build/src/modu_math_web/editor_next/static/editor_next/konva_assets/ /app/src/modu_math_web/editor_next/static/editor_next/konva_assets/
 COPY --from=student_bundle /usr/share/nginx/html/ /app/student-static/editor_next/student_app/
 RUN pip install --no-cache-dir .
+RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 CMD ["gunicorn", "modu_math_web.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]

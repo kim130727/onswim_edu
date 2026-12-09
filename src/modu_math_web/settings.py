@@ -37,6 +37,7 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "modu_math_web.learning.middleware.EditorAccessMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
 ]
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -130,6 +131,7 @@ DATABASES = {
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 STUDENT_STATIC_ROOT = os.environ.get("MODU_STUDENT_STATIC_ROOT")
 STATICFILES_DIRS = [STUDENT_STATIC_ROOT] if STUDENT_STATIC_ROOT else []
 USE_TZ = True
@@ -167,6 +169,7 @@ if not DEBUG:
 PROBLEMS_ROOT = Path(
     os.environ.get("MODU_PROBLEMS_ROOT", BASE_DIR / "examples" / "problems")
 )
+PROBLEM_BANK_WEB_EDITOR = _env_bool("MODU_PROBLEM_BANK_WEB_EDITOR")
 GOLDEN_PROBLEMS_ROOT = Path(
     os.environ.get("MODU_GOLDEN_PROBLEMS_ROOT", BASE_DIR / "examples" / "golden")
 )
