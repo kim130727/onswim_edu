@@ -1606,6 +1606,20 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setMessage(`'${text}' 요소를 캔버스 클릭 보기로 추가했습니다. 정답인 보기에 체크한 뒤 저장하세요.`);
   };
 
+  const handleReviewChange = useCallback(
+    (updatedSummary?: ReviewSummary) => {
+      if (updatedSummary && selectedProblemId !== initialProblem.id) {
+        setReviewSummaries((prev) => ({ ...(prev ?? {}), [selectedProblemId]: updatedSummary }));
+        return;
+      }
+      setReviewSummaryVersion((value) => value + 1);
+    },
+    [selectedProblemId],
+  );
+
+  const needsPreviewBuild = selectedProblemId !== initialProblem.id &&
+    (saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow) || builtDocumentRef.current !== document);
+
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
@@ -1645,9 +1659,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             summary={reviewSummaries?.[selectedProblemId]}
             isAdmin={canManageReviews}
             refreshVersion={reviewSummaryVersion}
-            hasUnsavedChanges={saveStatus !== "built" || draftReview !== null}
+            hasUnsavedChanges={needsPreviewBuild}
             onSaveAndBuild={() => buildCurrentProblem()}
-            onChange={() => setReviewSummaryVersion((value) => value + 1)}
+            onChange={handleReviewChange}
             onOpenAdminWorkspace={() => {
               setStudentPreviewOpen(false);
               setReviewAdminOpen(true);
@@ -1711,8 +1725,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     </div>
   </>);
 
-  const needsPreviewBuild = selectedProblemId !== initialProblem.id &&
-    (saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow) || builtDocumentRef.current !== document);
   const trialWithoutProblem = trialMode() && selectedProblemId === initialProblem.id;
   const canRetryBuildOnly = saveStatus === "error" && buildFailed && saveRetry.current !== null;
   let previewLabel = "앱처럼 풀어보기";
@@ -2051,6 +2063,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onPrefetchProblem={prefetchProblem}
           onLanguageChange={setActiveProblemLanguage}
           reviewVersion={reviewSummaryVersion}
+          reviewSummaries={reviewSummaries}
           onReviewAdmin={setCanManageReviews}
           onReviewsLoaded={setReviewSummaries}
           onOpenProblemReview={() => {
@@ -2080,9 +2093,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               review={activeReview}
               reviewSummary={reviewSummaries?.[selectedProblemId]}
               isReviewAdmin={canManageReviews}
-              hasUnsavedChanges={saveStatus !== "built" || draftReview !== null}
+              hasUnsavedChanges={needsPreviewBuild}
               onSaveAndBuild={() => buildCurrentProblem()}
-              onReviewChange={() => setReviewSummaryVersion((value) => value + 1)}
+              onReviewChange={handleReviewChange}
               onClose={() => setStudentPreviewOpen(false)}
             />
           ) : (

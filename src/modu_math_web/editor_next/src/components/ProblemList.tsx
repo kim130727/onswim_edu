@@ -13,6 +13,7 @@ interface ProblemListProps {
   onPrefetchProblem?: (problemId: string) => void;
   onLanguageChange: (language: ProblemLanguage) => void;
   reviewVersion?: number;
+  reviewSummaries?: Record<string, ReviewSummary>;
   onReviewAdmin?: (allowed: boolean) => void;
   onReviewsLoaded?: (items: Record<string, ReviewSummary> | undefined) => void;
   onOpenProblemReview?: (problemId: string) => void;
@@ -38,7 +39,7 @@ function matchesReviewFilter(review: ReviewSummary | undefined, reviewFilter: st
 }
 
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
-  reviewVersion, onReviewAdmin, onReviewsLoaded, onOpenProblemReview }: ProblemListProps) {
+  reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview }: ProblemListProps) {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +48,10 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   const [reviews, setReviews] = useState<Record<string, ReviewSummary>>();
   const [reviewFilter, setReviewFilter] = useState("all");
   const [reviewError, setReviewError] = useState(false);
+
+  useEffect(() => {
+    if (reviewSummaries) setReviews(reviewSummaries);
+  }, [reviewSummaries]);
 
   useEffect(() => {
     if (reviewVersion === undefined) return;

@@ -168,7 +168,12 @@ export async function editReview(problemId: string, data:
   | { action: "verdict"; verdict: keyof typeof verdictLabels; note: string }
   | { action: ReviewWorkflowAction; note?: string }
 ) {
-  const result = await requestJson<{ ok: boolean; workflow_status?: ReviewWorkflowStatus; deleted_screenshots?: number }>(problemPath(problemId), {
+  const result = await requestJson<{
+    ok: boolean;
+    workflow_status?: ReviewWorkflowStatus;
+    deleted_screenshots?: number;
+    summary?: ReviewSummary;
+  }>(problemPath(problemId), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   });
   invalidateReviewHistoryCache(problemId);

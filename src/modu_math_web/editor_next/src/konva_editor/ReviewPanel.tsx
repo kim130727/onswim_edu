@@ -316,7 +316,7 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, hasUn
   refreshVersion: number;
   hasUnsavedChanges?: boolean;
   onSaveAndBuild?: () => Promise<boolean>;
-  onChange: () => void;
+  onChange: (updatedSummary?: ReviewSummary) => void;
   onOpenAdminWorkspace?: () => void;
   onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
@@ -405,7 +405,7 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
   refreshVersion: number;
   hasUnsavedChanges?: boolean;
   onSaveAndBuild?: () => Promise<boolean>;
-  onChange: () => void;
+  onChange: (updatedSummary?: ReviewSummary) => void;
   onUnauthorized: () => void;
   onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
@@ -511,7 +511,7 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
                 : "검토 진행중 상태로 되돌렸습니다.",
       );
       setReload((value) => value + 1);
-      onChange();
+      onChange(result.summary);
     } catch (reason) {
       if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
       else setError(reviewAccessError(reason));
@@ -564,12 +564,12 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
           return;
         }
       }
-      await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
+      const result = await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
       setVerdict(null);
       setReviewNote("");
       setStatus(savedAndBuilt ? "저장·화면 반영 및 검토 저장 완료" : "검토 저장 완료");
       setReload((value) => value + 1);
-      onChange();
+      onChange(result.summary);
     } catch (reason) {
       if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
       else setError(reviewAccessError(reason));

@@ -314,6 +314,26 @@ def review_summary(request, *, db):
     return Response({"items": result, "admin": is_admin(request.user)})
 
 
+def _problem_review_summary(db, identity, published):
+    state = fetch_workflow_state(db, *identity)
+    workflow_status = state["status"] if state else "open"
+    if not published:
+        return {"fail": 0, "improve": 0, "pass": 0, "pending": 0, "workflow_status": workflow_status}
+    db.execute(
+        """select
+               count(*) filter (where verdict = 'fail') as fail,
+               count(*) filter (where verdict = 'improve') as improve,
+               count(*) filter (where verdict = 'pass') as pass,
+               count(*) filter (where original_review_id is not null and submitted_at is null) as pending
+           from public.review_assignments
+           where problem_key = %s and language = %s and version = %s""",
+        (*identity, published["version"]),
+    )
+    row = db.fetchone() or {"fail": 0, "improve": 0, "pass": 0, "pending": 0}
+    row["workflow_status"] = workflow_status
+    return row
+
+
 @api_view(["GET", "POST"])
 @permission_classes([IsTeacherOrAdmin])
 @with_review_store
@@ -463,7 +483,12 @@ def problem_reviews(request, problem_id, *, db):
         if next_status == "approved":
             deleted_screenshots = purge_problem_screenshots(db, *identity)
         return Response(
-            {"ok": True, "workflow_status": next_status, "deleted_screenshots": deleted_screenshots},
+            {
+                "ok": True,
+                "workflow_status": next_status,
+                "deleted_screenshots": deleted_screenshots,
+                "summary": _problem_review_summary(db, identity, published),
+            },
             status=200,
         )
     if action == "verdict":
@@ -526,7 +551,10 @@ def problem_reviews(request, problem_id, *, db):
                 published["build_id"],
             ),
         )
-        return Response({"ok": True}, status=201)
+        return Response(
+            {"ok": True, "summary": _problem_review_summary(db, identity, published)},
+            status=201,
+        )
 
     record_id = request.data.get("review_id")
     if type(record_id) is not int or not 0 < record_id < 2**63 or action not in ("note", "edit_note", "retest"):

@@ -237,7 +237,7 @@ export function ReactStudentPreview({
   isReviewAdmin?: boolean;
   hasUnsavedChanges?: boolean;
   onSaveAndBuild?: () => Promise<boolean>;
-  onReviewChange?: () => void;
+  onReviewChange?: (updatedSummary?: ReviewSummary) => void;
   onClose: () => void;
 }) {
   const [problem, setProblem] = useState<StudentProblemContent | null>(null);
@@ -297,7 +297,7 @@ export function ReactStudentPreview({
                 ? "최종 확정을 해제하고 개선 필요(노란색) 상태로 변경했습니다."
                 : "검토 진행중 상태로 되돌렸습니다.",
       );
-      onReviewChange?.();
+      onReviewChange?.(result.summary);
     } catch (reason) {
       if (reason instanceof EditorRequestError) {
         if (reason.status === 401) {
@@ -329,9 +329,9 @@ export function ReactStudentPreview({
         }
         setAttempt((value) => value + 1);
       }
-      await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
+      const result = await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
       setReviewStatus(savedAndBuilt ? "저장·화면 반영 및 검토 저장 완료" : "검토 저장 완료");
-      onReviewChange?.();
+      onReviewChange?.(result.summary);
     } catch (reason) {
       if (reason instanceof EditorRequestError) {
         if (reason.status === 401) {
