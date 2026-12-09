@@ -39,6 +39,42 @@
   flex-wrap: wrap;
 }
 
+.test-review-submeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.test-review-key-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 6px;
+  background: var(--mm-color-surface, #fff);
+  color: var(--mm-color-text-primary, #162032);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.test-review-key-chip:hover {
+  border-color: var(--mm-color-primary);
+}
+
+.test-review-key-chip code,
+.test-review-problem-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+}
+
+.test-review-key-chip span {
+  font-size: 0.74rem;
+  color: var(--mm-color-text-secondary);
+}
+
 .test-review-access-pill {
   font-size: 0.78rem;
   font-weight: 700;

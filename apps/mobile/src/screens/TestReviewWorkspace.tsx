@@ -932,7 +932,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                         <div className="test-review-item-text">
                                           <span className="test-review-item-title">{row.title}</span>
                                           <small>
-                                            {row.language.toUpperCase()} · {TRAFFIC_LABELS[row.lightState]}
+                                            <code className="test-review-problem-key">{row.problem_key}</code> · {row.language.toUpperCase()} · {TRAFFIC_LABELS[row.lightState]}
                                             {totalVotes > 0 ? ` (${voteParts.join(" · ")})` : ""}
                                             {row.myVerdict ? ` · 내 판정: ${verdicts[row.myVerdict]}` : row.assignment?.original_review_id ? " · 재검토 대기" : ""}
                                           </small>
@@ -1261,6 +1261,18 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
     if (!dirty || conflictRef.current || await runSave(false)) onBack();
   }
 
+  const [copiedKey, setCopiedKey] = useState(false);
+
+  async function copyProblemKey() {
+    try {
+      await navigator.clipboard.writeText(assignment.problem_key);
+      setCopiedKey(true);
+      window.setTimeout(() => setCopiedKey(false), 1800);
+    } catch {
+      // Clipboard API may be unavailable in non-secure contexts.
+    }
+  }
+
   return <>
     <div className="test-review-heading">
       <div>
@@ -1272,8 +1284,17 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
           />
           <h1>{assignment.title}</h1>
         </div>
-        <p>
-          {assignment.batch}{assignment.original_review_id ? " · 재검토" : ""} · {TRAFFIC_LABELS[lightState]}
+        <p className="test-review-submeta">
+          <button
+            type="button"
+            className="test-review-key-chip"
+            title="클릭하여 문항 파일명 복사"
+            onClick={() => void copyProblemKey()}
+          >
+            <code>{assignment.problem_key}</code>
+            <span>{copiedKey ? "복사됨" : "복사"}</span>
+          </button>
+          <span>{assignment.batch}{assignment.original_review_id ? " · 재검토" : ""} · {TRAFFIC_LABELS[lightState]}</span>
         </p>
       </div>
       <div className="test-review-actions">

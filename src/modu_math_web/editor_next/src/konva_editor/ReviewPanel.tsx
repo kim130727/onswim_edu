@@ -20,6 +20,7 @@ import {
 } from "../api/reviewApi";
 import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewerAvatar, ReviewerReportDialog } from "./ReviewerReportDialog";
+import { ReviewVerdictPicker } from "./ReviewVerdictPicker";
 import "./ReviewPanel.css";
 
 const LAYOUT_BADGE_LABELS: Record<ReviewScreenshot["layout_type"], string> = {
@@ -322,12 +323,14 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, hasUn
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
   return <section className="editor-review-panel" role="tabpanel" aria-label="검토 기록">
-    <div className="editor-review-actions" style={{ justifyContent: "space-between" }}>
-      <ReviewTrafficLight summary={summary} />
-      {!needsSignIn && isAdmin && onOpenAdminWorkspace && (
-        <button type="button" onClick={onOpenAdminWorkspace}>검토 관리 ↗</button>
-      )}
-    </div>
+    {(!needsSignIn && (summary || (isAdmin && onOpenAdminWorkspace))) && (
+      <div className="editor-review-actions editor-review-overview">
+        <ReviewTrafficLight summary={summary} />
+        {isAdmin && onOpenAdminWorkspace && (
+          <button type="button" onClick={onOpenAdminWorkspace}>검토 관리 ↗</button>
+        )}
+      </div>
+    )}
     {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
       : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} hasUnsavedChanges={hasUnsavedChanges} onSaveAndBuild={onSaveAndBuild} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
@@ -578,11 +581,15 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
   const wfStatus = data?.workflow_status ?? "open";
 
   return <>
-    <div className="editor-review-actions"><h3>문항 검토 이력</h3>
-      <button type="button" disabled={busy || exportingId !== null || !data?.records?.length} onClick={() => void runAiExport()}>
-        {exportingId === "all" ? "내보내는 중…" : "AI 수정용 내보내기"}
-      </button>
-      <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button></div>
+    <header className="editor-review-heading">
+      <h3>문항 검토 이력</h3>
+      <div className="editor-review-actions">
+        <button type="button" disabled={busy || exportingId !== null || !data?.records?.length} onClick={() => void runAiExport()}>
+          {exportingId === "all" ? "내보내는 중…" : "AI 수정용 내보내기"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button>
+      </div>
+    </header>
     {aiExport && (
       <div className="editor-review-ai-export">
         <div className="editor-review-ai-export-head">
@@ -616,39 +623,19 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
       />
     )}
     {data && (
-      <form className="student-preview-review-form" onSubmit={(event) => void saveVerdict(event)}>
-        <fieldset className="student-preview-verdict-group">
-          <legend>문항 판정</legend>
-          <div className="student-preview-verdict-options">
-            {(Object.entries(verdictLabels) as [keyof typeof verdictLabels, string][]).map(([key, label]) => (
-              <label
-                key={key}
-                className={`student-preview-verdict-option is-${key}${verdict === key ? " is-selected" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name={`editor-review-verdict-${problemId}`}
-                  value={key}
-                  checked={verdict === key}
-                  disabled={busy}
-                  onChange={() => {
-                    setVerdict(key);
-                    setStatus("");
-                    setError("");
-                  }}
-                />
-                <span className="student-preview-verdict-dot" aria-hidden="true" />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="student-preview-review-note">
+      <form className="editor-review-verdict-form" onSubmit={(event) => void saveVerdict(event)}>
+        <ReviewVerdictPicker value={verdict} disabled={busy} onChange={(value) => {
+          setVerdict(value);
+          setStatus("");
+          setError("");
+        }} />
+        <label className="editor-review-verdict-note">
           <span>검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}</span>
           <textarea
             rows={3}
             maxLength={4000}
             value={reviewNote}
+            required={Boolean(verdict && verdict !== "pass")}
             readOnly={busy}
             placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
             onChange={(event) => {
@@ -658,31 +645,30 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
             }}
           />
         </label>
-        <div className="student-preview-answer-actions">
-          <button
-            type="submit"
-            className="editor-review-primary"
-            disabled={!canSaveVerdict || busy}
-          >
-            {busy ? "저장 중…" : hasUnsavedChanges ? "저장·화면 반영 및 검토 저장" : "검토 저장"}
-          </button>
-        </div>
+        <button type="submit" className="editor-review-primary" disabled={!canSaveVerdict || busy}>
+          {busy ? "저장 중…" : hasUnsavedChanges ? "저장·화면 반영 및 검토 저장" : "검토 저장"}
+        </button>
       </form>
     )}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {!error && !data && <p role="status">검토 기록 불러오는 중…</p>}
-    {data && <>
-      <p>{data.published ? `테스트 빌드 ${data.published.build_id} · ${data.ready ? "저장된 문항과 일치" : "저장된 문항과 배포 버전이 다름"}` : "테스트 배포에 포함되지 않은 문항입니다."}</p>
-      {!data.records.length && <p>등록된 검토 기록이 없습니다.</p>}
+    {data && <section className="editor-review-history" aria-label="저장된 검토 기록">
+      <h4>저장된 검토 기록 <span>{data.records.length}건</span></h4>
+      <p className="editor-review-build">{data.published ? `테스트 빌드 ${data.published.build_id} · ${data.ready ? "저장된 문항과 일치" : "저장된 문항과 배포 버전이 다름"}` : "테스트 배포에 포함되지 않은 문항입니다."}</p>
+      {!data.records.length && <p className="editor-review-empty">등록된 검토 기록이 없습니다.</p>}
       {data.records.map((record) => {
         const existing = data.records.find((row) => row.original_review_id === record.id && row.version === data.published?.version);
         return <article key={record.id} className="editor-review-record">
-          <header><strong data-verdict={record.verdict ?? undefined}>{record.verdict ? verdictLabels[record.verdict] : "재검토 대기"}</strong>
-            <span>{record.display_name}{record.original_review_id ? ` · 재검토 #${record.original_review_id}` : ""}</span></header>
-          <small>#{record.id} · 버전 <code title={record.version}>{record.version.slice(0, 12)}</code>
-            {record.version === data.published?.version ? " · 현재 테스트 버전" : " · 이전 테스트 버전"}</small>
-          {record.submitted_at && <small>{dateFormat.format(new Date(record.submitted_at))} · 빌드 {record.tested_build_id}</small>}
+          <header>
+            <strong className="editor-review-verdict-badge" data-verdict={record.verdict ?? undefined}>{record.verdict ? verdictLabels[record.verdict] : "재검토 대기"}</strong>
+            <span>{record.display_name}{record.original_review_id ? ` · 재검토 #${record.original_review_id}` : ""}</span>
+          </header>
+          <div className="editor-review-record-meta">
+            <small>#{record.id} · <code title={record.version}>{record.version.slice(0, 12)}</code>
+              {record.version === data.published?.version ? " · 현재 테스트 버전" : " · 이전 테스트 버전"}</small>
+            {record.submitted_at && <small><time dateTime={record.submitted_at}>{dateFormat.format(new Date(record.submitted_at))}</time> · {record.tested_build_id}</small>}
+          </div>
           {editingRecordId === record.id ? (
             <div className="editor-review-edit-note">
               <label>
@@ -792,7 +778,7 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUns
           </details>}
         </article>;
       })}
-    </>}
+    </section>}
     {lightboxShot && (
       <div
         className="review-modal-backdrop"

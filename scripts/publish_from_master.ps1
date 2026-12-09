@@ -50,6 +50,9 @@ try {
         Write-Host "[4/4] Deploying to Cloudflare Workers (https://onswim-edu.kim130727.workers.dev/)..."
         npx wrangler deploy
         if ($LASTEXITCODE -ne 0) { throw 'Cloudflare Workers deploy failed.' }
+        Write-Host "[4/4] Registering review build ($ReviewBuild) in review DB..."
+        & $python -X utf8 manage.py register_review_build $ReviewBuild
+        if ($LASTEXITCODE -ne 0) { throw 'register_review_build failed.' }
     }
 
     if ($DeployVercel) {

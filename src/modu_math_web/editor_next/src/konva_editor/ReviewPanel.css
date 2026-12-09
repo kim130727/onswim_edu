@@ -1,21 +1,76 @@
-.editor-review-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 12px; width: 100%; max-width: 100%; min-width: 0; min-height: 0; box-sizing: border-box; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; }
+.editor-review-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; gap: 16px; padding: 12px; width: 100%; max-width: 100%; min-width: 0; min-height: 0; box-sizing: border-box; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; line-height: 1.5; }
 .editor-review-panel :where(h3, h4, p) { margin: 0; }
 .editor-review-panel :where(form, article, details[open]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; max-width: 100%; box-sizing: border-box; }
-.editor-review-panel :where(form, article) { padding-block: 10px; border-block-start: 1px solid var(--mm-color-border-subtle); }
 .editor-review-panel label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; max-width: 100%; box-sizing: border-box; }
-.editor-review-panel :where(input:not([type="checkbox"]), textarea, select), .editor-review-filter { box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%; font: inherit; color: inherit; background: var(--mm-color-bg-surface); border: 1px solid var(--mm-color-border-strong); border-radius: 6px; padding: 6px 8px; }
+.editor-review-panel :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select), .editor-review-filter { box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%; font: inherit; color: inherit; background: var(--mm-color-bg-surface); border: 1px solid var(--mm-color-border-strong); border-radius: 8px; padding: 8px 10px; }
 .editor-review-panel textarea { resize: vertical; }
 .editor-review-panel summary { cursor: pointer; }
 .editor-review-actions, .editor-review-record header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.editor-review-panel button { justify-self: start; min-height: 36px; padding: 4px 10px; font: inherit; color: inherit; background: var(--mm-color-bg-surface); border: 1px solid var(--mm-color-border-subtle); border-radius: 6px; cursor: pointer; }
+.editor-review-panel button { justify-self: start; min-height: 48px; padding: 6px 10px; font: inherit; color: inherit; background: var(--mm-color-bg-surface); border: 1px solid var(--mm-color-border-strong); border-radius: 8px; cursor: pointer; }
 .editor-review-panel button:disabled { cursor: default; opacity: .65; }
 .editor-review-panel button.editor-review-primary { color: var(--mm-color-text-on-primary); background: var(--mm-color-primary); border-color: var(--mm-color-primary); }
 .editor-review-panel button[aria-pressed="true"] { outline: 2px solid var(--mm-color-primary); }
 .editor-review-panel small, .editor-review-summary { color: var(--mm-color-text-secondary); }
-.editor-review-panel [data-verdict="fail"] { border-inline-start: 4px solid var(--mm-p-red-500); }
-.editor-review-panel [data-verdict="improve"] { border-inline-start: 4px solid var(--mm-p-amber-600); }
-.editor-review-panel [data-verdict="pass"] { border-inline-start: 4px solid var(--mm-p-emerald-500); }
-.editor-review-record strong[data-verdict] { padding-inline-start: 6px; }
+.editor-review-panel :where(button, textarea, summary):focus-visible { outline: 2px solid var(--mm-color-primary); outline-offset: 2px; }
+.editor-review-overview { justify-content: space-between; }
+.editor-review-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.editor-review-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.editor-review-heading h3 { font-size: 1.125rem; line-height: 1.35; }
+.editor-review-verdict-form, .editor-review-record {
+  padding: 12px;
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 12px;
+  background: var(--mm-color-bg-surface);
+}
+.editor-review-panel .editor-review-verdict-form { gap: 12px; }
+.editor-review-verdict-note > span { font-weight: 650; }
+.editor-review-verdict-note textarea { min-block-size: 88px; }
+.editor-review-history h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.editor-review-history h4 span, .editor-review-build, .editor-review-empty {
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--mm-color-text-secondary);
+}
+.editor-review-empty { padding-block: 8px; }
+.editor-review-record header > span { font-weight: 650; }
+.editor-review-record-meta { display: grid; gap: 4px; line-height: 1.45; }
+.editor-review-verdict-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--mm-color-bg-subtle);
+  color: var(--mm-color-text-secondary);
+  font-size: .8125rem;
+}
+.editor-review-verdict-badge[data-verdict="fail"] { background: var(--mm-color-danger-bg); color: var(--mm-color-danger-text); }
+.editor-review-verdict-badge[data-verdict="improve"] { background: var(--mm-color-warning-bg); color: var(--mm-color-warning-text); }
+.editor-review-verdict-badge[data-verdict="pass"] { background: var(--mm-color-success-bg); color: var(--mm-color-success-text); }
+.editor-review-record summary { min-block-size: 48px; padding-block: 12px; box-sizing: border-box; }
+
+@media (max-width: 720px) {
+  .konva-editor .konva-editor-body:has(.editor-review-panel) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(140px, 30%) minmax(0, 1fr);
+  }
+
+  .konva-editor.explorer-collapsed .konva-editor-body:has(.editor-review-panel) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .konva-editor-body:has(.editor-review-panel) > .explorer-resizer,
+  .konva-editor .presentation-with-panel:has(.editor-review-panel) > :not(.konva-side-panel) {
+    display: none;
+  }
+
+  .konva-editor .presentation-with-panel:has(.editor-review-panel):has(> .inspector-resizer) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .konva-editor .presentation-with-panel:has(.editor-review-panel) > .konva-side-panel {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
 .editor-review-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor-review-response { padding-inline-start: 10px; border-inline-start: 2px solid var(--mm-color-border-subtle); }
 .editor-review-item-picker { max-height: 200px; overflow: auto; }

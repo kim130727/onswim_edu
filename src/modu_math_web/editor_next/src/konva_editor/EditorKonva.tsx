@@ -1601,16 +1601,18 @@ export function EditorKonva() {
 
   return (
     <div
-      className={`math-problem-editor konva-editor${explorerOpen ? "" : " explorer-collapsed"}`}
+      className={`math-problem-editor konva-editor${explorerOpen && !reviewAdminOpen ? "" : " explorer-collapsed"}`}
       data-mm-surface="editor"
       data-theme={editorTheme}
     >
       <KonvaToolbar
         workspaceHeader={<>
           <a className="editor-workspace-brand" href="/teacher/" title="교사 학습관리로 돌아가기"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>문제 스튜디오</strong></a>
-          <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
-            <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
-          </div>
+          {!reviewAdminOpen && (
+            <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
+              <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
+            </div>
+          )}
           <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? "문제를 여는 중…" : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
           {selectedProblemId !== initialProblem.id && (
             <ReviewTrafficLight
