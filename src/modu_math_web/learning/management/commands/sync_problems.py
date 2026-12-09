@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from django.conf import settings
@@ -37,6 +38,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--root", type=Path, default=settings.PROBLEMS_ROOT)
+        parser.add_argument(
+            "--problem-bank",
+            type=Path,
+            default=None,
+            help="SQLite problem bank DB (defaults to MODU_PROBLEM_BANK_DB or data/problem-bank/master.sqlite if present).",
+        )
+        parser.add_argument(
+            "--no-problem-bank",
+            action="store_true",
+            help="Ignore SQLite problem bank and sync only from filesystem files.",
+        )
         parser.add_argument("--dry-run", action="store_true")
         parser.add_argument(
             "--new-visibility",
@@ -71,15 +83,101 @@ class Command(BaseCommand):
             source_files,
         )
 
+        bank_items: dict[str, dict[str, Any]] = {}
+        if not options.get("no_problem_bank"):
+            bank_path = options.get("problem_bank")
+            if bank_path is None:
+                env_bank = os.environ.get("MODU_PROBLEM_BANK_DB")
+                if env_bank:
+                    bank_path = Path(env_bank)
+                else:
+                    default_master = Path("data/problem-bank/master.sqlite")
+                    if default_master.is_file():
+                        bank_path = default_master
+            if bank_path is not None and bank_path.is_file():
+                from modu_math_web.problem_bank.repository import Repository
+
+                repo = Repository(bank_path)
+                with repo.connection() as db:
+                    rows = db.execute(
+                        """SELECT p.editor_id, p.problem_id, p.language, p.source_path, p.title,
+                                  p.problem_type, r.artifacts, r.created_at
+                           FROM problems p
+                           JOIN revisions r ON r.editor_id = p.editor_id AND r.revision = p.current_revision
+                           ORDER BY p.editor_id"""
+                    ).fetchall()
+                for row in rows:
+                    bank_items[row["editor_id"]] = {
+                        "editor_id": row["editor_id"],
+                        "problem_id": row["problem_id"],
+                        "language": row["language"],
+                        "source_path": row["source_path"],
+                        "title": row["title"],
+                        "problem_type": row["problem_type"],
+                        "artifacts": json.loads(row["artifacts"]),
+                        "created_at": row["created_at"],
+                    }
+
+        entries: list[dict[str, Any]] = []
+        seen_editor_ids: set[str] = set()
+
         for paths in list_content(root):
             language = paths.dsl_path.relative_to(root).parts[0]
             if language not in {"ko", "uk", "en", "ja", "zh", "km"}:
                 language = "ko"
             prefix = paths.artifact_base
-            bundle = read_content(paths)
+            source_path = paths.dsl_path.relative_to(root).as_posix()
+            editor_id = source_path.removesuffix("/problem.dsl.py")
+            seen_editor_ids.add(editor_id)
+            bank_entry = bank_items.get(editor_id) or bank_items.get(source_path)
+            if bank_entry is not None:
+                bundle = bank_entry["artifacts"]
+                updated_at = datetime.fromisoformat(
+                    str(bank_entry["created_at"]).replace("Z", "+00:00")
+                )
+            else:
+                bundle = read_content(paths)
+                artifact_paths = source_files(paths)
+                updated_at = datetime.fromtimestamp(
+                    max(path.stat().st_mtime for path in artifact_paths if path.exists()),
+                    tz=timezone.utc,
+                )
+            entries.append({
+                "language": language,
+                "prefix": prefix,
+                "source_path": source_path,
+                "parent_rel": paths.dsl_path.parent.relative_to(root).as_posix(),
+                "bundle": bundle,
+                "updated_at": updated_at,
+            })
+
+        for editor_id, bank_entry in bank_items.items():
+            if editor_id in seen_editor_ids:
+                continue
+            rel_source = str(bank_entry["source_path"]).removeprefix("examples/problems/").lstrip("/")
+            if rel_source in seen_editor_ids or rel_source.removesuffix("/problem.dsl.py") in seen_editor_ids:
+                continue
+            lang = bank_entry["language"] if bank_entry["language"] in {"ko", "uk", "en", "ja", "zh", "km"} else "ko"
+            pure = PurePosixPath(rel_source)
+            prefix = pure.name.removesuffix(".dsl.py") if pure.name.endswith(".dsl.py") else bank_entry["problem_id"]
+            entries.append({
+                "language": lang,
+                "prefix": prefix,
+                "source_path": rel_source,
+                "parent_rel": pure.parent.as_posix() if str(pure.parent) != "." else lang,
+                "bundle": bank_entry["artifacts"],
+                "updated_at": datetime.fromisoformat(
+                    str(bank_entry["created_at"]).replace("Z", "+00:00")
+                ),
+            })
+
+        for entry in entries:
+            language = entry["language"]
+            prefix = entry["prefix"]
+            bundle = entry["bundle"]
             semantic = dict(bundle.get("semantic") or {})
             problem_id = prefix
-            source_path = paths.dsl_path.relative_to(root).as_posix()
+            source_path = entry["source_path"]
             existing_publication = (
                 ProblemPublication.objects.filter(source_path=source_path)
                 .select_related("problem")
@@ -183,13 +281,9 @@ class Command(BaseCommand):
                     "filePrefix": problem_id,
                 }
 
-            catalog["path"] = (
-                "examples/problems/"
-                + paths.dsl_path.parent.relative_to(root).as_posix()
-            )
-            catalog["filePrefix"] = paths.artifact_base
+            catalog["path"] = "examples/problems/" + entry["parent_rel"]
+            catalog["filePrefix"] = prefix
             solvable = bundle.get("solvable") or {}
-            artifact_paths = source_files(paths)
 
             concepts = _unique_strings(
                 list(metadata.get("concepts", []))
@@ -226,12 +320,7 @@ class Command(BaseCommand):
                 "solvable_data": solvable,
                 "layout_data": bundle.get("layout") or {},
                 "renderer_data": bundle.get("renderer") or {},
-                "source_updated_at": datetime.fromtimestamp(
-                    max(
-                        path.stat().st_mtime for path in artifact_paths if path.exists()
-                    ),
-                    tz=timezone.utc,
-                ),
+                "source_updated_at": entry["updated_at"],
             }
             if options["dry_run"]:
                 exists = Problem.objects.filter(
