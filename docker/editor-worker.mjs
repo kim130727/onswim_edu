@@ -5,11 +5,13 @@ export default {
       return Response.redirect(new URL("/editor-konva/", url), 302);
     }
 
-    // The VPC service supplies the actual destination. Keep the public hostname
-    // so Django validates the same host and origin seen by the browser.
-    url.protocol = "http:";
-    const originRequest = new Request(url, request);
+    const origin = new URL(env.EDITOR_ORIGIN_URL);
+    origin.pathname = url.pathname;
+    origin.search = url.search;
+    const originRequest = new Request(origin, request);
+    originRequest.headers.delete("Host");
+    originRequest.headers.set("X-Forwarded-Host", url.host);
     originRequest.headers.set("X-Forwarded-Proto", "https");
-    return env.EDITOR_ORIGIN.fetch(originRequest, { redirect: "manual" });
+    return fetch(originRequest, { redirect: "manual" });
   },
 };

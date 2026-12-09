@@ -31,6 +31,9 @@ ALLOWED_HOSTS = [
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if host.strip()
 ]
+EDITOR_PUBLIC_HOST = os.environ.get("MODU_EDITOR_PUBLIC_HOST", "").strip()
+if EDITOR_PUBLIC_HOST:
+    ALLOWED_HOSTS.append(EDITOR_PUBLIC_HOST)
 ROOT_URLCONF = "modu_math_web.urls"
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -69,6 +72,9 @@ def _env_bool(name: str, default: bool = False) -> bool:
     if raw is None or not raw.strip():
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+USE_X_FORWARDED_HOST = bool(EDITOR_PUBLIC_HOST)
 
 
 def build_database_config(
@@ -164,6 +170,8 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+if EDITOR_PUBLIC_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{EDITOR_PUBLIC_HOST}")
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 PROBLEMS_ROOT = Path(
