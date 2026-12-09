@@ -85,38 +85,45 @@ class Command(BaseCommand):
 
         bank_items: dict[str, dict[str, Any]] = {}
         if not options.get("no_problem_bank"):
+            pg_url = os.environ.get("PROBLEM_BANK_DATABASE_URL")
             bank_path = options.get("problem_bank")
-            if bank_path is None:
-                env_bank = os.environ.get("MODU_PROBLEM_BANK_DB")
-                if env_bank:
-                    bank_path = Path(env_bank)
-                else:
-                    default_master = Path("data/problem-bank/master.sqlite")
-                    if default_master.is_file():
-                        bank_path = default_master
-            if bank_path is not None and bank_path.is_file():
-                from modu_math_web.problem_bank.repository import Repository
+            if pg_url and bank_path is None:
+                from modu_math_web.problem_bank.pg_repository import PostgresRepository
 
-                repo = Repository(bank_path)
-                with repo.connection() as db:
-                    rows = db.execute(
-                        """SELECT p.editor_id, p.problem_id, p.language, p.source_path, p.title,
-                                  p.problem_type, r.artifacts, r.created_at
-                           FROM problems p
-                           JOIN revisions r ON r.editor_id = p.editor_id AND r.revision = p.current_revision
-                           ORDER BY p.editor_id"""
-                    ).fetchall()
-                for row in rows:
-                    bank_items[row["editor_id"]] = {
-                        "editor_id": row["editor_id"],
-                        "problem_id": row["problem_id"],
-                        "language": row["language"],
-                        "source_path": row["source_path"],
-                        "title": row["title"],
-                        "problem_type": row["problem_type"],
-                        "artifacts": json.loads(row["artifacts"]),
-                        "created_at": row["created_at"],
-                    }
+                for item in PostgresRepository(pg_url).all_current_for_sync():
+                    bank_items[item["editor_id"]] = item
+            else:
+                if bank_path is None:
+                    env_bank = os.environ.get("MODU_PROBLEM_BANK_DB")
+                    if env_bank:
+                        bank_path = Path(env_bank)
+                    else:
+                        default_master = Path("data/problem-bank/master.sqlite")
+                        if default_master.is_file():
+                            bank_path = default_master
+                if bank_path is not None and bank_path.is_file():
+                    from modu_math_web.problem_bank.repository import Repository
+
+                    repo = Repository(bank_path)
+                    with repo.connection() as db:
+                        rows = db.execute(
+                            """SELECT p.editor_id, p.problem_id, p.language, p.source_path, p.title,
+                                      p.problem_type, r.artifacts, r.created_at
+                               FROM problems p
+                               JOIN revisions r ON r.editor_id = p.editor_id AND r.revision = p.current_revision
+                               ORDER BY p.editor_id"""
+                        ).fetchall()
+                    for row in rows:
+                        bank_items[row["editor_id"]] = {
+                            "editor_id": row["editor_id"],
+                            "problem_id": row["problem_id"],
+                            "language": row["language"],
+                            "source_path": row["source_path"],
+                            "title": row["title"],
+                            "problem_type": row["problem_type"],
+                            "artifacts": json.loads(row["artifacts"]),
+                            "created_at": row["created_at"],
+                        }
 
         entries: list[dict[str, Any]] = []
         seen_editor_ids: set[str] = set()

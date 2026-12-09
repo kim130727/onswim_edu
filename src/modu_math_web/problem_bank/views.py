@@ -41,7 +41,10 @@ def enabled(request):
     docker_gateway = os.environ.get("MODU_PROBLEM_BANK_DOCKER_GATEWAY")
     return (
         settings.DEBUG
-        and os.environ.get("MODU_PROBLEM_BANK_DB")
+        and bool(
+            os.environ.get("PROBLEM_BANK_DATABASE_URL")
+            or os.environ.get("MODU_PROBLEM_BANK_DB")
+        )
         and (
             peer in {"127.0.0.1", "::1"}
             or bool(docker_gateway and peer == docker_gateway)
@@ -77,6 +80,11 @@ def failure(exc):
 
 
 def repository():
+    pg_url = os.environ.get("PROBLEM_BANK_DATABASE_URL")
+    if pg_url:
+        from .pg_repository import PostgresRepository
+
+        return PostgresRepository(pg_url)
     return Repository(Path(os.environ["MODU_PROBLEM_BANK_DB"]))
 
 

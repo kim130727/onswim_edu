@@ -105,7 +105,10 @@ def editor_konva(request: HttpRequest):
             "student_app_version": student_app_asset_version(),
             "local_editor": settings.DEBUG,
             "local_editor_login": local_editor_login_enabled(request),
-            "problem_bank_enabled": bool(os.environ.get("MODU_PROBLEM_BANK_DB")),
+            "problem_bank_enabled": bool(
+                os.environ.get("PROBLEM_BANK_DATABASE_URL")
+                or os.environ.get("MODU_PROBLEM_BANK_DB")
+            ),
         },
     )
 

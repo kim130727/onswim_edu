@@ -1,0 +1,448 @@
+"""PostgreSQL (Supabase) adapter for the Problem Bank repository."""
+
+from __future__ import annotations
+
+import json
+import threading
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+import psycopg
+from psycopg.rows import dict_row
+
+from .repository import Conflict, digest, encode
+
+_PG_CATALOG_CACHE_LOCK = threading.Lock()
+_PG_CATALOG_CACHE: dict[str, tuple[tuple[int, int], list[dict]]] = {}
+
+
+def _iso_utc(value) -> str:
+    if isinstance(value, datetime):
+        return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return str(value)
+
+
+class PostgresRepository:
+    """Drop-in PostgreSQL implementation matching the SQLite Repository interface."""
+
+    def __init__(self, database_url: str, *, initialize: bool = False):
+        if not database_url:
+            raise ValueError("PROBLEM_BANK_DATABASE_URL is required")
+        self.database_url = database_url
+        if initialize:
+            self.ensure_schema()
+
+    @contextmanager
+    def connection(self, *, write: bool = False):
+        with psycopg.connect(
+            self.database_url,
+            row_factory=dict_row,
+            connect_timeout=10,
+            autocommit=False,
+        ) as conn:
+            try:
+                yield conn
+                if write:
+                    conn.commit()
+                else:
+                    conn.rollback()
+            except Exception:
+                conn.rollback()
+                raise
+
+    def ensure_schema(self) -> None:
+        ddl = Path(__file__).with_name("schema_pg.sql").read_text(encoding="utf-8")
+        with self.connection(write=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(ddl)
+
+    def _catalog_signature(self, cur) -> tuple[int, int]:
+        cur.execute(
+            "SELECT count(*) AS cnt, coalesce(sum(current_revision), 0) AS rev_sum FROM problem_bank.problems"
+        )
+        row = cur.fetchone()
+        return (int(row["cnt"]), int(row["rev_sum"]))
+
+    def editor_catalog(self):
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                signature = self._catalog_signature(cur)
+                with _PG_CATALOG_CACHE_LOCK:
+                    cached = _PG_CATALOG_CACHE.get(self.database_url)
+                    if cached and cached[0] == signature:
+                        return cached[1]
+                cur.execute(
+                    """
+                    SELECT p.editor_id, p.source_path,
+                        EXISTS (SELECT 1 FROM problem_bank.problem_files f
+                                WHERE f.editor_id = p.editor_id AND f.path LIKE '%.dsl.py') AS has_dsl,
+                        EXISTS (SELECT 1 FROM problem_bank.assets a
+                                WHERE a.editor_id = p.editor_id
+                                AND (a.path LIKE '%/input.png'
+                                OR a.path = left(p.source_path, length(p.source_path) - 7) || '.png')) AS has_input_png,
+                        (jsonb_typeof((r.artifacts::jsonb)->'semantic') = 'object') AS has_semantic,
+                        (jsonb_typeof((r.artifacts::jsonb)->'solvable') = 'object') AS has_solvable,
+                        (jsonb_typeof((r.artifacts::jsonb)->'layout') = 'object') AS has_layout,
+                        (jsonb_typeof((r.artifacts::jsonb)->'renderer') = 'object') AS has_renderer,
+                        (coalesce(length((r.artifacts::jsonb)->>'svg'), 0) > 0) AS has_svg
+                    FROM problem_bank.problems p
+                    JOIN problem_bank.revisions r
+                        ON r.editor_id = p.editor_id AND r.revision = p.current_revision
+                    ORDER BY p.editor_id
+                    """
+                )
+                rows = [dict(row) for row in cur.fetchall()]
+                with _PG_CATALOG_CACHE_LOCK:
+                    _PG_CATALOG_CACHE[self.database_url] = (signature, rows)
+                return rows
+
+    def search(self, query="", language=None, limit=20, offset=0):
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT editor_id, problem_id, language, title, problem_type, source_path, current_revision
+                    FROM problem_bank.problems
+                    WHERE (%s IS NULL OR language = %s)
+                      AND (%s = '' OR strpos(problem_id, %s) > 0 OR strpos(source_path, %s) > 0
+                           OR strpos(title, %s) > 0 OR strpos(problem_type, %s) > 0)
+                    ORDER BY editor_id
+                    LIMIT %s OFFSET %s
+                    """,
+                    (language, language, query, query, query, query, query, limit, offset),
+                )
+                return [dict(row) for row in cur.fetchall()]
+
+    def get(self, editor_id, revision=None, *, cur=None):
+        if cur is None:
+            with self.connection() as conn:
+                with conn.cursor() as cursor:
+                    return self.get(editor_id, revision, cur=cursor)
+        cur.execute(
+            """
+            SELECT p.*, r.revision, r.digest, r.artifacts, r.patches, r.created_at
+            FROM problem_bank.problems p
+            JOIN problem_bank.revisions r ON p.editor_id = r.editor_id
+            WHERE p.editor_id = %s AND r.revision = coalesce(%s, p.current_revision)
+            """,
+            (editor_id, revision),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise FileNotFoundError("Problem or revision not found")
+        return {
+            **dict(row),
+            "created_at": _iso_utc(row["created_at"]),
+            "artifacts": json.loads(row["artifacts"]),
+            "patches": json.loads(row["patches"]),
+        }
+
+    def sources(self, editor_id):
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT f.path, f.digest, f.encoding, f.bytes
+                    FROM problem_bank.problem_files p
+                    JOIN problem_bank.source_files f USING (path)
+                    WHERE p.editor_id = %s
+                    ORDER BY f.path
+                    """,
+                    (editor_id,),
+                )
+                result = []
+                for row in cur.fetchall():
+                    item = dict(row)
+                    if isinstance(item["bytes"], memoryview):
+                        item["bytes"] = bytes(item["bytes"])
+                    result.append(item)
+                return result
+
+    def assets(self, editor_id):
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT path, digest, mime FROM problem_bank.assets WHERE editor_id = %s",
+                    (editor_id,),
+                )
+                return [dict(row) for row in cur.fetchall()]
+
+    def history(self, editor_id):
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT revision, previous_revision, digest, patches, actor, reason, created_at
+                    FROM problem_bank.revisions
+                    WHERE editor_id = %s
+                    ORDER BY revision DESC
+                    """,
+                    (editor_id,),
+                )
+                return [
+                    {**dict(row), "created_at": _iso_utc(row["created_at"])}
+                    for row in cur.fetchall()
+                ]
+
+    def all_current_for_sync(self):
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT p.editor_id, p.problem_id, p.language, p.source_path, p.title,
+                           p.problem_type, r.artifacts, r.created_at
+                    FROM problem_bank.problems p
+                    JOIN problem_bank.revisions r
+                        ON r.editor_id = p.editor_id AND r.revision = p.current_revision
+                    ORDER BY p.editor_id
+                    """
+                )
+                return [
+                    {
+                        **dict(row),
+                        "artifacts": json.loads(row["artifacts"]),
+                        "created_at": _iso_utc(row["created_at"]),
+                    }
+                    for row in cur.fetchall()
+                ]
+
+    def save(
+        self, editor_id, revision, expected_digest, artifacts, patches, actor, reason
+    ):
+        raw = encode(artifacts)
+        candidate_digest = digest(raw.encode())
+        with self.connection(write=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT current_revision FROM problem_bank.problems WHERE editor_id = %s FOR UPDATE",
+                    (editor_id,),
+                )
+                current = self.get(editor_id, cur=cur)
+                if current["revision"] != revision or current["digest"] != expected_digest:
+                    raise Conflict(
+                        "Revision has changed. Reopen the problem and review the diff."
+                    )
+                if current["digest"] == candidate_digest:
+                    return current
+                new_revision = revision + 1
+                cur.execute(
+                    """
+                    INSERT INTO problem_bank.revisions
+                        (editor_id, revision, previous_revision, digest, artifacts, patches, actor, reason)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        editor_id,
+                        new_revision,
+                        revision,
+                        candidate_digest,
+                        raw,
+                        encode(patches),
+                        actor,
+                        reason,
+                    ),
+                )
+                cur.execute(
+                    "UPDATE problem_bank.problems SET current_revision = %s WHERE editor_id = %s",
+                    (new_revision, editor_id),
+                )
+                return self.get(editor_id, cur=cur)
+
+    def create_problem(
+        self,
+        *,
+        editor_id: str,
+        problem_id: str,
+        language: str,
+        source_path: str,
+        title: str,
+        problem_type: str,
+        artifacts: dict,
+        dsl_source: str,
+        actor: str = "editor",
+        reason: str = "Create problem",
+    ):
+        raw = encode(artifacts)
+        candidate_digest = digest(raw.encode())
+        dsl_bytes = dsl_source.encode("utf-8")
+        dsl_digest = digest(dsl_bytes)
+        with self.connection(write=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT 1 FROM problem_bank.problems WHERE editor_id = %s OR source_path = %s",
+                    (editor_id, source_path),
+                )
+                if cur.fetchone():
+                    raise Conflict(f"Problem already exists: {editor_id}")
+                cur.execute(
+                    """
+                    INSERT INTO problem_bank.problems
+                        (editor_id, problem_id, language, source_path, title, problem_type, current_revision)
+                    VALUES (%s, %s, %s, %s, %s, %s, 1)
+                    """,
+                    (editor_id, problem_id, language, source_path, title, problem_type),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO problem_bank.revisions
+                        (editor_id, revision, previous_revision, digest, artifacts, patches, actor, reason)
+                    VALUES (%s, 1, NULL, %s, %s, %s, %s, %s)
+                    """,
+                    (editor_id, candidate_digest, raw, encode([]), actor, reason),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO problem_bank.source_files (path, digest, encoding, bytes)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (path) DO UPDATE
+                        SET digest = excluded.digest, encoding = excluded.encoding, bytes = excluded.bytes
+                    """,
+                    (source_path, dsl_digest, "utf-8", dsl_bytes),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO problem_bank.problem_files (editor_id, path)
+                    VALUES (%s, %s)
+                    ON CONFLICT DO NOTHING
+                    """,
+                    (editor_id, source_path),
+                )
+                return self.get(editor_id, cur=cur)
+
+    def verify(self) -> dict[str, int]:
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT path, digest, bytes FROM problem_bank.source_files")
+                source_count = 0
+                for row in cur.fetchall():
+                    raw = bytes(row["bytes"]) if isinstance(row["bytes"], memoryview) else row["bytes"]
+                    if digest(raw) != row["digest"]:
+                        raise ValueError(f"Source hash mismatch: {row['path']}")
+                    source_count += 1
+                cur.execute("SELECT editor_id, revision, digest, artifacts FROM problem_bank.revisions")
+                rev_count = 0
+                for row in cur.fetchall():
+                    if digest(row["artifacts"].encode()) != row["digest"]:
+                        raise ValueError(f"Revision hash mismatch: {row['editor_id']} #{row['revision']}")
+                    rev_count += 1
+                cur.execute("SELECT count(*) AS cnt FROM problem_bank.problems")
+                prob_count = int(cur.fetchone()["cnt"])
+                return {
+                    "problems": prob_count,
+                    "revisions": rev_count,
+                    "source_files": source_count,
+                }
+
+    def import_from_sqlite(self, sqlite_path: Path) -> dict[str, int]:
+        """Migrate active problems, revisions, active source files, and assets from SQLite."""
+        import sqlite3
+
+        self.ensure_schema()
+        src = sqlite3.connect(sqlite_path)
+        src.row_factory = sqlite3.Row
+        try:
+            problems = src.execute(
+                "SELECT editor_id, problem_id, language, source_path, title, problem_type, current_revision FROM problems ORDER BY editor_id"
+            ).fetchall()
+            revisions = src.execute(
+                "SELECT editor_id, revision, previous_revision, digest, artifacts, patches, actor, reason, created_at FROM revisions ORDER BY editor_id, revision"
+            ).fetchall()
+            # Only migrate source files actively linked via problem_files (exclude unused storage archives).
+            source_files = src.execute(
+                """
+                SELECT DISTINCT f.path, f.digest, f.encoding, f.bytes
+                FROM source_files f
+                JOIN problem_files pf USING (path)
+                ORDER BY f.path
+                """
+            ).fetchall()
+            problem_files = src.execute(
+                "SELECT editor_id, path FROM problem_files ORDER BY editor_id, path"
+            ).fetchall()
+            assets = src.execute(
+                "SELECT editor_id, path, digest, mime FROM assets ORDER BY editor_id, path"
+            ).fetchall()
+        finally:
+            src.close()
+
+        with self.connection(write=True) as conn:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    """
+                    INSERT INTO problem_bank.problems
+                        (editor_id, problem_id, language, source_path, title, problem_type, current_revision)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (editor_id) DO UPDATE SET
+                        problem_id = excluded.problem_id,
+                        language = excluded.language,
+                        source_path = excluded.source_path,
+                        title = excluded.title,
+                        problem_type = excluded.problem_type,
+                        current_revision = excluded.current_revision
+                    """,
+                    [
+                        (
+                            r["editor_id"],
+                            r["problem_id"],
+                            r["language"],
+                            r["source_path"],
+                            r["title"],
+                            r["problem_type"],
+                            r["current_revision"],
+                        )
+                        for r in problems
+                    ],
+                )
+                cur.executemany(
+                    """
+                    INSERT INTO problem_bank.revisions
+                        (editor_id, revision, previous_revision, digest, artifacts, patches, actor, reason, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (editor_id, revision) DO NOTHING
+                    """,
+                    [
+                        (
+                            r["editor_id"],
+                            r["revision"],
+                            r["previous_revision"],
+                            r["digest"],
+                            r["artifacts"],
+                            r["patches"],
+                            r["actor"],
+                            r["reason"],
+                            r["created_at"],
+                        )
+                        for r in revisions
+                    ],
+                )
+                cur.executemany(
+                    """
+                    INSERT INTO problem_bank.source_files (path, digest, encoding, bytes)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (path) DO UPDATE SET
+                        digest = excluded.digest,
+                        encoding = excluded.encoding,
+                        bytes = excluded.bytes
+                    """,
+                    [(r["path"], r["digest"], r["encoding"], r["bytes"]) for r in source_files],
+                )
+                cur.executemany(
+                    """
+                    INSERT INTO problem_bank.problem_files (editor_id, path)
+                    VALUES (%s, %s)
+                    ON CONFLICT DO NOTHING
+                    """,
+                    [(r["editor_id"], r["path"]) for r in problem_files],
+                )
+                cur.executemany(
+                    """
+                    INSERT INTO problem_bank.assets (editor_id, path, digest, mime)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (editor_id, path) DO UPDATE SET
+                        digest = excluded.digest,
+                        mime = excluded.mime
+                    """,
+                    [(r["editor_id"], r["path"], r["digest"], r["mime"]) for r in assets],
+                )
+        return self.verify()

@@ -32,6 +32,7 @@ services:
       DATABASE_URL: postgresql://modu_math:modu_math@db:5432/modu_math
       MODU_PROBLEMS_ROOT: /app/examples/problems
       MODU_PROBLEM_BANK_DB: /app/data/problem-bank/master.sqlite
+      PROBLEM_BANK_DATABASE_URL: ${PROBLEM_BANK_DATABASE_URL:-}
       MODU_STUDENT_STATIC_ROOT: /app/student-static
       REVIEW_DATABASE_URL: ${REVIEW_DATABASE_URL:-}
       REVIEW_SUPABASE_URL: ${REVIEW_SUPABASE_URL:-}

@@ -16,8 +16,8 @@ try {
 
     $runningContainer = docker ps --filter 'name=^onswim-sqlite-editor-8765$' --format '{{.Names}}' 2>$null
     if ($runningContainer) {
-        Write-Host "[1/4] Syncing master.sqlite into Django DB (via container)..."
-        docker exec onswim-sqlite-editor-8765 python manage.py sync_problems --problem-bank /problem-bank/master.sqlite --new-status published --new-visibility public
+        Write-Host "[1/4] Syncing problem bank (Supabase/SQLite) into Django DB (via container)..."
+        docker exec onswim-sqlite-editor-8765 python manage.py sync_problems --new-status published --new-visibility public
         if ($LASTEXITCODE -ne 0) { throw 'sync_problems failed in container.' }
 
         Write-Host "[2/4] Exporting static-data for Vercel & Cloudflare (build: $ReviewBuild)..."
