@@ -4,10 +4,12 @@ import {
   applyLayoutPatches,
   buildProblem,
   createProblem,
+  listProblems,
   loadProblem,
   problemDetailToCanonicalProblem,
   saveTutorFlow,
   saveAnswerReview,
+  trialMode,
   type ProblemDetailResponse,
   type TutorRendererStep,
   type TutorRendererOverlay,
@@ -247,6 +249,9 @@ export function EditorKonva() {
       if (draftReview && saveStatus === "unsaved" && !window.confirm("저장하지 않은 검수 수정이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?")) return;
       if (problemId === selectedProblemId && openingProblemId === null) return;
       const requestSequence = ++problemRequestSequenceRef.current;
+      setBuildFailed(false);
+      saveRetry.current = null;
+      if (saveStatus === "error") setSaveStatus("saved");
       setOpeningProblemId(problemId);
       setMessage(`Loading ${problemId}...`);
       try {
@@ -279,7 +284,23 @@ export function EditorKonva() {
     if (initialLinkOpened.current) return;
     initialLinkOpened.current = true;
     const requested = new URLSearchParams(window.location.search).get("problem");
-    if (requested) void openProblem(requested);
+    const trial = trialMode();
+    if (requested && (!trial || requested !== initialProblem.id)) {
+      void openProblem(requested);
+      return;
+    }
+    if (!trial) return;
+    const sequence = problemRequestSequenceRef.current;
+    void listProblems().then(({ problems }) => {
+      if (sequence !== problemRequestSequenceRef.current) return;
+      const firstProblem = problems[0];
+      if (firstProblem) void openProblem(firstProblem.problem_id);
+      else setMessage("SQLite 시험 DB에 열 수 있는 저장 문항이 없습니다.");
+    }).catch((error: unknown) => {
+      if (sequence === problemRequestSequenceRef.current) {
+        setMessage(`SQLite 문항 목록을 불러오지 못했습니다. ${String(error)}`);
+      }
+    });
   }, [openProblem]);
 
   const [isNewFileModalOpen, setNewFileModalOpen] = useState(false);
@@ -1491,6 +1512,8 @@ export function EditorKonva() {
             summary={reviewSummaries?.[selectedProblemId]}
             isAdmin={canManageReviews}
             refreshVersion={reviewSummaryVersion}
+            hasUnsavedChanges={saveStatus !== "built" || draftReview !== null}
+            onSaveAndBuild={() => buildCurrentProblem()}
             onChange={() => setReviewSummaryVersion((value) => value + 1)}
             onOpenAdminWorkspace={() => {
               setStudentPreviewOpen(false);
@@ -1557,6 +1580,7 @@ export function EditorKonva() {
 
   const needsPreviewBuild = selectedProblemId !== initialProblem.id &&
     (saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow) || builtDocumentRef.current !== document);
+  const trialWithoutProblem = trialMode() && selectedProblemId === initialProblem.id;
   const canRetryBuildOnly = saveStatus === "error" && buildFailed && saveRetry.current !== null;
   let previewLabel = "앱처럼 풀어보기";
   if (!studentPreviewOpen && needsPreviewBuild) {
@@ -1629,7 +1653,7 @@ export function EditorKonva() {
         studentPreviewMode={studentPreviewOpen}
         reviewAdminMode={reviewAdminOpen}
         studentPreviewLabel={previewLabel}
-        studentPreviewDisabled={!!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
+        studentPreviewDisabled={trialWithoutProblem || !!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
         onAnswerReviewModeChange={changeAnswerReviewMode}
         onReviewAdminModeChange={(enabled) => {
           if (enabled) {
@@ -1645,6 +1669,7 @@ export function EditorKonva() {
             setStudentPreviewOpen(false);
             return;
           }
+          if (trialWithoutProblem) return;
           setDrawingPreset(null);
           if (canRetryBuildOnly) {
             saveRetry.current = { mode: "preview" };
@@ -1689,7 +1714,7 @@ export function EditorKonva() {
         onMarkSelectedAsAnswerSlot={markSelectedAsAnswerSlot}
         onDeleteSelected={deleteSelected}
         onRefreshJson={refreshJson}
-        onSave={() => { saveRetry.current = { mode: "save" }; void saveJson(); }}
+        onSave={saveAndBuildCurrentProblem}
         onSaveAndBuild={saveAndBuildCurrentProblem}
         onBuild={buildCurrentProblem}
         onNewFile={openNewFileModal}
@@ -1870,6 +1895,8 @@ export function EditorKonva() {
               review={activeReview}
               reviewSummary={reviewSummaries?.[selectedProblemId]}
               isReviewAdmin={canManageReviews}
+              hasUnsavedChanges={saveStatus !== "built" || draftReview !== null}
+              onSaveAndBuild={() => buildCurrentProblem()}
               onReviewChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setStudentPreviewOpen(false)}
             />

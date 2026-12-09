@@ -5,8 +5,13 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
 from contextlib import closing, contextmanager
 from pathlib import Path, PurePosixPath
+
+
+_CATALOG_CACHE_LOCK = threading.Lock()
+_CATALOG_CACHE: dict[Path, tuple[tuple[int, int, int, int, int, int], list[dict]]] = {}
 
 
 def digest(raw: bytes) -> str:
@@ -69,6 +74,81 @@ class Repository:
                 (language, language, query, query, query, query, query, limit, offset),
             )
             return [dict(row) for row in rows]
+
+    def _catalog_signature(self, db: sqlite3.Connection) -> tuple[int, int, int, int, int, int]:
+        stat = self.path.stat()
+        wal_path = Path(f"{self.path}-wal")
+        wal_stat = wal_path.stat() if wal_path.exists() else None
+        count, rev_sum = db.execute(
+            "SELECT count(*), coalesce(sum(current_revision), 0) FROM problems"
+        ).fetchone()
+        return (
+            stat.st_mtime_ns,
+            stat.st_size,
+            wal_stat.st_mtime_ns if wal_stat else 0,
+            wal_stat.st_size if wal_stat else 0,
+            int(count),
+            int(rev_sum),
+        )
+
+    def editor_catalog(self):
+        with self.connection() as db:
+            signature = self._catalog_signature(db)
+            with _CATALOG_CACHE_LOCK:
+                cached = _CATALOG_CACHE.get(self.path)
+                if cached and cached[0] == signature:
+                    return cached[1]
+            rows = [
+                dict(row)
+                for row in db.execute("""
+                SELECT p.editor_id, p.source_path,
+                    EXISTS (SELECT 1 FROM problem_files f
+                            WHERE f.editor_id=p.editor_id AND f.path LIKE '%.dsl.py') AS has_dsl,
+                    EXISTS (SELECT 1 FROM assets a WHERE a.editor_id=p.editor_id
+                            AND (a.path LIKE '%/input.png'
+                            OR a.path=substr(p.source_path,1,length(p.source_path)-7)||'.png')) AS has_input_png,
+                    json_type(r.artifacts, '$.semantic')='object' AS has_semantic,
+                    json_type(r.artifacts, '$.solvable')='object' AS has_solvable,
+                    json_type(r.artifacts, '$.layout')='object' AS has_layout,
+                    json_type(r.artifacts, '$.renderer')='object' AS has_renderer,
+                    length(json_extract(r.artifacts, '$.svg'))>0 AS has_svg
+                FROM problems p JOIN revisions r
+                    ON r.editor_id=p.editor_id AND r.revision=p.current_revision
+                ORDER BY p.editor_id
+            """).fetchall()
+            ]
+            with _CATALOG_CACHE_LOCK:
+                _CATALOG_CACHE[self.path] = (signature, rows)
+            return rows
+
+    def seed_missing(self, source: Repository) -> int:
+        """Copy missing authored problems while preserving every existing draft."""
+        if self.path == source.path:
+            raise ValueError("Source and trial database must be separate files")
+        with self.connection(write=True) as db:
+            db.execute("ATTACH DATABASE ? AS seed", (source.path.as_uri() + "?mode=ro",))
+            db.execute("""CREATE TEMP TABLE missing AS
+                          SELECT editor_id FROM seed.problems
+                          WHERE editor_id NOT IN (SELECT editor_id FROM main.problems)""")
+            count = db.execute("SELECT count(*) FROM missing").fetchone()[0]
+            if not count:
+                return 0
+            db.execute("""CREATE TEMP TABLE required_sources AS
+                          SELECT DISTINCT path FROM seed.problem_files JOIN missing USING(editor_id)""")
+            conflict = db.execute("""SELECT path FROM required_sources
+                JOIN main.source_files AS current USING(path)
+                JOIN seed.source_files AS original USING(path)
+                WHERE current.digest <> original.digest LIMIT 1""").fetchone()
+            if conflict:
+                raise Conflict(f"Trial already contains different source bytes: {conflict['path']}")
+            db.execute("""INSERT INTO main.source_files
+                          SELECT original.* FROM seed.source_files AS original JOIN required_sources USING(path)
+                          WHERE path NOT IN (SELECT path FROM main.source_files)""")
+            for table in ("problems", "revisions", "problem_files", "assets"):
+                order = " ORDER BY editor_id, revision" if table == "revisions" else ""
+                db.execute(f"""INSERT INTO main.{table}
+                               SELECT original.* FROM seed.{table} AS original JOIN missing USING(editor_id){order}""")
+            return count
 
     def get(self, editor_id, revision=None, *, db=None):
         if db is None:
@@ -150,6 +230,60 @@ class Repository:
             db.execute(
                 "UPDATE problems SET current_revision=? WHERE editor_id=?",
                 (new_revision, editor_id),
+            )
+            return self.get(editor_id, db=db)
+
+    def create_problem(
+        self,
+        *,
+        editor_id: str,
+        problem_id: str,
+        language: str,
+        source_path: str,
+        title: str,
+        problem_type: str,
+        artifacts: dict,
+        dsl_source: str,
+        actor: str = "editor",
+        reason: str = "Create problem",
+    ):
+        raw = encode(artifacts)
+        candidate_digest = digest(raw.encode())
+        dsl_bytes = dsl_source.encode("utf-8")
+        dsl_digest = digest(dsl_bytes)
+        with self.connection(write=True) as db:
+            exists = db.execute(
+                "SELECT 1 FROM problems WHERE editor_id=? OR source_path=?",
+                (editor_id, source_path),
+            ).fetchone()
+            if exists:
+                raise Conflict(f"Problem already exists: {editor_id}")
+            db.execute(
+                """INSERT INTO problems (editor_id, problem_id, language, source_path, title, problem_type, current_revision)
+                   VALUES (?,?,?,?,?,?,1)""",
+                (editor_id, problem_id, language, source_path, title, problem_type),
+            )
+            db.execute(
+                "INSERT INTO revisions VALUES (?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                (
+                    editor_id,
+                    1,
+                    None,
+                    candidate_digest,
+                    raw,
+                    encode([]),
+                    actor,
+                    reason,
+                ),
+            )
+            db.execute(
+                """INSERT OR REPLACE INTO source_files (path, digest, encoding, bytes)
+                   VALUES (?,?,?,?)""",
+                (source_path, dsl_digest, "utf-8", dsl_bytes),
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO problem_files (editor_id, path) VALUES (?,?)",
+                (editor_id, source_path),
             )
             return self.get(editor_id, db=db)
 

@@ -6,6 +6,7 @@ db.sqlite3
 __pycache__
 .pytest_cache
 .tmp
+data/problem-bank
 node_modules
 logs
 scratch

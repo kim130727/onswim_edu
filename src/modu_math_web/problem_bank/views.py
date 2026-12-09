@@ -3,33 +3,49 @@
 from __future__ import annotations
 
 import base64
+from collections import defaultdict
 import hmac
 import json
 import logging
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from modu_math_web.editor.services.problems import resolve_problem_paths
+from modu_math_web.editor.services.problems import (
+    _language_problem_metadata,
+    resolve_problem_paths,
+)
 from modu_math_web.editor.views import _canvas_presentation
 from modu_math_web.learning.services.review_store import ReviewStoreUnavailable
 
 from . import components, reviews
-from .editor_core import candidate, validate
+from .editor_core import (
+    apply_answer_review,
+    apply_editor_patches,
+    apply_tutor_flow,
+    build_new_problem_artifacts,
+    candidate,
+    validate,
+)
 from .repository import Conflict, Repository, digest
 
 logger = logging.getLogger(__name__)
 
 
 def enabled(request):
+    peer = request.META.get("REMOTE_ADDR")
+    docker_gateway = os.environ.get("MODU_PROBLEM_BANK_DOCKER_GATEWAY")
     return (
         settings.DEBUG
         and os.environ.get("MODU_PROBLEM_BANK_DB")
-        and request.META.get("REMOTE_ADDR") in {"127.0.0.1", "::1"}
+        and (
+            peer in {"127.0.0.1", "::1"}
+            or bool(docker_gateway and peer == docker_gateway)
+        )
         and request.get_host().split(":")[0] in {"localhost", "127.0.0.1"}
     )
 
@@ -238,6 +254,47 @@ def mcp_rpc(request):
         return failure(exc)
 
 
+@require_GET
+def editor_list(request):
+    if not enabled(request):
+        return reply({"error": "Trial API is disabled"}, 404)
+    try:
+        problems = []
+        equivalents = defaultdict(dict)
+        for row in repository().editor_catalog():
+            editor_id = row["editor_id"]
+            language, canonical = _language_problem_metadata(editor_id)
+            if canonical and language:
+                equivalents[canonical][language] = editor_id
+            problems.append({
+                "problem_id": editor_id,
+                "root": "problems",
+                "path": PurePosixPath(row["source_path"]).parent.relative_to("examples").as_posix(),
+                "language": language,
+                "canonical_problem_id": canonical,
+                **{key: bool(row[key]) for key in row.keys() if key.startswith("has_")},
+            })
+        for problem in problems:
+            problem["equivalent_problem_ids"] = equivalents[problem["canonical_problem_id"]]
+        return reply({"problems": problems})
+    except Exception as exc:
+        return failure(exc)
+
+
+def _safe_resolve_paths(problem_id: str):
+    try:
+        paths = resolve_problem_paths(problem_id)
+        editor_id = (
+            paths.dsl_path.relative_to(paths.root_dir)
+            .as_posix()
+            .removesuffix("/problem.dsl.py")
+        )
+        return editor_id, paths
+    except Exception:
+        cleaned = problem_id.strip().strip("/")
+        return cleaned, None
+
+
 def editor_detail(repo, current, paths):
     raw_dsl = next(
         (
@@ -251,7 +308,7 @@ def editor_detail(repo, current, paths):
     return {
         **artifacts,
         "problem_id": current["editor_id"],
-        "base_dir": str(paths.base_dir),
+        "base_dir": str(paths.base_dir) if paths else "",
         "dsl": raw_dsl["bytes"].decode(raw_dsl["encoding"]) if raw_dsl else "",
         "bank_revision": current["revision"],
         "bank_digest": current["digest"],
@@ -259,18 +316,48 @@ def editor_detail(repo, current, paths):
     }
 
 
+@csrf_exempt
+@require_POST
+def editor_create(request):
+    if not enabled(request):
+        return reply({"error": "Problem bank API is disabled"}, 404)
+    try:
+        data = from_request(request)
+        raw_id = str(data.get("problem_id") or "").strip().strip("/")
+        if not raw_id:
+            raise ValueError("problem_id is required")
+        editor_id = raw_id if raw_id.endswith(".dsl.py") else f"{raw_id}.dsl.py"
+        if not editor_id.startswith(("ko/", "uk/", "en/")):
+            editor_id = f"ko/{editor_id}"
+        stem = PurePosixPath(editor_id).name.removesuffix(".dsl.py")
+        language, canonical = _language_problem_metadata(editor_id)
+        title = str(data.get("title") or stem).strip() or stem
+        source_path = f"examples/problems/{editor_id}"
+        artifacts, dsl_source = build_new_problem_artifacts(canonical or stem, title)
+        repo = repository()
+        created = repo.create_problem(
+            editor_id=editor_id,
+            problem_id=canonical or stem,
+            language=language or "ko",
+            source_path=source_path,
+            title=title,
+            problem_type="authored",
+            artifacts=artifacts,
+            dsl_source=dsl_source,
+        )
+        return reply(editor_detail(repo, created, None), 201)
+    except Exception as exc:
+        return failure(exc)
+
+
+@csrf_exempt
 @require_http_methods(["GET", "POST"])
 def editor(request, problem_id, operation="detail"):
     if not enabled(request):
-        return reply({"error": "Trial API is disabled"}, 404)
+        return reply({"error": "Problem bank API is disabled"}, 404)
     try:
         repo = repository()
-        paths = resolve_problem_paths(problem_id)
-        editor_id = (
-            paths.dsl_path.relative_to(paths.root_dir)
-            .as_posix()
-            .removesuffix("/problem.dsl.py")
-        )
+        editor_id, paths = _safe_resolve_paths(problem_id)
         current = repo.get(editor_id)
         if operation == "detail" and request.method == "GET":
             return reply(editor_detail(repo, current, paths))
@@ -294,35 +381,55 @@ def editor(request, problem_id, operation="detail"):
                     **editor_detail(repo, current, paths),
                     "ok": True,
                     "artifacts": current["artifacts"],
-                    "stdout": "Saved SQLite trial artifacts",
+                    "stdout": "Saved SQLite problem bank artifacts",
                     "stderr": "",
                 }
             )
         if operation == "layout-patch" and request.method == "POST":
-            data = {**from_request(request), "editor_id": editor_id}
-            _, artifacts, changes, _ = trial_candidate(repo, data)
-            saved = repo.save(
-                *identity(data),
-                artifacts,
-                data["patches"],
-                "editor",
-                "Trial layout edit",
+            data = from_request(request)
+            expected_rev = data.get("expected_revision")
+            expected_dig = data.get("expected_digest")
+            _, artifacts, applied = apply_editor_patches(
+                repo,
+                editor_id,
+                expected_rev,
+                expected_dig,
+                data.get("patches", []),
             )
-            applied = [
-                {
-                    "target": change["target"],
-                    "op": "update",
-                    "fields": sorted(
-                        key
-                        for key, value in change["after"]["content"].items()
-                        if change["before"]["content"].get(key) != value
-                    ),
-                }
-                for change in changes
-            ]
+            saved = repo.save(
+                editor_id,
+                expected_rev if expected_rev is not None else current["revision"],
+                expected_dig if expected_dig is not None else current["digest"],
+                artifacts,
+                data.get("patches", []),
+                "editor",
+                "Editor layout update",
+            )
             return reply(
                 {**editor_detail(repo, saved, paths), "ok": True, "applied": applied}
             )
-        raise ValueError("This action is outside the trial editor scope")
+        if operation == "answer-review" and request.method == "POST":
+            data = from_request(request)
+            saved = apply_answer_review(repo, editor_id, data.get("review", {}))
+            return reply(
+                {
+                    **editor_detail(repo, saved, paths),
+                    "ok": True,
+                    "sync_results": [],
+                }
+            )
+        if operation == "tutor-flow" and request.method == "POST":
+            data = from_request(request)
+            saved = apply_tutor_flow(repo, editor_id, data.get("tutor_flow", []))
+            return reply(
+                {
+                    **editor_detail(repo, saved, paths),
+                    "ok": True,
+                    "built": True,
+                    "artifacts": saved["artifacts"],
+                    "tutor_flow": saved["artifacts"]["renderer"].get("tutor_flow", []),
+                }
+            )
+        raise ValueError("Unsupported editor action")
     except Exception as exc:
         return failure(exc)

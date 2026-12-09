@@ -9,7 +9,7 @@ if (endpoint.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(endpoi
 }
 const token = process.env.MODU_PROBLEM_BANK_TOKEN?.trim() ??
   readFileSync(process.env.MODU_PROBLEM_BANK_TOKEN_FILE ??
-    new URL("../../../.tmp/problem-bank/mcp-token.txt", import.meta.url), "utf8").trim();
+    new URL("../../../data/problem-bank/runtime/mcp-token.txt", import.meta.url), "utf8").trim();
 
 const server = new McpServer({ name: "onswim-problem-bank", version: "0.1.0" });
 const id = z.string().min(1).max(1000);

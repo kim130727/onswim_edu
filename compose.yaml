@@ -31,6 +31,7 @@ services:
       DJANGO_CORS_ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,capacitor://localhost,https://localhost,http://localhost
       DATABASE_URL: postgresql://modu_math:modu_math@db:5432/modu_math
       MODU_PROBLEMS_ROOT: /app/examples/problems
+      MODU_PROBLEM_BANK_DB: /app/data/problem-bank/master.sqlite
       MODU_STUDENT_STATIC_ROOT: /app/student-static
       REVIEW_DATABASE_URL: ${REVIEW_DATABASE_URL:-}
       REVIEW_SUPABASE_URL: ${REVIEW_SUPABASE_URL:-}
@@ -51,6 +52,7 @@ services:
       - ./schema:/app/schema
       - ./locales:/app/locales
       - ./overrides:/app/overrides
+      - ./data/problem-bank:/app/data/problem-bank
 
   mobile:
     restart: unless-stopped

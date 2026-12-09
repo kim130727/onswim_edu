@@ -13,7 +13,7 @@ from .repository import Repository
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--db", type=Path, default=Path(".tmp/problem-bank/master.sqlite")
+        "--db", type=Path, default=Path("data/problem-bank/master.sqlite")
     )
     commands = parser.add_subparsers(dest="command", required=True)
     migration = commands.add_parser("migrate")
@@ -23,6 +23,7 @@ def main():
     migration.add_argument("--source-backup", type=Path)
     migration.add_argument("--report", type=Path, required=True)
     commands.add_parser("verify")
+    commands.add_parser("seed-missing").add_argument("source", type=Path)
     for command in ("backup", "restore-sources"):
         commands.add_parser(command).add_argument("destination", type=Path)
     commands.add_parser("export-jsonl").add_argument("destination", type=Path)
@@ -115,6 +116,8 @@ def main():
     if args.command == "verify":
         db.verify()
         print("Integrity, foreign keys, archive and revision hashes verified")
+    elif args.command == "seed-missing":
+        print(f"Added {db.seed_missing(Repository(args.source))} missing problems")
     elif args.command == "backup":
         db.backup(args.destination)
     elif args.command == "restore-sources":

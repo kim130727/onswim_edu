@@ -224,6 +224,8 @@ export function ReactStudentPreview({
   review,
   reviewSummary,
   isReviewAdmin = false,
+  hasUnsavedChanges = false,
+  onSaveAndBuild,
   onReviewChange,
   onClose,
 }: {
@@ -233,6 +235,8 @@ export function ReactStudentPreview({
   review?: AnswerReviewSettings;
   reviewSummary?: ReviewSummary | null;
   isReviewAdmin?: boolean;
+  hasUnsavedChanges?: boolean;
+  onSaveAndBuild?: () => Promise<boolean>;
   onReviewChange?: () => void;
   onClose: () => void;
 }) {
@@ -316,8 +320,17 @@ export function ReactStudentPreview({
     setReviewStatus("");
     setReviewError("");
     try {
+      let savedAndBuilt = false;
+      if (hasUnsavedChanges && onSaveAndBuild) {
+        savedAndBuilt = await onSaveAndBuild();
+        if (!savedAndBuilt) {
+          setReviewError("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다.");
+          return;
+        }
+        setAttempt((value) => value + 1);
+      }
       await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
-      setReviewStatus("검토 저장 완료");
+      setReviewStatus(savedAndBuilt ? "저장·화면 반영 및 검토 저장 완료" : "검토 저장 완료");
       onReviewChange?.();
     } catch (reason) {
       if (reason instanceof EditorRequestError) {
@@ -644,7 +657,7 @@ export function ReactStudentPreview({
                   className="primary student-preview-fill-btn"
                   disabled={!canSaveReview || reviewBusy}
                 >
-                  {reviewBusy ? "저장 중…" : "검토 저장"}
+                  {reviewBusy ? "저장 중…" : hasUnsavedChanges ? "저장·화면 반영 및 검토 저장" : "검토 저장"}
                 </button>
               </div>
             </form>

@@ -613,7 +613,6 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       </div>
       <span className="toolbar-spacer" />
       {props.headerStatus}
-      <IconButton label="저장" icon="save" onClick={props.onSave} disabled={props.busy} />
       <IconButton label="저장하고 화면 반영" icon="saveBuild" onClick={props.onSaveAndBuild} disabled={props.busy} primary />
       {props.inspectorControl}
       </header>

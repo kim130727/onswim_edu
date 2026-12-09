@@ -62,6 +62,7 @@ webapp/staticfiles/
 
 # Private problem bank artifacts
 /.tmp/problem-bank/
+/data/problem-bank/
 /.tmp/review_context/
 master.sqlite
 master.sqlite-*

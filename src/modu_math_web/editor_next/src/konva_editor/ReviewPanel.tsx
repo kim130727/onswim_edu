@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorRequestError } from "../api/editorApi";
 import { editorAuthHeaders, sessionToken, storeToken } from "../auth/session";
 import { ApiError, TeacherApi } from "../teacher/api";
 import {
   editReview,
   exportReviewForAi,
+  getCachedReviewHistory,
   loadReviewAdmin,
   loadReviewHistory,
   saveReviewAdmin,
@@ -307,11 +308,13 @@ export function ProblemReviewModal({
   );
 }
 
-export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onChange, onOpenAdminWorkspace, onPreviewViewport }: {
+export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, hasUnsavedChanges = false, onSaveAndBuild, onChange, onOpenAdminWorkspace, onPreviewViewport }: {
   problemId: string;
   summary?: ReviewSummary | null;
   isAdmin: boolean;
   refreshVersion: number;
+  hasUnsavedChanges?: boolean;
+  onSaveAndBuild?: () => Promise<boolean>;
   onChange: () => void;
   onOpenAdminWorkspace?: () => void;
   onPreviewViewport?: (viewport: PreviewViewport) => void;
@@ -326,7 +329,7 @@ export function ReviewPanel({ problemId, summary, isAdmin, refreshVersion, onCha
       )}
     </div>
     {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
-      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
+      : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} hasUnsavedChanges={hasUnsavedChanges} onSaveAndBuild={onSaveAndBuild} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
         : <p>문제 탐색에서 문항을 열어 주세요.</p>}
   </section>;
 }
@@ -393,10 +396,12 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
   </>;
 }
 
-function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChange, onUnauthorized, onPreviewViewport }: {
+function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, hasUnsavedChanges = false, onSaveAndBuild, onChange, onUnauthorized, onPreviewViewport }: {
   problemId: string;
   isAdmin?: boolean;
   refreshVersion: number;
+  hasUnsavedChanges?: boolean;
+  onSaveAndBuild?: () => Promise<boolean>;
   onChange: () => void;
   onUnauthorized: () => void;
   onPreviewViewport?: (viewport: PreviewViewport) => void;
@@ -405,6 +410,8 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verdict, setVerdict] = useState<keyof typeof verdictLabels | null>(null);
+  const [reviewNote, setReviewNote] = useState("");
   const [exportingId, setExportingId] = useState<number | "all" | null>(null);
   const [aiExport, setAiExport] = useState<ReviewAiExportResult | null>(null);
   const [lightboxShot, setLightboxShot] = useState<ReviewScreenshot | null>(null);
@@ -412,18 +419,31 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
   const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
   const [editingRecordNote, setEditingRecordNote] = useState("");
   const [reload, setReload] = useState(0);
+  const lastVersionRef = useRef({ refreshVersion, reload });
 
   useEffect(() => {
-    let cancelled = false;
+    const force =
+      lastVersionRef.current.refreshVersion !== refreshVersion ||
+      lastVersionRef.current.reload !== reload;
+    lastVersionRef.current = { refreshVersion, reload };
+
+    const controller = new AbortController();
     setError("");
-    setData(undefined);
-    void loadReviewHistory(problemId).then((result) => { if (!cancelled) setData(result); })
+    const cached = force ? undefined : getCachedReviewHistory(problemId);
+    setData(cached);
+    if (cached) return () => { controller.abort(); };
+
+    void loadReviewHistory(problemId, { signal: controller.signal, force })
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
       .catch((reason) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
+        if (reason instanceof DOMException && reason.name === "AbortError") return;
         if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
         else setError(reviewAccessError(reason));
       });
-    return () => { cancelled = true; };
+    return () => { controller.abort(); };
   }, [problemId, refreshVersion, reload, onUnauthorized]);
 
   async function save(recordId: number, action: "note" | "retest") {
@@ -524,6 +544,37 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
     }
   }
 
+  const canSaveVerdict = Boolean(verdict && (verdict === "pass" || reviewNote.trim()));
+
+  async function saveVerdict(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!verdict || !canSaveVerdict || busy) return;
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      let savedAndBuilt = false;
+      if (hasUnsavedChanges && onSaveAndBuild) {
+        savedAndBuilt = await onSaveAndBuild();
+        if (!savedAndBuilt) {
+          setError("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다.");
+          return;
+        }
+      }
+      await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
+      setVerdict(null);
+      setReviewNote("");
+      setStatus(savedAndBuilt ? "저장·화면 반영 및 검토 저장 완료" : "검토 저장 완료");
+      setReload((value) => value + 1);
+      onChange();
+    } catch (reason) {
+      if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
+      else setError(reviewAccessError(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const wfStatus = data?.workflow_status ?? "open";
 
   return <>
@@ -563,6 +614,60 @@ function ReviewHistoryPanel({ problemId, isAdmin = false, refreshVersion, onChan
         busy={busy}
         onAction={(action) => void saveWorkflow(action)}
       />
+    )}
+    {data && (
+      <form className="student-preview-review-form" onSubmit={(event) => void saveVerdict(event)}>
+        <fieldset className="student-preview-verdict-group">
+          <legend>문항 판정</legend>
+          <div className="student-preview-verdict-options">
+            {(Object.entries(verdictLabels) as [keyof typeof verdictLabels, string][]).map(([key, label]) => (
+              <label
+                key={key}
+                className={`student-preview-verdict-option is-${key}${verdict === key ? " is-selected" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name={`editor-review-verdict-${problemId}`}
+                  value={key}
+                  checked={verdict === key}
+                  disabled={busy}
+                  onChange={() => {
+                    setVerdict(key);
+                    setStatus("");
+                    setError("");
+                  }}
+                />
+                <span className="student-preview-verdict-dot" aria-hidden="true" />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="student-preview-review-note">
+          <span>검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}</span>
+          <textarea
+            rows={3}
+            maxLength={4000}
+            value={reviewNote}
+            readOnly={busy}
+            placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
+            onChange={(event) => {
+              setReviewNote(event.target.value);
+              setStatus("");
+              setError("");
+            }}
+          />
+        </label>
+        <div className="student-preview-answer-actions">
+          <button
+            type="submit"
+            className="editor-review-primary"
+            disabled={!canSaveVerdict || busy}
+          >
+            {busy ? "저장 중…" : hasUnsavedChanges ? "저장·화면 반영 및 검토 저장" : "검토 저장"}
+          </button>
+        </div>
+      </form>
     )}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}

@@ -42,14 +42,23 @@ class IsReviewAdmin(BasePermission):
         return is_admin(request.user)
 
 
+def review_read_only():
+    return os.environ.get("MODU_PROBLEM_BANK_REVIEW_READ_ONLY") == "true"
+
+
 def with_review_store(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         request = args[0]
+        read_only = review_read_only()
+        if read_only and request.method not in ("GET", "HEAD", "OPTIONS"):
+            return Response({"detail": "시험 에디터에서는 검토 기록을 조회할 수 있습니다."}, status=405)
         if request.method == "POST" and not isinstance(request.data, Mapping):
             return Response({"detail": "JSON 객체로 요청해 주세요."}, status=400)
         try:
             with review_store() as db:
+                if read_only:
+                    db.execute("SET TRANSACTION READ ONLY")
                 return view(*args, **kwargs, db=db)
         except ReviewStoreUnavailable:
             return Response({"detail": "검토 기록 저장소에 연결하지 못했습니다."}, status=503)
@@ -112,12 +121,34 @@ VERDICT_LABELS = {
 }
 
 
+def fetch_workflow_state(db, problem_key: str, language: str) -> dict | None:
+    try:
+        db.execute(
+            """select problem_key, language, status, updated_by, updated_at, note
+               from public.review_problem_states
+               where problem_key = %s and language = %s""",
+            (problem_key, language),
+        )
+        return db.fetchone()
+    except Exception:
+        return None
+
+
+_REVIEW_SCREENSHOTS_TABLE_EXISTS = False
+
+
 def has_review_screenshots_table(db) -> bool:
+    global _REVIEW_SCREENSHOTS_TABLE_EXISTS
+    if _REVIEW_SCREENSHOTS_TABLE_EXISTS:
+        return True
     db.execute(
         """select 1 from information_schema.tables
            where table_schema = 'public' and table_name = 'review_screenshots'"""
     )
-    return bool(db.fetchone())
+    exists = bool(db.fetchone())
+    if exists:
+        _REVIEW_SCREENSHOTS_TABLE_EXISTS = True
+    return exists
 
 
 def fetch_review_screenshots(db, review_ids: list[int]) -> dict[int, list[dict]]:
@@ -234,7 +265,7 @@ def purge_approved_screenshots_batch(db, limit: int = 50) -> int:
     return len(ids)
 
 
-def ensure_can_review_all_column(db):
+def ensure_can_review_all_column(db, *, create_missing=True):
     db.execute(
         """select 1 from information_schema.columns
            where table_schema = 'public' and table_name = 'review_reviewers'
@@ -242,6 +273,8 @@ def ensure_can_review_all_column(db):
     )
     if db.fetchone():
         return True
+    if not create_missing:
+        return False
     try:
         db.execute("alter table public.review_reviewers add column if not exists can_review_all boolean not null default false")
         return True
@@ -259,7 +292,8 @@ def review_summary(request, *, db):
     sources = {(pub.problem.problem_id, pub.problem.language): pub.source_path for pub in publications}
     states = fetch_workflow_states(db)
     # Clean up screenshots for problems that were auto-approved by reviewers
-    purge_approved_screenshots_batch(db, limit=50)
+    if not review_read_only():
+        purge_approved_screenshots_batch(db, limit=50)
     db.execute(f"""select item.problem_key, item.language,
            count(*) filter (where assignment.verdict = 'fail') as fail,
            count(*) filter (where assignment.verdict = 'improve') as improve,
@@ -301,9 +335,8 @@ def problem_reviews(request, problem_id, *, db):
                        and (a.submitted_at is not null or a.original_review_id is not null)
                    order by a.submitted_at desc nulls first, a.id desc""", identity)
         records = db.fetchall()
-        states = fetch_workflow_states(db)
-        state = states.get(identity)
-        if state and state.get("status") == "approved":
+        state = fetch_workflow_state(db, *identity)
+        if state and state.get("status") == "approved" and not review_read_only():
             purge_problem_screenshots(db, *identity)
         screenshot_map = fetch_review_screenshots(db, [row["id"] for row in records])
         for row in records:
@@ -555,7 +588,7 @@ def problem_reviews(request, problem_id, *, db):
 @with_review_store
 def review_admin(request, *, db):
     if request.method == "GET":
-        has_all_access_col = ensure_can_review_all_column(db)
+        has_all_access_col = ensure_can_review_all_column(db, create_missing=not review_read_only())
         all_access_expr = "r.can_review_all" if has_all_access_col else "false as can_review_all"
         db.execute(f"""select r.id, r.display_name, r.active, {all_access_expr},
                           to_jsonb(r)->>'avatar_data' as avatar_data,

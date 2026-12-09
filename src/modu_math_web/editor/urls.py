@@ -7,7 +7,11 @@ from . import review_views, views
 
 urlpatterns = [
     path("problem-bank/rpc/", bank_views.mcp_rpc),
+    path("problem-bank/editor/", bank_views.editor_list),
+    path("problem-bank/editor/create/", bank_views.editor_create),
     path("problem-bank/editor/<path:problem_id>/layout-patch/", bank_views.editor, {"operation": "layout-patch"}),
+    path("problem-bank/editor/<path:problem_id>/answer-review/", bank_views.editor, {"operation": "answer-review"}),
+    path("problem-bank/editor/<path:problem_id>/tutor-flow/", bank_views.editor, {"operation": "tutor-flow"}),
     path("problem-bank/editor/<path:problem_id>/student-preview/", bank_views.editor, {"operation": "student-preview"}),
     path("problem-bank/editor/<path:problem_id>/build/", bank_views.editor, {"operation": "build"}),
     path("problem-bank/editor/<path:problem_id>/", bank_views.editor),

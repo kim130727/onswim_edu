@@ -114,8 +114,42 @@ export function loadReviewSummary() {
   return requestJson<{ items: Record<string, ReviewSummary>; admin: boolean }>("/api/editor/reviews/summary/");
 }
 
-export function loadReviewHistory(problemId: string) {
-  return requestJson<ReviewHistory>(problemPath(problemId));
+const REVIEW_HISTORY_CACHE_TTL_MS = 60_000;
+const REVIEW_HISTORY_CACHE_LIMIT = 100;
+const reviewHistoryCache = new Map<string, { data: ReviewHistory; expiresAt: number }>();
+
+export function getCachedReviewHistory(problemId: string): ReviewHistory | undefined {
+  const entry = reviewHistoryCache.get(problemId);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    reviewHistoryCache.delete(problemId);
+    return undefined;
+  }
+  return entry.data;
+}
+
+export function invalidateReviewHistoryCache(problemId?: string): void {
+  if (problemId) reviewHistoryCache.delete(problemId);
+  else reviewHistoryCache.clear();
+}
+
+export async function loadReviewHistory(
+  problemId: string,
+  options?: { signal?: AbortSignal; force?: boolean },
+): Promise<ReviewHistory> {
+  if (!options?.force) {
+    const cached = getCachedReviewHistory(problemId);
+    if (cached) return cached;
+  }
+  const data = await requestJson<ReviewHistory>(problemPath(problemId), {
+    signal: options?.signal,
+  });
+  if (reviewHistoryCache.size >= REVIEW_HISTORY_CACHE_LIMIT) {
+    const oldestKey = reviewHistoryCache.keys().next().value;
+    if (oldestKey !== undefined) reviewHistoryCache.delete(oldestKey);
+  }
+  reviewHistoryCache.set(problemId, { data, expiresAt: Date.now() + REVIEW_HISTORY_CACHE_TTL_MS });
+  return data;
 }
 
 export function exportReviewForAi(problemId: string, reviewId?: number) {
@@ -129,14 +163,16 @@ export function exportReviewForAi(problemId: string, reviewId?: number) {
 
 export type ReviewWorkflowAction = "mark_fixed" | "approve" | "reopen" | "reopen_unreviewed" | "reopen_improve";
 
-export function editReview(problemId: string, data:
+export async function editReview(problemId: string, data:
   | ({ review_id: number } & ({ action: "note"; note: string } | { action: "edit_note"; note: string } | { action: "retest"; version: string }))
   | { action: "verdict"; verdict: keyof typeof verdictLabels; note: string }
   | { action: ReviewWorkflowAction; note?: string }
 ) {
-  return requestJson<{ ok: boolean; workflow_status?: ReviewWorkflowStatus; deleted_screenshots?: number }>(problemPath(problemId), {
+  const result = await requestJson<{ ok: boolean; workflow_status?: ReviewWorkflowStatus; deleted_screenshots?: number }>(problemPath(problemId), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   });
+  invalidateReviewHistoryCache(problemId);
+  return result;
 }
 
 export function loadReviewAdmin() {

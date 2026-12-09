@@ -15,6 +15,58 @@ ROOT = Path(__file__).resolve().parents[2]
 PROBLEM_ROOT = ROOT / "examples/problems"
 
 
+def test_trial_review_requests_use_read_only_transactions(monkeypatch):
+    from contextlib import contextmanager
+    from unittest.mock import Mock
+
+    from django.test import RequestFactory
+
+    from modu_math_web.editor import review_views
+
+    db = Mock()
+
+    @contextmanager
+    def store():
+        yield db
+
+    monkeypatch.setenv("MODU_PROBLEM_BANK_REVIEW_READ_ONLY", "true")
+    monkeypatch.setattr(review_views, "review_store", store)
+    read = Mock(return_value="existing records")
+    view = review_views.with_review_store(lambda request, *, db: read(db))
+    factory = RequestFactory()
+    assert view(factory.post("/")).status_code == 405
+    db.execute.assert_not_called()
+    assert view(factory.get("/")) == "existing records"
+    db.execute.assert_called_once_with("SET TRANSACTION READ ONLY")
+    read.assert_called_once_with(db)
+
+
+def test_docker_trial_accepts_only_the_configured_gateway(settings, monkeypatch):
+    from django.test import RequestFactory
+    from modu_math_web.problem_bank.views import enabled
+
+    settings.DEBUG = True
+    settings.ALLOWED_HOSTS = ["localhost", "example.test"]
+    monkeypatch.setenv("MODU_PROBLEM_BANK_DB", "/trial/pilot.sqlite")
+    monkeypatch.delenv("MODU_PROBLEM_BANK_DOCKER_GATEWAY", raising=False)
+    factory = RequestFactory()
+    trial = factory.get("/", HTTP_HOST="localhost", REMOTE_ADDR="172.17.0.1")
+    assert not enabled(trial)
+    monkeypatch.setenv("MODU_PROBLEM_BANK_DOCKER_GATEWAY", "172.17.0.1")
+    assert enabled(trial)
+    assert not enabled(
+        factory.get("/", HTTP_HOST="example.test", REMOTE_ADDR="172.17.0.1")
+    )
+    assert not enabled(
+        factory.get(
+            "/",
+            HTTP_HOST="localhost",
+            REMOTE_ADDR="172.17.0.2",
+            HTTP_X_FORWARDED_FOR="172.17.0.1",
+        )
+    )
+
+
 @pytest.fixture
 def trial(tmp_path):
     source = next(PROBLEM_ROOT.rglob("*15621.dsl.py"))
@@ -64,6 +116,28 @@ def edit(repo, path):
     return key, artifacts, patches
 
 
+def test_trial_editor_list_excludes_problems_missing_from_sqlite(
+    trial, settings, monkeypatch, tmp_path
+):
+    from django.test import RequestFactory
+
+    from modu_math_web.problem_bank import views
+
+    repo, path = trial
+    settings.DEBUG = True
+    settings.ALLOWED_HOSTS = ["localhost"]
+    settings.PROBLEMS_ROOT = tmp_path / "problems"
+    for editor_id in (path, "ko/file-only.dsl.py"):
+        source = settings.PROBLEMS_ROOT / editor_id
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.touch()
+    monkeypatch.setenv("MODU_PROBLEM_BANK_DB", str(repo.path))
+    request = RequestFactory().get("/api/editor/problem-bank/editor/", HTTP_HOST="localhost")
+    response = views.editor_list(request)
+    assert response.status_code == 200
+    assert [row["problem_id"] for row in json.loads(response.content)["problems"]] == [path]
+
+
 def test_edit_survives_reload_and_rejects_stale_hash(trial):
     repo, path = trial
     key, artifacts, patches = edit(repo, path)
@@ -76,6 +150,31 @@ def test_edit_survives_reload_and_rejects_stale_hash(trial):
     with pytest.raises(Conflict):
         repo.save(path, 2, key[2], artifacts, patches, "test", "wrong hash")
     assert repo.get(path) == saved
+
+
+def test_seed_missing_keeps_edited_revisions(trial, tmp_path):
+    repo, path = trial
+    seed_path = tmp_path / "seed.sqlite"
+    repo.backup(seed_path)
+    seed = Repository(seed_path)
+    new_id = "ko/second.dsl.py"
+    with seed.connection(write=True) as db:
+        db.execute("""INSERT INTO problems
+            SELECT ?, 'second', language, 'examples/problems/ko/second.dsl.py', title, problem_type, 1
+            FROM problems WHERE editor_id=?""", (new_id, path))
+        db.execute("""INSERT INTO revisions
+            SELECT ?, revision,previous_revision,digest,artifacts,patches,actor,reason,created_at
+            FROM revisions WHERE editor_id=?""", (new_id, path))
+        db.execute("INSERT INTO problem_files SELECT ?, path FROM problem_files WHERE editor_id=?",
+                   (new_id, path))
+    key, artifacts, patches = edit(repo, path)
+    edited = repo.save(*key, artifacts, patches, "test", "keep draft")
+    assert repo.seed_missing(seed) == 1
+    assert repo.seed_missing(seed) == 0
+    assert repo.get(path) == edited
+    assert repo.get(new_id)["revision"] == 1
+    assert repo.sources(new_id) == seed.sources(new_id)
+    repo.verify()
 
 
 def test_failed_current_revision_update_rolls_back_insert(trial):

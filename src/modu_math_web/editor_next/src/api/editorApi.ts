@@ -186,8 +186,10 @@ function encodedProblemPath(problemId: string, suffix = ""): string {
   return `${prefix}/${safe}${suffix}`;
 }
 
-function trialMode(): boolean {
-  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("problemBank") === "trial";
+export function trialMode(): boolean {
+  if (typeof window === "undefined") return false;
+  if (document.getElementById("root")?.dataset.problemBank === "true") return true;
+  return new URLSearchParams(window.location.search).get("problemBank") === "trial";
 }
 
 const trialRevisions = new Map<string, { expected_revision: number; expected_digest: string }>();
@@ -220,21 +222,36 @@ export class EditorRequestError extends Error {
   }
 }
 
+async function fetchEditorResponse(url: string, init: RequestInit, retryRead: boolean) {
+  const delays = [300, 1000];
+  for (;;) {
+    try {
+      const response = await fetch(url, init);
+      return { response, responseText: await response.text() };
+    } catch (error) {
+      if (!retryRead || !(error instanceof TypeError) || init.signal?.aborted) throw error;
+      const delay = delays.shift();
+      if (delay === undefined) {
+        throw new Error("로컬 웹에디터에 연결하지 못했습니다. Docker가 실행 중인지 확인한 뒤 문항을 다시 열어 주세요.");
+      }
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+}
+
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? "GET";
-  if (trialMode() && url.startsWith("/api/editor/reviews/")) {
-    throw new EditorRequestError(403, "Use the trial MCP review tools to read review records.");
-  }
-  const response = await fetch(url, {
+  const useEditorSession = !trialMode() || url.startsWith("/api/editor/reviews/");
+  const retryRead = method.toUpperCase() === "GET" && url.startsWith("/api/editor/problem-bank/editor/");
+  const { response, responseText } = await fetchEditorResponse(url, {
     ...init,
     headers: {
       Accept: "application/json",
-      ...(trialMode() ? {} : editorAuthHeaders()),
+      ...(useEditorSession ? editorAuthHeaders() : {}),
       ...csrfHeaders(method),
       ...init?.headers,
     },
-  });
-  const responseText = await response.text();
+  }, retryRead);
   let body: unknown = responseText;
   if (responseText) {
     try {
@@ -355,8 +372,36 @@ function answerContentProps(content: Record<string, unknown>): Record<string, un
   };
 }
 
-export function listProblems(): Promise<ProblemsListResponse> {
-  return requestJson<ProblemsListResponse>("/api/editor/problems/");
+const PROBLEM_LIST_CACHE_TTL_MS = 15_000;
+let problemListCache: { path: string; data: ProblemsListResponse; expiresAt: number } | null = null;
+let problemListInFlight: { path: string; promise: Promise<ProblemsListResponse> } | null = null;
+
+export function invalidateProblemListCache(): void {
+  problemListCache = null;
+  problemListInFlight = null;
+}
+
+export function listProblems(options?: { force?: boolean }): Promise<ProblemsListResponse> {
+  const path = trialMode() ? "/api/editor/problem-bank/editor/" : "/api/editor/problems/";
+  const now = Date.now();
+  if (!options?.force && problemListCache && problemListCache.path === path && problemListCache.expiresAt > now) {
+    return Promise.resolve(problemListCache.data);
+  }
+  if (!options?.force && problemListInFlight && problemListInFlight.path === path) {
+    return problemListInFlight.promise;
+  }
+  const promise = requestJson<ProblemsListResponse>(path)
+    .then((data) => {
+      problemListCache = { path, data, expiresAt: Date.now() + PROBLEM_LIST_CACHE_TTL_MS };
+      return data;
+    })
+    .finally(() => {
+      if (problemListInFlight?.promise === promise) {
+        problemListInFlight = null;
+      }
+    });
+  problemListInFlight = { path, promise };
+  return promise;
 }
 
 export async function loadProblem(problemId: string): Promise<ProblemDetailResponse> {
@@ -376,13 +421,16 @@ export function checkStudentPreview(problemId: string, answer: unknown, revision
   });
 }
 
-export function createProblem(problemId: string, title?: string): Promise<ProblemDetailResponse> {
-  if (trialMode()) return Promise.reject(new Error("Trial mode edits existing components only."));
-  return requestJson<ProblemDetailResponse>("/api/editor/problems/create/", {
+export async function createProblem(problemId: string, title?: string): Promise<ProblemDetailResponse> {
+  const path = trialMode() ? "/api/editor/problem-bank/editor/create/" : "/api/editor/problems/create/";
+  const detail = await requestJson<ProblemDetailResponse>(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ problem_id: problemId, title }),
   });
+  rememberTrialRevision(detail.problem_id, detail);
+  invalidateProblemListCache();
+  return detail;
 }
 
 export async function applyLayoutPatches(
@@ -411,15 +459,20 @@ export async function saveTutorFlow(
   tutorFlow: TutorRendererStep[],
   options: { format?: boolean; build?: boolean } = {},
 ): Promise<TutorFlowSaveResponse> {
-  return requestJson<TutorFlowSaveResponse>(encodedProblemPath(problemId, "/tutor-flow/"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      tutor_flow: tutorFlow,
-      format: options.format ?? false,
-      build: options.build ?? true,
-    }),
-  });
+  const response = await requestJson<TutorFlowSaveResponse & { bank_revision?: number; bank_digest?: string }>(
+    encodedProblemPath(problemId, "/tutor-flow/"),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        tutor_flow: tutorFlow,
+        format: options.format ?? false,
+        build: options.build ?? true,
+      }),
+    },
+  );
+  rememberTrialRevision(problemId, response);
+  return response;
 }
 
 export function buildProblem(problemId: string): Promise<BuildProblemResponse> {
@@ -428,11 +481,16 @@ export function buildProblem(problemId: string): Promise<BuildProblemResponse> {
   });
 }
 
-export function saveAnswerReview(problemId: string, review: import("../konva_editor/answerReview").AnswerReviewSettings): Promise<{ ok: boolean; sync_results: AnswerReviewSyncResult[] }> {
-  return requestJson(encodedProblemPath(problemId, "/answer-review/"), {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ review, propagate: true }),
-  });
+export async function saveAnswerReview(problemId: string, review: import("../konva_editor/answerReview").AnswerReviewSettings): Promise<{ ok: boolean; sync_results: AnswerReviewSyncResult[] }> {
+  const response = await requestJson<{ ok: boolean; sync_results: AnswerReviewSyncResult[]; bank_revision?: number; bank_digest?: string }>(
+    encodedProblemPath(problemId, "/answer-review/"),
+    {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ review, propagate: true }),
+    },
+  );
+  rememberTrialRevision(problemId, response);
+  return response;
 }
 
 export interface PlacementSyncResult {

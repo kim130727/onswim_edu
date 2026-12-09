@@ -1,4 +1,4 @@
-﻿# Editor First와 SQLite 1차 작업 결과
+# Editor First와 SQLite 1차 작업 결과
 
 2026년 12월 9일 로컬 검증을 기준으로 작성했다. 운영 원본은 기존 DSL·JSON 파일이다. SQLite 기준 원본 전환, 원본 파일 정리, GitHub Push, 운영 배포는 각각 계획에서 정한 승인 단계에 있다.
 
@@ -26,7 +26,7 @@
 
 Python 표준 `sqlite3`를 사용해 기존 Django 서비스와 Windows 런타임 안에서 쓰기를 처리한다. 키는 기존 편집기 경로이며, 일치 조건은 `expected_revision`과 SHA-256이다. 문제 본문과 이력은 한 트랜잭션에서 반영된다. 정착 전까지 기존 DSL·JSON을 기준으로 이관하고 이관된 초기 revision은 재실행해도 덮어쓰지 않는다. 시험 수정은 계산 소스의 원문과 원본 해시를 보존한 채 새 렌더링 revision으로 저장된다.
 
-로컬 파일은 `.tmp/problem-bank/`에 있다. `full-audited.json`에 원본 경로·해시·분류와 검사 상세, `master-audited-backup.sqlite`에 일관된 스냅샷, `restored-audited/`에 실제 복원 결과가 있다. `master-audited.jsonl`과 SHA-256 sidecar는 비공개 논리 내보내기다. JSONL은 UTF-8이며 원본 바이트는 Base64, 날짜는 UTC 문자열, revision JSON은 UTF-8에서 키를 정렬해 직렬화한다. 앞으로 PostgreSQL로 옮길 때 ID·외래 키·해시를 동일하게 확인하고 원문 BLOB은 `bytea`로 보존한다. 현재 구현된 저장 엔진은 SQLite다.
+로컬 관리 DB는 `data/problem-bank/master.sqlite`에 있다. `reports/full-audited.json`에는 원본 경로·해시·분류와 검사 상세가 있다. 일관된 SQLite 스냅샷은 `backups/master-audited-backup.sqlite`, 독립 원본 ZIP은 `backups/all-originals.zip`이다. `backups/master-audited.jsonl`과 SHA-256 sidecar는 비공개 논리 내보내기다. 검증용 복원 트리는 `restore-sources` 명령으로 새 경로에 다시 생성할 수 있다. JSONL은 UTF-8이며 원본 바이트는 Base64, 날짜는 UTC 문자열, revision JSON은 UTF-8에서 키를 정렬해 직렬화한다. 앞으로 PostgreSQL로 옮길 때 ID·외래 키·해시를 동일하게 확인하고 원문 BLOB은 `bytea`로 보존한다. 현재 구현된 저장 엔진은 SQLite다.
 
 ## 첫 검토 문항과 10건 시험
 
@@ -38,7 +38,7 @@ Python 표준 `sqlite3`를 사용해 기존 Django 서비스와 Windows 런타�
 | 수학 | 265 + 432 = 697. 기존 정답 순서 60, 2, 90, 7, 697을 유지. 모바일 Chromium에서 수정 전후 다섯 답칸에 입력해 정답 처리 확인 |
 | 렌더링 | 기존 SVG와 공통 학생 미리보기로 전후 렌더링. 뷰포트 390, 768, 1440px에서 캡처. 390px 화면의 첫째 줄은 기존 캔버스 가로 탐색을 사용 |
 | 반영 | `pilot.sqlite` revision 2. 기존 revision을 가진 다른 MCP 클라이언트 저장은 충돌 오류. 별도 `editor-smoke.sqlite`에서 실제 Konva 저장도 확인 |
-| 재검수 자료 | `pilot-result.json`, `original.png`, `before.png`, `after.png`, `student-before-*.png`, `student-after-*.png` |
+| 재검수 자료 | `data/problem-bank/reports/`의 `pilot-result.json`, `original.png`, `before.png`, `after.png`, `student-before-*.png`, `student-after-*.png` |
 
 10건의 검토 기록을 읽고 모두 렌더링했다. 이 중 6건은 기존 계약 검사를 통과했고 4건은 Semantic↔Layout 참조가 맞지 않았다. 원본 이미지는 5건에서 확인했다. 실제 수정·저장은 첫 문항에 적용했다. 나머지 문항에는 원본 이미지 확보, 참조 오류 정리, 답칸 입력 설정 및 기존 배포본에서 정오답 재현이 남아 있다. 자세한 결과는 비공개 `representative-review.json`에 있다. MCP 입력 설정, 모바일 수식 가로 이동, 계약 오류에 대한 기능 요청 3건은 별도 `representative.sqlite`에 기록했다.
 
@@ -51,6 +51,12 @@ Python 표준 `sqlite3`를 사용해 기존 Django 서비스와 Windows 런타�
 
 ## 로컬 실행
 
+Docker Desktop과 로컬 웹 이미지가 준비된 경우 `powershell -File scripts/start_problem_bank_docker.ps1`로 시험 편집기를 실행한다. 컨테이너는 `127.0.0.1:8765`에서 접속할 수 있다. 시험 DB 복사본은 `data/problem-bank/docker-trial/pilot.sqlite`에 있으며, 원본 문항 폴더는 읽기 전용으로 연결한다. Docker 검증에서 첫 문항의 revision 2를 열고 모바일 미리보기의 다섯 답칸을 채점했다. 종료 명령은 `docker stop onswim-sqlite-editor-8765`다.
+
+시작할 때 `data/problem-bank/master.sqlite`에서 시험 DB에 빠진 문항을 가져온다. 기존 시험 문항의 수정 이력은 그대로 보존한다.
+
+검토 기록과 검토 관리를 함께 보려면 시작 명령에 `-WithReviews`를 추가한다. 기존 Docker Compose DB의 에디터 계정 권한과 `.env`의 검토 저장소 설정을 사용한다. 교사 또는 관리자 권한이 있는 문항의 기록을 볼 수 있고, 검토 관리에는 관리자 권한이 필요하다. 시험 컨테이너의 검토 저장소 접근은 읽기 전용이다.
+
 저장소 루트에서 실행한다. Python 가상환경과 기존 에디터 npm 의존성이 필요하다.
 
 ```powershell
@@ -62,9 +68,9 @@ Pop-Location
 powershell -File scripts/start_problem_bank.ps1
 ```
 
-서비스가 뜨면 브라우저에서 `http://127.0.0.1:8765/editor-konva/?problemBank=trial`을 연다. 브라우저 시험 모드는 기존 슬롯의 크기·위치·글자 크기와 텍스트 공백을 지원한다. 검토 기록은 MCP에서 읽는다. 일반 에디터는 기존 주소로 실행한다. 기본 시험 DB는 `.tmp/problem-bank/pilot.sqlite`이고, `-Database`로 다른 로컬 시험 DB를 지정할 수 있다.
+서비스가 뜨면 브라우저에서 `http://127.0.0.1:8765/editor-konva/?problemBank=trial`을 연다. 브라우저 시험 모드는 기존 슬롯의 크기·위치·글자 크기와 텍스트 공백을 지원한다. 검토 기록은 MCP 또는 검토 연결을 설정한 Docker 시험 편집기에서 읽을 수 있다. 일반 에디터는 기존 주소로 실행한다. 기본 시험 DB는 `data/problem-bank/pilot.sqlite`이고, `-Database`로 다른 로컬 시험 DB를 지정할 수 있다.
 
-Codex 로컬 MCP에 등록할 때는 체크아웃의 절대 경로를 사용한다. 서비스와 MCP는 같은 토큰 파일을 읽으며, 토큰은 무시된 로컬 경로에 생성된다.
+Codex 로컬 MCP에 등록할 때는 체크아웃의 절대 경로를 사용한다. 서비스와 MCP는 `data/problem-bank/runtime/mcp-token.txt`를 읽는다. 문제은행 폴더는 Git과 Docker 이미지 빌드에서 제외된다.
 
 ```powershell
 codex mcp add onswim-problem-bank -- node C:/projects/onswim_edu/packages/problem-bank-mcp/dist/server.js
@@ -80,15 +86,15 @@ codex mcp add onswim-problem-bank -- node C:/projects/onswim_edu/packages/proble
 
 ```powershell
 $py = '.venv/Scripts/python.exe'
-& $py -X utf8 -m modu_math_web.problem_bank migrate --dry-run --report .tmp/problem-bank/new-dry-run.json
-& $py -X utf8 -m modu_math_web.problem_bank migrate --audit-builds --report .tmp/problem-bank/new-migration.json
+& $py -X utf8 -m modu_math_web.problem_bank migrate --dry-run --report data/problem-bank/new-dry-run.json
+& $py -X utf8 -m modu_math_web.problem_bank migrate --audit-builds --report data/problem-bank/new-migration.json
 & $py -X utf8 -m modu_math_web.problem_bank verify
-& $py -X utf8 -m modu_math_web.problem_bank backup .tmp/problem-bank/new-backup.sqlite
-& $py -X utf8 -m modu_math_web.problem_bank restore-sources .tmp/problem-bank/new-restored
-& $py -X utf8 -m modu_math_web.problem_bank export-jsonl .tmp/problem-bank/new-master.jsonl
-& $py -X utf8 -m modu_math_web.problem_bank --db .tmp/problem-bank/new-roundtrip.sqlite import-jsonl .tmp/problem-bank/new-master.jsonl
-& $py -X utf8 -m modu_math_web.problem_bank student-snapshot .tmp/problem-bank/new-student
-& $py -X utf8 -m modu_math_web.problem_bank install-student-snapshot .tmp/problem-bank/new-student .tmp/problem-bank/student-cache
+& $py -X utf8 -m modu_math_web.problem_bank backup data/problem-bank/new-backup.sqlite
+& $py -X utf8 -m modu_math_web.problem_bank restore-sources data/problem-bank/new-restored
+& $py -X utf8 -m modu_math_web.problem_bank export-jsonl data/problem-bank/new-master.jsonl
+& $py -X utf8 -m modu_math_web.problem_bank --db data/problem-bank/new-roundtrip.sqlite import-jsonl data/problem-bank/new-master.jsonl
+& $py -X utf8 -m modu_math_web.problem_bank student-snapshot data/problem-bank/new-student
+& $py -X utf8 -m modu_math_web.problem_bank install-student-snapshot data/problem-bank/new-student data/problem-bank/student-cache
 ```
 
 이관 전 원본 ZIP을 만들 때는 새 출력 경로와 `--source-backup`을 지정한다. 기존 revision으로 돌아가는 작업은 `restore-revision`에 대상, 현재 revision, 현재 해시, 사유를 전달한다. 출력 경로는 새 위치를 사용한다. 실제 백업은 검증 완료 후 별도 보관 위치에 복사해 보존할 수 있다. 학생 스냅샷에 실제 문항을 싣는 경우 `--approved-versions`의 각 행에 `problem_key`, `language`, `version`, `build_id`를 넣는다. 도구는 기존 검토 저장소의 해당 승인과 정적 payload 해시를 대조한다.
