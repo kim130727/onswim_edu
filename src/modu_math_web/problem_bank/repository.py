@@ -200,6 +200,47 @@ class Repository:
                 )
             ]
 
+    def _prune_revisions(self, db: sqlite3.Connection, editor_id: str, keep_recent: int = 5):
+        rows = db.execute(
+            "SELECT revision FROM revisions WHERE editor_id=? ORDER BY revision DESC",
+            (editor_id,),
+        ).fetchall()
+        all_revs = [int(r["revision"]) for r in rows]
+        if len(all_revs) <= keep_recent + 1:
+            return
+        cur_rev = int(
+            db.execute(
+                "SELECT current_revision FROM problems WHERE editor_id=?", (editor_id,)
+            ).fetchone()["current_revision"]
+        )
+        keep = {1, cur_rev} | set(all_revs[:keep_recent])
+        drop = [r for r in all_revs if r not in keep]
+        if not drop:
+            return
+        placeholders = ",".join("?" for _ in drop)
+        db.execute(
+            f"UPDATE revisions SET previous_revision=NULL WHERE editor_id=? AND previous_revision IN ({placeholders})",
+            (editor_id, *drop),
+        )
+        db.execute(
+            f"DELETE FROM revisions WHERE editor_id=? AND revision IN ({placeholders})",
+            (editor_id, *drop),
+        )
+
+    def checkout_revision(self, editor_id: str, target_revision: int):
+        with self.connection(write=True) as db:
+            exists = db.execute(
+                "SELECT 1 FROM revisions WHERE editor_id=? AND revision=?",
+                (editor_id, int(target_revision)),
+            ).fetchone()
+            if not exists:
+                raise FileNotFoundError(f"Revision #{target_revision} not found")
+            db.execute(
+                "UPDATE problems SET current_revision=? WHERE editor_id=?",
+                (int(target_revision), editor_id),
+            )
+            return self.get(editor_id, db=db)
+
     def save(
         self, editor_id, revision, expected_digest, artifacts, patches, actor, reason
     ):
@@ -213,7 +254,13 @@ class Repository:
                 )
             if current["digest"] == candidate_digest:
                 return current
-            new_revision = revision + 1
+            max_rev = int(
+                db.execute(
+                    "SELECT coalesce(max(revision), 0) FROM revisions WHERE editor_id=?",
+                    (editor_id,),
+                ).fetchone()[0]
+            )
+            new_revision = max_rev + 1
             db.execute(
                 "INSERT INTO revisions VALUES (?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
                 (
@@ -231,6 +278,7 @@ class Repository:
                 "UPDATE problems SET current_revision=? WHERE editor_id=?",
                 (new_revision, editor_id),
             )
+            self._prune_revisions(db, editor_id)
             return self.get(editor_id, db=db)
 
     def create_problem(

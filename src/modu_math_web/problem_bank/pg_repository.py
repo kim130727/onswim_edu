@@ -210,6 +210,47 @@ class PostgresRepository:
                     for row in rows
                 ]
 
+    def _prune_revisions(self, cur, editor_id: str, keep_recent: int = 5):
+        cur.execute(
+            "SELECT revision FROM problem_bank.revisions WHERE editor_id = %s ORDER BY revision DESC",
+            (editor_id,),
+        )
+        all_revs = [int(r["revision"]) for r in cur.fetchall()]
+        if len(all_revs) <= keep_recent + 1:
+            return
+        cur.execute(
+            "SELECT current_revision FROM problem_bank.problems WHERE editor_id = %s",
+            (editor_id,),
+        )
+        cur_rev = int(cur.fetchone()["current_revision"])
+        keep = {1, cur_rev} | set(all_revs[:keep_recent])
+        drop = [r for r in all_revs if r not in keep]
+        if not drop:
+            return
+        cur.execute(
+            "UPDATE problem_bank.revisions SET previous_revision = NULL WHERE editor_id = %s AND previous_revision = ANY(%s)",
+            (editor_id, drop),
+        )
+        cur.execute(
+            "DELETE FROM problem_bank.revisions WHERE editor_id = %s AND revision = ANY(%s)",
+            (editor_id, drop),
+        )
+
+    def checkout_revision(self, editor_id: str, target_revision: int):
+        with self.connection(write=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT 1 FROM problem_bank.revisions WHERE editor_id = %s AND revision = %s",
+                    (editor_id, int(target_revision)),
+                )
+                if not cur.fetchone():
+                    raise FileNotFoundError(f"Revision #{target_revision} not found")
+                cur.execute(
+                    "UPDATE problem_bank.problems SET current_revision = %s WHERE editor_id = %s",
+                    (int(target_revision), editor_id),
+                )
+                return self.get(editor_id, cur=cur)
+
     def save(
         self, editor_id, revision, expected_digest, artifacts, patches, actor, reason
     ):
@@ -228,7 +269,11 @@ class PostgresRepository:
                     )
                 if current["digest"] == candidate_digest:
                     return current
-                new_revision = revision + 1
+                cur.execute(
+                    "SELECT coalesce(max(revision), 0) AS max_rev FROM problem_bank.revisions WHERE editor_id = %s",
+                    (editor_id,),
+                )
+                new_revision = int(cur.fetchone()["max_rev"]) + 1
                 cur.execute(
                     """
                     INSERT INTO problem_bank.revisions
@@ -250,6 +295,7 @@ class PostgresRepository:
                     "UPDATE problem_bank.problems SET current_revision = %s WHERE editor_id = %s",
                     (new_revision, editor_id),
                 )
+                self._prune_revisions(cur, editor_id)
                 return self.get(editor_id, cur=cur)
 
     def create_problem(

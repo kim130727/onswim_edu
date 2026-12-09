@@ -24,9 +24,16 @@ export interface ProblemsListResponse {
   problems: ProblemSummary[];
 }
 
+export interface ProblemRevisionSummary {
+  revision: number;
+  created_at: string;
+  reason: string;
+}
+
 export interface ProblemDetailResponse {
   bank_revision?: number;
   bank_digest?: string;
+  bank_revisions?: ProblemRevisionSummary[];
   problem_id: string;
   base_dir: string;
   dsl: string;
@@ -481,6 +488,22 @@ export function buildProblem(problemId: string): Promise<BuildProblemResponse> {
   return requestJson<BuildProblemResponse>(encodedProblemPath(problemId, "/build/"), {
     method: "POST",
   });
+}
+
+export async function checkoutProblemRevision(
+  problemId: string,
+  revision: number,
+): Promise<ProblemDetailResponse> {
+  const detail = await requestJson<ProblemDetailResponse>(
+    encodedProblemPath(problemId, "/checkout-revision/"),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ revision }),
+    },
+  );
+  rememberTrialRevision(problemId, detail);
+  return detail;
 }
 
 export async function saveAnswerReview(problemId: string, review: import("../konva_editor/answerReview").AnswerReviewSettings): Promise<{ ok: boolean; sync_results: AnswerReviewSyncResult[] }> {

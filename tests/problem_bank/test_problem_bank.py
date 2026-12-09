@@ -131,6 +131,7 @@ def test_trial_editor_list_excludes_problems_missing_from_sqlite(
         source = settings.PROBLEMS_ROOT / editor_id
         source.parent.mkdir(parents=True, exist_ok=True)
         source.touch()
+    monkeypatch.delenv("PROBLEM_BANK_DATABASE_URL", raising=False)
     monkeypatch.setenv("MODU_PROBLEM_BANK_DB", str(repo.path))
     request = RequestFactory().get("/api/editor/problem-bank/editor/", HTTP_HOST="localhost")
     response = views.editor_list(request)

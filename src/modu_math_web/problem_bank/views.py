@@ -313,6 +313,14 @@ def editor_detail(repo, current, paths):
         None,
     )
     artifacts = current["artifacts"]
+    revisions = [
+        {
+            "revision": int(row["revision"]),
+            "created_at": str(row["created_at"]),
+            "reason": str(row["reason"] or ""),
+        }
+        for row in repo.history(current["editor_id"])
+    ]
     return {
         **artifacts,
         "problem_id": current["editor_id"],
@@ -320,6 +328,7 @@ def editor_detail(repo, current, paths):
         "dsl": raw_dsl["bytes"].decode(raw_dsl["encoding"]) if raw_dsl else "",
         "bank_revision": current["revision"],
         "bank_digest": current["digest"],
+        "bank_revisions": revisions,
         "canvas_presentation": _canvas_presentation(artifacts),
     }
 
@@ -438,6 +447,11 @@ def editor(request, problem_id, operation="detail"):
                     "tutor_flow": saved["artifacts"]["renderer"].get("tutor_flow", []),
                 }
             )
+        if operation == "checkout-revision" and request.method == "POST":
+            data = from_request(request)
+            target_rev = int(data["revision"])
+            switched = repo.checkout_revision(editor_id, target_rev)
+            return reply(editor_detail(repo, switched, paths))
         raise ValueError("Unsupported editor action")
     except Exception as exc:
         return failure(exc)

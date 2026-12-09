@@ -124,6 +124,13 @@ interface KonvaToolbarProps {
   onSaveAndBuild: () => void;
   onBuild: () => void;
   onNewFile: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  currentRevision?: number | null;
+  revisions?: { revision: number; created_at: string; reason: string }[];
+  onSelectRevision?: (revision: number) => void;
 }
 
 interface IconButtonProps {
@@ -613,6 +620,55 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       </div>
       <span className="toolbar-spacer" />
       {props.headerStatus}
+      {props.onUndo && (
+        <button
+          type="button"
+          className="editor-history-btn"
+          title="되돌리기 (Ctrl+Z · 이전 편집 또는 이전 저장 버전)"
+          disabled={props.busy || !props.canUndo}
+          onClick={props.onUndo}
+          style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }}
+        >
+          ↶ 되돌리기
+        </button>
+      )}
+      {props.onRedo && (
+        <button
+          type="button"
+          className="editor-history-btn"
+          title="다시실행 (Ctrl+Y · 다음 편집 또는 다음 저장 버전)"
+          disabled={props.busy || !props.canRedo}
+          onClick={props.onRedo}
+          style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }}
+        >
+          ↷ 다시실행
+        </button>
+      )}
+      {props.revisions && props.revisions.length > 1 && props.currentRevision != null && props.onSelectRevision && (
+        <select
+          aria-label="저장 버전 선택"
+          title="저장된 버전(원본 v1 + 최근 5개)으로 전환"
+          disabled={props.busy}
+          value={props.currentRevision}
+          onChange={(event) => props.onSelectRevision?.(Number(event.target.value))}
+          style={{
+            height: 34,
+            padding: "0 8px",
+            border: "1px solid #b8c4d2",
+            borderRadius: 6,
+            background: "#fff",
+            color: "#14213d",
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        >
+          {props.revisions.map((rev) => (
+            <option key={rev.revision} value={rev.revision}>
+              {rev.revision === 1 ? "v1 (원본)" : `v${rev.revision}`}
+            </option>
+          ))}
+        </select>
+      )}
       <IconButton label="저장하고 화면 반영" icon="saveBuild" onClick={props.onSaveAndBuild} disabled={props.busy} primary />
       {props.inspectorControl}
       </header>

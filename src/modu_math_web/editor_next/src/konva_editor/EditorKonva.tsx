@@ -3,6 +3,7 @@ import { ProblemList, problemLanguages, type ProblemLanguage } from "../componen
 import {
   applyLayoutPatches,
   buildProblem,
+  checkoutProblemRevision,
   createProblem,
   listProblems,
   loadProblem,
@@ -11,6 +12,7 @@ import {
   saveAnswerReview,
   trialMode,
   type ProblemDetailResponse,
+  type ProblemRevisionSummary,
   type TutorRendererStep,
   type TutorRendererOverlay,
 } from "../api/editorApi";
@@ -85,6 +87,12 @@ export function EditorKonva() {
   const [message, setMessage] = useState("Loaded sample problem in Konva editor.");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [buildFailed, setBuildFailed] = useState(false);
+  const [bankRevision, setBankRevision] = useState<number | null>(null);
+  const [bankRevisions, setBankRevisions] = useState<ProblemRevisionSummary[]>([]);
+  const [undoStack, setUndoStack] = useState<EditorShapeDocument[]>([]);
+  const [redoStack, setRedoStack] = useState<EditorShapeDocument[]>([]);
+  const prevDocumentRef = useRef<EditorShapeDocument>(document);
+  const skipHistoryRef = useRef(false);
   const saveRetry = useRef<{ mode: "save" | "build" | "preview"; review?: AnswerReviewSettings } | null>(null);
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
@@ -212,6 +220,10 @@ export function EditorKonva() {
     setPreviewArtifacts(artifacts);
     const nextDocument = problemJsonToEditorDocument(problem);
     builtDocumentRef.current = nextDocument;
+    skipHistoryRef.current = true;
+    prevDocumentRef.current = nextDocument;
+    setUndoStack([]);
+    setRedoStack([]);
     setDocument(nextDocument);
     setSelectedProblemId(problem.id);
     setOpeningProblemId(null);
@@ -268,6 +280,8 @@ export function EditorKonva() {
           renderer: detail.renderer,
           canvas_presentation: detail.canvas_presentation,
         });
+        setBankRevision(detail.bank_revision ?? null);
+        setBankRevisions(detail.bank_revisions ?? []);
         const problemLanguage = problemLanguageFromId(detail.problem_id);
         if (problemLanguage) setActiveProblemLanguage(problemLanguage);
       } catch (error) {
@@ -332,6 +346,8 @@ export function EditorKonva() {
         renderer: detail.renderer,
         canvas_presentation: detail.canvas_presentation,
       });
+      setBankRevision(detail.bank_revision ?? null);
+      setBankRevisions(detail.bank_revisions ?? []);
       setProblemListVersion((version) => version + 1);
     } catch (error) {
       const msg = `새 파일을 만들지 못했습니다 (${problemId}): ${String(error)}`;
@@ -1141,6 +1157,99 @@ export function EditorKonva() {
   }, [document.shapes, idPrefix, selectedShapeIds]);
 
   useEffect(() => {
+    if (skipHistoryRef.current) {
+      skipHistoryRef.current = false;
+      prevDocumentRef.current = document;
+      return;
+    }
+    const prev = prevDocumentRef.current;
+    if (prev !== document && prev.id === document.id) {
+      setUndoStack((stack) => [...stack.slice(-49), prev]);
+      setRedoStack([]);
+    }
+    prevDocumentRef.current = document;
+  }, [document]);
+
+  const sortedRevisionsAsc = useMemo(
+    () => [...bankRevisions].sort((a, b) => a.revision - b.revision),
+    [bankRevisions],
+  );
+  const currentRevIndex = useMemo(
+    () => (bankRevision != null ? sortedRevisionsAsc.findIndex((r) => r.revision === bankRevision) : -1),
+    [bankRevision, sortedRevisionsAsc],
+  );
+  const prevSavedRevision = currentRevIndex > 0 ? sortedRevisionsAsc[currentRevIndex - 1].revision : null;
+  const nextSavedRevision =
+    currentRevIndex >= 0 && currentRevIndex < sortedRevisionsAsc.length - 1
+      ? sortedRevisionsAsc[currentRevIndex + 1].revision
+      : null;
+
+  const checkoutRevision = useCallback(
+    async (targetRevision: number) => {
+      if (selectedProblemId === initialProblem.id) return;
+      if (saveStatus === "saving" || saveStatus === "building") return;
+      setSaveStatus("building");
+      setMessage(`버전 v${targetRevision}(으)로 전환하는 중…`);
+      try {
+        const detail = await checkoutProblemRevision(selectedProblemId, targetRevision);
+        problemLoadCacheRef.current.delete(selectedProblemId);
+        setProblem(
+          problemDetailToCanonicalProblem(detail),
+          targetRevision === 1 ? "원본 버전(v1)으로 되돌렸습니다." : `저장 버전 v${targetRevision}(으)로 전환했습니다.`,
+          {
+            semantic: detail.semantic,
+            solvable: detail.solvable,
+            layout: detail.layout,
+            renderer: detail.renderer,
+            canvas_presentation: detail.canvas_presentation,
+          },
+        );
+        setBankRevision(detail.bank_revision ?? targetRevision);
+        setBankRevisions(detail.bank_revisions ?? bankRevisions);
+        setSaveStatus("built");
+      } catch (error) {
+        setSaveStatus("error");
+        setMessage(`버전 전환 실패: ${String(error)}`);
+      }
+    },
+    [bankRevisions, saveStatus, selectedProblemId, setProblem],
+  );
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length > 0) {
+      const previous = undoStack[undoStack.length - 1];
+      setUndoStack((stack) => stack.slice(0, -1));
+      setRedoStack((stack) => [...stack.slice(-49), document]);
+      skipHistoryRef.current = true;
+      prevDocumentRef.current = previous;
+      setDocument(previous);
+      setSaveStatus("unsaved");
+      setMessage("이전 편집 상태로 되돌렸습니다.");
+      return;
+    }
+    if (prevSavedRevision != null) {
+      void checkoutRevision(prevSavedRevision);
+    }
+  }, [checkoutRevision, document, prevSavedRevision, undoStack]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStack.length > 0) {
+      const next = redoStack[redoStack.length - 1];
+      setRedoStack((stack) => stack.slice(0, -1));
+      setUndoStack((stack) => [...stack.slice(-49), document]);
+      skipHistoryRef.current = true;
+      prevDocumentRef.current = next;
+      setDocument(next);
+      setSaveStatus("unsaved");
+      setMessage("되돌린 편집을 다시 실행했습니다.");
+      return;
+    }
+    if (nextSavedRevision != null) {
+      void checkoutRevision(nextSavedRevision);
+    }
+  }, [checkoutRevision, document, nextSavedRevision, redoStack]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (studentPreviewOpen) return;
       if (isEditableTarget(event.target)) return;
@@ -1172,7 +1281,13 @@ export function EditorKonva() {
       }
 
       if (!commandKey) return;
-      if (key === "c") {
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        handleUndo();
+      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        handleRedo();
+      } else if (key === "c") {
         event.preventDefault();
         copySelected();
       } else if (key === "v") {
@@ -1186,7 +1301,7 @@ export function EditorKonva() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [copySelected, deleteSelected, document.shapes, duplicateSelected, pasteClipboard, selectedShapeIds, updateShapes, studentPreviewOpen]);
+  }, [copySelected, deleteSelected, document.shapes, duplicateSelected, handleRedo, handleUndo, pasteClipboard, selectedShapeIds, updateShapes, studentPreviewOpen]);
 
   const refreshJson = useCallback(() => {
     setDocument((current) => ({ ...current }));
@@ -1367,7 +1482,14 @@ export function EditorKonva() {
       setBaseProblemJson(builtProblem);
       const nextDocument = problemJsonToEditorDocument(builtProblem);
       builtDocumentRef.current = nextDocument;
+      skipHistoryRef.current = true;
+      prevDocumentRef.current = nextDocument;
+      setUndoStack([]);
+      setRedoStack([]);
       setDocument(nextDocument);
+      const revDetail = response as unknown as ProblemDetailResponse;
+      if (typeof revDetail.bank_revision === "number") setBankRevision(revDetail.bank_revision);
+      if (Array.isArray(revDetail.bank_revisions)) setBankRevisions(revDetail.bank_revisions);
       setSelectedShapeIds([]);
       setDraftTutorFlow(null);
       setDraftReview(null);
@@ -1718,6 +1840,13 @@ export function EditorKonva() {
         onRefreshJson={refreshJson}
         onSave={saveAndBuildCurrentProblem}
         onSaveAndBuild={saveAndBuildCurrentProblem}
+        canUndo={undoStack.length > 0 || prevSavedRevision != null}
+        canRedo={redoStack.length > 0 || nextSavedRevision != null}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        currentRevision={bankRevision}
+        revisions={bankRevisions}
+        onSelectRevision={(rev) => void checkoutRevision(rev)}
         onBuild={buildCurrentProblem}
         onNewFile={openNewFileModal}
       />

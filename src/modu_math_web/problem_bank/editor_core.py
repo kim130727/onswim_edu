@@ -3,7 +3,10 @@
 from copy import deepcopy
 from math import isfinite
 
-from modu_math.layout.editor_overrides import apply_editor_overrides
+from modu_math.layout.editor_overrides import (
+    _normalize_slot_patch,
+    apply_editor_overrides,
+)
 from modu_math.layout.validate import validate_layout_json
 from modu_math.pipeline.answer_contracts import validate_answer_slot_contract
 from modu_math.pipeline.validate_contracts import (
@@ -190,7 +193,7 @@ def candidate(repository, editor_id, revision, expected_digest, patches):
         **baseline,
         "layout": layout,
         "renderer": renderer,
-        "svg": render_svg(renderer),
+        "svg": "",
     }
     validate(compiled)
     before = {slot["id"]: slot for slot in baseline["layout"]["slots"]}
@@ -313,9 +316,12 @@ def apply_editor_patches(repository, editor_id, revision, expected_digest, patch
                 raise ValueError(f"Add patch for {target} requires a value dict")
             kind = _slot_kind_from_patch(value)
             region_id = value.get("region_id") or fallback_region
+            normalized_value, _ = _normalize_slot_patch(kind, value)
+            if kind == "polygon" and "d" in normalized_value and "points" not in normalized_value:
+                kind = "path"
             content = {
                 k: v
-                for k, v in value.items()
+                for k, v in normalized_value.items()
                 if k not in {"id", "kind", "type", "region_id"}
             }
             new_slot = {
@@ -335,9 +341,17 @@ def apply_editor_patches(repository, editor_id, revision, expected_digest, patch
             found = next((slot for slot in slots if slot.get("id") == target), None)
             if found is None:
                 raise ValueError(f"Layout slot not found: {target}")
+            slot_kind = found.get("kind")
+            normalized_value, _ = _normalize_slot_patch(slot_kind, value)
             content = found.setdefault("content", {})
+            if slot_kind == "polygon":
+                if "points" in normalized_value:
+                    content.pop("d", None)
+                elif "d" in normalized_value:
+                    found["kind"] = "path"
+                    content.pop("points", None)
             changed = []
-            for key, item in value.items():
+            for key, item in normalized_value.items():
                 if key == "region_id" and isinstance(item, str):
                     if found.get("region_id") != item:
                         found["region_id"] = item
@@ -362,7 +376,7 @@ def apply_editor_patches(repository, editor_id, revision, expected_digest, patch
         **baseline,
         "layout": layout,
         "renderer": renderer,
-        "svg": render_svg(renderer),
+        "svg": "",
     }
     return current, compiled, applied
 
@@ -419,7 +433,7 @@ def apply_answer_review(repository, editor_id, review: dict):
         "solvable": solvable,
         "layout": layout,
         "renderer": renderer,
-        "svg": render_svg(renderer),
+        "svg": "",
     }
     saved = repository.save(
         current["editor_id"],
@@ -499,7 +513,6 @@ def build_new_problem_artifacts(problem_id: str, title: str):
         ],
     }
     renderer = compile_renderer_json(layout)
-    svg = render_svg(renderer)
     dsl_source = (
         f'# Authored in SQLite Problem Bank\n'
         f'PROBLEM_ID = {problem_id!r}\n'
@@ -510,5 +523,5 @@ def build_new_problem_artifacts(problem_id: str, title: str):
         "solvable": solvable,
         "layout": layout,
         "renderer": renderer,
-        "svg": svg,
+        "svg": "",
     }, dsl_source
