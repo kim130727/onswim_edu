@@ -21,7 +21,9 @@ def is_admin(user):
 
 
 def public_condition():
-    return Q(publication__status="published", publication__visibility="public")
+    return Q(publication__status="published", publication__visibility="public") & ~Q(
+        publication__bank_source_present=False
+    )
 
 
 def public_problems():
@@ -43,7 +45,7 @@ def accessible_problems(user):
             publication__classrooms__enrollments__student__user=user,
             publication__classrooms__enrollments__status="approved",
         )
-    return qs.filter(condition).distinct()
+    return qs.filter(condition).exclude(publication__bank_source_present=False).distinct()
 
 
 def can_edit(user, problem):
@@ -68,6 +70,7 @@ def reusable_problems(user):
             )
         )
         .exclude(publication__status="archived")
+        .exclude(publication__bank_source_present=False)
         .distinct()
     )
 

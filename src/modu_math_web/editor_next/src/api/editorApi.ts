@@ -392,7 +392,9 @@ export function listProblems(options?: { force?: boolean }): Promise<ProblemsLis
   }
   const promise = requestJson<ProblemsListResponse>(path)
     .then((data) => {
-      problemListCache = { path, data, expiresAt: Date.now() + PROBLEM_LIST_CACHE_TTL_MS };
+      if (problemListInFlight?.promise === promise) {
+        problemListCache = { path, data, expiresAt: Date.now() + PROBLEM_LIST_CACHE_TTL_MS };
+      }
       return data;
     })
     .finally(() => {

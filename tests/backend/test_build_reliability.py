@@ -10,6 +10,8 @@ from django.test import Client
 from modu_math_web.editor.services.build import BuildResult
 from modu_math_web.editor.services.content_store import paths_for
 from modu_math_web.learning.models import Problem, ProblemPublication
+from modu_math_web.learning.services.problem_access import public_problems
+from modu_math_web.problem_bank.pg_repository import PostgresRepository
 
 
 @pytest.mark.django_db(transaction=True)
@@ -35,7 +37,9 @@ def test_import_releases_locks_before_reading_next_problem(tmp_path, monkeypatch
         return {"semantic": {"answer": {"value": 1}}, "renderer": {"elements": []}}
 
     monkeypatch.setattr(content_store, "read_content", read_content)
-    call_command("sync_problems", root=tmp_path, dry_run=dry_run, stdout=StringIO())
+    call_command(
+        "sync_problems", root=tmp_path, no_problem_bank=True, dry_run=dry_run, stdout=StringIO()
+    )
     assert Problem.objects.count() == (0 if dry_run else 2)
 
 
@@ -56,8 +60,54 @@ def test_import_problem_and_publication_roll_back_together(tmp_path, monkeypatch
 
     monkeypatch.setattr(ProblemPublication.objects, "create", fail_publication)
     with pytest.raises(OperationalError, match="publication failed"):
-        call_command("sync_problems", root=tmp_path, stdout=StringIO())
+        call_command("sync_problems", root=tmp_path, no_problem_bank=True, stdout=StringIO())
     assert not Problem.objects.exists()
+
+
+@pytest.mark.django_db
+def test_supabase_changes_preserve_publication_and_problem_ids(tmp_path, monkeypatch):
+    monkeypatch.setenv("PROBLEM_BANK_DATABASE_URL", "postgresql://fixture")
+    rows = [{
+        "editor_id": "ko/sample.dsl.py",
+        "problem_id": "sample",
+        "language": "ko",
+        "source_path": "examples/problems/ko/sample.dsl.py",
+        "created_at": "2026-12-09T00:00:00+00:00",
+        "artifacts": {"semantic": {"answer": {"value": 1}}},
+    }]
+    monkeypatch.setattr(PostgresRepository, "all_current_for_sync", lambda _: rows[:])
+
+    def sync():
+        call_command("sync_problems", root=tmp_path, supabase_only=True, stdout=StringIO())
+
+    sync()
+    problem = Problem.objects.get(problem_id="sample")
+    publication = problem.publication
+    assert publication.status == "draft"
+    assert not public_problems().exists()
+    publication.status = "published"
+    publication.visibility = "public"
+    publication.save()
+    updated_at = problem.updated_at
+    sync()
+    problem.refresh_from_db()
+    assert problem.updated_at == updated_at
+
+    rows[0]["artifacts"]["semantic"]["answer"]["value"] = 2
+    sync()
+    problem.refresh_from_db()
+    assert problem.answer == {"value": 2}
+    assert public_problems().get().pk == problem.pk
+
+    removed = rows.pop()
+    sync()
+    assert not public_problems().exists()
+    publication.refresh_from_db()
+    assert publication.status == "published"
+    assert Problem.objects.filter(pk=problem.pk).exists()
+    rows.append(removed)
+    sync()
+    assert public_problems().get().pk == problem.pk
 
 
 @pytest.mark.django_db

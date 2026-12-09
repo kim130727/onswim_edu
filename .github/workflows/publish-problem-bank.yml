@@ -1,0 +1,124 @@
+name: Publish problem bank
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild both sites even if the published content matches
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-problem-bank
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_name == github.event.repository.default_branch && vars.AUTO_PUBLISH_PROBLEMS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VERCEL_URL: https://onswim-edu.vercel.app
+      WORKERS_URL: https://onswim-edu.kim130727.workers.dev
+      WORKERS_REVIEW_MODE: ${{ vars.WORKERS_REVIEW_MODE }}
+      VERCEL_STATIC_MODE: ${{ vars.VERCEL_STATIC_MODE }}
+      VERCEL_API_BASE_URL: ${{ vars.VERCEL_API_BASE_URL }}
+      VITE_REVIEW_SUPABASE_URL: ${{ vars.VITE_REVIEW_SUPABASE_URL }}
+      VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install .
+      - name: Sync and export
+        env:
+          DATABASE_URL: ${{ secrets.PROBLEM_PUBLICATION_DATABASE_URL }}
+          PROBLEM_BANK_DATABASE_URL: ${{ secrets.PROBLEM_BANK_DATABASE_URL }}
+          REVIEW_DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${DATABASE_URL:?}" "${PROBLEM_BANK_DATABASE_URL:?}"
+          : "${VERCEL_TOKEN:?}" "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}"
+          : "${CLOUDFLARE_API_TOKEN:?}" "${CLOUDFLARE_ACCOUNT_ID:?}"
+          case "$WORKERS_REVIEW_MODE" in
+            true) : "${REVIEW_DATABASE_URL:?}" "${VITE_REVIEW_SUPABASE_URL:?}" "${VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY:?}" ;;
+            false) ;;
+            *) echo "Set WORKERS_REVIEW_MODE to true or false"; exit 1 ;;
+          esac
+          case "$VERCEL_STATIC_MODE" in
+            true) ;;
+            false) : "${VERCEL_API_BASE_URL:?}" ;;
+            *) echo "Set VERCEL_STATIC_MODE to true or false"; exit 1 ;;
+          esac
+          python manage.py migrate --check
+          python manage.py sync_problems --supabase-only
+          # Start with a fresh directory so removed problems have no stale detail JSON.
+          mv apps/mobile/public/static-data "$RUNNER_TEMP/previous-static-data"
+          python manage.py export_static_app_data --review-build "bank-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Check published versions
+        id: release
+        env:
+          FORCE: ${{ inputs.force }}
+        run: python scripts/prepare_problem_bank_release.py
+      - uses: actions/setup-node@v4
+        if: steps.release.outputs.workers == 'true' || steps.release.outputs.vercel == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - if: steps.release.outputs.workers == 'true' || steps.release.outputs.vercel == 'true'
+        run: npm ci --prefix apps/mobile
+      - name: Deploy Cloudflare Workers
+        if: steps.release.outputs.workers == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_STATIC_MODE: 'true'
+          VITE_TEST_REVIEW_MODE: ${{ vars.WORKERS_REVIEW_MODE }}
+        run: |
+          npm --prefix apps/mobile run build
+          npx --yes wrangler@4 deploy
+      - name: Verify and register the Cloudflare review build
+        if: vars.WORKERS_REVIEW_MODE == 'true'
+        env:
+          REVIEW_DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
+          REVIEW_APP_URL: https://onswim-edu.kim130727.workers.dev
+          BUILD_ID: ${{ steps.release.outputs.workers_build_id }}
+        run: python manage.py register_review_build "$BUILD_ID"
+      - name: Deploy Vercel
+        if: steps.release.outputs.vercel == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VITE_STATIC_MODE: ${{ vars.VERCEL_STATIC_MODE }}
+          VITE_API_BASE_URL: ${{ vars.VERCEL_API_BASE_URL }}
+          VITE_TEST_REVIEW_MODE: 'false'
+        run: |
+          npm --prefix apps/mobile run build
+          mkdir -p .vercel/output
+          mv apps/mobile/dist .vercel/output/static
+          cat > .vercel/output/config.json <<'JSON'
+          {
+            "version": 3,
+            "routes": [
+              {"handle": "filesystem"},
+              {"src": "/static-data/.*", "status": 404},
+              {"src": "/.*", "dest": "/index.html"}
+            ]
+          }
+          JSON
+          npx --yes vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"

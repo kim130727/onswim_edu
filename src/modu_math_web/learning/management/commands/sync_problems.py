@@ -1,16 +1,22 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import DatabaseError, close_old_connections, transaction
+from django.db.models import Q
+from psycopg import Error as PostgreSQLError
 
 from modu_math_web.learning.models import Problem, ProblemPublication
+
+logger = logging.getLogger(__name__)
 
 
 def _read_json(path: Path | None) -> dict[str, Any]:
@@ -51,6 +57,14 @@ class Command(BaseCommand):
         )
         parser.add_argument("--dry-run", action="store_true")
         parser.add_argument(
+            "--supabase-only",
+            action="store_true",
+            help="Sync only the configured Supabase bank and hide missing bank sources.",
+        )
+        parser.add_argument(
+            "--watch", type=int, metavar="SECONDS", help="Repeat the Supabase sync at this interval."
+        )
+        parser.add_argument(
             "--new-visibility",
             choices=("private", "public"),
             default="private",
@@ -64,6 +78,28 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        bank_only = options["supabase_only"]
+        if bank_only and (
+            not os.environ.get("PROBLEM_BANK_DATABASE_URL")
+            or options["no_problem_bank"]
+            or options["problem_bank"] is not None
+        ):
+            raise CommandError("--supabase-only requires PROBLEM_BANK_DATABASE_URL.")
+        interval = options["watch"]
+        if interval is None:
+            return self.sync(options)
+        if interval < 1 or not bank_only or options["dry_run"]:
+            raise CommandError("--watch requires a positive interval and a live --supabase-only sync.")
+        while True:
+            close_old_connections()
+            try:
+                self.sync(options)
+            except (CommandError, DatabaseError, PostgreSQLError, ValueError):
+                logger.exception("Problem bank sync failed. Retrying in %s seconds.", interval)
+            time.sleep(interval)
+
+    def sync(self, options):
+        bank_only = options["supabase_only"]
         root = options["root"].resolve()
         if not root.is_dir():
             raise CommandError(f"Problems root does not exist: {root}")
@@ -74,8 +110,7 @@ class Command(BaseCommand):
             for item in manifest.get("problems", [])
             if isinstance(item, dict) and item.get("id")
         }
-        created = updated = 0
-        synced_keys: set[tuple[str, str]] = set()
+        created = updated = unchanged = 0
 
         from modu_math_web.editor.services.content_store import (
             list_content,
@@ -128,7 +163,7 @@ class Command(BaseCommand):
         entries: list[dict[str, Any]] = []
         seen_editor_ids: set[str] = set()
 
-        for paths in list_content(root):
+        for paths in ([] if bank_only else list_content(root)):
             language = paths.dsl_path.relative_to(root).parts[0]
             if language not in {"ko", "uk", "en", "ja", "zh", "km"}:
                 language = "ko"
@@ -137,26 +172,19 @@ class Command(BaseCommand):
             editor_id = source_path.removesuffix("/problem.dsl.py")
             seen_editor_ids.add(editor_id)
             bank_entry = bank_items.get(editor_id) or bank_items.get(source_path)
-            if bank_entry is not None:
-                bundle = bank_entry["artifacts"]
-                updated_at = datetime.fromisoformat(
-                    str(bank_entry["created_at"]).replace("Z", "+00:00")
-                )
-            else:
-                bundle = read_content(paths)
-                artifact_paths = source_files(paths)
-                updated_at = datetime.fromtimestamp(
-                    max(path.stat().st_mtime for path in artifact_paths if path.exists()),
-                    tz=timezone.utc,
-                )
-            entries.append({
+            entry = {
                 "language": language,
                 "prefix": prefix,
                 "source_path": source_path,
                 "parent_rel": paths.dsl_path.parent.relative_to(root).as_posix(),
-                "bundle": bundle,
-                "updated_at": updated_at,
-            })
+                "paths": paths,
+            }
+            if bank_entry is not None:
+                entry["bundle"] = bank_entry["artifacts"]
+                entry["updated_at"] = datetime.fromisoformat(
+                    str(bank_entry["created_at"]).replace("Z", "+00:00")
+                )
+            entries.append(entry)
 
         for editor_id, bank_entry in bank_items.items():
             if editor_id in seen_editor_ids:
@@ -166,7 +194,11 @@ class Command(BaseCommand):
                 continue
             lang = bank_entry["language"] if bank_entry["language"] in {"ko", "uk", "en", "ja", "zh", "km"} else "ko"
             pure = PurePosixPath(rel_source)
-            prefix = pure.name.removesuffix(".dsl.py") if pure.name.endswith(".dsl.py") else bank_entry["problem_id"]
+            prefix = (
+                pure.name.removesuffix(".dsl.py")
+                if pure.name.endswith(".dsl.py") and pure.name != "problem.dsl.py"
+                else bank_entry["problem_id"]
+            )
             entries.append({
                 "language": lang,
                 "prefix": prefix,
@@ -178,14 +210,38 @@ class Command(BaseCommand):
                 ),
             })
 
+        existing_by_key = {}
+        publications_by_path = {}
+        source_paths = [entry["source_path"] for entry in entries]
+        if bank_only:
+            prefixes = {entry["prefix"] for entry in entries}
+            existing = Problem.objects.select_related("publication").filter(
+                Q(problem_id__in=prefixes) | Q(publication__source_path__in=source_paths)
+            )
+            for problem in existing:
+                existing_by_key[problem.problem_id, problem.language] = problem
+                publication = getattr(problem, "publication", None)
+                if publication and publication.source_path:
+                    publications_by_path[publication.source_path] = publication
+
+        seen_keys = set()
         for entry in entries:
             language = entry["language"]
             prefix = entry["prefix"]
-            bundle = entry["bundle"]
+            if "bundle" in entry:
+                bundle = entry["bundle"]
+                updated_at = entry["updated_at"]
+            else:
+                paths = entry["paths"]
+                bundle = read_content(paths)
+                updated_at = datetime.fromtimestamp(
+                    max(path.stat().st_mtime for path in source_files(paths) if path.exists()),
+                    tz=timezone.utc,
+                )
             semantic = dict(bundle.get("semantic") or {})
             problem_id = prefix
             source_path = entry["source_path"]
-            existing_publication = (
+            existing_publication = publications_by_path.get(source_path) if bank_only else (
                 ProblemPublication.objects.filter(source_path=source_path)
                 .select_related("problem")
                 .first()
@@ -193,8 +249,11 @@ class Command(BaseCommand):
             if existing_publication:
                 problem_id = existing_publication.problem.problem_id
                 language = existing_publication.problem.language
+            key = (problem_id, language)
+            if bank_only and key in seen_keys:
+                raise CommandError(f"Duplicate problem id {problem_id} ({language}) in Supabase.")
+            seen_keys.add(key)
             semantic["problem_id"] = problem_id
-            synced_keys.add((problem_id, language))
             metadata = (
                 semantic.get("metadata")
                 if isinstance(semantic.get("metadata"), dict)
@@ -327,7 +386,7 @@ class Command(BaseCommand):
                 "solvable_data": solvable,
                 "layout_data": bundle.get("layout") or {},
                 "renderer_data": bundle.get("renderer") or {},
-                "source_updated_at": entry["updated_at"],
+                "source_updated_at": updated_at,
             }
             if options["dry_run"]:
                 exists = Problem.objects.filter(
@@ -336,7 +395,7 @@ class Command(BaseCommand):
                 updated += int(exists)
                 created += int(not exists)
                 continue
-            previous = (
+            previous = existing_by_key.get(key) if bank_only else (
                 Problem.objects.filter(problem_id=problem_id, language=language)
                 .select_related("publication")
                 .first()
@@ -352,6 +411,16 @@ class Command(BaseCommand):
                 raise CommandError(
                     f"Problem id collision: {problem_id} ({source_path}). Existing source is {previous_publication.source_path}."
                 )
+            if bank_only and previous and all(
+                getattr(previous, field) == value for field, value in defaults.items()
+            ):
+                if previous_publication and previous_publication.source_path == source_path:
+                    if previous_publication.bank_source_present is not True:
+                        ProblemPublication.objects.filter(pk=previous_publication.pk).update(
+                            bank_source_present=True
+                        )
+                unchanged += 1
+                continue
             # Commit each problem before reading/rendering the next one. A
             # catalog-wide transaction holds row locks for the entire import
             # and blocks editor builds until their HTTP workers time out.
@@ -361,22 +430,29 @@ class Command(BaseCommand):
                     language=language,
                     defaults=defaults,
                 )
+                updated += int(not was_created)
                 if was_created:
                     ProblemPublication.objects.create(
                         problem=problem,
                         status=options["new_status"],
                         source_path=source_path,
                         visibility=options["new_visibility"],
+                        bank_source_present=True if bank_only else None,
                     )
+                elif bank_only and previous_publication and previous_publication.source_path == source_path:
+                    ProblemPublication.objects.filter(pk=previous_publication.pk).exclude(
+                        bank_source_present=True
+                    ).update(bank_source_present=True)
             created += int(was_created)
-            updated += int(not was_created)
 
-        # Partial imports/renamed sources must not delete learning history.
-        # Retire records explicitly through ProblemPublication instead.
+        if bank_only and not options["dry_run"]:
+            ProblemPublication.objects.filter(bank_source_present=True).exclude(
+                source_path__in=source_paths
+            ).update(bank_source_present=False)
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Problems synchronized: created={created}, updated={updated}, total={created + updated}"
+                f"Problems synchronized: created={created}, updated={updated}, unchanged={unchanged}, total={created + updated + unchanged}"
                 + (" (dry run)" if options["dry_run"] else "")
             )
         )

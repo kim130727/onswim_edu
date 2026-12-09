@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
 from typing import Any
 
 from django.http import FileResponse, HttpResponse
@@ -53,8 +54,27 @@ def _error(message: str, status: int = 400) -> JsonResponse:
 def problem_publication(request, problem_id):
     from modu_math_web.learning.services.authoring_access import source_publication
     from modu_math_web.learning.platform_serializers import PublicationSerializer
-    from rest_framework.exceptions import NotFound
-    publication = source_publication(resolve_problem_paths(problem_id))
+    from rest_framework.exceptions import NotFound, PermissionDenied
+
+    from modu_math_web.problem_bank.views import _safe_resolve_paths, enabled, repository
+
+    if os.environ.get("PROBLEM_BANK_DATABASE_URL") and enabled(request):
+        from modu_math_web.learning.models import ProblemPublication
+        from modu_math_web.learning.services.problem_access import can_edit
+
+        editor_id, _ = _safe_resolve_paths(problem_id)
+        try:
+            bank_problem = repository().get(editor_id)
+        except FileNotFoundError:
+            raise NotFound("문제은행에서 문제를 찾을 수 없습니다.") from None
+        publication = ProblemPublication.objects.filter(
+            source_path=bank_problem["source_path"].removeprefix("examples/problems/"),
+            bank_source_present=True,
+        ).select_related("problem").first()
+        if publication is not None and not can_edit(request.user, publication.problem):
+            raise PermissionDenied()
+    else:
+        publication = source_publication(resolve_problem_paths(problem_id))
     if publication is None:
         raise NotFound("이 문제는 관리자에게 문제은행 등록을 요청해 주세요.")
     if request.method == "PATCH":

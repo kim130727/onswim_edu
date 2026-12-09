@@ -104,7 +104,7 @@ class PostgresRepository:
                     """
                     SELECT editor_id, problem_id, language, title, problem_type, source_path, current_revision
                     FROM problem_bank.problems
-                    WHERE (%s IS NULL OR language = %s)
+                    WHERE (%s::text IS NULL OR language = %s)
                       AND (%s = '' OR strpos(problem_id, %s) > 0 OR strpos(source_path, %s) > 0
                            OR strpos(title, %s) > 0 OR strpos(problem_type, %s) > 0)
                     ORDER BY editor_id
@@ -193,18 +193,21 @@ class PostgresRepository:
                     SELECT p.editor_id, p.problem_id, p.language, p.source_path, p.title,
                            p.problem_type, r.artifacts, r.created_at
                     FROM problem_bank.problems p
-                    JOIN problem_bank.revisions r
+                    LEFT JOIN problem_bank.revisions r
                         ON r.editor_id = p.editor_id AND r.revision = p.current_revision
                     ORDER BY p.editor_id
                     """
                 )
+                rows = cur.fetchall()
+                if any(row["artifacts"] is None for row in rows):
+                    raise ValueError("A problem bank entry is missing its current revision.")
                 return [
                     {
                         **dict(row),
                         "artifacts": json.loads(row["artifacts"]),
                         "created_at": _iso_utc(row["created_at"]),
                     }
-                    for row in cur.fetchall()
+                    for row in rows
                 ]
 
     def save(

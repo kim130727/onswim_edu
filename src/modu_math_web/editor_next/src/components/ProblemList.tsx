@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { listProblems, type ProblemSummary } from "../api/editorApi";
+import { listProblems, trialMode, type ProblemSummary } from "../api/editorApi";
 import { loadReviewSummary, type ReviewSummary } from "../api/reviewApi";
 import { ReviewTrafficLight } from "../konva_editor/ReviewPanel";
 
@@ -69,22 +69,39 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
 
   useEffect(() => {
     let canceled = false;
+    let refreshing = false;
     setLoading(true);
-    listProblems()
-      .then((response) => {
-        if (canceled) return;
-        setProblems(response.problems);
-        setError(null);
-      })
-      .catch((err: unknown) => {
-        if (canceled) return;
-        setError(String(err));
-      })
-      .finally(() => {
-        if (!canceled) setLoading(false);
-      });
+    const refresh = (initial = false) => {
+      if (refreshing || (!initial && document.hidden)) return;
+      refreshing = true;
+      void listProblems()
+        .then((response) => {
+          if (canceled) return;
+          setProblems(response.problems);
+          setError(null);
+        })
+        .catch((err: unknown) => {
+          if (!canceled && initial) setError(String(err));
+        })
+        .finally(() => {
+          refreshing = false;
+          if (!canceled) setLoading(false);
+        });
+    };
+    refresh(true);
+    const refreshVisible = () => refresh();
+    const interval = trialMode() ? window.setInterval(refreshVisible, 30_000) : undefined;
+    if (interval !== undefined) {
+      window.addEventListener("focus", refreshVisible);
+      document.addEventListener("visibilitychange", refreshVisible);
+    }
     return () => {
       canceled = true;
+      if (interval !== undefined) {
+        window.clearInterval(interval);
+        window.removeEventListener("focus", refreshVisible);
+        document.removeEventListener("visibilitychange", refreshVisible);
+      }
     };
   }, []);
 

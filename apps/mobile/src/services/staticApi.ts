@@ -279,7 +279,7 @@ export class StaticStudentApiClient extends StudentApiClient {
   }
 
   private async fetchJson<T>(relPath: string): Promise<T> {
-    const res = await fetch(this.dataUrl(relPath), { headers: { Accept: "application/json" }, cache: this.review ? "no-store" : "default" });
+    const res = await fetch(this.dataUrl(relPath), { headers: { Accept: "application/json" }, cache: this.review ? "no-store" : "no-cache" });
     if (!res.ok) {
       throw new Error(`정적 문제 데이터를 불러오지 못했습니다. (${res.status})`);
     }

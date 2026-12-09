@@ -82,6 +82,7 @@ class ProblemPublication(models.Model):
         related_name="authored_problems",
     )
     source_path = models.CharField(max_length=512, null=True, blank=True, unique=True)
+    bank_source_present = models.BooleanField(null=True, default=None, editable=False)
     visibility = models.CharField(
         max_length=16,
         default="private",
