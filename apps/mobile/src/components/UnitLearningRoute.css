@@ -1,8 +1,6 @@
 .unit-route {
   min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 0 16px 18px;
+  padding: 0 0 18px;
 }
 .unit-route .unit-route-instructions { margin: 0 0 8px; color: var(--ux-ink-2); }
 .unit-route .u318-stop { grid-template-columns: 48px minmax(0, 1fr); }

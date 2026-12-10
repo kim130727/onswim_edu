@@ -15,7 +15,7 @@ export function GradeCards({ cards, onOpen }: {
 }) {
   return <div className="ux u061 u061-grid">
     {cards.map((card) => <button key={card.key} type="button" className="u061-th"
-      aria-haspopup="dialog" onClick={(event) => onOpen(card.key, event.currentTarget)}>
+      onClick={(event) => onOpen(card.key, event.currentTarget)}>
       <span className="u061-mark" aria-hidden="true">{card.mark}</span>
       <span className="u061-caption"><strong>{card.title}</strong><span>{card.count}</span></span>
     </button>)}

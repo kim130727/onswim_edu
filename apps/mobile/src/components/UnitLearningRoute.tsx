@@ -38,11 +38,18 @@ export function UnitLearningRoute({ stops, instructions, markerLabel, emptyLabel
     const point = drag.current;
     if (!area || !point?.moved) return;
     const bounds = area.getBoundingClientRect();
-    if (point.x >= bounds.left && point.x <= bounds.right && point.y >= bounds.top && point.y <= bounds.bottom) {
-      const edge = 48;
-      const offset = point.y < bounds.top + edge ? point.y - bounds.top - edge
-        : point.y > bounds.bottom - edge ? point.y - bounds.bottom + edge : 0;
-      area.scrollTop += Math.max(-14, Math.min(14, offset * .23));
+    const edge = 48;
+    if (area.scrollHeight > area.clientHeight + 2) {
+      if (point.x >= bounds.left && point.x <= bounds.right && point.y >= bounds.top && point.y <= bounds.bottom) {
+        const offset = point.y < bounds.top + edge ? point.y - bounds.top - edge
+          : point.y > bounds.bottom - edge ? point.y - bounds.bottom + edge : 0;
+        area.scrollTop += Math.max(-14, Math.min(14, offset * .23));
+      }
+    } else {
+      const vh = window.innerHeight || 800;
+      const offset = point.y < edge ? point.y - edge
+        : point.y > vh - edge ? point.y - (vh - edge) : 0;
+      if (offset !== 0) window.scrollBy(0, Math.max(-14, Math.min(14, offset * .23)));
     }
     const active = targetAt(point.x, point.y);
     setMarker((previous) => previous?.x === point.x && previous.y === point.y && previous.active === active

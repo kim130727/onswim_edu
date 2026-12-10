@@ -5,6 +5,7 @@ import { normalizeProblemContent } from "@modu/student-renderer";
 import { App } from "../App";
 import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { PracticeLearningScreen } from "../screens/PracticeLearningScreen";
+import { ProblemLibraryScreen } from "../screens/ProblemLibraryScreen";
 import { StudentApiClient } from "../services/api";
 
 describe("Student React App (auth, session persistence, locale, practice)", () => {
@@ -134,5 +135,52 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     fireEvent.click(screen.getByTestId("logout-btn"));
     expect(await screen.findByText("로그인하고 나의 학습을 시작해요")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("transitions main screen from grade list to unit route without opening a modal dialog", async () => {
+    const api = new StudentApiClient("");
+    vi.spyOn(api, "getStudentClasses").mockResolvedValue([]);
+    vi.spyOn(api, "getProblemCatalog").mockResolvedValue({
+      revision: "r1",
+      goal: { target: 5, completed_ids: [] },
+      grades: [
+        {
+          grade: 3,
+          count: 110,
+          categories: [
+            { key: "unit:1:01:덧셈과 뺄셈", count: 101 },
+            { key: "unit:1:02:평면도형", count: 9 },
+          ],
+        },
+      ],
+    });
+    vi.spyOn(api, "getProblems").mockResolvedValue({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ id: 101, problem_id: "p101", title: "세로셈", grade: 3, category: "unit:1:01:덧셈과 뺄셈" }],
+    });
+
+    render(<ProblemLibraryScreen api={api} locale="ko" active onOpenProblem={() => {}} />);
+
+    const gradeBtn = await screen.findByRole("button", { name: /3학년/ });
+    fireEvent.click(gradeBtn);
+
+    // Main screen switches directly to unit list without a dialog
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "3학년" })).toBeInTheDocument();
+    const unitBtn = screen.getByRole("button", { name: /01단원 · 덧셈과 뺄셈/ });
+    expect(unitBtn).toBeInTheDocument();
+
+    // Selecting a unit transitions to practice types; clicking grade breadcrumb returns to unit route
+    fireEvent.click(unitBtn);
+    expect(await screen.findByRole("heading", { name: /01단원 · 덧셈과 뺄셈/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "3학년" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: /02단원 · 평면도형/ })).toBeInTheDocument();
+
+    // Clicking grade-list breadcrumb returns to grade cards
+    fireEvent.click(screen.getByRole("button", { name: "학년 고르기" }));
+    expect(screen.getByRole("button", { name: /3학년/ })).toBeInTheDocument();
   });
 });
