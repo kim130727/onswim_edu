@@ -265,9 +265,10 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     return () => window.removeEventListener("resize", update);
   }, []);
 
+  const suppressInputs = fieldValues === null;
   const slots = useMemo(
-    () => extractInputSlots(renderer, { suppressInputs: fieldValues === null }),
-    [renderer, fieldValues],
+    () => extractInputSlots(renderer, { suppressInputs }),
+    [renderer, suppressInputs],
   );
   const hasOperatorSlots = useMemo(() => slots.some((s) => s.operatorOnly), [slots]);
   const u406SlotIds = new Set(slots.filter((slot) => !slot.operatorOnly).map((slot) => slot.id).filter(Boolean));
@@ -413,13 +414,20 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
 
   const nearbySlotFontSizes = useMemo(() => {
     const labels = visibleElements.flatMap((element) => {
-      if ((element.type !== "text" && element.type !== "text_box") || element.interaction || !element.text?.trim()) return [];
+      if ((element.type !== "text" && element.type !== "text_box") ||
+        element.interaction?.type === "input" || !element.text?.trim()) return [];
       const attributes = element.attributes ?? {};
       const x = readNumber(attributes.x);
       const y = readNumber(attributes.y);
       const size = readNumber(attributes["font-size"]) ?? 18;
       if (x === null || y === null || size <= 0) return [];
-      return [{ x, y, size, numeric: /^[+−-]?\d[\d ,.]*$/.test(element.text.trim()) }];
+      const box = element.type === "text_box" ? elementVisualBounds(element) : null;
+      return [{
+        x: box ? (box[0] + box[2]) / 2 : x,
+        y: box ? (box[1] + box[3]) / 2 : y,
+        size,
+        numeric: /^[+−-]?\d[\d ,.]*$/.test(element.text.trim()),
+      }];
     });
     return slots.map((slot) => {
       if (slot.operatorOnly || !slot.digitsOnly && !["integer", "decimal", "fraction"].includes(String(slot.inputStyle._value_type))) return undefined;
@@ -436,6 +444,52 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return size;
     });
   }, [visibleElements, slots]);
+
+  const displaySlotRects = useMemo(() => {
+    const artwork = visibleElements.flatMap((element) => {
+      if (!["text", "text_box", "line"].includes(element.type ?? "") || element.interaction?.type === "input") return [];
+      const bounds = elementVisualBounds(element);
+      return bounds ? [bounds] : [];
+    });
+    return slots.map((slot, index) => {
+      const rect = slot.rect;
+      const nearbySize = nearbySlotFontSizes[index];
+      if (!isSingleDigitSlot(slot) || !nearbySize || slot.transform || slot.inputStyle.font_size_mode === "fixed") return rect;
+
+      const fontSize = Math.min(nearbySize, readNumber(slot.inputStyle.max_font_size) ?? nearbySize);
+      const target = Math.ceil(fontSize * 1.16);
+      const right = rect.left + rect.width;
+      const bottom = rect.top + rect.height;
+      let growX = Math.max(0, Math.min((target - rect.width) / 2, rect.left - metrics.originX,
+        metrics.originX + metrics.logicalWidth - right));
+      let growY = Math.max(0, Math.min((target - rect.height) / 2, rect.top - metrics.originY,
+        metrics.originY + metrics.logicalHeight - bottom));
+
+      // Adjacent blanks each get half the available gap. Printed content stays in place.
+      const reserve = (left: number, top: number, nextRight: number, nextBottom: number, share: number) => {
+        const gapX = Math.max(left - right, rect.left - nextRight);
+        const gapY = Math.max(top - bottom, rect.top - nextBottom);
+        if (gapX >= 0 && gapY < growY * share) {
+          growX = Math.max(0, Math.min(growX, (gapX - 2) / share));
+        }
+        if (gapY >= 0 && gapX < growX * share) {
+          growY = Math.max(0, Math.min(growY, (gapY - 2) / share));
+        }
+      };
+      for (const other of slots) {
+        if (other === slot) continue;
+        const box = other.rect;
+        reserve(box.left, box.top, box.left + box.width, box.top + box.height, 2);
+      }
+      for (const bounds of artwork) reserve(...bounds, 1);
+      return {
+        left: rect.left - growX,
+        top: rect.top - growY,
+        width: rect.width + 2 * growX,
+        height: rect.height + 2 * growY,
+      };
+    });
+  }, [metrics, nearbySlotFontSizes, slots, visibleElements]);
 
   const textBoxElements = useMemo(
     () =>
@@ -1237,13 +1291,14 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             const val = slotTexts[index] ?? "";
             const label = translateStudent(locale, "answer", { number: index + 1 });
             const shownValue = fieldForSlot(slot)?.choices.find((choice) => choice.value === val)?.label ?? val;
-            const fontSize = computeSlotFontSize(slot, metrics.scale, [...shownValue].length, nearbySlotFontSizes[index]);
+            const rect = displaySlotRects[index];
+            const fontSize = computeSlotFontSize({ ...slot, rect }, metrics.scale, [...shownValue].length, nearbySlotFontSizes[index]);
             const isDigit = isSingleDigitSlot(slot);
             const inset = slot.operatorOnly ? boundedInputPadding(slot) * metrics.scale : 0;
-            const left = slot.rect.left * metrics.scale + inset;
-            const top = slot.rect.top * metrics.scale + inset;
-            const width = Math.max(8, slot.rect.width * metrics.scale - inset * 2);
-            const height = Math.max(8, slot.rect.height * metrics.scale - inset * 2);
+            const left = rect.left * metrics.scale + inset;
+            const top = rect.top * metrics.scale + inset;
+            const width = Math.max(8, rect.width * metrics.scale - inset * 2);
+            const height = Math.max(8, rect.height * metrics.scale - inset * 2);
             const cssTransform = parseSvgTransformToCss(slot.transform, metrics.scale);
 
             if (slot.operatorOnly) {

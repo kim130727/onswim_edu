@@ -2,6 +2,39 @@ import { expect, test, type Page } from "@playwright/test";
 
 const WIDTHS = [320, 390, 768, 1024, 1440];
 
+test("vertical addition blanks match the printed digit size without touching adjacent cells", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/iframe.html?id=student-problem--vertical-addition-blanks&viewMode=story");
+  const digit = page.locator('[data-canvas-text-box="slot.bot_digit_2.text"] > span');
+  const input = page.getByTestId("renderer-input-slot-4");
+  await expect(digit).toBeVisible();
+  await input.fill("1");
+  const sizes = await input.evaluate((element) => {
+    const cell = element.parentElement!;
+    const previous = document.querySelector('[data-testid="renderer-input-slot-3"]')!.parentElement!;
+    const printed = document.querySelector('[data-canvas-text-box="slot.bot_digit_2.text"]')!;
+    const printedBounds = printed.getBoundingClientRect();
+    const scale = printedBounds.width / (printed as HTMLElement).offsetWidth;
+    const printedFont = parseFloat(getComputedStyle(printed.firstElementChild!).fontSize) * scale;
+    const entered = cell.querySelector(".u026-g")!;
+    const bounds = cell.getBoundingClientRect();
+    return {
+      enteredFont: parseFloat(getComputedStyle(entered).fontSize),
+      printedFont,
+      originalSize: 26 * scale,
+      width: bounds.width,
+      height: bounds.height,
+      precedingGap: bounds.left - previous.getBoundingClientRect().right,
+      centerOffset: Math.abs(bounds.left + bounds.width / 2 - printedBounds.left - printedBounds.width / 2),
+    };
+  });
+  expect(sizes.enteredFont).toBeCloseTo(sizes.printedFont, 1);
+  expect(sizes.width).toBeGreaterThan(sizes.originalSize * 1.2);
+  expect(sizes.height).toBeGreaterThan(sizes.originalSize * 1.2);
+  expect(sizes.precedingGap).toBeGreaterThan(0);
+  expect(sizes.centerOffset).toBeLessThan(1);
+});
+
 const STORIES: Array<{ id: string; label: string; promptFragment: string }> = [
   { id: "student-problem--addition", label: "addition", promptFragment: "알맞은 수" },
   { id: "student-problem--multiplication-choice", label: "multiplication choice", promptFragment: "실제로 나타내는 수" },

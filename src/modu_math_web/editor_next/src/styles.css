@@ -3528,6 +3528,8 @@ input {
 .konva-editor .editor-action-row .toolbar-spacer { display: none; }
 .konva-editor .editor-action-row .answer-review-toggle { margin-left: auto; padding: 2px; }
 .konva-editor .editor-action-row .answer-review-toggle button { height: 26px; padding: 0 10px; font-size: 11px; }
+.konva-editor .editor-action-row button.u438-b { min-height: 0; }
+.konva-editor .editor-action-row .answer-review-toggle .u438-b { box-shadow: none; transform: none; }
 .konva-editor .editor-action-row button.icon-button,
 .konva-editor .editor-action-row .new-file-button,
 .konva-editor .editor-action-row .editor-teacher-link,

@@ -27,6 +27,8 @@ export default { id: "student-problem", title: "학습/문제 화면" } satisfie
 
 export const Addition: StoryObj = problemStory("12.json");
 
+export const VerticalAdditionBlanks: StoryObj = problemStory("3.json");
+
 export const MultiplicationChoice: StoryObj = problemStory("48.json");
 
 export const MapEstimateChoice: StoryObj = problemStory("62.json");

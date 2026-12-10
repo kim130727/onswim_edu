@@ -41,6 +41,16 @@ try {
     return route.fulfill({ json: { problems: [] } });
   });
   await page.goto(base);
+  const modeButtons = page.locator('.answer-review-toggle button');
+  await modeButtons.first().waitFor();
+  const modeRects = await modeButtons.evaluateAll(buttons => buttons.map(button => {
+    const { top, height } = button.getBoundingClientRect();
+    return { top, height };
+  }));
+  for (const rect of modeRects) {
+    assert.equal(rect.height, modeRects[0].height, 'All mode buttons use the same height');
+    assert.equal(rect.top, modeRects[0].top, 'All mode buttons align on the same row');
+  }
   const basicTools = page.getByRole('button', { name: '기본 요소', exact: true });
   const textTool = page.getByRole('button', { name: '글자', exact: true });
   if (!await textTool.isVisible()) await basicTools.click();

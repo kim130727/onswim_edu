@@ -421,7 +421,11 @@ export function computeSlotFontSize(
 
   const hint = slot.maxLength >= 64 ? (type === "integer" ? 3 : 1) : slot.maxLength;
   const characters = Math.max(1, displayLength || (nearbyFontSize === undefined ? hint : 1));
-  const byHeight = Math.max(1, slot.rect.height - 2 * padding) * 0.68;
+  const matchesCanvasDigit = nearbyFontSize !== undefined && slot.digitsOnly && slot.maxLength === 1 &&
+    !slot.operatorOnly && style.font_size_mode !== "fixed";
+  const byHeight = matchesCanvasDigit
+    ? slot.rect.height / 1.12
+    : Math.max(1, slot.rect.height - 2 * padding) * 0.68;
   const byWidth = Math.max(1, slot.rect.width - 2 * padding) / characters / ratio;
   const fitLimit = Math.min(byHeight, byWidth);
 
