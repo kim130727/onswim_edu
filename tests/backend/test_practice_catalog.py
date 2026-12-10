@@ -92,6 +92,25 @@ def test_catalog_and_exact_category_filter_preserve_access(catalog_env):
     )
 
 
+def test_unit_filter_keeps_matching_titles_in_different_semesters_separate(catalog_env):
+    api, _, _, _, _, problems = catalog_env
+    topic = "덧셈과 뺄셈"
+    for semester, problem in enumerate(problems[:2], start=1):
+        problem.problem_id = f"P3_{semester}_01_fixture"
+        problem.catalog_data = {"unit": topic}
+        problem.save(update_fields=["problem_id", "catalog_data"])
+
+    response = api.get("/api/v1/problems/catalog/", {"scope": "public"})
+    assert response.data["grades"][0]["units"] == [
+        {"key": f"unit:1:01:{topic}", "count": 1},
+        {"key": f"unit:2:01:{topic}", "count": 1},
+    ]
+    response = api.get("/api/v1/problems/", {
+        "scope": "public", "grade": 3, "category": f"unit:2:01:{topic}",
+    })
+    assert [row["id"] for row in response.data["results"]] == [problems[1].pk]
+
+
 def test_daily_goal_counts_unique_correct_free_practice_in_kst(catalog_env):
     api, student, teacher, profile, _, problems = catalog_env
     now = datetime(2026, 11, 19, 1, tzinfo=timezone.utc)

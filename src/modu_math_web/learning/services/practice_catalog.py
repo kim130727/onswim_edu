@@ -1,5 +1,6 @@
 """Permission-filtered level cards and a student's daily practice goal."""
 
+import re
 from collections import defaultdict
 from zoneinfo import ZoneInfo
 
@@ -18,14 +19,34 @@ def category_key(catalog):
     ).strip()
 
 
+def unit_category(catalog, problem_id):
+    code = re.match(r"^P\d+_([12])_(\d{2})_", problem_id or "")
+    semester = str(catalog.get("semester") or (code[1] if code else "")).strip()[:1]
+    number = str(catalog.get("unitNumber") or catalog.get("unit_number") or (code[2] if code else ""))
+    topic = category_key(catalog)
+    if semester in {"1", "2"} and number.isdecimal() and topic:
+        return f"unit:{semester}:{int(number):02d}:{topic}"
+    return f"unit:other:{topic}"
+
+
 def practice_catalog(queryset, user):
     levels = defaultdict(lambda: defaultdict(int))
-    for grade, catalog in queryset.values_list("grade", "catalog_data"):
+    units = defaultdict(lambda: defaultdict(int))
+    for grade, catalog, problem_id in queryset.values_list("grade", "catalog_data", "problem_id"):
         levels[grade][category_key(catalog)] += 1
+        units[grade][unit_category(catalog, problem_id)] += 1
     grades = [
         {
             "grade": grade,
             "count": sum(categories.values()),
+            **(
+                {"units": [
+                    {"key": key, "count": count}
+                    for key, count in sorted(units[grade].items())
+                ]}
+                if any(not key.startswith("unit:other:") for key in units[grade])
+                else {}
+            ),
             "categories": [
                 {"key": key, "count": count}
                 for key, count in sorted(categories.items())

@@ -5,6 +5,8 @@ import {
   normalizeProblemContent,
   normalizeSubmissionAnswer,
   StudentFeedbackPill,
+  ProgressButton,
+  RocketBackToTop,
   StudentProblemView,
   translateStudent,
   type ChoiceOption,
@@ -274,6 +276,7 @@ export function ReactStudentPreview({
   const frame = useRef<HTMLFormElement>(null);
   const actionBar = useRef<HTMLDivElement>(null);
   const [answer, setAnswer] = useState<unknown>(null);
+  const previewScroll = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [grading, setGrading] = useState<GradingResultModel | null>(null);
   const submissionInProgress = useRef(false);
@@ -549,7 +552,7 @@ export function ReactStudentPreview({
                 </div>
               ) : (
                 <>
-                  <div className="student-preview-scroll">
+                  <div className="student-preview-scroll" ref={previewScroll}>
                     <div
                       className="modu-solve-card student-preview-body"
                       data-testid="react-student-preview-body"
@@ -578,14 +581,16 @@ export function ReactStudentPreview({
                             testId="preview-grading-feedback"
                           />
                         )}
-                        <button
+                        <ProgressButton
                           type="submit"
                           className="modu-action-btn primary student-preview-submit-btn"
                           data-testid="preview-submit-btn"
                           disabled={!canSubmit}
+                busy={submitting} done={grading?.correct != null}
+                busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
                         >
-                          {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
-                        </button>
+                          {translateStudent(locale, "send")}
+                        </ProgressButton>
                         <button
                           type="button"
                           className="modu-action-btn student-preview-reset-btn"
@@ -600,6 +605,7 @@ export function ReactStudentPreview({
                       </div>
                     </div>
                   </div>
+                  <RocketBackToTop key={item.revision} scrollRef={previewScroll} label={locale === "uk" ? "На початок" : "맨 위로"} />
                 </>
               )}
             </form>
@@ -664,7 +670,7 @@ export function ReactStudentPreview({
               busy={reviewBusy}
               onAction={(action) => void handleWorkflowAction(action)}
             />
-            <form className="student-preview-review-form" onSubmit={(event) => { void handleSaveReview(event); }}>
+            <form className="student-preview-review-form ux u295" onSubmit={(event) => { void handleSaveReview(event); }}>
               <fieldset className="student-preview-verdict-fieldset">
                 <legend>문항 판정</legend>
                 <div className="student-preview-verdicts">
@@ -705,13 +711,12 @@ export function ReactStudentPreview({
               {reviewStatus && <p className="student-preview-review-status" role="status">{reviewStatus}</p>}
               {reviewError && <p className="student-preview-review-error" role="alert">{reviewError}</p>}
               <div className="student-preview-answer-actions">
-                <button
+                <ProgressButton
                   type="submit"
                   className="primary student-preview-fill-btn"
                   disabled={(!canSaveReview && !hasUnsavedChanges) || reviewBusy}
-                >
-                  {reviewBusy ? "저장 중…" : "저장하고 화면 반영"}
-                </button>
+            busy={reviewBusy} done={reviewStatus.includes("검토 저장 완료") && !reviewError}
+            busyLabel="저장 중…" doneLabel="검토 저장 완료">저장하고 화면 반영</ProgressButton>
               </div>
             </form>
           </section>

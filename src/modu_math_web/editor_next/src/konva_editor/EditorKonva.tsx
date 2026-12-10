@@ -1724,7 +1724,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   );
 
   const saveAndBuildCurrentProblemUnified = useCallback(async () => {
-    await saveAllChanges({ forceBuild: true });
+    return saveAllChanges({ forceBuild: true });
   }, [saveAllChanges]);
 
   const editorPanel = (<>
@@ -1800,7 +1800,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onAddSelectedAsCanvasChoice={addSelectedAsCanvasChoice}
           hasCanvasSelection={selectedShapeIds.length > 0}
           onChange={changeAnswerSettings}
-          onSave={override => { void saveAllChanges({ reviewOverride: override }); }}
+          onSave={override => saveAllChanges({ reviewOverride: override })}
           busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
           feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 변경" : ""}
           onSelect={ids => { setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
@@ -1965,6 +1965,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         studentPreviewMode={studentPreviewOpen}
         reviewAdminMode={reviewAdminOpen}
         studentPreviewLabel={previewLabel}
+        studentPreviewSaving={needsPreviewBuild && saveRetry.current?.mode === "preview" && (saveStatus === "saving" || saveStatus === "building")}
         studentPreviewDisabled={trialWithoutProblem || !!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
         onAnswerReviewModeChange={changeAnswerReviewMode}
         onReviewAdminModeChange={(enabled) => {
@@ -2292,7 +2293,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               unit={answerBindingOptions.find((option) => option.unit)?.unit}
               syncPanel={<AnswerReviewSyncPanel key={selectedProblemId} problemId={selectedProblemId} parentBusy={saveStatus === "saving" || saveStatus === "building"} />}
               onChange={changeAnswerSettings}
-              onSave={(override) => { void saveAllChanges({ reviewOverride: override }); }}
+              onSave={override => saveAllChanges({ reviewOverride: override })}
               busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
               feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 수정" : saveStatus === "built" ? "저장 및 Build 완료" : ""}
               onSelect={(ids) => { setAnswerReviewMode(false); setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}

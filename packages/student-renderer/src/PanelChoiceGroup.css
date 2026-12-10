@@ -309,3 +309,14 @@
     transform: none;
   }
 }
+.u019.u015 .u015-opt.u019-chip { border-radius: 999px; min-height: var(--mm-touch-min, 48px); }
+.u019.u015 .is-stacked .u015-opt.u019-chip { border-radius: 18px; }
+.u019.u015 .u015-frame { border-radius: 999px; }
+.u019.u015 .is-stacked .u015-frame { border-radius: 18px; }
+.u019.u015 .u015-opt.u019-chip:active:not(:disabled) { transform: scale(.94); }
+.u019.u015 .u015-opt.u019-chip[aria-pressed="true"] { background: var(--ux-accent); color: var(--ux-accent-ink); }
+.u019.u015 .u015-opt.u019-chip[aria-pressed="true"] :is(.u019-chk, .u015-marker) { color: inherit; }
+.u019.u015 .u015-opt.u019-chip[aria-pressed="true"] .u015-num {
+  color: var(--ux-accent);
+  background: var(--ux-surface);
+}

@@ -1,3 +1,4 @@
+import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type ShapePreset =
@@ -92,6 +93,7 @@ interface KonvaToolbarProps {
   studentPreviewMode: boolean;
   reviewAdminMode?: boolean;
   studentPreviewLabel: string;
+  studentPreviewSaving?: boolean;
   studentPreviewDisabled?: boolean;
   onAnswerReviewModeChange: (enabled: boolean) => void;
   onStudentPreviewModeChange: (enabled: boolean) => void;
@@ -121,7 +123,7 @@ interface KonvaToolbarProps {
   onDeleteSelected: () => void;
   onRefreshJson: () => void;
   onSave: () => void;
-  onSaveAndBuild: () => void;
+  onSaveAndBuild: () => Promise<boolean>;
   onBuild: () => void;
   onNewFile: () => void;
   canUndo?: boolean;
@@ -601,9 +603,12 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         >
           정답 검수
         </button>
-        <button
+        <ProgressButton
           type="button"
           title="실제 학생 앱 화면에서 풀어보기"
+          busy={props.studentPreviewSaving}
+          busyLabel="저장하고 화면 반영하는 중…"
+          doneLabel="화면 반영 완료"
           className={props.studentPreviewMode && !props.reviewAdminMode ? "active preview" : ""}
           aria-pressed={props.studentPreviewMode && !props.reviewAdminMode}
           disabled={props.studentPreviewDisabled}
@@ -613,7 +618,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           }}
         >
           {props.studentPreviewLabel}
-        </button>
+        </ProgressButton>
         {props.onReviewAdminModeChange && (
           <button
             type="button"
@@ -677,7 +682,11 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           ))}
         </select>
       )}
-      <IconButton label="저장하고 화면 반영" icon="saveBuild" onClick={props.onSaveAndBuild} disabled={props.busy} primary />
+      <ProgressButton type="button" className="icon-button primary" title="저장하고 화면 반영"
+        aria-label="저장하고 화면 반영" task={props.onSaveAndBuild} disabled={props.busy}
+        busyLabel="저장 중…" doneLabel="저장 및 화면 반영 완료">
+        <ToolbarIcon name="saveBuild" /><span>저장하고 화면 반영</span>
+      </ProgressButton>
       {props.inspectorControl}
       </header>
       {props.studentPreviewMode || props.reviewAdminMode ? null : (

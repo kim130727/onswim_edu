@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { translateStudent, type StudentLocale } from "@modu/student-renderer";
+import { AuthField, translateStudent, type StudentLocale } from "@modu/student-renderer";
 import { ApiError, type AuthUser, type StudentApiClient } from "../services/api";
 
 export interface AuthScreenProps {
@@ -65,13 +65,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ api, locale, notice, onA
       <div className="student-auth-card">
         <div className="student-auth-brand">
           <h1>{translateStudent(locale, "appName")}</h1>
-          <p>{translateStudent(locale, "login")}</p>
+          <p>{translateStudent(locale, mode === "login" ? "login" : "authTabRegister")}</p>
         </div>
 
         <div className="student-auth-tabs" role="tablist">
           <button
             type="button"
             role="tab"
+            disabled={busy}
             aria-selected={mode === "login"}
             className={mode === "login" ? "active" : ""}
             onClick={() => {
@@ -84,6 +85,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ api, locale, notice, onA
           <button
             type="button"
             role="tab"
+            disabled={busy}
             aria-selected={mode === "register"}
             className={mode === "register" ? "active" : ""}
             onClick={() => {
@@ -106,10 +108,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ api, locale, notice, onA
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="student-auth-form">
-          <label>
-            <span>{translateStudent(locale, "authUsername")}</span>
-            <input
+        <form onSubmit={handleSubmit} className="student-auth-form student-lucian-auth-form">
+          <AuthField label={translateStudent(locale, "authUsername")}
               type="text"
               autoComplete="username"
               value={username}
@@ -117,24 +117,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ api, locale, notice, onA
               disabled={busy}
               required
             />
-          </label>
 
           {mode === "register" && (
-            <label>
-              <span>{translateStudent(locale, "authEmail")}</span>
-              <input
+            <AuthField label={translateStudent(locale, "authEmail")}
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={busy}
               />
-            </label>
           )}
 
-          <label>
-            <span>{translateStudent(locale, "authPassword")}</span>
-            <input
+          <AuthField key={mode} label={translateStudent(locale, "authPassword")} showPasswordLabel={locale === "uk" ? "Показати пароль" : "비밀번호 보기"}
               type="password"
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               value={password}
@@ -142,13 +136,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ api, locale, notice, onA
               disabled={busy}
               required
             />
-          </label>
 
           {mode === "register" && (
             <>
-              <label>
-                <span>{translateStudent(locale, "authConfirmPassword")}</span>
-                <input
+              <AuthField label={translateStudent(locale, "authConfirmPassword")} showPasswordLabel={locale === "uk" ? "Показати пароль" : "비밀번호 보기"}
                   type="password"
                   autoComplete="new-password"
                   value={confirmPassword}
@@ -156,16 +147,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ api, locale, notice, onA
                   disabled={busy}
                   required
                 />
-              </label>
-              <label>
-                <span>{translateStudent(locale, "invite")}</span>
-                <input
+              <AuthField label={translateStudent(locale, "invite")}
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                   disabled={busy}
                 />
-              </label>
             </>
           )}
 

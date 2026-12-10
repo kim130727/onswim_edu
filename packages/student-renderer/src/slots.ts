@@ -396,6 +396,7 @@ export function computeSlotFontSize(
   slot: InputSlot,
   scale: number,
   displayLength: number,
+  nearbyFontSize?: number,
 ): number {
   const style = slot.inputStyle;
   const authoredSize = readNumber(style.font_size);
@@ -419,7 +420,7 @@ export function computeSlotFontSize(
               : 0.7;
 
   const hint = slot.maxLength >= 64 ? (type === "integer" ? 3 : 1) : slot.maxLength;
-  const characters = Math.max(1, Math.max(displayLength, hint));
+  const characters = Math.max(1, displayLength || (nearbyFontSize === undefined ? hint : 1));
   const byHeight = Math.max(1, slot.rect.height - 2 * padding) * 0.68;
   const byWidth = Math.max(1, slot.rect.width - 2 * padding) / characters / ratio;
   const fitLimit = Math.min(byHeight, byWidth);
@@ -427,7 +428,8 @@ export function computeSlotFontSize(
   const preferred =
     style.font_size_mode === "fixed" && authoredSize !== null
       ? authoredSize
-      : Math.max(minSize ?? 14, Math.min(maxSize ?? 52, fitLimit + adjustment));
+      : Math.max(nearbyFontSize === undefined ? (minSize ?? 14) : 1,
+          Math.min(maxSize ?? 52, (nearbyFontSize ?? fitLimit) + adjustment));
 
   return Math.max(1, Math.min(preferred, Math.max(1, fitLimit))) * scale;
 }

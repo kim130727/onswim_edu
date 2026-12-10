@@ -1,3 +1,4 @@
+import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState } from "react";
 import { listProblems, syncAnswerReviews, type AnswerReviewSyncResult } from "../api/editorApi";
 
@@ -52,7 +53,7 @@ export function AnswerReviewSyncPanel({ problemId, parentBusy }: {
           {languages.map((language) => <label key={language}><input type="checkbox" checked={chosen.includes(language)} onChange={(event) => setChosen((current) => event.target.checked ? [...current, language] : current.filter((item) => item !== language))} />{languageNames[language] ?? language}</label>)}
         </fieldset>
         <p>대상 {chosen.length}개 언어의 저장된 검수 설정을 다시 적용합니다. 정답 연결이나 번역이 불명확한 언어는 적용하지 않고 알려드립니다.</p>
-        <button type="button" disabled={busy || parentBusy || !chosen.length} onClick={() => void apply()}>{busy ? "언어별 저장·빌드 중…" : "선택 언어 다시 적용"}</button>
+        <ProgressButton type="button" disabled={busy || parentBusy || !chosen.length} busy={busy} done={results.length > 0 && results.every(result => result.status === "success")} busyLabel="저장 중…" doneLabel="저장 완료" onClick={() => void apply()}>선택 언어 다시 적용</ProgressButton>
       </>}
       {error && <p role="alert">{error}</p>}
       <div aria-live="polite">{results.map((result) => <div key={result.language} className="placement-sync-result">

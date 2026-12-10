@@ -1,3 +1,4 @@
+import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState } from "react";
 import { listProblems, syncTextPlacements, type PlacementSyncResult } from "../api/editorApi";
 import type { EditorShape } from "../types/editorShape";
@@ -75,7 +76,7 @@ export function PlacementSyncPanel({ problemId, shapes, selectedIds, onSave }: P
           {languages.map((language) => <label key={language}><input type="checkbox" checked={chosen.includes(language)} onChange={(event) => setChosen((current) => event.target.checked ? [...current, language] : current.filter((item) => item !== language))} />{languageNames[language] ?? language}</label>)}
         </fieldset>
         <p>글자 {placements.length}개 · 대상 {chosen.length}개 언어. 대상의 기존 표시 위치를 덮어씁니다. 현재 문항의 수정 사항도 저장합니다.</p>
-        <button type="button" disabled={busy || !placements.length || !chosen.length} onClick={() => void apply()}>{busy ? "언어별 저장·빌드 중…" : "다국어에 적용"}</button>
+        <ProgressButton type="button" disabled={busy || !placements.length || !chosen.length} busy={busy} done={results.length > 0 && results.every(result => result.status === "success")} busyLabel="저장 중…" doneLabel="저장 완료" onClick={() => void apply()}>다국어에 적용</ProgressButton>
       </>}
       {error && <p role="alert">{error}</p>}
       <div aria-live="polite">

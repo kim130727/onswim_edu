@@ -261,6 +261,13 @@ export function gradeStaticAnswer(answer: Record<string, unknown> | undefined, s
   return false;
 }
 
+function unitCategory(problem: ProblemListItem): string {
+  const course = /^P\d+_([12])_(\d{2})_/.exec(problem.problem_id ?? "");
+  return problem.unit_category ?? (course && problem.category
+    ? `unit:${course[1]}:${course[2]}:${problem.category}`
+    : `unit:other:${problem.category ?? ""}`);
+}
+
 export class StaticStudentApiClient extends StudentApiClient {
   private readonly catalogCache = new Map<string, StaticCatalogFile>();
   private readonly listCache = new Map<string, ProblemListItem[]>();
@@ -298,6 +305,19 @@ export class StaticStudentApiClient extends StudentApiClient {
     return [];
   }
 
+  private async problemList(lang: StudentLocale): Promise<ProblemListItem[]> {
+    let all = this.listCache.get(lang);
+    if (!all) {
+      try {
+        all = await this.fetchJson<ProblemListItem[]>(`problems-${lang}.json`);
+      } catch {
+        all = [];
+      }
+      this.listCache.set(lang, all);
+    }
+    return all;
+  }
+
   override async getProblemCatalog(params: {
     scope: "public" | "class";
     language: StudentLocale;
@@ -313,10 +333,25 @@ export class StaticStudentApiClient extends StudentApiClient {
       }
       this.catalogCache.set(lang, cached);
     }
-    const total = cached.grades.reduce((sum, g) => sum + g.count, 0);
+    const all = cached.grades.some((g) => !g.units) ? await this.problemList(lang) : [];
+    const grades = cached.grades.map((grade) => {
+      if (grade.units) return grade;
+      const units = new Map<string, number>();
+      for (const problem of all) {
+        if (String(problem.grade ?? "") !== String(grade.grade ?? "")) continue;
+        const key = unitCategory(problem);
+        units.set(key, (units.get(key) ?? 0) + 1);
+      }
+      return [...units.keys()].some((key) => !key.startsWith("unit:other:")) ? {
+        ...grade,
+        units: [...units].sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, count]) => ({ key, count })),
+      } : grade;
+    });
+    const total = grades.reduce((sum, g) => sum + g.count, 0);
     return {
       revision: cached.revision || "static",
-      grades: cached.grades,
+      grades,
       goal: {
         target: Math.min(5, total),
         completed_ids: readCompletedIds(),
@@ -333,15 +368,7 @@ export class StaticStudentApiClient extends StudentApiClient {
     category?: string | null;
   }): Promise<PaginatedProblemsResponse> {
     const lang = params.language || "ko";
-    let all = this.listCache.get(lang);
-    if (!all) {
-      try {
-        all = await this.fetchJson<ProblemListItem[]>(`problems-${lang}.json`);
-      } catch {
-        all = [];
-      }
-      this.listCache.set(lang, all);
-    }
+    const all = await this.problemList(lang);
 
     let filtered = all;
     if (params.grade !== undefined && params.grade !== null && params.grade !== "") {
@@ -352,7 +379,7 @@ export class StaticStudentApiClient extends StudentApiClient {
       }
     }
     if (params.category !== undefined && params.category !== null) {
-      filtered = filtered.filter((p) => (p.category ?? "") === params.category);
+      filtered = filtered.filter((p) => (params.category?.startsWith("unit:") ? unitCategory(p) : p.category ?? "") === params.category);
     }
 
     const page = Math.max(1, params.page ?? 1);

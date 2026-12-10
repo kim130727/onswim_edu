@@ -900,7 +900,7 @@ body,
   gap: var(--mm-p-space-3);
 }
 
-.student-auth-form label {
+.student-auth-form:not(.student-lucian-auth-form) label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -909,7 +909,7 @@ body,
   color: var(--mm-color-text-secondary);
 }
 
-.student-auth-form input {
+.student-auth-form:not(.student-lucian-auth-form) input {
   min-height: var(--mm-touch-min);
   padding: var(--mm-p-space-2) var(--mm-p-space-3);
   border-radius: var(--mm-input-radius);

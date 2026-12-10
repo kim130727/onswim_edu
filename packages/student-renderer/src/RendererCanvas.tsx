@@ -411,6 +411,32 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     return [...visible].sort((a, b) => elementRenderPriority(a) - elementRenderPriority(b));
   }, [renderer.elements]);
 
+  const nearbySlotFontSizes = useMemo(() => {
+    const labels = visibleElements.flatMap((element) => {
+      if ((element.type !== "text" && element.type !== "text_box") || element.interaction || !element.text?.trim()) return [];
+      const attributes = element.attributes ?? {};
+      const x = readNumber(attributes.x);
+      const y = readNumber(attributes.y);
+      const size = readNumber(attributes["font-size"]) ?? 18;
+      if (x === null || y === null || size <= 0) return [];
+      return [{ x, y, size, numeric: /^[+−-]?\d[\d ,.]*$/.test(element.text.trim()) }];
+    });
+    return slots.map((slot) => {
+      if (slot.operatorOnly || !slot.digitsOnly && !["integer", "decimal", "fraction"].includes(String(slot.inputStyle._value_type))) return undefined;
+      const midX = slot.rect.left + slot.rect.width / 2;
+      const midY = slot.rect.top + slot.rect.height / 2;
+      let best = Infinity;
+      let size: number | undefined;
+      for (const label of labels) {
+        const distance = Math.hypot(label.x - midX, (label.y - midY) * 1.5) * (label.numeric ? 1 : 2);
+        if (distance >= best) continue;
+        best = distance;
+        size = label.size;
+      }
+      return size;
+    });
+  }, [visibleElements, slots]);
+
   const textBoxElements = useMemo(
     () =>
       visibleElements.filter(
@@ -1211,7 +1237,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             const val = slotTexts[index] ?? "";
             const label = translateStudent(locale, "answer", { number: index + 1 });
             const shownValue = fieldForSlot(slot)?.choices.find((choice) => choice.value === val)?.label ?? val;
-            const fontSize = computeSlotFontSize(slot, metrics.scale, [...shownValue].length);
+            const fontSize = computeSlotFontSize(slot, metrics.scale, [...shownValue].length, nearbySlotFontSizes[index]);
             const isDigit = isSingleDigitSlot(slot);
             const inset = slot.operatorOnly ? boundedInputPadding(slot) * metrics.scale : 0;
             const left = slot.rect.left * metrics.scale + inset;
@@ -1258,7 +1284,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               );
             }
 
-            const hAlign = String(slot.inputStyle.horizontal_align ?? "center");
+            const hAlign = kindForSlot(slot) === "text" ? String(slot.inputStyle.horizontal_align ?? "center") : "center";
             const fontWeight = readNumber(slot.inputStyle.font_weight) ?? 700;
             const position: React.CSSProperties = {
               position: "absolute",

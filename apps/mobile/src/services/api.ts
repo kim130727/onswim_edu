@@ -33,6 +33,7 @@ export interface CatalogGrade {
   grade: number | string | null;
   count: number;
   categories: CatalogCategory[];
+  units?: CatalogCategory[];
 }
 
 export interface ProblemCatalogResponse {
@@ -51,6 +52,7 @@ export interface ProblemListItem {
   owner_name?: string;
   grade?: number | string | null;
   category?: string;
+  unit_category?: string;
 }
 
 export interface PaginatedProblemsResponse {

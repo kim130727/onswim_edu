@@ -1,3 +1,4 @@
+// Lucian UX/UI Prompt #026 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#026
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type Konva from "konva";
@@ -1656,8 +1657,11 @@ function AnswerSlotOverlay({
   reviewMode: boolean;
   highlighted?: boolean;
 }) {
-  const bounds = paddedRect(shapeBounds(shape), reviewMode ? 5 : 2);
   if (!shape.interaction) return null;
+  const input = shape.interaction.type === "input";
+  const originalBounds = shapeBounds(shape);
+  const bounds = input ? originalBounds : paddedRect(originalBounds, reviewMode ? 5 : 2);
+  const radius = input ? Math.min(14, bounds.width * .26, bounds.height * .26) : 4;
   if (reviewMode && review) {
     const colors = answerReviewColors(review.status);
     const isChoice = shape.interaction.role === "choice";
@@ -1676,14 +1680,14 @@ function AnswerSlotOverlay({
           strokeWidth={2}
           dash={review.status === "inferred" ? [6, 4] : undefined}
           fill={colors.fill}
-          cornerRadius={4}
+          cornerRadius={radius}
           listening={false}
         />
         <Text
           x={bounds.x}
-          y={bounds.y + Math.max(0, (bounds.height - fontSize * 1.15) / 2)}
+          y={bounds.y}
           width={bounds.width}
-          height={Math.max(bounds.height, fontSize * 1.2)}
+          height={bounds.height}
           text={value}
           fontFamily={KONVA_PREVIEW_FONT_FAMILY}
           fontSize={fontSize}
@@ -1726,11 +1730,11 @@ function AnswerSlotOverlay({
         y={bounds.y}
         width={bounds.width}
         height={bounds.height}
-        stroke={highlighted ? "#4338ca" : "#2563eb"}
+        stroke={highlighted ? "#4338ca" : input ? "#a8bcaf" : "#2563eb"}
         strokeWidth={highlighted ? 2.2 : 1.2}
-        dash={highlighted ? undefined : [5, 4]}
-        fill={highlighted ? "rgba(67, 56, 202, 0.14)" : "rgba(37, 99, 235, 0.05)"}
-        cornerRadius={3}
+        dash={highlighted || input ? undefined : [5, 4]}
+        fill={highlighted ? "rgba(67, 56, 202, 0.14)" : input ? "#ffffff" : "rgba(37, 99, 235, 0.05)"}
+        cornerRadius={radius}
         listening={false}
       />
       {orderLabel ? (

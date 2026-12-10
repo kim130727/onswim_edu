@@ -1,3 +1,4 @@
+import { ProgressButton } from "../../../../../packages/student-renderer/src/ProgressButton";
 import { useState } from "react";
 import { TeacherApi } from "./api";
 import { Field, Failure, Loading, useLoad } from "./components";
@@ -14,6 +15,7 @@ const api = new TeacherApi();
 export function PublicationForm({ value, save, busy, footer }: { value: Publication; save: (value: Publication) => Promise<void>; busy?: boolean; footer?: React.ReactNode }) {
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const classes = useLoad(signal => api.all<Classroom>("/api/v1/classes/", signal), []);
   const disabled = busy || saving;
@@ -22,7 +24,7 @@ export function PublicationForm({ value, save, busy, footer }: { value: Publicat
     class: "선택한 클래스에서 가입이 승인된 학생만 자유롭게 풀 수 있어요.",
     public: "클래스 가입 없이 모든 학생이 문제를 찾아 풀 수 있어요. 작성자 이름과 출처가 함께 표시돼요.",
   };
-  return <form className="publication-form" onSubmit={async e => { e.preventDefault(); if (disabled) return; setSaving(true); setError(""); try { await save({ ...draft, classroom_ids: draft.visibility === "class" ? draft.classroom_ids : [], allow_classroom_use: draft.visibility === "public" && draft.allow_classroom_use }); } catch (err) { setError(err instanceof Error ? err.message : "저장하지 못했습니다."); } finally { setSaving(false); } }}>
+  return <form className="publication-form" onSubmit={async e => { e.preventDefault(); if (disabled) return; setSaving(true); setSaved(false); setError(""); try { await save({ ...draft, classroom_ids: draft.visibility === "class" ? draft.classroom_ids : [], allow_classroom_use: draft.visibility === "public" && draft.allow_classroom_use }); setSaved(true); } catch (err) { setError(err instanceof Error ? err.message : "저장하지 못했습니다."); } finally { setSaving(false); } }}>
     <h3>문제 공개 범위</h3>
     <p className="info-note">공개 문제를 과제로 배정해도 문제는 공개 상태를 유지합니다. 과제와 학생의 제출 답안·성적은 담당 선생님과 배정받은 학생 본인만 확인할 수 있습니다.</p>
     <div className="visibility-options" role="radiogroup" aria-label="공개 범위">{Object.entries(visibilityLabels).map(([key, label]) => <label key={key} className={draft.visibility === key ? "active" : ""}><input type="radio" name="visibility" value={key} checked={draft.visibility === key} disabled={disabled} onChange={() => setDraft({ ...draft, visibility: key })} /><strong>{label}</strong><span>{descriptions[key]}</span></label>)}</div>
@@ -34,7 +36,7 @@ export function PublicationForm({ value, save, busy, footer }: { value: Publicat
     {draft.visibility !== "private" && <label className="sharing-check"><input type="checkbox" required disabled={disabled} checked={draft.rights_confirmed} onChange={e => setDraft({ ...draft, rights_confirmed: e.target.checked })} />직접 만든 문제이거나 선택한 범위로 공유할 권한이 있습니다.</label>}
     <p className="info-note">공개 범위를 줄이면 새로운 조회와 사용이 제한됩니다. 이미 배정한 과제와 학생의 학습 기록은 유지됩니다.</p>
     {error && <p role="alert" className="form-error">{error}</p>}
-    <footer>{footer}<button className="primary" disabled={disabled || (draft.visibility === "class" && (classes.loading || !!classes.error || !draft.classroom_ids.length))}>{saving ? "저장 중…" : "공개 설정 저장"}</button></footer>
+    <footer>{footer}<ProgressButton className="primary" busy={saving} done={saved} busyLabel="저장 중…" doneLabel="공개 설정 저장 완료" disabled={disabled || (draft.visibility === "class" && (classes.loading || !!classes.error || !draft.classroom_ids.length))}>공개 설정 저장</ProgressButton></footer>
   </form>;
 }
 

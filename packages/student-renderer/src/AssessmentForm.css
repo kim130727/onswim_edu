@@ -1,0 +1,46 @@
+/* Lucian UX/UI Prompt #295 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#295 */
+.u295 {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ux-line);
+  border-radius: 18px;
+  background: var(--ux-surface);
+  box-shadow: 0 12px 24px -20px var(--ux-shadow-strong);
+}
+
+.u295 :is(.test-review-verdicts, .student-preview-verdicts, .review-verdict-picker-grp) {
+  border-radius: 12px;
+  background: var(--ux-surface-2);
+  padding: 4px;
+  gap: 4px;
+}
+
+.u295 :is(.test-review-verdicts, .student-preview-verdicts, .review-verdict-picker-grp) label {
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 9px;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+
+.u295 :is(.test-review-verdicts, .student-preview-verdicts, .review-verdict-picker-grp) label:has(:checked) {
+  box-shadow: inset 0 0 0 1px var(--ux-line-2), 0 1px 4px -1px var(--ux-shadow-strong);
+}
+
+.u295 textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--ux-surface-2);
+  transition: box-shadow .2s, background .2s;
+}
+
+.u295 textarea:focus {
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 3px var(--ux-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u295 *, .u295 *::before, .u295 *::after { animation: none !important; transition: none !important; }
+}

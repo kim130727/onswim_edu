@@ -1,3 +1,4 @@
+import { AuthField, ProgressButton, RocketBackToTop } from "@modu/student-renderer";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeProblemContent, type StudentProblemContent } from "@modu/student-renderer";
@@ -413,10 +414,10 @@ function ReviewLogin({ client, settingPassword, onPasswordSet }: {
 
   return <form className="test-review-card test-review-login" onSubmit={(event) => { event.preventDefault(); void authenticate(); }}>
     <h1>{settingPassword ? "검토 계정 비밀번호 설정" : "검토자 로그인"}</h1>
-    {!settingPassword && <label>이메일<input type="email" autoComplete="username" value={email}
-      onChange={(event) => setEmail(event.target.value)} required /></label>}
-    <label>비밀번호<input type="password" autoComplete={settingPassword ? "new-password" : "current-password"}
-      minLength={settingPassword ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+    {!settingPassword && <AuthField label="이메일" type="email" autoComplete="username" value={email}
+      onChange={(event) => setEmail(event.target.value)} disabled={busy} required />}
+    <AuthField label="비밀번호" type="password" autoComplete={settingPassword ? "new-password" : "current-password"}
+      minLength={settingPassword ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required />
     <button className="student-btn primary" disabled={busy}>{settingPassword ? "비밀번호 저장" : "로그인"}</button>
     {!settingPassword && <button type="button" className="student-btn" disabled={busy} onClick={() => void authenticate(true)}>비밀번호 재설정 메일 받기</button>}
     {status && <p role="status">{status}</p>}
@@ -1167,6 +1168,16 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty]);
 
+  const [advancePending, setAdvancePending] = useState(false);
+  useEffect(() => {
+    if (!advancePending) return;
+    const timer = window.setTimeout(() => {
+      if (verdictRef.current) onComplete(verdictRef.current);
+      setAdvancePending(false);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [advancePending, onComplete]);
+
   const runSave = useCallback(async (submit: boolean): Promise<boolean> => {
     if (readOnly || conflictRef.current) return false;
     if (submit && !canSubmit) return false;
@@ -1350,20 +1361,21 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         </ul>
       </section>
     )}
+    <RocketBackToTop label="맨 위로" />
     <section className="test-review-card test-review-assessment" aria-label="문항 평가">
       <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}{readOnly ? " (읽기 전용)" : isRevising ? " · 수정 모드" : ""}</h2>
-      <form onSubmit={(event) => {
+      <form className="ux u295" onSubmit={(event) => {
         event.preventDefault();
-        if (!readOnly && verdictRef.current) {
+        if (!readOnly && !advancePending && verdictRef.current) {
           void runSave(true).then((ok) => {
-            if (ok && verdictRef.current) onComplete(verdictRef.current);
+            if (ok && verdictRef.current) setAdvancePending(true);
           });
         }
       }}>
         <fieldset>
           <legend>문항 판정</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
-            <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict} onChange={() => {
+            <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict || advancePending} onChange={() => {
               updateDraft(value as Verdict, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{label}
           </label>)}</div>
@@ -1431,10 +1443,9 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         {error && <p role="alert">{error}</p>}
         {!readOnly && (
           <div className="test-review-actions">
-            <button type="button" className="student-btn" disabled={!dirty || draftSaving || submitting || conflict} onClick={() => void runSave(false)}>임시저장</button>
-            <button className="student-btn primary" disabled={!canSubmit || submitting || conflict}>
-              {submitting ? "저장 중…" : isRevising ? "수정 저장" : isBlueFixCheck && verdict === "pass" ? "수정 확인 · 확정 저장" : "저장 후 다음"}
-            </button>
+            <ProgressButton type="button" className="student-btn" busy={draftSaving} done={status === "임시저장 완료"} busyLabel="임시저장 중…" doneLabel="임시저장 완료" disabled={!dirty || submitting || conflict || advancePending} onClick={() => void runSave(false)}>임시저장</ProgressButton>
+            <ProgressButton className="student-btn primary" disabled={!canSubmit || submitting || conflict || advancePending}
+            busy={submitting} done={advancePending} busyLabel="저장 중…" doneLabel="검토 저장 완료">{isRevising ? "수정 저장" : isBlueFixCheck && verdict === "pass" ? "수정 확인 · 확정 저장" : "저장 후 다음"}</ProgressButton>
           </div>
         )}
       </form>

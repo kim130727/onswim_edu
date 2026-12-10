@@ -1,3 +1,4 @@
+import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState } from "react";
 import type { TutorRendererStep, TutorRendererOverlay } from "../api/editorApi";
 interface TutorFlowPanelProps {
@@ -19,6 +20,7 @@ export function TutorFlowPanel(props: TutorFlowPanelProps) {
   const { tutorFlow, activeStepId, onSelectFrame, onDraftChange } = props;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const hints = tutorFlow.filter(step => step.phase === "hint");
   const index = hints.findIndex(step => step.step_id === activeStepId);
   const active = hints[index];
@@ -44,8 +46,8 @@ export function TutorFlowPanel(props: TutorFlowPanelProps) {
   };
   const save = async () => {
     if (hints.some(hint => !hint.text?.trim())) { setError("모든 힌트의 내용을 입력해 주세요."); return; }
-    setSaving(true); setError("");
-    try { await props.onSave(tutorFlow); } catch (error) { setError(String(error)); } finally { setSaving(false); }
+    setSaving(true); setSaved(false); setError("");
+    try { await props.onSave(tutorFlow); setSaved(true); } catch (error) { setError(String(error)); } finally { setSaving(false); }
   };
   return <section className="konva-hint-panel">
     <div className="panel-title">힌트 편집</div>
@@ -54,7 +56,7 @@ export function TutorFlowPanel(props: TutorFlowPanelProps) {
       <fieldset disabled={saving}>
       <div className="konva-placement-buttons">
         <button type="button" onClick={add}>+ 힌트 추가</button>
-        <button type="button" onClick={save}>{saving ? "저장 중…" : "힌트 저장 · 빌드"}</button>
+        <ProgressButton type="button" onClick={save} busy={saving} done={saved} busyLabel="저장 중…" doneLabel="힌트 저장 완료">힌트 저장 · 빌드</ProgressButton>
       </div>
       {!hints.length ? <p>‘힌트 추가’로 시작하세요. 작성 전에는 앱의 기존 힌트를 사용합니다.</p> : null}
       {!hints.length && Array.isArray(props.studentHints) && props.studentHints.length > 0 ? <button type="button" onClick={() => {

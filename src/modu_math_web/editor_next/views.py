@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -33,16 +35,25 @@ def _fingerprint_asset(path: str, modified_ns: int, size: int) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
 
 
-def editor_asset_version() -> str:
-    """Return a stable content version for the compiled editor assets."""
+def _editor_bundle(entry: str, script: str, stylesheet: str) -> tuple[list[str], str]:
+    prefix = "editor_next/konva_assets/"
+    built_page = finders.find(prefix + entry)
+    styles = (
+        re.findall(
+            rf'href="/static/({prefix}[\w.-]+\.css)"',
+            Path(built_page).read_text(encoding="utf-8"),
+        )
+        if built_page
+        else []
+    ) or [prefix + stylesheet]
     fingerprints: list[str] = []
-    for asset_name in ("editor-konva.js", "editor-konva.css"):
-        asset = _ASSET_ROOT / asset_name
+    for name in [prefix + script, *styles]:
+        asset = Path(finders.find(name) or (_ASSET_ROOT / Path(name).name))
         stat = asset.stat()
         fingerprints.append(
             _fingerprint_asset(str(asset), stat.st_mtime_ns, stat.st_size)
         )
-    return hashlib.sha256(":".join(fingerprints).encode()).hexdigest()[:12]
+    return styles, hashlib.sha256(":".join(fingerprints).encode()).hexdigest()[:12]
 
 
 def student_app_asset_version() -> str:
@@ -76,21 +87,14 @@ def student_workspace(request: HttpRequest):
 
 @require_GET
 def teacher_workspace(request: HttpRequest, *, editor_login=False):
-    fingerprints = []
-    for name in ("teacher.js", "teacher.css"):
-        asset = _ASSET_ROOT / name
-        stat = asset.stat()
-        fingerprints.append(
-            _fingerprint_asset(str(asset), stat.st_mtime_ns, stat.st_size)
-        )
+    styles, version = _editor_bundle("teacher.html", "teacher.js", "teacher.css")
     return render(
         request,
         "editor_next/teacher.html",
         {
             "editor_login": editor_login,
-            "teacher_asset_version": hashlib.sha256(
-                ":".join(fingerprints).encode()
-            ).hexdigest()[:12],
+            "teacher_styles": styles,
+            "teacher_asset_version": version,
         },
     )
 
@@ -105,11 +109,13 @@ def editor_konva(request: HttpRequest):
     if not settings.DEBUG and settings.PROBLEM_BANK_WEB_EDITOR and not (user and user.is_authenticated):
         return teacher_workspace(request, editor_login=True)
 
+    styles, version = _editor_bundle("index.html", "editor-konva.js", "editor-konva.css")
     return render(
         request,
         "editor_next/konva.html",
         {
-            "editor_asset_version": editor_asset_version(),
+            "editor_styles": styles,
+            "editor_asset_version": version,
             "student_app_version": student_app_asset_version(),
             "local_editor": settings.DEBUG,
             "local_editor_login": local_editor_login_enabled(request),

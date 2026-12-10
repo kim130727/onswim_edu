@@ -1,3 +1,4 @@
+import { RocketBackToTop } from "@modu/student-renderer";
 import React, { useEffect, useMemo, useState } from "react";
 import { translateStudent, type StudentLocale } from "@modu/student-renderer";
 import { LanguageToggleButton } from "./components/LanguageToggleButton";
@@ -80,6 +81,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
           <LanguageToggleButton locale={locale} onChange={handleLocaleChange} />
         </div>
         <StudentPreviewRoute locale={locale} />
+        <RocketBackToTop label={locale === "uk" ? "На початок" : "맨 위로"} />
       </div>
     );
   }
@@ -121,6 +123,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
         </div>
       </header>
 
+      <RocketBackToTop label={locale === "uk" ? "На початок" : "맨 위로"} />
       {restoring ? (
         <div className="student-empty">{translateStudent(locale, "loading")}</div>
       ) : !user ? (

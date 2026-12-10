@@ -1,8 +1,9 @@
+import { AuthField } from "../../../../../packages/student-renderer/src/AuthField";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { sessionToken, storeToken } from "../auth/session";
 import { formatDate, formatPercent, TeacherApi } from "./api";
 import { Bank } from "./Bank";
-import { Badge, Empty, Failure, FeedbackContext, Field, Loading, Progress, useLoad } from "./components";
+import { Badge, Empty, Failure, FeedbackContext, Loading, Progress, useLoad } from "./components";
 import { AssignmentForm, ProblemSetForm } from "./forms";
 import { Classes, Students } from "./People";
 import { Metric, Results } from "./Results";
@@ -71,8 +72,8 @@ function Login({ login, initialError, editorLogin }: { login: (username: string,
       {editorLogin ? <h1>온쉼에듀 문제 편집기</h1> : <><p className="eyebrow">TEACHER WORKSPACE</p><h2>선생님, 반갑습니다.</h2></>}
       <p className="muted">{editorLogin ? "편집 권한이 있는 계정으로 로그인하세요." : "교사 또는 관리자 계정으로 로그인하세요."}</p>
       <form onSubmit={submit}>
-        <Field label="아이디"><input required autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /></Field>
-        <Field label="비밀번호"><input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+        <AuthField label="아이디" required disabled={busy} autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />
+        <AuthField label="비밀번호" type="password" required disabled={busy} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary wide" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>
       </form>

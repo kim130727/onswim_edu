@@ -1,3 +1,4 @@
+import { LearningRoute } from "../components/LearningRoute";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AnswerInputPanel,
@@ -8,6 +9,7 @@ import {
   normalizeProblemContent,
   normalizeSubmissionAnswer,
   StudentFeedbackPill,
+  ProgressButton,
   StudentProblemView,
   translateStudent,
   type AssignmentItemData,
@@ -41,6 +43,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [sendingItem, setSendingItem] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [wrongOnly, setWrongOnly] = useState(false);
 
@@ -173,22 +176,27 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
     if (!isAnswerComplete(rawAnswer, normalizedItem.fields)) return;
 
     setBusy(true);
+    setSendingItem(itemId);
     setError("");
+    setFeedback((previous) => {
+      const next = { ...previous };
+      delete next[itemId];
+      return next;
+    });
     flushItemElapsed(itemId);
     const normalizedAnswer = normalizeSubmissionAnswer(rawAnswer, normalizedItem.fields.length);
 
-    let pendingReq = await api.readPendingSubmission(assignmentId, itemId);
-    if (!pendingReq) {
-      pendingReq = {
-        answer: normalizedAnswer,
-        elapsed_ms: elapsedRef.current[itemId] ?? 0,
-        submission_key: generateSubmissionKey(),
-      };
-      await api.writePendingSubmission(assignmentId, itemId, pendingReq);
-      setPending((prev) => ({ ...prev, [itemId]: true }));
-    }
-
     try {
+      let pendingReq = await api.readPendingSubmission(assignmentId, itemId);
+      if (!pendingReq) {
+        pendingReq = {
+          answer: normalizedAnswer,
+          elapsed_ms: elapsedRef.current[itemId] ?? 0,
+          submission_key: generateSubmissionKey(),
+        };
+        await api.writePendingSubmission(assignmentId, itemId, pendingReq);
+        setPending((prev) => ({ ...prev, [itemId]: true }));
+      }
       const res = await api.submitAssignmentAnswer({
         assignmentId,
         itemId,
@@ -216,6 +224,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
       }
       setError(err instanceof ApiError ? err.message : translateStudent(locale, "offline"));
     } finally {
+      setSendingItem(null);
       setBusy(false);
     }
   };
@@ -346,11 +355,7 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
                 {steps.length > 0 && (
                   <div className="student-solution-box">
                     <strong>{translateStudent(locale, "solution")}</strong>
-                    <ol>
-                      {steps.map((step, sIdx) => (
-                        <li key={sIdx}>{step}</li>
-                      ))}
-                    </ol>
+                    <LearningRoute ordered>{steps}</LearningRoute>
                   </div>
                 )}
               </article>
@@ -471,18 +476,18 @@ export const AssignmentSolveScreen: React.FC<AssignmentSolveScreenProps> = ({
             )}
 
             <div className="student-controls-actions student-sticky-action-bar">
-              <button
+              <ProgressButton
                 type="submit"
                 className="modu-action-btn primary"
                 data-testid="assignment-send-btn"
                 disabled={!canSendItem}
+                busy={sendingItem === currentItem?.id} done={itemFeedback != null && itemFeedback.status !== "error"}
+                busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
               >
-                {busy
-                  ? translateStudent(locale, "waiting")
-                  : isItemPending
+                {isItemPending
                     ? translateStudent(locale, "resend")
                     : translateStudent(locale, "send")}
-              </button>
+              </ProgressButton>
 
               {itemCount > 0 && !isItemRetrying && itemCount < assignment.max_attempts && assignment.can_work && (
                 <button

@@ -155,12 +155,12 @@ class ProblemViewSet(viewsets.ReadOnlyModelViewSet):
         concept = self.request.query_params.get("concept")
         category = self.request.query_params.get("category")
         if category is not None:
-            from .services.practice_catalog import category_key
+            from .services.practice_catalog import category_key, unit_category
 
             matching_ids = [
                 pk
-                for pk, catalog in queryset.values_list("pk", "catalog_data")
-                if category_key(catalog) == category
+                for pk, catalog, problem_id in queryset.values_list("pk", "catalog_data", "problem_id")
+                if (unit_category(catalog, problem_id) if category.startswith("unit:") else category_key(catalog)) == category
             ]
             queryset = queryset.filter(pk__in=matching_ids)
         if concept:

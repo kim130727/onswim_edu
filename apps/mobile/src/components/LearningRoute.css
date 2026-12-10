@@ -1,0 +1,14 @@
+/* Lucian UX/UI Prompt #318 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#318 */
+.u318.learning-route { position: relative; display: grid; list-style: none; margin: 10px 0 0; padding: 0; }
+.u318 .u318-stop { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; padding: 5px 0; min-height: 64px; }
+.u318 .u318-stop svg { position: absolute; left: 0; width: 30px; height: 100%; top: 0; }
+.u318 .u318-guide, .u318 .u318-route { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.u318 .u318-guide { stroke: var(--ux-line-2); stroke-width: 3; stroke-dasharray: 2 8; }
+.u318 .u318-route { stroke: var(--ux-accent); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--route-progress, 1)); }
+.u318 .u318-dot { z-index: 1; justify-self: center; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--ux-accent); background: var(--ux-surface); color: var(--ux-accent); font-size: .78rem; font-weight: 800; }
+.u318 .u318-card { z-index: 1; min-width: 0; margin-inline-start: 8px; padding: 10px 12px; border-radius: 14px; background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line), 0 12px 24px -14px var(--ux-shadow-strong); overflow-wrap: anywhere; }
+.u318 .u318-card:has(> button) { padding: 0; }
+.u318 .u318-card > button { width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .u318 .u318-route { stroke-dashoffset: 0; }
+}

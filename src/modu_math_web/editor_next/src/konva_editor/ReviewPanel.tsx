@@ -1,3 +1,4 @@
+import { ProgressButton } from "@modu/student-renderer";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorRequestError } from "../api/editorApi";
 import { editorAuthHeaders, sessionToken, storeToken } from "../auth/session";
@@ -520,9 +521,11 @@ function ReviewHistoryPanel({
       setStatus(action === "note" ? "수정 메모를 저장했습니다." : "재검토를 요청했습니다.");
       setReload((value) => value + 1);
       onChange();
+      return true;
     } catch (reason) {
       if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
       else setError(reviewAccessError(reason));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -530,7 +533,7 @@ function ReviewHistoryPanel({
 
   async function saveEditedReviewNote(recordId: number) {
     const trimmed = editingRecordNote.trim();
-    if (!trimmed) return;
+    if (!trimmed) return false;
     setBusy(true);
     setError("");
     setStatus("");
@@ -541,9 +544,11 @@ function ReviewHistoryPanel({
       setStatus("검토의견을 보강·수정했습니다.");
       setReload((value) => value + 1);
       onChange();
+      return true;
     } catch (reason) {
       if (reason instanceof EditorRequestError && reason.status === 401) onUnauthorized();
       else setError(reviewAccessError(reason));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -689,7 +694,7 @@ function ReviewHistoryPanel({
       />
     )}
     {data && (
-      <form className="editor-review-verdict-form" onSubmit={(event) => void saveVerdict(event)}>
+      <form className="editor-review-verdict-form ux u295" onSubmit={(event) => void saveVerdict(event)}>
         <ReviewVerdictPicker value={verdict} disabled={busy} onChange={(value) => {
           setVerdict(value);
           setStatus("");
@@ -711,9 +716,8 @@ function ReviewHistoryPanel({
             }}
           />
         </label>
-        <button type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges) || busy}>
-          {busy ? "저장 중…" : "저장하고 화면 반영"}
-        </button>
+        <ProgressButton type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges) || busy}
+            busy={busy} done={displayStatus.includes("검토 저장 완료") && !displayError} busyLabel="저장 중…" doneLabel="검토 저장 완료">저장하고 화면 반영</ProgressButton>
       </form>
     )}
     {displayError && <p role="alert">{displayError}</p>}
@@ -748,14 +752,16 @@ function ReviewHistoryPanel({
                 />
               </label>
               <div className="editor-review-actions">
-                <button
+                <ProgressButton
                   type="button"
                   className="editor-review-primary"
                   disabled={busy || !editingRecordNote.trim()}
-                  onClick={() => void saveEditedReviewNote(record.id)}
+                  task={() => saveEditedReviewNote(record.id)}
+                  busyLabel="저장 중…"
+                  doneLabel="검토의견 저장 완료"
                 >
-                  {busy ? "저장 중…" : "검토의견 저장"}
-                </button>
+                  검토의견 저장
+                </ProgressButton>
                 <button
                   type="button"
                   disabled={busy}
@@ -836,7 +842,8 @@ function ReviewHistoryPanel({
             <label>수정 메모<textarea rows={3} maxLength={4000} value={notes[record.id] ?? ""}
               onChange={(event) => setNotes((previous) => ({ ...previous, [record.id]: event.target.value }))} /></label>
             <div className="editor-review-actions">
-              <button type="button" disabled={busy || !notes[record.id]?.trim()} onClick={() => void save(record.id, "note")}>메모 저장</button>
+              <ProgressButton type="button" disabled={busy || !notes[record.id]?.trim()} task={() => save(record.id, "note")}
+                busyLabel="저장 중…" doneLabel="메모 저장 완료">메모 저장</ProgressButton>
               {record.verdict !== "pass" && <button type="button"
                 disabled={busy || Boolean(existing) || !data.ready || data.published?.version === record.version}
                 onClick={() => void save(record.id, "retest")}>{existing ? `재검토 #${existing.id}` : "재검토 요청"}</button>}

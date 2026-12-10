@@ -42,6 +42,7 @@ try {
   await page.getByRole("tab", { name: "요소 설정", exact: true }).click();
   await page.getByLabel("내용", { exact: true }).fill("직관적인 문제 편집");
   await page.getByRole("tab", { name: "JSON", exact: true }).click();
+  if (await button("JSON 편집").isVisible()) await button("JSON 편집").click();
   assert.ok((await page.locator(".konva-json-panel textarea").inputValue()).includes("직관적인 문제 편집"));
   await page.getByRole("tab", { name: "힌트 편집", exact: true }).click();
   await page.getByRole("tab", { name: "요소 설정", exact: true }).click();
@@ -93,6 +94,7 @@ try {
   await page.locator(".konva-side-content > .answer-review-panel").evaluate(element => { element.scrollTop = 0; });
   await page.screenshot({ path: resolve(output, "answer-setup.png"), fullPage: true });
   await page.getByRole("tab", { name: "JSON", exact: true }).click();
+  if (await button("JSON 편집").isVisible()) await button("JSON 편집").click();
   const shapeDocument = JSON.parse(await page.locator(".konva-json-panel textarea").inputValue());
   const blank = shapeDocument.shapes.find(shape => shape.id.includes("answer_blank"));
   assert.equal(blank.interaction.role, "answer");
@@ -114,6 +116,7 @@ try {
   await page.locator(".review-answer-row").first().getByRole("button", { name: "삭제", exact: true }).click();
   assert.equal(await page.getByLabel("답 1", { exact: true }).inputValue(), "8");
   await page.getByRole("tab", { name: "JSON", exact: true }).click();
+  if (await button("JSON 편집").isVisible()) await button("JSON 편집").click();
   const afterDelete = JSON.parse(await page.locator(".konva-json-panel textarea").inputValue());
   const remainingBlanks = afterDelete.shapes.filter(shape => shape.id.includes("answer_blank"));
   assert.equal(remainingBlanks.length, 1, "Deleting an answer removes only its newly created blank");
@@ -131,6 +134,7 @@ try {
   // Exercise the prompt/canvas/choices layout that used to overlap at short heights.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("tab", { name: "JSON", exact: true }).click();
+  if (await button("JSON 편집").isVisible()) await button("JSON 편집").click();
   const layoutFixture = JSON.parse(await page.locator(".konva-json-panel textarea").inputValue());
   layoutFixture.shapes = [
     { id: "prompt", type: "text", x: 20, y: 20, width: 650, fontSize: 20, text: "원의 반지름을 재어 알맞은 말을 선택하세요.", semanticRole: "question", semanticRoleSource: "inferred", sourceRegionId: "region.stem" },

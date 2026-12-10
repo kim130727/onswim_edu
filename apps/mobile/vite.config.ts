@@ -25,7 +25,7 @@ export default defineConfig({
         target: proxyTarget,
         changeOrigin: true,
       },
-      "/static": {
+      "/static/": {
         target: proxyTarget,
         changeOrigin: true,
       },

@@ -147,7 +147,7 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
   };
 
   return (
-    <div className={`ux u015 modu-choice-root${multi ? " is-multi" : ""}`}>
+    <div className={`ux u015 u019 modu-choice-root${multi ? " is-multi" : ""}`}>
       <div
         ref={groupRef}
         className={`u015-grp modu-panel-choices is-${layoutMode}`}
@@ -166,7 +166,7 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
                 buttonRefs.current[choiceIndex] = node;
               }}
               type="button"
-              className={`u015-opt modu-panel-choice${isCentered ? " is-centered" : ""}`}
+              className={`u015-opt u019-chip modu-panel-choice${isCentered ? " is-centered" : ""}`}
               aria-pressed={selected}
               data-testid={`panel-choice-${fieldIndex}-${choiceIndex}`}
               disabled={!enabled}

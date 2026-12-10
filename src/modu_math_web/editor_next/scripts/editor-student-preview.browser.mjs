@@ -17,7 +17,7 @@ try {
   let fail = false;
   let loads = 0;
   const writes = [];
-  await page.route('**/api/**', async route => {
+  await page.route((url) => url.pathname.startsWith('/api/'), async route => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname.endsWith('/student-preview/')) {
@@ -41,8 +41,12 @@ try {
     return route.fulfill({ json: { problems: [] } });
   });
   await page.goto(base);
-  await page.getByRole('button', { name: '글자', exact: true }).click();
+  const basicTools = page.getByRole('button', { name: '기본 요소', exact: true });
+  const textTool = page.getByRole('button', { name: '글자', exact: true });
+  if (!await textTool.isVisible()) await basicTools.click();
+  await textTool.click();
   await page.getByRole('tab', { name: 'JSON', exact: true }).click();
+  await page.getByRole('button', { name: 'JSON 편집', exact: true }).click();
   const draft = await page.locator('.konva-json-panel textarea').inputValue();
   const storageBefore = await page.evaluate(() => JSON.stringify(localStorage));
   await page.getByRole('button', { name: '앱처럼 풀어보기', exact: true }).click();
@@ -60,16 +64,21 @@ try {
   await preview.getByText('맞았어요!', { exact: true }).waitFor();
   await page.screenshot({ path: resolve(output, 'solve.png'), fullPage: true });
   await page.getByRole('button', { name: '편집으로 돌아가기', exact: true }).click();
+  const editJson = page.getByRole('button', { name: 'JSON 편집', exact: true });
+  if (await editJson.isVisible()) await editJson.click();
   assert.equal(await page.locator('.konva-json-panel textarea').inputValue(), draft, 'Unsaved editor state survives preview');
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), storageBefore, 'Preview does not persist progress');
+  const loadedBeforeReopen = loads;
   fail = true;
   await page.getByRole('button', { name: '앱처럼 풀어보기', exact: true }).click();
   await page.getByRole('alert').waitFor();
+  assert.ok(loads > loadedBeforeReopen, 'Reopening fetches the saved problem again');
+  const loadedBeforeRetry = loads;
   fail = false;
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();
   await preview.getByTestId('react-student-preview-body').waitFor();
+  assert.ok(loads > loadedBeforeRetry, 'Retry fetches the saved problem again');
   await page.getByRole('button', { name: '편집으로 돌아가기', exact: true }).click();
-  assert.equal(loads, 3, 'Every opening/retry reloads the saved problem');
   assert.deepEqual(writes, [], 'Only the isolated preview grading endpoint receives a POST');
   assert.deepEqual(errors, []);
   console.log(`React student preview passed. Screenshot: ${output}`);

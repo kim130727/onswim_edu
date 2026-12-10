@@ -5,6 +5,7 @@ import {
   normalizeProblemContent,
   normalizeSubmissionAnswer,
   StudentFeedbackPill,
+  ProgressButton,
   StudentProblemView,
   translateStudent,
   type GradingResultModel,
@@ -285,14 +286,16 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
                   testId="practice-grading-feedback"
                 />
               )}
-              <button
+              <ProgressButton
                 type="submit"
                 className="modu-action-btn primary"
                 data-testid="practice-submit-btn"
                 disabled={!canSubmit}
+                busy={submitting} done={grading?.correct != null}
+                busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
               >
-                {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
-              </button>
+                {translateStudent(locale, "send")}
+              </ProgressButton>
             </div>
             {!review && <div className="student-nav-pair">
               <button

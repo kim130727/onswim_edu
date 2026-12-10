@@ -5,6 +5,7 @@ import {
   normalizeProblemContent,
   normalizeSubmissionAnswer,
   StudentFeedbackPill,
+  ProgressButton,
   StudentProblemView,
   translateStudent,
   type GradingResultModel,
@@ -91,13 +92,15 @@ export const StudentPreviewRoute: React.FC<{ locale: StudentLocale }> = ({ local
         <div className="student-action-row">
           <div className="student-submit-group">
             {grading && <StudentFeedbackPill grading={grading} />}
-            <button
+            <ProgressButton
               type="submit"
               className="modu-action-btn primary"
               disabled={!canSubmit}
+                busy={submitting} done={grading?.correct != null}
+                busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
             >
-              {submitting ? translateStudent(locale, "waiting") : translateStudent(locale, "send")}
-            </button>
+              {translateStudent(locale, "send")}
+            </ProgressButton>
           </div>
         </div>
       </form>

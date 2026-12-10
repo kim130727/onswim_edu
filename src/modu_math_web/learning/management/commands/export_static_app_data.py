@@ -14,6 +14,7 @@ from modu_math_web.learning.services.assignment_content import freeze_images
 from modu_math_web.learning.services.practice_catalog import (
     category_key,
     practice_catalog,
+    unit_category,
 )
 from modu_math_web.learning.services.problem_access import public_condition
 from modu_math_web.learning.services.assignments import student_problem
@@ -78,6 +79,7 @@ class Command(BaseCommand):
                         "owner_name": serialized_list.get("owner_name") or "",
                         "grade": problem.grade,
                         "category": cat,
+                        "unit_category": unit_category(problem.catalog_data or {}, problem.problem_id),
                     }
                 )
                 student_payload = {

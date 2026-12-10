@@ -1,3 +1,4 @@
+import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState, type ReactNode } from "react";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
 
@@ -25,7 +26,7 @@ export function AnswerReviewPanel({
   onEditAnswerPrompt?: () => void;
   unit?: string;
   onChange: (settings: AnswerReviewSettings) => void;
-  onSave: (override?: AnswerReviewSettings) => void;
+  onSave: (override?: AnswerReviewSettings) => Promise<boolean>;
   onSelect: (ids: string[]) => void;
   onEditLayout: () => void;
   busy: boolean;
@@ -99,7 +100,7 @@ export function AnswerReviewPanel({
       choices: settings.choices.map((c) => ({ ...c, correct: c.id === choiceId })),
     };
     onChange(next);
-    onSave(next);
+    return onSave(next);
   };
 
   const setSelectedChoicesAsCorrectAndSave = () => {
@@ -110,7 +111,7 @@ export function AnswerReviewPanel({
       choices: settings.choices.map((c) => ({ ...c, correct: selected.includes(c.id) })),
     };
     onChange(next);
-    onSave(next);
+    return onSave(next);
   };
 
   const registerDirectInputAnswerAndSave = (valueText: string) => {
@@ -124,7 +125,7 @@ export function AnswerReviewPanel({
       answers: [{ ...(settings.answers.length === 1 ? settings.answers[0] : {}), value: trimmed, ref: existingRef || "answer.value" }],
     };
     onChange(next);
-    onSave(next);
+    return onSave(next);
   };
 
   const registerOxAnswersAndSave = () => {
@@ -136,7 +137,7 @@ export function AnswerReviewPanel({
       answers: responses.map((r) => ({ value: r })),
     };
     onChange(next);
-    onSave(next);
+    return onSave(next);
   };
 
   const registerGroupChoicesAndSave = () => {
@@ -148,7 +149,7 @@ export function AnswerReviewPanel({
       groups: groups.map((g, i) => ({ ...g, correct_index: Number(responses[i]) })),
     };
     onChange(next);
-    onSave(next);
+    return onSave(next);
   };
 
   const registeredAnswerSummary = () => {
@@ -561,14 +562,14 @@ export function AnswerReviewPanel({
             <strong>{hasAnswers ? "정답 입력 완료" : "정답 입력을 확인하세요"}</strong>
             <span>{hasAnswers ? registeredAnswerSummary() : choiceMode ? "보기 2개 이상을 작성하고 정답을 체크하세요." : groupMode ? "각 소문항에 보기 2개 이상과 정답이 필요합니다." : "모든 정답 항목을 입력하세요."}</span>
           </div>
-          <button
+          <ProgressButton
             type="button"
             className="btn-primary-register"
             disabled={busy || !hasAnswers}
-            onClick={() => onSave()}
+            task={() => onSave()} busyLabel="저장 중…" doneLabel="정답 저장 완료"
           >
-            {busy ? "저장 중…" : "정답 저장하고 화면 반영"}
-          </button>
+            정답 저장하고 화면 반영
+          </ProgressButton>
           </div>
         </>
       ) : (
@@ -623,14 +624,14 @@ export function AnswerReviewPanel({
                   </fieldset>
                 ))}
                 <div className="review-actions-column">
-                  <button
+                  <ProgressButton
                     type="button"
                     className="btn-register-action"
                     disabled={busy || groups.some((_, i) => responses[i] === undefined || responses[i] === "")}
-                    onClick={registerGroupChoicesAndSave}
+                    task={registerGroupChoicesAndSave} busyLabel="저장 중…" doneLabel="정답 저장 완료"
                   >
                     선택한 보기를 정답으로 등록 및 저장
-                  </button>
+                  </ProgressButton>
                   <button
                     type="button"
                     disabled={!hasAnswers || groups.some((_, i) => !responses[i]?.trim())}
@@ -668,15 +669,15 @@ export function AnswerReviewPanel({
                         {choice.correct ? (
                           <span className="choice-correct-badge">✓ 정답</span>
                         ) : (
-                          <button
+                          <ProgressButton
                             type="button"
                             className="btn-set-answer-quick"
                             disabled={busy}
-                            onClick={() => setChoiceAsCorrectAndSave(choice.id)}
+                            task={() => setChoiceAsCorrectAndSave(choice.id)} busyLabel="저장 중…" doneLabel="정답 저장 완료"
                             title="이 보기를 정답으로 지정하고 즉시 저장 및 Build합니다"
                           >
                             정답으로 지정
-                          </button>
+                          </ProgressButton>
                         )}
                       </div>
                     </div>
@@ -685,14 +686,14 @@ export function AnswerReviewPanel({
 
                 <div className="review-actions-column">
                   {selected.length > 0 && (
-                    <button
+                    <ProgressButton
                       type="button"
                       className="btn-register-action"
                       disabled={busy}
-                      onClick={setSelectedChoicesAsCorrectAndSave}
+                      task={setSelectedChoicesAsCorrectAndSave} busyLabel="저장 중…" doneLabel="정답 저장 완료"
                     >
                       선택한 보기 ({selected.map((id) => settings.choices.find((c) => c.id === id)?.label).join(", ")})를 정답으로 등록 및 저장
-                    </button>
+                    </ProgressButton>
                   )}
                   <button
                     type="button"
@@ -746,14 +747,14 @@ export function AnswerReviewPanel({
                 </div>
 
                 <div className="review-actions-column">
-                  <button
+                  <ProgressButton
                     type="button"
                     className="btn-register-action"
                     disabled={busy || responses.length === 0 || responses.some((r) => !/^[OX]$/.test(r))}
-                    onClick={registerOxAnswersAndSave}
+                    task={registerOxAnswersAndSave} busyLabel="저장 중…" doneLabel="정답 저장 완료"
                   >
                     선택한 O/X를 정답으로 등록 및 저장
-                  </button>
+                  </ProgressButton>
                   <button
                     type="button"
                     disabled={!hasAnswers || responses.length === 0 || responses.some((r) => !r)}
@@ -782,14 +783,14 @@ export function AnswerReviewPanel({
                         }}
                       />
                     </label>
-                    <button
+                    <ProgressButton
                       type="button"
                       className="btn-register-action"
                       disabled={busy || !customInputAnswer.trim()}
-                      onClick={() => registerDirectInputAnswerAndSave(customInputAnswer)}
+                      task={() => registerDirectInputAnswerAndSave(customInputAnswer)} busyLabel="저장 중…" doneLabel="정답 저장 완료"
                     >
                       입력한 값을 정답으로 등록 및 저장
-                    </button>
+                    </ProgressButton>
                   </div>
                 ) : (
                   <>
@@ -813,14 +814,14 @@ export function AnswerReviewPanel({
                             onChange={(e) => setCustomInputAnswer(e.target.value)}
                           />
                         </label>
-                        <button
+                        <ProgressButton
                           type="button"
                           className="btn-register-action"
                           disabled={busy || !customInputAnswer.trim()}
-                          onClick={() => registerDirectInputAnswerAndSave(customInputAnswer)}
+                          task={() => registerDirectInputAnswerAndSave(customInputAnswer)} busyLabel="저장 중…" doneLabel="정답 저장 완료"
                         >
                           새 정답으로 수정 및 저장
-                        </button>
+                        </ProgressButton>
                       </div>
                     )}
                   </>

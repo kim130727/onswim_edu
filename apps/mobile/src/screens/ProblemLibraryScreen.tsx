@@ -1,3 +1,4 @@
+import { LearningRoute } from "../components/LearningRoute";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { translateStudent, type StudentLocale } from "@modu/student-renderer";
 import { PracticeGoalCard } from "../components/PracticeGoalCard";
@@ -151,6 +152,15 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     return translateStudent(locale, "gradeCard", { grade: g });
   };
 
+  const categoryLabel = (key: string) => {
+    const unit = /^unit:([12]):(\d+):(.*)$/.exec(key);
+    if (!unit) return key.replace(/^unit:other:/, "") || translateStudent(locale, "otherCategory");
+    const [, semester, number, topic] = unit;
+    return locale === "ko"
+      ? gradeLabel(selectedGrade) + " " + semester + "학기 · " + number + "단원 · " + topic
+      : gradeLabel(selectedGrade) + " · " + semester + " семестр · " + number + " · " + topic;
+  };
+
   const openGrade = (gradeKey: number | string | null) => {
     setSelectedGrade(gradeKey);
     if (gradeKey === "__ALL__") {
@@ -163,11 +173,12 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     }
   };
 
+  const apiGrade = selectedGrade === "__ALL__" ? null : selectedGrade === "__OTHER__" ? "null" : selectedGrade;
+
   const openCategory = (catKey: string | null) => {
     setSelectedCategory(catKey);
     setStep(2);
     setPage(1);
-    const apiGrade = selectedGrade === "__ALL__" || selectedGrade === "__OTHER__" ? null : selectedGrade;
     void loadProblems(apiGrade, catKey, 1);
   };
 
@@ -232,7 +243,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
           {step === 2 && (
             <>
               <span aria-hidden="true"> / </span>
-              <strong>{selectedCategory ?? translateStudent(locale, "allCategories")}</strong>
+              <strong>{selectedCategory !== null ? categoryLabel(selectedCategory) : translateStudent(locale, "allCategories")}</strong>
             </>
           )}
         </div>
@@ -277,23 +288,20 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
       )}
 
       {step === 1 && currentGradeObj && (
-        <div className="student-path-grid">
-          <button type="button" className="student-path-card" onClick={() => openCategory(null)}>
-            <strong>{translateStudent(locale, "allCategories")}</strong>
-            <span>{translateStudent(locale, "problemCount", { count: currentGradeObj.count })}</span>
-          </button>
-          {currentGradeObj.categories.map((cat) => (
-            <button
-              key={cat.key}
-              type="button"
-              className="student-path-card"
-              onClick={() => openCategory(cat.key)}
-            >
-              <strong>{cat.key || translateStudent(locale, "otherCategory")}</strong>
-              <span>{translateStudent(locale, "problemCount", { count: cat.count })}</span>
-            </button>
-          ))}
-        </div>
+        <LearningRoute>
+          {[
+            <button key="all" type="button" className="student-path-card" onClick={() => openCategory(null)}>
+              <strong>{translateStudent(locale, "allCategories")}</strong>
+              <span>{translateStudent(locale, "problemCount", { count: currentGradeObj.count })}</span>
+            </button>,
+            ...(currentGradeObj.units ?? currentGradeObj.categories).map((cat) => (
+              <button key={cat.key} type="button" className="student-path-card" onClick={() => openCategory(cat.key)}>
+                <strong>{categoryLabel(cat.key)}</strong>
+                <span>{translateStudent(locale, "problemCount", { count: cat.count })}</span>
+              </button>
+            )),
+          ]}
+        </LearningRoute>
       )}
 
       {step === 2 && problemPage && (
@@ -315,7 +323,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
                       totalCount: problemPage.count,
                       scope,
                       classroomId,
-                      grade: selectedGrade === "__ALL__" || selectedGrade === "__OTHER__" ? null : selectedGrade,
+                      grade: apiGrade,
                       category: selectedCategory,
                       goalDone,
                       goalTarget,
@@ -344,7 +352,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
                         totalCount: problemPage.count,
                         scope,
                         classroomId,
-                        grade: selectedGrade === "__ALL__" || selectedGrade === "__OTHER__" ? null : selectedGrade,
+                        grade: apiGrade,
                         category: selectedCategory,
                         goalDone,
                         goalTarget,
@@ -367,7 +375,6 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
                     onClick={() => {
                       const prevPage = Math.max(1, page - 1);
                       setPage(prevPage);
-                      const apiGrade = selectedGrade === "__ALL__" || selectedGrade === "__OTHER__" ? null : selectedGrade;
                       void loadProblems(apiGrade, selectedCategory, prevPage);
                     }}
                   >
@@ -380,7 +387,6 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
                     onClick={() => {
                       const nextPage = page + 1;
                       setPage(nextPage);
-                      const apiGrade = selectedGrade === "__ALL__" || selectedGrade === "__OTHER__" ? null : selectedGrade;
                       void loadProblems(apiGrade, selectedCategory, nextPage);
                     }}
                   >

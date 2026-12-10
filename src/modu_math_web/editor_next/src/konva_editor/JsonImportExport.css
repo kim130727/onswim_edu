@@ -1,0 +1,11 @@
+/* Lucian UX/UI Prompt #129 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#129 */
+.u129 { min-width: 0; color: var(--ux-ink); }
+.u129 > button { min-height: 44px; padding: 7px 11px; border: 1px solid var(--ux-line-2); border-radius: 8px; background: var(--ux-surface); color: var(--ux-ink); }
+.u129 .u129-editor { margin-top: 8px; padding: 10px; border: 1px solid var(--ux-line-2); border-radius: 10px; background: var(--ux-surface-2); max-height: 55vh; overflow: auto; font: 13px/1.65 monospace; }
+.u129 .u129-line, .u129 summary, .u129 .u129-close { min-height: 24px; overflow-wrap: anywhere; }
+.u129 summary { width: fit-content; cursor: pointer; color: var(--ux-accent); }
+.u129 summary:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.u129 .u129-nested { margin-inline-start: 8px; padding: 3px 0 3px 8px; border-inline-start: 1px solid var(--ux-line-2); color: var(--ux-mint); }
+.u129 .u129-elision { margin-inline-start: 4px; padding: 2px 6px; border-radius: 4px; background: var(--ux-accent-soft); }
+.u129 details[open] > summary .u129-elision { display: none; }
+.u129 textarea { width: 100%; margin-top: 8px; }
