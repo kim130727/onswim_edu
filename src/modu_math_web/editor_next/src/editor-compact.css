@@ -159,7 +159,49 @@
 
   .konva-editor[data-compact-panel="explorer"] .konva-editor-body > .problem-list-panel {
     display: flex;
+    flex-direction: column;
     inset-inline: 0 auto;
+  }
+
+  .konva-editor .problem-list-panel > :not(.problem-scroll) {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .konva-editor .problem-list-panel > .problem-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    padding-inline: 12px;
+  }
+
+  .konva-editor .problem-list-panel .review-filter-chips {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .konva-editor .problem-list-panel :is(
+    .problem-search-input,
+    .problem-language-toggle button,
+    .review-filter-chip,
+    .problem-folder-row,
+    .problem-file-row,
+    button.review-traffic-light
+  ) {
+    min-height: 48px;
+  }
+
+  .konva-editor .problem-list-panel .problem-search-input {
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+
+  .konva-editor .problem-list-panel .problem-language-toggle { gap: 8px; }
+  .konva-editor .problem-list-panel .review-filter-chip { white-space: nowrap; }
+
+  .konva-editor .problem-list-panel .problem-file-row-wrap { gap: 8px; }
+  .konva-editor .problem-list-panel :is(.problem-folder-name, .problem-file-name) {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .konva-editor[data-compact-panel="properties"] .presentation-layout > .konva-side-panel {
@@ -265,6 +307,12 @@
 }
 
 @media (max-height: 500px) and (max-width: 1500px) {
+  .konva-editor .konva-editor-body > .problem-list-panel { overflow-y: auto; }
+  .konva-editor .problem-list-panel > .problem-scroll {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
   .konva-editor .presentation-layout {
     padding-block: 4px;
     row-gap: 4px;

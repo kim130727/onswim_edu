@@ -308,7 +308,7 @@ function ProblemTree({
         const hasVotes = Boolean(summary && (summary.fail + summary.improve + summary.pass > 0));
         return (
           <li className="problem-tree-item" key={problem.problem_id}>
-            <div className="problem-file-row-wrap" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <div className="problem-file-row-wrap">
               <button
                 type="button"
                 className={problem.problem_id === selectedProblemId ? "problem-file-row active" : "problem-file-row"}

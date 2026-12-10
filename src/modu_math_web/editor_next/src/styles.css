@@ -415,6 +415,12 @@ input {
   min-width: 0;
 }
 
+.problem-file-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .problem-folder-row,
 .problem-file-row {
   width: 100%;

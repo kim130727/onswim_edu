@@ -17,7 +17,33 @@ try {
     errors.push(error.message);
     console.error(error);
   });
-  await page.route("**/api/editor/**", route => route.fulfill({ json: { problems: [] } }));
+  const problems = Array.from({ length: 24 }, (_, i) => ({
+    problem_id: `ko/수학/도형/편집_문항_${String(i + 1).padStart(2, "0")}.dsl.py`,
+    root: "problems",
+    path: "problems/ko/수학/도형",
+    language: "ko",
+    equivalent_problem_ids: {},
+  }));
+  await page.route("**/api/editor/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/editor/problems/") return route.fulfill({ json: { problems } });
+    if (path === "/api/editor/reviews/summary/") return route.fulfill({ json: {
+      items: {
+        [problems[0].problem_id]: { fail: 0, improve: 1, pass: 0, pending: 0 },
+        [problems[1].problem_id]: { fail: 0, improve: 0, pass: 1, pending: 0 },
+      },
+      admin: false,
+    } });
+    if (path.startsWith("/api/editor/reviews/problems/")) return route.fulfill({
+      json: { published: null, ready: false, records: [] },
+    });
+    if (path.startsWith("/api/editor/problems/")) return route.fulfill({ json: {
+      problem_id: decodeURIComponent(path.slice("/api/editor/problems/".length, -1)),
+      layout: null,
+      renderer: null,
+    } });
+    return route.fulfill({ json: {} });
+  });
   await page.goto(base, { waitUntil: "domcontentloaded" });
   const bar = page.getByRole("navigation", { name: "모바일 편집 도구" });
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -103,6 +129,42 @@ try {
   await explorer.waitFor();
   await inspector.waitFor();
   await canvas.waitFor();
+
+  for (const [width, height] of [[320, 600], [390, 700], [760, 280], [768, 1024]]) {
+    await page.setViewportSize({ width, height });
+    await bar.getByRole("button", { name: "문제 탐색" }).click();
+    const sections = await explorer.locator(":scope > :is(.panel-title, .problem-language-toggle, .problem-search-wrap, .review-filter-chips, .problem-scroll)").evaluateAll(
+      elements => elements.map(element => {
+        const { top, bottom, width } = element.getBoundingClientRect();
+        return { top, bottom, width };
+      }),
+    );
+    assert.equal(sections.length, 5);
+    assert.ok(sections.every(section => section.width >= Math.min(width, 420) - 12));
+    assert.ok(sections.every((section, i) => i === 0 || section.top >= sections[i - 1].bottom - 1));
+    const file = explorer.getByText("편집_문항_24", { exact: true });
+    await file.scrollIntoViewIfNeeded();
+    assert.ok(await file.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return box.y >= 0 && box.bottom <= innerHeight;
+    }), "The last file can be reached by scrolling");
+    await bar.getByRole("button", { name: "문제 탐색" }).click();
+  }
+
+  await page.setViewportSize({ width: 390, height: 700 });
+  await bar.getByRole("button", { name: "문제 탐색" }).click();
+  await explorer.locator(".problem-scroll").evaluate(list => { list.scrollTop = 0; });
+  await page.screenshot({ path: join(output, "explorer-390.png") });
+  await explorer.getByRole("button", { name: "개선 1", exact: true }).click();
+  assert.equal(await explorer.locator(".problem-file-row").count(), 1);
+  await explorer.getByRole("button", { name: "전체 24", exact: true }).click();
+  await explorer.getByRole("searchbox").fill("편집_문항_24");
+  assert.equal(await explorer.locator(".problem-file-row").count(), 1);
+  await explorer.getByText("편집_문항_24", { exact: true }).click();
+  await explorer.waitFor({ state: "hidden" });
+  await page.locator(".editor-document-name strong").getAttribute("title").then(title => {
+    assert.equal(title, problems[23].problem_id);
+  });
   assert.deepEqual(errors, []);
   console.log(`Compact editor passed: six viewports, drawers, full tool groups, touch drawing, and review. Screenshots: ${output}`);
 } finally {
