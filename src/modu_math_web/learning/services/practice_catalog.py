@@ -1,12 +1,17 @@
 """Permission-filtered level cards and a student's daily practice goal."""
 
+import logging
 import re
 from collections import defaultdict
+from time import perf_counter
 from zoneinfo import ZoneInfo
 
+from django.core.cache import cache
 from django.utils import timezone
 
 from ..models import Attempt
+
+logger = logging.getLogger(__name__)
 
 
 def category_key(catalog):
@@ -29,10 +34,12 @@ def unit_category(catalog, problem_id):
     return f"unit:other:{topic}"
 
 
-def practice_catalog(queryset, user):
+def _catalog_summary(queryset):
     levels = defaultdict(lambda: defaultdict(int))
     units = defaultdict(lambda: defaultdict(int))
-    for grade, catalog, problem_id in queryset.values_list("grade", "catalog_data", "problem_id"):
+    for grade, catalog, problem_id in queryset.values_list(
+        "grade", "catalog_data", "problem_id"
+    ).iterator():
         levels[grade][category_key(catalog)] += 1
         units[grade][unit_category(catalog, problem_id)] += 1
     grades = [
@@ -56,6 +63,22 @@ def practice_catalog(queryset, user):
             levels.items(), key=lambda pair: (pair[0] is None, pair[0] or 0)
         )
     ]
+    revision = queryset.order_by("-updated_at").values_list("updated_at", flat=True).first()
+    return {"revision": revision.isoformat() if revision else None, "grades": grades}
+
+
+def practice_catalog(queryset, user, *, public_language=None):
+    started = perf_counter()
+    if public_language is None:
+        summary = _catalog_summary(queryset)
+    else:
+        summary = cache.get_or_set(
+            f"practice-catalog:public:v1:{public_language}",
+            lambda: _catalog_summary(queryset),
+            timeout=60,
+        )
+    summary_ms = (perf_counter() - started) * 1000
+
     now = timezone.now().astimezone(ZoneInfo("Asia/Seoul"))
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     completed = []
@@ -73,20 +96,18 @@ def practice_catalog(queryset, user):
             .values_list("problem_id", flat=True)
             .distinct()
         )
+    goal_ms = (perf_counter() - started) * 1000 - summary_ms
+    if summary_ms + goal_ms >= 1000:
+        logger.warning(
+            "Slow problem catalog summary_ms=%.0f goal_ms=%.0f",
+            summary_ms,
+            goal_ms,
+        )
     return {
-        "revision": next(
-            (
-                value.isoformat()
-                for value in queryset.order_by("-updated_at").values_list(
-                    "updated_at", flat=True
-                )[:1]
-            ),
-            None,
-        ),
-        "grades": grades,
+        **summary,
         "goal": {
             "date": now.date().isoformat(),
-            "target": min(5, sum(level["count"] for level in grades)),
+            "target": min(5, sum(level["count"] for level in summary["grades"])),
             "completed_ids": completed,
         },
     }

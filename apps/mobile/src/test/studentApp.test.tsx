@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { normalizeProblemContent } from "@modu/student-renderer";
 import { App } from "../App";
 import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
@@ -16,6 +16,35 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("ends a stalled catalog load and lets the student retry", async () => {
+    const api = new StudentApiClient("");
+    vi.spyOn(api, "getStudentClasses").mockResolvedValue([]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchCatalog = vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce((_url, options) => new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        revision: "updated",
+        grades: [{ grade: 3, count: 1, categories: [] }],
+        goal: { date: "2026-12-10", target: 1, completed_ids: [] },
+      })));
+
+    vi.useFakeTimers();
+    try {
+      render(<ProblemLibraryScreen api={api} locale="ko" active onOpenProblem={() => {}} />);
+      await act(() => vi.advanceTimersByTimeAsync(12_000));
+      expect(screen.getByRole("alert")).toHaveTextContent("문제 목록을 불러오지 못했어요.");
+      expect(fetchCatalog).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith("Problem library request failed", expect.objectContaining({ outcome: "timeout" }));
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "다시 시도" })));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText("3학년")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("replaces a failed practice load with an error and retries the same problem", async () => {

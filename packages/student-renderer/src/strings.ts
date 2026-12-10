@@ -4,6 +4,7 @@ const KO_STRINGS: Record<string, string> = {
   // Assignment / Practice / Preview strings
   problemUpdated: "선생님이 문제를 수정했어요. 새 내용을 적용하면 현재 입력한 답은 지워집니다.",
   problemLoadFailed: "문제를 불러오지 못했어요.",
+  problemListLoadFailed: "문제 목록을 불러오지 못했어요.",
   landscapeHint: "가로로 돌리면 문제를 더 넓게 볼 수 있어요.",
   keepPortrait: "세로로 계속 보기",
   applyProblemUpdate: "새 내용 적용",
@@ -140,6 +141,7 @@ const KO_STRINGS: Record<string, string> = {
 const UK_STRINGS: Record<string, string> = {
   problemUpdated: "Учитель змінив задачу. Після оновлення введену відповідь буде очищено.",
   problemLoadFailed: "Не вдалося завантажити задачу.",
+  problemListLoadFailed: "Не вдалося завантажити список задач.",
   landscapeHint: "Поверніть пристрій горизонтально, щоб краще бачити задачу.",
   keepPortrait: "Залишитися в портретному режимі",
   applyProblemUpdate: "Застосувати оновлення",

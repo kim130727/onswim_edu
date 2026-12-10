@@ -199,7 +199,17 @@ class ProblemViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["get"])
     def catalog(self, request):
         from .services.practice_catalog import practice_catalog
+        from .services.problem_access import public_problems
 
+        params = request.query_params
+        language = params.get("language")
+        if (
+            params.get("scope") == "public"
+            and language in {"ko", "uk"}
+            and params.keys() <= {"scope", "language"}
+        ):
+            queryset = public_problems().filter(language=language)
+            return Response(practice_catalog(queryset, request.user, public_language=language))
         return Response(practice_catalog(self.get_queryset(), request.user))
 
     @action(detail=True, methods=["get"])

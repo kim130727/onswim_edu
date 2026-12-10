@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from modu_math_web.learning.models import (
@@ -16,6 +17,7 @@ from modu_math_web.learning.models import (
     ProblemSet,
     StudentProfile,
 )
+from modu_math_web.learning.services import practice_catalog
 from modu_math_web.learning.services.assignments import snapshot_item
 
 pytestmark = pytest.mark.django_db
@@ -53,6 +55,28 @@ def catalog_env():
     api = APIClient()
     api.force_authenticate(student)
     return api, student, teacher, profile, classroom, problems
+
+
+def test_public_summary_cache_keeps_filtered_catalogs_separate(catalog_env):
+    api, _, _, _, _, _ = catalog_env
+    params = {"scope": "public", "language": "ko"}
+    key = "practice-catalog:public:v1:ko"
+    cache.delete(key)
+    try:
+        with patch.object(practice_catalog, "_catalog_summary", wraps=practice_catalog._catalog_summary) as summary:
+            first = api.get("/api/v1/problems/catalog/", params)
+            second = APIClient().get("/api/v1/problems/catalog/", params)
+            assert first.status_code == second.status_code == 200
+            assert first.data["grades"] == second.data["grades"]
+            assert sum(level["count"] for level in second.data["grades"]) == 4
+            assert summary.call_count == 1
+
+            filtered = api.get("/api/v1/problems/catalog/", {**params, "grade": 4})
+            assert [level["grade"] for level in filtered.data["grades"]] == [4]
+            assert summary.call_count == 2
+            assert "goal" not in cache.get(key)
+    finally:
+        cache.delete(key)
 
 
 def test_catalog_and_exact_category_filter_preserve_access(catalog_env):

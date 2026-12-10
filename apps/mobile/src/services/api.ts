@@ -37,7 +37,7 @@ export interface CatalogGrade {
 }
 
 export interface ProblemCatalogResponse {
-  revision: string;
+  revision: string | null;
   grades: CatalogGrade[];
   goal: {
     target: number;
@@ -301,6 +301,29 @@ export class StudentApiClient {
     });
   }
 
+  private async requestProblemLibrary<T>(path: string): Promise<T> {
+    const controller = new AbortController();
+    const startedAt = performance.now();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const result = await this.request<T>(path, { signal: controller.signal });
+      if (!result || typeof result !== "object") throw new Error("Invalid JSON response");
+      return result;
+    } catch (error) {
+      const outcome = controller.signal.aborted
+        ? "timeout"
+        : error instanceof ApiError ? error.status : "network_or_invalid_response";
+      console.warn("Problem library request failed", {
+        path: path.split("?")[0],
+        durationMs: Math.round(performance.now() - startedAt),
+        outcome,
+      });
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   async getProblemCatalog(params: {
     scope: "public" | "class";
     language: StudentLocale;
@@ -311,7 +334,7 @@ export class StudentApiClient {
       language: params.language,
     });
     if (params.classroom != null) q.set("classroom", String(params.classroom));
-    return this.request<ProblemCatalogResponse>(`/api/v1/problems/catalog/?${q.toString()}`);
+    return this.requestProblemLibrary<ProblemCatalogResponse>(`/api/v1/problems/catalog/?${q.toString()}`);
   }
 
   async getProblems(params: {
@@ -332,7 +355,7 @@ export class StudentApiClient {
       q.set("grade", String(params.grade));
     }
     if (params.category) q.set("category", params.category);
-    return this.request<PaginatedProblemsResponse>(`/api/v1/problems/?${q.toString()}`);
+    return this.requestProblemLibrary<PaginatedProblemsResponse>(`/api/v1/problems/?${q.toString()}`);
   }
 
   async getStudentProblem(problemId: number): Promise<StudentProblemContent> {

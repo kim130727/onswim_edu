@@ -39,12 +39,14 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const [classes, setClasses] = useState<StudentClassroom[]>([]);
   const [classroomId, setClassroomId] = useState<number | null>(null);
   const [catalog, setCatalog] = useState<ProblemCatalogResponse | null>(null);
+  const catalogReady = catalog !== null;
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [problems, setProblems] = useState<ProblemListItem[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const lastRevisionRef = useRef<string>("");
+  const catalogRequest = useRef<symbol | null>(null);
+  const lastRevisionRef = useRef<string | null | undefined>(undefined);
   const previouslyActive = useRef(active);
   const problemRequest = useRef(0);
   const gradeHeading = useRef<HTMLHeadingElement>(null);
@@ -86,8 +88,10 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
           if (!res.next || items.size === previousSize) break;
         }
         setProblems([...items.values()]);
-      } catch (err) {
-        if (request === problemRequest.current) setError(String(err));
+      } catch {
+        if (request === problemRequest.current) {
+          setError(translateStudent(locale, "problemListLoadFailed"));
+        }
       } finally {
         if (request === problemRequest.current) setLoading(false);
       }
@@ -97,6 +101,9 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   const loadCatalog = useCallback(
     async (silent = false) => {
+      if (catalogRequest.current !== null) return;
+      const request = Symbol();
+      catalogRequest.current = request;
       if (!silent) {
         setLoading(true);
         setError("");
@@ -107,19 +114,19 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
           language: locale,
           classroom: classroomId,
         });
-        const prevRev = lastRevisionRef.current;
-        lastRevisionRef.current = res.revision;
-        setCatalog(res);
-        if (silent && prevRev && prevRev !== res.revision && showingUnit) {
-          void loadProblems(gradeFilter(selectedGrade), selectedCategory);
+        if (catalogRequest.current === request) setCatalog(res);
+      } catch {
+        if (!silent && catalogRequest.current === request) {
+          setError(translateStudent(locale, "problemListLoadFailed"));
         }
-      } catch (err) {
-        if (!silent) setError(String(err));
       } finally {
-        if (!silent) setLoading(false);
+        if (catalogRequest.current === request) {
+          catalogRequest.current = null;
+          if (!silent) setLoading(false);
+        }
       }
     },
-    [api, scope, locale, classroomId, showingUnit, selectedGrade, selectedCategory, loadProblems],
+    [api, scope, locale, classroomId],
   );
 
   useEffect(() => {
@@ -127,12 +134,26 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   }, [loadClasses]);
 
   useEffect(() => {
-    problemRequest.current += 1;
+    lastRevisionRef.current = undefined;
     setSelectedGrade(null);
     setSelectedCategory(null);
     setProblems(null);
+    setCatalog(null);
     void loadCatalog(false);
-  }, [locale, classroomId]);
+    return () => {
+      problemRequest.current += 1;
+      catalogRequest.current = null;
+    };
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    if (!catalog) return;
+    const previousRevision = lastRevisionRef.current;
+    lastRevisionRef.current = catalog.revision;
+    if (previousRevision !== undefined && previousRevision !== catalog.revision && showingUnit) {
+      void loadProblems(gradeFilter(selectedGrade), selectedCategory);
+    }
+  }, [catalog, loadProblems, selectedGrade, selectedCategory, showingUnit]);
 
   useEffect(() => {
     if (active && showingGradeUnits) gradeHeading.current?.focus();
@@ -145,15 +166,20 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   useEffect(() => {
     const returned = active && !previouslyActive.current;
     previouslyActive.current = active;
-    if (!active) return;
-    if (returned) void loadCatalog(true);
-    const timer = window.setInterval(() => {
+    if (!active || !catalogReady) return;
+    const refreshVisible = () => {
       if (document.visibilityState === "visible") {
         void loadCatalog(true);
       }
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [active, loadCatalog]);
+    };
+    if (returned) refreshVisible();
+    const timer = window.setInterval(refreshVisible, 60_000);
+    document.addEventListener("visibilitychange", refreshVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshVisible);
+    };
+  }, [active, catalogReady, loadCatalog]);
 
   const approvedClasses = classes.filter((c) => c.status === "approved");
   const pendingClasses = classes.filter((c) => c.status === "pending");
