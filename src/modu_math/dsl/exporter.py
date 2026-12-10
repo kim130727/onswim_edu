@@ -335,6 +335,8 @@ def _slot_kwargs_with_answer_metadata(
         extras.append(("interaction", dict(slot.interaction)))
     if slot.input_style is not None:
         extras.append(("input_style", dict(slot.input_style)))
+    if isinstance(slot.opacity, (int, float)) and not isinstance(slot.opacity, bool) and 0 <= float(slot.opacity) < 1:
+        extras.append(("opacity", round(float(slot.opacity), 3)))
     if extras:
         kwargs[ctor_index:ctor_index] = extras
     return kwargs
@@ -1840,6 +1842,9 @@ def _answer_metadata_kwargs(
         kwargs["interaction"] = dict(interaction)
     if isinstance(input_style, Mapping):
         kwargs["input_style"] = dict(input_style)
+    raw_opacity = content.get("opacity")
+    if isinstance(raw_opacity, (int, float)) and not isinstance(raw_opacity, bool) and 0 <= float(raw_opacity) < 1:
+        kwargs["opacity"] = round(float(raw_opacity), 3)
     return kwargs
 
 

@@ -153,9 +153,37 @@ def _svg_paint_order(element: RenderElement) -> int:
 def _ordered_for_svg(elements: list[RenderElement]) -> list[RenderElement]:
     return [element for _, element in sorted(enumerate(elements), key=lambda item: (_svg_paint_order(item[1]), item[0]))]
 
+def _hatch_pattern_id(color: str) -> str:
+    safe = re.sub(r"[^0-9a-zA-Z]", "", color.strip()).lower() or "ink"
+    return f"onswim-hatch-{safe}"
+
+
+def _parse_hatch_color(fill: Any) -> str | None:
+    if not isinstance(fill, str):
+        return None
+    stripped = fill.strip()
+    if not stripped.lower().startswith("hatch:"):
+        return None
+    color = stripped[6:].strip()
+    return color or "#1E293B"
+
+
+def _collect_hatch_colors(elements: list[RenderElement], out: dict[str, str]) -> None:
+    for el in elements:
+        if isinstance(el, RenderGroup):
+            _collect_hatch_colors(el.elements, out)
+            continue
+        color = _parse_hatch_color(el.attributes.get("fill") if isinstance(el.attributes, dict) else None)
+        if color:
+            out[_hatch_pattern_id(color)] = color
+
+
 def _element_to_svg_lines(element: RenderElement, depth: int = 1) -> list[str]:
     indent = "  " * depth
     attrs = {"id": element.id, **element.attributes}
+    hatch_color = _parse_hatch_color(attrs.get("fill"))
+    if hatch_color:
+        attrs["fill"] = f"url(#{_hatch_pattern_id(hatch_color)})"
 
     if isinstance(element, RenderText):
         attrs.setdefault("xml:space", "preserve")
@@ -251,6 +279,8 @@ def render_svg(renderer: RendererAST | dict[str, Any]) -> str:
 
     width = _float_str(float(renderer_ast.view_box.width))
     height = _float_str(float(renderer_ast.view_box.height))
+    hatch_colors: dict[str, str] = {}
+    _collect_hatch_colors(renderer_ast.elements, hatch_colors)
 
     lines: list[str] = [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
@@ -258,6 +288,12 @@ def render_svg(renderer: RendererAST | dict[str, Any]) -> str:
         f"  <metadata><problem_id>{escape(renderer_ast.problem_id)}</problem_id></metadata>",
         "  <defs>",
         f"    <style>{_svg_font_face_css(renderer_ast)}</style>",
+        *[
+            f'    <pattern id="{escape(pid, quote=True)}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            f'<line x1="0" y1="0" x2="0" y2="8" stroke="{escape(color, quote=True)}" stroke-width="1.6" stroke-opacity="0.65" />'
+            f'</pattern>'
+            for pid, color in hatch_colors.items()
+        ],
         "  </defs>",
     ]
     

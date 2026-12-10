@@ -14,7 +14,7 @@ export type StyleColorKey =
   | "lightRed"
   | "red";
 
-export type FillMode = "none" | "semi" | "solid" | "paper";
+export type FillMode = "none" | "semi" | "solid" | "hatch" | "paper";
 export type DashMode = "solid" | "dashed" | "dotted";
 export type SizeKey = "s" | "m" | "l" | "xl";
 
@@ -23,6 +23,7 @@ export interface ShapeStyleState {
   fill: FillMode;
   dash: DashMode;
   size: SizeKey;
+  opacity: number;
 }
 
 export interface SelectionStyleState {
@@ -30,6 +31,7 @@ export interface SelectionStyleState {
   fill: FillMode | "mixed" | null;
   dash: DashMode | "mixed" | null;
   size: SizeKey | "mixed" | null;
+  opacity: number | "mixed" | null;
 }
 
 export interface StyleCapabilities {
@@ -37,6 +39,7 @@ export interface StyleCapabilities {
   fill: boolean;
   dash: boolean;
   size: boolean;
+  opacity: boolean;
 }
 
 export interface StyleColorToken {
@@ -84,6 +87,7 @@ export const DEFAULT_SHAPE_STYLE: ShapeStyleState = {
   fill: "paper",
   dash: "solid",
   size: "m",
+  opacity: 1,
 };
 
 const LINE_LIKE_PRESETS = new Set([
@@ -108,6 +112,11 @@ function mixWithWhite(hex: string, weight = 0.15): string {
   const mg = Math.round(g * weight + 255 * (1 - weight));
   const mb = Math.round(b * weight + 255 * (1 - weight));
   return `#${mr.toString(16).padStart(2, "0")}${mg.toString(16).padStart(2, "0")}${mb.toString(16).padStart(2, "0")}`.toUpperCase();
+}
+
+function clampOpacity(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(0.1, Math.min(1, Math.round(value * 100) / 100));
 }
 
 export function matchStyleColorKey(hex: string | undefined): StyleColorKey | null {
@@ -152,48 +161,52 @@ function isPointShape(shape: EditorShape): boolean {
 
 export function styleCapabilities(shape: EditorShape): StyleCapabilities {
   if (shape.locked) {
-    return { color: false, fill: false, dash: false, size: false };
+    return { color: false, fill: false, dash: false, size: false, opacity: false };
   }
   switch (shape.type) {
     case "rect":
-      return { color: true, fill: true, dash: true, size: true };
+      return { color: true, fill: true, dash: true, size: true, opacity: true };
     case "circle":
       return isPointShape(shape)
-        ? { color: true, fill: false, dash: false, size: false }
-        : { color: true, fill: true, dash: true, size: true };
+        ? { color: true, fill: false, dash: false, size: false, opacity: true }
+        : { color: true, fill: true, dash: true, size: true, opacity: true };
     case "path":
       return {
         color: true,
         fill: !LINE_LIKE_PRESETS.has(shape.shapePreset ?? ""),
         dash: true,
         size: true,
+        opacity: true,
       };
     case "line":
     case "connector":
-      return { color: true, fill: false, dash: true, size: true };
+      return { color: true, fill: false, dash: true, size: true, opacity: true };
     case "text":
-      return { color: true, fill: false, dash: false, size: true };
     case "math":
-      return { color: true, fill: false, dash: false, size: true };
+      return { color: true, fill: false, dash: false, size: true, opacity: true };
     case "table":
-    case "image":
+      return { color: true, fill: true, dash: false, size: true, opacity: true };
     case "baseTenBlock":
+      return { color: true, fill: false, dash: false, size: true, opacity: true };
+    case "image":
+      return { color: false, fill: false, dash: false, size: false, opacity: true };
     case "interactiveWidget":
-      return { color: false, fill: false, dash: false, size: false };
+      return { color: false, fill: false, dash: false, size: false, opacity: false };
   }
 }
 
 export function mergeStyleCapabilities(shapes: readonly EditorShape[]): StyleCapabilities {
   if (!shapes.length) {
-    return { color: true, fill: true, dash: true, size: true };
+    return { color: true, fill: true, dash: true, size: true, opacity: true };
   }
-  const merged: StyleCapabilities = { color: false, fill: false, dash: false, size: false };
+  const merged: StyleCapabilities = { color: false, fill: false, dash: false, size: false, opacity: false };
   for (const shape of shapes) {
     const caps = styleCapabilities(shape);
     if (caps.color) merged.color = true;
     if (caps.fill) merged.fill = true;
     if (caps.dash) merged.dash = true;
     if (caps.size) merged.size = true;
+    if (caps.opacity) merged.opacity = true;
   }
   return merged;
 }
@@ -203,6 +216,7 @@ export function readFillMode(shape: EditorShape): FillMode | null {
   const raw = shape.fill;
   const norm = normalizeHex(raw);
   if (!norm || norm === "NONE" || norm === "TRANSPARENT") return "none";
+  if (norm.startsWith("HATCH:")) return "hatch";
   if (norm === "#FFFFFF" || norm === "#FFF" || norm === "WHITE") return "paper";
   const stroke = "stroke" in shape ? shape.stroke : undefined;
   if (stroke && normalizeHex(stroke) === norm) return "solid";
@@ -228,6 +242,8 @@ function resolveFillValue(mode: FillMode, colorKey: StyleColorKey | null, stroke
       return strokeHex;
     case "semi":
       return resolveTintForColor(colorKey, strokeHex);
+    case "hatch":
+      return `hatch:${strokeHex}`;
   }
 }
 
@@ -246,7 +262,7 @@ function nearestSizeKey(value: number, table: Record<SizeKey, number>): SizeKey 
 
 export function applyStylePatch(shape: EditorShape, patch: Partial<ShapeStyleState>): EditorShape {
   const caps = styleCapabilities(shape);
-  if (!caps.color && !caps.fill && !caps.dash && !caps.size) {
+  if (!caps.color && !caps.fill && !caps.dash && !caps.size && !caps.opacity) {
     return shape;
   }
 
@@ -255,6 +271,15 @@ export function applyStylePatch(shape: EditorShape, patch: Partial<ShapeStyleSta
     if (!next) next = { ...shape };
     return next;
   };
+
+  if (patch.opacity !== undefined && caps.opacity) {
+    const clamped = clampOpacity(patch.opacity);
+    ensureNext().opacity = clamped >= 0.995 ? undefined : clamped;
+  }
+
+  if (shape.type === "image") {
+    return (next ?? shape) as EditorShape;
+  }
 
   if (shape.type === "text") {
     if (patch.color !== undefined && caps.color) {
@@ -272,6 +297,21 @@ export function applyStylePatch(shape: EditorShape, patch: Partial<ShapeStyleSta
     }
     if (patch.size !== undefined && caps.size) {
       ensureNext().fontSize = FONT_SIZE_BY_SIZE[patch.size];
+    }
+    return (next ?? shape) as EditorShape;
+  }
+
+  if (shape.type === "baseTenBlock") {
+    if (patch.color !== undefined && caps.color) {
+      const stroke = COLOR_MAP[patch.color].stroke;
+      const obj = ensureNext();
+      obj.stroke = stroke;
+      obj.fill = mixWithWhite(stroke, 0.32);
+      obj.topFill = mixWithWhite(stroke, 0.16);
+      obj.sideFill = mixWithWhite(stroke, 0.5);
+    }
+    if (patch.size !== undefined && caps.size) {
+      ensureNext().strokeWidth = STROKE_WIDTH_BY_SIZE[patch.size];
     }
     return (next ?? shape) as EditorShape;
   }
@@ -303,7 +343,7 @@ export function applyStylePatch(shape: EditorShape, patch: Partial<ShapeStyleSta
       ensureNext().fill = resolveFillValue(patch.fill, targetColorKey, targetStroke);
     } else if (patch.color !== undefined && caps.color) {
       const currentFillMode = readFillMode(shape);
-      if (currentFillMode === "semi" || currentFillMode === "solid") {
+      if (currentFillMode === "semi" || currentFillMode === "solid" || currentFillMode === "hatch") {
         ensureNext().fill = resolveFillValue(currentFillMode, targetColorKey, targetStroke);
       }
     }
@@ -339,7 +379,7 @@ export function applyStyleToNewShape(shape: EditorShape, state: ShapeStyleState)
   return applyStylePatch(shape, state);
 }
 
-function reduceUniform<T extends string>(values: Array<T | null>): T | "mixed" | null {
+function reduceUniform<T extends string | number>(values: Array<T | null>): T | "mixed" | null {
   if (!values.length) return null;
   const first = values[0];
   if (first === null) return values.every((v) => v === null) ? null : "mixed";
@@ -354,6 +394,7 @@ export function readSelectionStyle(shapes: readonly EditorShape[]): SelectionSty
   const fills: Array<FillMode | null> = [];
   const dashes: Array<DashMode | null> = [];
   const sizes: Array<SizeKey | null> = [];
+  const opacities: Array<number | null> = [];
 
   for (const shape of shapes) {
     const caps = styleCapabilities(shape);
@@ -385,6 +426,9 @@ export function readSelectionStyle(shapes: readonly EditorShape[]): SelectionSty
         sizes.push(nearestSizeKey(w, STROKE_WIDTH_BY_SIZE));
       }
     }
+    if (caps.opacity) {
+      opacities.push(typeof shape.opacity === "number" ? clampOpacity(shape.opacity) : 1);
+    }
   }
 
   return {
@@ -392,5 +436,6 @@ export function readSelectionStyle(shapes: readonly EditorShape[]): SelectionSty
     fill: reduceUniform(fills),
     dash: reduceUniform(dashes),
     size: reduceUniform(sizes),
+    opacity: reduceUniform(opacities),
   };
 }

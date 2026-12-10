@@ -28,6 +28,7 @@ class SlotBase:
     prompt: str | None = None
     interaction: dict[str, Any] | None = None
     input_style: dict[str, Any] | None = None
+    opacity: float | None = None
 
 
 @dataclass(frozen=True)

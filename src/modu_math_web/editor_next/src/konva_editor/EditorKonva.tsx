@@ -1298,14 +1298,14 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const selectionCaps = useMemo(() => mergeStyleCapabilities(selectedShapes), [selectedShapes]);
   const hasEditableSelectionStyle =
     selectedShapes.length > 0 &&
-    (selectionCaps.color || selectionCaps.fill || selectionCaps.dash || selectionCaps.size);
+    (selectionCaps.color || selectionCaps.fill || selectionCaps.dash || selectionCaps.size || selectionCaps.opacity);
   const stylePanelState = useMemo(
     () => (hasEditableSelectionStyle ? readSelectionStyle(selectedShapes) : nextShapeStyle),
     [hasEditableSelectionStyle, nextShapeStyle, selectedShapes],
   );
   const stylePanelCaps = hasEditableSelectionStyle
     ? selectionCaps
-    : { color: true, fill: true, dash: true, size: true };
+    : { color: true, fill: true, dash: true, size: true, opacity: true };
   const stylePanelTargetLabel = hasEditableSelectionStyle
     ? `선택한 도형 ${selectedShapes.length}개`
     : "다음 도형 스타일";

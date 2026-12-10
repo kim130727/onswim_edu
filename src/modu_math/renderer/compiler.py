@@ -985,6 +985,9 @@ def _compile_slots(
         flow_block = slot_content.get("flow_block") if isinstance(slot_content, dict) else None
         if isinstance(flow_block, str) and flow_block.strip() and isinstance(el.attributes, dict):
             el.attributes["data-flow-block"] = flow_block.strip()
+        raw_opacity = slot_content.get("opacity") if isinstance(slot_content, dict) else None
+        if isinstance(raw_opacity, (int, float)) and not isinstance(raw_opacity, bool) and 0 <= float(raw_opacity) < 1 and isinstance(el.attributes, dict):
+            el.attributes["opacity"] = round(float(raw_opacity), 3)
 
     return elements, y
 

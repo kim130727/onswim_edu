@@ -21,7 +21,7 @@ const FILL_MODES: Array<{ key: FillMode; label: string }> = [
   { key: "none", label: "채우기 없음" },
   { key: "semi", label: "연한 채우기" },
   { key: "solid", label: "채움" },
-  { key: "paper", label: "흰 배경" },
+  { key: "hatch", label: "빗금 채우기" },
 ];
 
 const DASH_MODES: Array<{ key: DashMode; label: string }> = [
@@ -48,6 +48,11 @@ export function StylePanel({
   const activeColorToken = state.color && state.color !== "mixed"
     ? STYLE_COLORS.find((c) => c.key === state.color)
     : undefined;
+
+  const sliderOpacity = typeof state.opacity === "number" ? state.opacity : 1;
+  const opacityLabel = state.opacity === "mixed"
+    ? "혼합"
+    : `${Math.round(sliderOpacity * 100)}%`;
 
   if (collapsed) {
     return (
@@ -120,7 +125,24 @@ export function StylePanel({
         </div>
       ) : null}
 
-      {caps.color && (caps.fill || caps.dash || caps.size) ? (
+      {caps.opacity ? (
+        <div className="editor-style-opacity">
+          <input
+            type="range"
+            className="editor-style-opacity-slider"
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={sliderOpacity}
+            aria-label="투명도"
+            title={`투명도 ${opacityLabel}`}
+            onChange={(e) => onChange({ opacity: Number(e.target.value) })}
+          />
+          <span className="editor-style-opacity-val">{opacityLabel}</span>
+        </div>
+      ) : null}
+
+      {(caps.color || caps.opacity) && (caps.fill || caps.dash || caps.size) ? (
         <div className="editor-style-divider" aria-hidden="true" />
       ) : null}
 
@@ -209,6 +231,13 @@ function FillModeIcon({ mode }: { mode: FillMode }) {
       return (
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <rect x="4" y="4" width="12" height="12" rx="2" fill="currentColor" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      );
+    case "hatch":
+      return (
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="4" y="4" width="12" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M5 10l5-5M5 14l9-9M8 15l7-7M12 15l3-3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
     case "paper":

@@ -5501,6 +5501,30 @@ input {
   box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
 }
 
+.editor-style-opacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px 0;
+}
+
+.editor-style-opacity-slider {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  accent-color: #2f6fed;
+  cursor: pointer;
+}
+
+.editor-style-opacity-val {
+  min-width: 30px;
+  text-align: right;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
 .editor-style-divider {
   height: 1px;
   background: #e2e8f0;

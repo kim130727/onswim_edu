@@ -180,17 +180,47 @@ test("shapeStyle applies default, semi-fill tint recalculation, dash scaling, te
   assert.equal(styledMath.fontSize, 52);
   assert.equal(readSelectionStyle([styledMath]).color, "blue");
 
-  // 5. Locked, widget, baseTenBlock, table, image remain unchanged
+  // 5. Locked & interactiveWidget remain unchanged; table, baseTenBlock, image support their mapped style props
   const nonEditable = [
     { id: "locked_r", type: "rect", x: 0, y: 0, width: 20, height: 20, locked: true },
     { id: "w1", type: "interactiveWidget", x: 0, y: 0, width: 100, height: 100, widget: { kind: "graph_2d" } },
-    { id: "b1", type: "baseTenBlock", kind: "ten", x: 0, y: 0, width: 20, height: 60, depth: 10 },
-    { id: "tb1", type: "table", x: 0, y: 0, columnWidths: [50], rowHeights: [30], cells: [] },
-    { id: "img1", type: "image", x: 0, y: 0, src: "x.png", width: 50, height: 50 },
   ];
   for (const s of nonEditable) {
-    assert.strictEqual(applyStylePatch(s, { color: "red", fill: "solid", dash: "dashed", size: "xl" }), s);
+    assert.strictEqual(applyStylePatch(s, { color: "red", fill: "solid", dash: "dashed", size: "xl", opacity: 0.5 }), s);
   }
+
+  // Hatch fill + opacity + color recalculation
+  const hatchedBlue = applyStylePatch(newRect, { color: "blue", fill: "hatch", opacity: 0.6 });
+  assert.equal(hatchedBlue.fill, `hatch:${colorByKey.blue.stroke}`);
+  assert.equal(hatchedBlue.opacity, 0.6);
+  const hatchedGreen = applyStylePatch(hatchedBlue, { color: "green" });
+  assert.equal(hatchedGreen.fill, `hatch:${colorByKey.green.stroke}`);
+  assert.equal(readSelectionStyle([hatchedGreen]).fill, "hatch");
+  assert.equal(readSelectionStyle([hatchedGreen]).opacity, 0.6);
+
+  // Table, BaseTenBlock, Image support
+  const styledTable = applyStylePatch(
+    { id: "tb1", type: "table", x: 0, y: 0, columnWidths: [50], rowHeights: [30], cells: [] },
+    { color: "blue", fill: "semi", size: "l", opacity: 0.8 },
+  );
+  assert.equal(styledTable.stroke, colorByKey.blue.stroke);
+  assert.equal(styledTable.fill, colorByKey.blue.tint);
+  assert.equal(styledTable.strokeWidth, 2.5);
+  assert.equal(styledTable.opacity, 0.8);
+
+  const styledBlock = applyStylePatch(
+    { id: "b1", type: "baseTenBlock", kind: "ten", x: 0, y: 0, width: 20, height: 60, depth: 10 },
+    { color: "green", size: "l", opacity: 0.7 },
+  );
+  assert.equal(styledBlock.stroke, colorByKey.green.stroke);
+  assert.ok(styledBlock.fill && styledBlock.topFill && styledBlock.sideFill);
+  assert.equal(styledBlock.opacity, 0.7);
+
+  const styledImg = applyStylePatch(
+    { id: "img1", type: "image", x: 0, y: 0, src: "x.png", width: 50, height: 50 },
+    { opacity: 0.5 },
+  );
+  assert.equal(styledImg.opacity, 0.5);
 
   // 6. readSelectionStyle handles mixed, uniform, and unsupported selections
   const mixed = readSelectionStyle([blueSemi, redSemi]);
@@ -202,7 +232,7 @@ test("shapeStyle applies default, semi-fill tint recalculation, dash scaling, te
   assert.equal(uniform.fill, "semi");
 
   const unsupported = readSelectionStyle(nonEditable);
-  assert.deepEqual(unsupported, { color: null, fill: null, dash: null, size: null });
+  assert.deepEqual(unsupported, { color: null, fill: null, dash: null, size: null, opacity: null });
 
   // 7. Legacy "6 4" and "8 7" parse as dashed
   assert.equal(parseDash("6 4", 1.5), "dashed");

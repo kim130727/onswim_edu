@@ -33,6 +33,61 @@ interface ShapeRendererProps {
 
 const DEFAULT_INK = ONS_MATH_TOKENS.light.ink;
 
+const hatchCanvasCache = new Map<string, HTMLCanvasElement>();
+
+function parseHatchFill(fill: string | undefined): string | null {
+  if (!fill) return null;
+  const trimmed = fill.trim();
+  if (!trimmed.toLowerCase().startsWith("hatch:")) return null;
+  return trimmed.slice(6).trim() || DEFAULT_INK;
+}
+
+function getHatchPatternCanvas(color: string): HTMLCanvasElement | undefined {
+  if (typeof document === "undefined") return undefined;
+  const key = color.trim().toLowerCase();
+  const cached = hatchCanvasCache.get(key);
+  if (cached) return cached;
+  const size = 12;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.clearRect(0, 0, size, size);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-2, size + 2);
+  ctx.lineTo(size + 2, -2);
+  ctx.moveTo(-2, 2);
+  ctx.lineTo(2, -2);
+  ctx.moveTo(size - 2, size + 2);
+  ctx.lineTo(size + 2, size - 2);
+  ctx.stroke();
+  hatchCanvasCache.set(key, canvas);
+  return canvas;
+}
+
+function konvaFillProps(fill: string | undefined): {
+  fill?: string;
+  fillPatternImage?: HTMLImageElement;
+  fillPatternRepeat?: "repeat";
+} {
+  const hatchColor = parseHatchFill(fill);
+  if (hatchColor) {
+    const patternCanvas = getHatchPatternCanvas(hatchColor);
+    if (patternCanvas) {
+      return {
+        fill: undefined,
+        fillPatternImage: patternCanvas as unknown as HTMLImageElement,
+        fillPatternRepeat: "repeat",
+      };
+    }
+  }
+  return { fill: normalizeFill(fill) };
+}
+
 export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu, onHoverEnter, onHoverLeave }: ShapeRendererProps) {
   const common = {
     id: shape.id,
@@ -65,7 +120,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           {...common}
           width={shape.width}
           height={shape.height}
-          fill={normalizeFill(shape.fill)}
+          {...konvaFillProps(shape.fill)}
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1}
           dash={dashArray(shape.strokeDasharray)}
@@ -78,7 +133,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
         <Circle
           {...common}
           radius={shape.radius}
-          fill={normalizeFill(shape.fill)}
+          {...konvaFillProps(shape.fill)}
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1}
           dash={dashArray(shape.strokeDasharray)}
@@ -116,7 +171,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
         <Path
           {...common}
           data={pathDataForShape(shape)}
-          fill={normalizeFill(shape.fill)}
+          {...konvaFillProps(shape.fill)}
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}
@@ -199,7 +254,7 @@ function TableShapeRenderer({
         y={0}
         width={totalW}
         height={totalH}
-        fill={normalizeFill(shape.fill ?? "#ffffff")}
+        {...konvaFillProps(shape.fill ?? "#ffffff")}
         stroke={stroke}
         strokeWidth={strokeWidth}
       />

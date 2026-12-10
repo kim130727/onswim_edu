@@ -422,9 +422,14 @@ function answerSlotProps(props: Record<string, unknown>): { interaction?: InputI
   };
 }
 
-function sourceRegionProps(props: Record<string, unknown>): { sourceRegionId?: string } {
+function sourceRegionProps(props: Record<string, unknown>): { sourceRegionId?: string; opacity?: number } {
   const sourceRegionId = stringProp(props.sourceRegionId);
-  return sourceRegionId ? { sourceRegionId } : {};
+  const rawOpacity = typeof props.opacity === "number" && Number.isFinite(props.opacity) ? props.opacity : undefined;
+  const opacity = rawOpacity !== undefined && rawOpacity >= 0 && rawOpacity < 1 ? rawOpacity : undefined;
+  return {
+    ...(sourceRegionId ? { sourceRegionId } : {}),
+    ...(opacity !== undefined ? { opacity } : {}),
+  };
 }
 
 function semanticRoleProps(props: Record<string, unknown>): { semanticRole?: string; semanticRoleSource?: "explicit" | "inferred" } {
@@ -446,8 +451,14 @@ function answerShapeProps(shape: EditorShape): { interaction?: InputInteraction;
   };
 }
 
-function sourceRegionShapeProps(shape: EditorShape): { sourceRegionId?: string } {
-  return shape.sourceRegionId ? { sourceRegionId: shape.sourceRegionId } : {};
+function sourceRegionShapeProps(shape: EditorShape): { sourceRegionId?: string; opacity?: number } {
+  const opacity = typeof shape.opacity === "number" && Number.isFinite(shape.opacity) && shape.opacity >= 0 && shape.opacity < 1
+    ? Math.round(shape.opacity * 1000) / 1000
+    : undefined;
+  return {
+    ...(shape.sourceRegionId ? { sourceRegionId: shape.sourceRegionId } : {}),
+    ...(opacity !== undefined ? { opacity } : {}),
+  };
 }
 
 function semanticRoleShapeProps(shape: EditorShape): { semantic_role?: string; semantic_role_source?: "explicit" | "inferred" } {

@@ -938,10 +938,54 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     containerWidth,
   ]);
 
+  const parseHatchColor = (raw: unknown): string | null => {
+    if (typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed.toLowerCase().startsWith("hatch:")) return null;
+    return trimmed.slice(6).trim() || "#1E293B";
+  };
+
+  const hatchPatternId = (color: string) =>
+    `onswim-hatch-${color.replace(/[^0-9a-zA-Z]/g, "").toLowerCase() || "ink"}`;
+
+  const resolveSvgFill = (raw: unknown): string => {
+    const hatchColor = parseHatchColor(raw);
+    if (hatchColor) return `url(#${hatchPatternId(hatchColor)})`;
+    return String(raw ?? "none");
+  };
+
+  const renderHatchDefs = (elements: RendererElement[]) => {
+    const map = new Map<string, string>();
+    for (const el of elements) {
+      const attrs = asRecord(el.attributes);
+      const color = parseHatchColor(attrs.fill);
+      if (color) map.set(hatchPatternId(color), color);
+    }
+    if (map.size === 0) return null;
+    return (
+      <defs>
+        {Array.from(map.entries()).map(([id, color]) => (
+          <pattern
+            key={id}
+            id={id}
+            width={8}
+            height={8}
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line x1={0} y1={0} x2={0} y2={8} stroke={color} strokeWidth={1.6} strokeOpacity={0.65} />
+          </pattern>
+        ))}
+      </defs>
+    );
+  };
+
   const renderSvgElement = (el: RendererElement, idx: number) => {
     const a = asRecord(el.attributes);
     const key = `${el.id ?? el.type ?? "el"}-${idx}`;
     const transform = typeof a.transform === "string" ? a.transform : undefined;
+    const rawOpacity = readNumber(a.opacity);
+    const opacity = rawOpacity !== null && rawOpacity >= 0 && rawOpacity < 1 ? rawOpacity : undefined;
 
     if (el.type === "image") {
       const rawHref = String(
@@ -962,6 +1006,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           width={w}
           height={h}
           preserveAspectRatio={href.includes("svg") ? "xMidYMid meet" : "none"}
+          opacity={opacity}
           transform={transform}
         />
       );
@@ -986,8 +1031,9 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             height={rh}
             rx={radius}
             ry={radius}
-            fill={String(a.fill)}
+            fill={resolveSvgFill(a.fill)}
             stroke="none"
+            opacity={opacity}
             transform={transform}
           />
         );
@@ -1001,11 +1047,12 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           height={readNumber(a.height) ?? 0}
           rx={readNumber(a.rx) ?? undefined}
           ry={readNumber(a.ry) ?? undefined}
-          fill={String(a.fill ?? "none")}
+          fill={resolveSvgFill(a.fill)}
           stroke={String(a.stroke ?? "none")}
           strokeWidth={readNumber(a["stroke-width"]) ?? 1}
           strokeLinejoin="round"
           strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          opacity={opacity}
           transform={transform}
         />
       );
@@ -1018,10 +1065,11 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           cx={readNumber(a.cx) ?? 0}
           cy={readNumber(a.cy) ?? 0}
           r={readNumber(a.r) ?? 0}
-          fill={String(a.fill ?? "none")}
+          fill={resolveSvgFill(a.fill)}
           stroke={String(a.stroke ?? "none")}
           strokeWidth={readNumber(a["stroke-width"]) ?? 1}
           strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          opacity={opacity}
           transform={transform}
         />
       );
@@ -1041,6 +1089,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           strokeWidth={readNumber(a["stroke-width"]) ?? 1}
           strokeLinecap="round"
           strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          opacity={opacity}
           transform={transform}
         />
       );
@@ -1053,11 +1102,12 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         <polygon
           key={key}
           points={pts}
-          fill={String(a.fill ?? "none")}
+          fill={resolveSvgFill(a.fill)}
           stroke={String(a.stroke ?? "none")}
           strokeWidth={readNumber(a["stroke-width"]) ?? 1}
           strokeLinejoin="round"
           strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          opacity={opacity}
           transform={transform}
         />
       );
@@ -1070,12 +1120,13 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         <path
           key={key}
           d={d}
-          fill={String(a.fill ?? "none")}
+          fill={resolveSvgFill(a.fill)}
           stroke={String(a.stroke ?? "none")}
           strokeWidth={readNumber(a["stroke-width"]) ?? 1}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
+          opacity={opacity}
           transform={transform}
         />
       );
@@ -1102,6 +1153,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           fontFamily={sanitizeFontFamily(a["font-family"])}
           style={{ fontVariantNumeric: "tabular-nums" }}
           textAnchor={anchor === "middle" || anchor === "end" ? anchor : "start"}
+          opacity={opacity}
           transform={transform}
         >
           {lines.length === 1
@@ -1173,6 +1225,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                 viewBox={`${card.viewBoxX} ${card.viewBoxY} ${card.viewBoxW} ${card.viewBoxH}`}
                 style={{ display: "block", width: "100%", height: "100%", pointerEvents: "none" }}
               >
+                {renderHatchDefs(card.elements)}
                 {card.elements.map((el, elIdx) => renderSvgElement(el, elIdx))}
               </svg>
               {card.selected && (
@@ -1213,6 +1266,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
                 viewBox={`${block.viewBoxX} ${block.viewBoxY} ${block.viewBoxW} ${block.viewBoxH}`}
                 style={{ display: "block", width: "100%", height: "100%", pointerEvents: "none" }}
               >
+                {renderHatchDefs(block.svgElements)}
                 {block.svgElements.map((el, elIdx) => renderSvgElement(el, elIdx))}
               </svg>
               {block.textBoxes.length > 0 && (
@@ -1271,6 +1325,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             viewBox={`0 0 ${metrics.originalWidth} ${metrics.originalHeight}`}
             style={{ display: "block", position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}
           >
+            {renderHatchDefs(visibleElements)}
             {visibleElements.map((el, idx) => renderSvgElement(el, idx))}
           </svg>
 

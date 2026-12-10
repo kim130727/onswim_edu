@@ -1012,7 +1012,9 @@ function rendererElementToProblemObject(
   fallbackRole?: { role: string; source: "explicit" | "inferred" },
 ): ProblemObject[] {
   const attrs = element.attributes;
-  const regionProps = sourceRegionId ? { sourceRegionId } : {};
+  const parsedOpacity = optionalNumberValue(attrs.opacity);
+  const opacityProps = parsedOpacity !== undefined && parsedOpacity >= 0 && parsedOpacity < 1 ? { opacity: parsedOpacity } : {};
+  const regionProps = { ...(sourceRegionId ? { sourceRegionId } : {}), ...opacityProps };
   const elementAnswerProps = answerElementProps(element, fallbackRole);
   switch (element.type) {
     case "text": {
@@ -1242,7 +1244,9 @@ function rendererElementToProblemObject(
 
 function layoutSlotToProblemObject(problemId: string, slot: LayoutSlot, sourceRegionId?: string): ProblemObject[] {
   const content = slot.content;
-  const regionProps = sourceRegionId ? { sourceRegionId } : {};
+  const parsedOpacity = optionalNumberValue(content.opacity);
+  const opacityProps = parsedOpacity !== undefined && parsedOpacity >= 0 && parsedOpacity < 1 ? { opacity: parsedOpacity } : {};
+  const regionProps = { ...(sourceRegionId ? { sourceRegionId } : {}), ...opacityProps };
   switch (slot.kind) {
     case "text": {
       const text = stringValue(content.text, slot.id);

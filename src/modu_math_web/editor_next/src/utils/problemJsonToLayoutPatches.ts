@@ -436,6 +436,10 @@ function appendAnswerSlotFields(fields: Record<string, unknown>, props: Record<s
   fields.interaction = isRecord(props.interaction) ? props.interaction : null;
   fields.input_style = isRecord(props.input_style) ? props.input_style : null;
   fields.flow_block = typeof props.flow_block === "string" && props.flow_block.trim() ? props.flow_block.trim() : null;
+  fields.opacity =
+    typeof props.opacity === "number" && Number.isFinite(props.opacity) && props.opacity >= 0 && props.opacity < 1
+      ? Math.round(props.opacity * 1000) / 1000
+      : null;
 }
 
 function changedFields(base: Record<string, unknown>, next: Record<string, unknown>): Record<string, unknown> {

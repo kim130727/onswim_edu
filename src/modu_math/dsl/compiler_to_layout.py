@@ -638,6 +638,8 @@ def _normalize_slot_with_interaction(slot: AuthoringSlot) -> dict[str, Any]:
         normalized["content"]["interaction"] = dict(slot.interaction)
     if slot.input_style is not None:
         normalized["content"]["input_style"] = dict(slot.input_style)
+    if isinstance(slot.opacity, (int, float)) and not isinstance(slot.opacity, bool) and 0 <= float(slot.opacity) < 1:
+        normalized["content"]["opacity"] = round(float(slot.opacity), 3)
     _normalize_answer_input_interaction(normalized)
     return normalized
 

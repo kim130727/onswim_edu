@@ -15,7 +15,7 @@ from modu_math.pipeline.tutor_renderer_flow import normalize_tutor_renderer_flow
 from .dsl_format import format_dsl_source
 from .problems import resolve_problem_paths
 
-SLOT_METADATA_FIELDS = {"interaction", "input_style"}
+SLOT_METADATA_FIELDS = {"interaction", "input_style", "opacity"}
 BASE_SLOT_FIELDS = {"id", "prompt", "semantic_role"}
 SUPPORTED_SLOTS = {
     "TextSlot": {
