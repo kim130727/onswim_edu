@@ -174,7 +174,7 @@ export function styleCapabilities(shape: EditorShape): StyleCapabilities {
     case "text":
       return { color: true, fill: false, dash: false, size: true };
     case "math":
-      return { color: false, fill: false, dash: false, size: true };
+      return { color: true, fill: false, dash: false, size: true };
     case "table":
     case "image":
     case "baseTenBlock":
@@ -267,6 +267,9 @@ export function applyStylePatch(shape: EditorShape, patch: Partial<ShapeStyleSta
   }
 
   if (shape.type === "math") {
+    if (patch.color !== undefined && caps.color) {
+      ensureNext().color = COLOR_MAP[patch.color].stroke;
+    }
     if (patch.size !== undefined && caps.size) {
       ensureNext().fontSize = FONT_SIZE_BY_SIZE[patch.size];
     }
@@ -357,7 +360,9 @@ export function readSelectionStyle(shapes: readonly EditorShape[]): SelectionSty
     if (caps.color) {
       const rawColor = shape.type === "text"
         ? shape.fill
-        : ("stroke" in shape ? shape.stroke : undefined);
+        : shape.type === "math"
+          ? shape.color
+          : ("stroke" in shape ? shape.stroke : undefined);
       colors.push(matchStyleColorKey(rawColor));
     }
     if (caps.fill) {

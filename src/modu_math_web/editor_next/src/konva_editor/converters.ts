@@ -535,7 +535,7 @@ function editorShapeToProblemObject(shape: EditorShape): ProblemObject[] {
             fontSize: shape.fontSize ?? 28,
             width: shape.width,
             height: shape.height,
-            color: "#111827",
+            color: shape.color ?? "#111827",
             textAlign: "left",
             lineHeight: 1.25,
             sourceKind: "text_box",

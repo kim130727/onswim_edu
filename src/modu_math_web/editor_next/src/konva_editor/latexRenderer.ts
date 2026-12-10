@@ -19,23 +19,23 @@ declare global {
 
 let mathJaxLoadPromise: Promise<void> | null = null;
 
-export async function renderLatexToSvgDataUrl(latex: string): Promise<string> {
+export async function renderLatexToSvgDataUrl(latex: string, color = "#111827"): Promise<string> {
   const normalizedLatex = latex.trim();
   if (!normalizedLatex) return "";
 
   await loadMathJax();
   const mathJax = window.MathJax;
-  if (!mathJax?.tex2svgPromise) return fallbackSvgDataUrl(normalizedLatex);
+  if (!mathJax?.tex2svgPromise) return fallbackSvgDataUrl(normalizedLatex, color);
 
   try {
     const container = await mathJax.tex2svgPromise(normalizedLatex, { display: false });
     const svg = container.querySelector("svg");
-    if (!svg) return fallbackSvgDataUrl(normalizedLatex);
+    if (!svg) return fallbackSvgDataUrl(normalizedLatex, color);
     svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    svg.removeAttribute("style");
+    svg.setAttribute("style", `color: ${color};`);
     return svgToDataUrl(svg.outerHTML);
   } catch {
-    return fallbackSvgDataUrl(normalizedLatex);
+    return fallbackSvgDataUrl(normalizedLatex, color);
   }
 }
 
@@ -85,10 +85,10 @@ function loadMathJax(): Promise<void> {
   return mathJaxLoadPromise;
 }
 
-function fallbackSvgDataUrl(text: string): string {
+function fallbackSvgDataUrl(text: string, color = "#111827"): string {
   const escaped = escapeXml(text);
   const width = Math.max(120, text.length * 12);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="36" viewBox="0 0 ${width} 36"><rect width="100%" height="100%" fill="white"/><text x="0" y="26" font-family="Segoe UI, Arial" font-size="24" fill="#111827">${escaped}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="36" viewBox="0 0 ${width} 36"><rect width="100%" height="100%" fill="white"/><text x="0" y="26" font-family="Segoe UI, Arial" font-size="24" fill="${escapeXml(color)}">${escaped}</text></svg>`;
   return svgToDataUrl(svg);
 }
 

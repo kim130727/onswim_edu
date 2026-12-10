@@ -453,7 +453,8 @@ function MathShapeRenderer({ shape, common }: { shape: Extract<EditorShape, { ty
   const fontSize = shape.fontSize ?? 28;
   const textHeight = Math.max(shape.height, estimateWrappedTextHeight(shape.latex, fontSize, shape.width));
   const fraction = parseFractionLatex(shape.latex);
-  const image = useRenderedLatexImage(shape.latex, !fraction);
+  const color = shape.color ?? "#111827";
+  const image = useRenderedLatexImage(shape.latex, !fraction, color);
 
   if (fraction) {
     return <FractionShapeRenderer shape={shape} fraction={fraction} common={common} fontSize={fontSize} width={shape.width} height={shape.height} />;
@@ -480,7 +481,7 @@ function MathShapeRenderer({ shape, common }: { shape: Extract<EditorShape, { ty
         text={shape.latex || "ƒ(x)"}
         fontSize={fontSize}
         fontFamily={KONVA_PREVIEW_FONT_FAMILY}
-        fill="#111827"
+        fill={color}
         verticalAlign="top"
       />
     </Group>
@@ -707,7 +708,7 @@ function estimatePlainTextWidth(text: string, fontSize: number): number {
   return Math.max(fontSize, text.length * fontSize * 0.62);
 }
 
-function useRenderedLatexImage(latex: string, enabled: boolean): HTMLImageElement | null {
+function useRenderedLatexImage(latex: string, enabled: boolean, color = "#111827"): HTMLImageElement | null {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -716,7 +717,7 @@ function useRenderedLatexImage(latex: string, enabled: boolean): HTMLImageElemen
     if (!enabled) return () => {
       cancelled = true;
     };
-    renderLatexToSvgDataUrl(latex).then((dataUrl) => {
+    renderLatexToSvgDataUrl(latex, color).then((dataUrl) => {
       if (cancelled || !dataUrl) return;
       const nextImage = new window.Image();
       nextImage.onload = () => {
@@ -730,7 +731,7 @@ function useRenderedLatexImage(latex: string, enabled: boolean): HTMLImageElemen
     return () => {
       cancelled = true;
     };
-  }, [enabled, latex]);
+  }, [color, enabled, latex]);
 
   return image;
 }

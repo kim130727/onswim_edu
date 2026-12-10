@@ -167,10 +167,18 @@ test("shapeStyle applies default, semi-fill tint recalculation, dash scaling, te
   assert.equal(dottedLine.strokeWidth, 4);
   assert.equal(parseDash(dottedLine.strokeDasharray, 4), "dotted");
 
-  // 4. Text maps color->fill, size l->fontSize 40
+  // 4. Text maps color->fill, size l->fontSize 40; Math maps color->color, size xl->fontSize 52
   const styledText = applyStylePatch(newText, { color: "green", size: "l" });
   assert.equal(styledText.fill, colorByKey.green.stroke);
   assert.equal(styledText.fontSize, 40);
+
+  const styledMath = applyStylePatch(
+    { id: "m1", type: "math", x: 0, y: 0, latex: "\\frac{1}{2}", width: 60, height: 60, fontSize: 30 },
+    { color: "blue", size: "xl" },
+  );
+  assert.equal(styledMath.color, colorByKey.blue.stroke);
+  assert.equal(styledMath.fontSize, 52);
+  assert.equal(readSelectionStyle([styledMath]).color, "blue");
 
   // 5. Locked, widget, baseTenBlock, table, image remain unchanged
   const nonEditable = [
