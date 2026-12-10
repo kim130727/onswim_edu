@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { ONS_MATH_TOKENS } from "../../mathTokens";
 import { normalizeGraph2DProps } from "../types";
 
 export interface Graph2DWidgetProps {
@@ -141,6 +142,8 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
     return d;
   };
 
+  const tokens = ONS_MATH_TOKENS.light;
+
   return (
     <div
       data-testid="graph-2d-widget"
@@ -149,8 +152,8 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
         width: "100%",
         height: "100%",
         borderRadius: 10,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
+        border: `1px solid ${tokens.border}`,
+        background: tokens.surface,
         overflow: "hidden",
         touchAction: "none",
         userSelect: "none",
@@ -171,31 +174,31 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
             textAnchor="middle"
             fontSize={13}
             fontWeight={700}
-            fill="#0f172a"
+            fill={tokens.ink}
           >
             {spec.title}
           </text>
         )}
 
-        {/* Textbook green axis headers */}
-        <rect x={10} y={plotTop} width={plotLeft - 10} height={plotBottom - plotTop + waveHeight} fill="#d1fae5" stroke="#64748b" strokeWidth={1} />
-        <rect x={plotLeft} y={plotBottom + waveHeight} width={plotWidth} height={padBottom - 10} fill="#d1fae5" stroke="#64748b" strokeWidth={1} />
-        <rect x={10} y={plotBottom + waveHeight} width={plotLeft - 10} height={padBottom - 10} fill="#d1fae5" stroke="#64748b" strokeWidth={1} />
-        <line x1={10} y1={plotBottom + waveHeight + (padBottom - 10)} x2={plotLeft} y2={plotBottom + waveHeight} stroke="#64748b" strokeWidth={0.9} />
-        <text x={24} y={plotBottom + waveHeight + 13} fontSize={10} fill="#1e293b" fontWeight={600}>
+        {/* Mafs-inspired restrained pastel axis headers */}
+        <rect x={10} y={plotTop} width={plotLeft - 10} height={plotBottom - plotTop + waveHeight} fill={tokens.axisHeaderBg} stroke={tokens.axis} strokeWidth={1} />
+        <rect x={plotLeft} y={plotBottom + waveHeight} width={plotWidth} height={padBottom - 10} fill={tokens.axisHeaderBg} stroke={tokens.axis} strokeWidth={1} />
+        <rect x={10} y={plotBottom + waveHeight} width={plotLeft - 10} height={padBottom - 10} fill={tokens.axisHeaderBg} stroke={tokens.axis} strokeWidth={1} />
+        <line x1={10} y1={plotBottom + waveHeight + (padBottom - 10)} x2={plotLeft} y2={plotBottom + waveHeight} stroke={tokens.axis} strokeWidth={0.9} />
+        <text x={24} y={plotBottom + waveHeight + 13} fontSize={10} fill={tokens.ink} fontWeight={600}>
           {spec.yAxis.label}
         </text>
-        <text x={plotLeft - 14} y={plotBottom + waveHeight + padBottom - 15} fontSize={10} fill="#1e293b" fontWeight={600} textAnchor="end">
+        <text x={plotLeft - 14} y={plotBottom + waveHeight + padBottom - 15} fontSize={10} fill={tokens.ink} fontWeight={600} textAnchor="end">
           {spec.xAxis.label}
         </text>
         {spec.yAxis.unit && (
-          <text x={16} y={plotTop + 14} fontSize={10} fill="#334155">
+          <text x={16} y={plotTop + 14} fontSize={10} fill={tokens.inkMuted}>
             ({spec.yAxis.unit})
           </text>
         )}
 
         {/* Plot grid background */}
-        <rect x={plotLeft} y={plotTop} width={plotWidth} height={plotBottom - plotTop + waveHeight} fill="#ffffff" stroke="#64748b" strokeWidth={1} />
+        <rect x={plotLeft} y={plotTop} width={plotWidth} height={plotBottom - plotTop + waveHeight} fill={tokens.surface} stroke={tokens.axis} strokeWidth={1} />
 
         {/* Horizontal gridlines & Y labels */}
         {minorTicks.map((val) => {
@@ -208,8 +211,8 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                 y1={y}
                 x2={plotRight}
                 y2={y}
-                stroke={major ? "#64748b" : "#cbd5e1"}
-                strokeWidth={major ? 1.1 : 0.7}
+                stroke={major ? tokens.gridMajor : tokens.gridMinor}
+                strokeWidth={major ? tokens.strokeWidths.gridMajor : tokens.strokeWidths.gridMinor}
               />
               {major && (
                 <text
@@ -218,7 +221,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                   textAnchor="end"
                   dominantBaseline="central"
                   fontSize={10}
-                  fill="#0f172a"
+                  fill={tokens.ink}
                   fontWeight={600}
                 >
                   {val}
@@ -238,7 +241,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                 y1={plotTop}
                 x2={cx}
                 y2={plotBottom + waveHeight}
-                stroke="#94a3b8"
+                stroke={tokens.gridMajor}
                 strokeWidth={0.85}
               />
               <text
@@ -247,7 +250,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontSize={11}
-                fill="#0f172a"
+                fill={tokens.ink}
                 fontWeight={600}
               >
                 {cat}
@@ -256,7 +259,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
           );
         })}
 
-        {/* Wave break (물결선) */}
+        {/* Wave break */}
         {hasWave && (
           <g data-testid="graph-wave-break">
             <rect
@@ -264,16 +267,16 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
               y={plotBottom + 2}
               width={plotRight - 10}
               height={waveHeight - 4}
-              fill="#ffffff"
+              fill={tokens.surface}
             />
-            <path d={wavePath(plotBottom + 5)} fill="none" stroke="#475569" strokeWidth={1.1} />
-            <path d={wavePath(plotBottom + waveHeight - 5)} fill="none" stroke="#475569" strokeWidth={1.1} />
+            <path d={wavePath(plotBottom + 5)} fill="none" stroke={tokens.inkMuted} strokeWidth={1.1} strokeLinecap="round" />
+            <path d={wavePath(plotBottom + waveHeight - 5)} fill="none" stroke={tokens.inkMuted} strokeWidth={1.1} strokeLinecap="round" />
             <text
               x={plotLeft - 6}
               y={plotBottom + waveHeight - 2}
               textAnchor="end"
               fontSize={9}
-              fill="#0f172a"
+              fill={tokens.ink}
             >
               0
             </text>
@@ -302,9 +305,10 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                     y={p.y}
                     width={barW}
                     height={Math.max(2, plotBottom - p.y)}
-                    fill={overlayBar ? "#fdba74" : s.color}
-                    fillOpacity={overlayBar ? 0.45 : 0.72}
-                    stroke={overlayBar ? "#ea580c" : s.color}
+                    rx={3}
+                    fill={overlayBar ? tokens.palette.amber.softFill : s.color}
+                    fillOpacity={overlayBar ? 0.7 : 0.72}
+                    stroke={overlayBar ? tokens.palette.amber.stroke : s.color}
                     strokeWidth={1.2}
                   />
                 ))}
@@ -314,7 +318,9 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                   data-testid={`graph-line-${si}`}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth={2.2}
+                  strokeWidth={tokens.strokeWidths.emphasis}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   points={pts.map((p) => `${p.x},${p.y}`).join(" ")}
                 />
               )}
@@ -324,23 +330,31 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
                   const isActive = activePoint?.seriesIdx === si && activePoint?.colIdx === p.ci;
                   return (
                     <g key={`pt-${p.ci}`}>
+                      {isActive && (
+                        <circle
+                          cx={p.x}
+                          cy={p.y}
+                          r={9.5}
+                          fill={tokens.palette.blue.fill}
+                        />
+                      )}
                       <circle
                         data-testid={`graph-point-${si}-${p.ci}`}
                         cx={p.x}
                         cy={p.y}
-                        r={isActive ? 6 : 4}
-                        fill={isActive ? "#2563eb" : "#0f172a"}
-                        stroke="#ffffff"
-                        strokeWidth={1.5}
+                        r={isActive ? 5.5 : 4}
+                        fill={isActive ? tokens.palette.blue.stroke : tokens.ink}
+                        stroke={tokens.surface}
+                        strokeWidth={1.6}
                       />
                       {isActive && (
                         <text
                           x={p.x}
-                          y={p.y - 10}
+                          y={p.y - 12}
                           textAnchor="middle"
                           fontSize={10}
                           fontWeight={700}
-                          fill="#1d4ed8"
+                          fill={tokens.palette.blue.stroke}
                         >
                           {p.v}
                         </text>
@@ -391,9 +405,9 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
               style={{
                 padding: "2px 7px",
                 borderRadius: 6,
-                border: overlayBar ? "1px solid #ea580c" : "1px solid #cbd5e1",
-                background: overlayBar ? "#ffedd5" : "#ffffff",
-                color: overlayBar ? "#c2410c" : "#334155",
+                border: overlayBar ? `1px solid ${tokens.palette.amber.stroke}` : `1px solid ${tokens.border}`,
+                background: overlayBar ? tokens.palette.amber.softFill : tokens.surface,
+                color: overlayBar ? tokens.palette.amber.stroke : tokens.inkMuted,
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: "pointer",
@@ -409,9 +423,9 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
             style={{
               padding: "2px 7px",
               borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
+              border: `1px solid ${tokens.border}`,
+              background: tokens.surface,
+              color: tokens.inkMuted,
               fontSize: 10,
               fontWeight: 600,
               cursor: "pointer",

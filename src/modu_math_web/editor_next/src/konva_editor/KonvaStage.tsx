@@ -1,11 +1,11 @@
 // Lucian UX/UI Prompt #026 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#026
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Circle, Group, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
+import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
 import { InteractiveWidgetHost } from "@modu/student-renderer";
 import { InlineMathText } from "../../../../../packages/student-renderer/src/inlineMath";
 import type { CanvasPresentation, TutorRendererOverlay } from "../api/editorApi";
-import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape, TableShape } from "../types/editorShape";
+import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape, PathShape, TableShape } from "../types/editorShape";
 import { scalePathData } from "../utils/pathData";
 import { connectorArrowForPreset, connectorBounds, connectorControl, connectorEnd, connectorKindForPreset, connectorPathData, connectorStart } from "./connectorGeometry";
 import { estimateTextWidth, fittedTextHeight, normalizedTextBoxHeight, normalizedTextBoxWidth } from "./converters";
@@ -37,6 +37,23 @@ import {
   type AnswerPresentationMode,
   type AnswerSlotReview,
 } from "./answerReview";
+import { EditorOverlayLayer, getShapeSelectionBadge, type TransformHudState } from "./editor_ux/EditorOverlayLayer";
+import { FloatingToolbar, type EditorToolMode } from "./editor_ux/FloatingToolbar";
+import { ContextMenu, type ContextMenuState } from "./editor_ux/ContextMenu";
+import type { AlignMode, DistributeMode } from "./editor_ux/alignDistribute";
+import type { LayerOrderAction } from "./editor_ux/layerOrder";
+import { expandSelectionWithGroups, findGroupForShape, hasGroupedSelection, type EditorGroupMap } from "./editor_ux/editorGroups";
+import { insertPolygonVertex, removePolygonVertex, updatePolygonVertex } from "./editor_ux/polygonVertices";
+import { SpatialSnapIndex } from "./editor_ux/spatialIndex";
+import {
+  DEFAULT_SMART_SNAP_CONFIG,
+  snapPoint,
+  snapRotationAngle,
+  snapShapeTranslation,
+  type SmartSnapConfig,
+  type SnapGuide,
+  type SnapMarker,
+} from "./editor_ux/smartSnap";
 
 interface KonvaStageProps {
   width: number;
@@ -46,6 +63,11 @@ interface KonvaStageProps {
   tutorOverlays?: TutorRendererOverlay[];
   activeTutorOverlayIndex?: number | null;
   drawingPreset?: ShapePreset | null;
+  toolMode?: EditorToolMode;
+  editorGroups?: EditorGroupMap;
+  snapConfig?: SmartSnapConfig;
+  showGrid?: boolean;
+  canPaste?: boolean;
   answerReviewMode?: boolean;
   highlightedAnswerIndex?: number | null;
   answerOptions?: AnswerBindingOption[];
@@ -66,6 +88,23 @@ interface KonvaStageProps {
   onEditPresentationShape?: (id: string) => void;
   onDrawShape?: (preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points?: CanvasPoint[]) => void;
   onDrawingComplete?: () => void;
+  onToolModeChange?: (mode: EditorToolMode) => void;
+  onStartDrawPreset?: (preset: ShapePreset) => void;
+  onAddText?: () => void;
+  onAddMath?: () => void;
+  onSnapConfigChange?: (patch: Partial<SmartSnapConfig>) => void;
+  onShowGridChange?: (next: boolean) => void;
+  onAlignShapes?: (mode: AlignMode) => void;
+  onDistributeShapes?: (mode: DistributeMode) => void;
+  onReorderLayer?: (action: LayerOrderAction) => void;
+  onGroupShapes?: () => void;
+  onUngroupShapes?: () => void;
+  onCopyShapes?: () => void;
+  onPasteShapes?: () => void;
+  onDuplicateShapes?: () => void;
+  onToggleLockShapes?: () => void;
+  onDeleteShapes?: () => void;
+  onSnapTelemetry?: (info: { badge?: string; guides: number; markers: number }) => void;
   onTutorOverlaySelect?: (overlayIndex: number | null) => void;
   onTutorOverlayChange?: (overlayIndex: number, patch: Partial<TutorRendererOverlay>) => void;
   onTutorOverlayMove?: (overlayIndex: number, x: number, y: number) => void;
@@ -79,6 +118,11 @@ export function KonvaStage({
   tutorOverlays = [],
   activeTutorOverlayIndex = null,
   drawingPreset = null,
+  toolMode: controlledToolMode,
+  editorGroups = {},
+  snapConfig: controlledSnapConfig,
+  showGrid: controlledShowGrid,
+  canPaste = false,
   answerReviewMode = false,
   highlightedAnswerIndex = null,
   answerOptions = [],
@@ -99,6 +143,23 @@ export function KonvaStage({
   onEditPresentationShape,
   onDrawShape,
   onDrawingComplete,
+  onToolModeChange,
+  onStartDrawPreset,
+  onAddText,
+  onAddMath,
+  onSnapConfigChange,
+  onShowGridChange,
+  onAlignShapes,
+  onDistributeShapes,
+  onReorderLayer,
+  onGroupShapes,
+  onUngroupShapes,
+  onCopyShapes,
+  onPasteShapes,
+  onDuplicateShapes,
+  onToggleLockShapes,
+  onDeleteShapes,
+  onSnapTelemetry,
   onTutorOverlaySelect,
   onTutorOverlayChange,
   onTutorOverlayMove,
@@ -107,17 +168,24 @@ export function KonvaStage({
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
   const shapeRefs = useRef<Record<string, Konva.Node | null>>({});
-  const dragStartRef = useRef<{ activeId: string; ids: string[]; positions: Map<string, { x: number; y: number }> } | null>(null);
+  const dragStartRef = useRef<{
+    activeId: string;
+    ids: string[];
+    positions: Map<string, { x: number; y: number }>;
+    movingBounds: CanvasRect;
+  } | null>(null);
   const dragFrameRef = useRef<number | null>(null);
   const pendingDragMoveRef = useRef<{
     shapeId: string;
     x: number;
     y: number;
+    bypassSnap: boolean;
     layer: Konva.Layer | null;
   } | null>(null);
   const selectionStartRef = useRef<{ x: number; y: number; additive: boolean } | null>(null);
   const drawStartRef = useRef<CanvasPoint | null>(null);
   const drawPointsRef = useRef<CanvasPoint[]>([]);
+  const panStartRef = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(null);
   const tutorTextEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const tableCellEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const [editingTableCell, setEditingTableCell] = useState<{
@@ -129,7 +197,32 @@ export function KonvaStage({
   const [viewport, setViewport] = useState({ width: 900, height: 640 });
   const [selectionRect, setSelectionRect] = useState<CanvasRect | null>(null);
   const [drawingPreview, setDrawingPreview] = useState<EditorShape | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; shapeId: string } | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [hoveredShapeId, setHoveredShapeId] = useState<string | null>(null);
+  const [isolatedGroupId, setIsolatedGroupId] = useState<string | null>(null);
+  const [localToolMode, setLocalToolMode] = useState<EditorToolMode>("select");
+  const [spacePanning, setSpacePanning] = useState(false);
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [localSnapConfig, setLocalSnapConfig] = useState<SmartSnapConfig>(DEFAULT_SMART_SNAP_CONFIG);
+  const [localShowGrid, setLocalShowGrid] = useState(false);
+  const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
+  const [snapMarkers, setSnapMarkers] = useState<SnapMarker[]>([]);
+  const [transformHud, setTransformHud] = useState<TransformHudState | null>(null);
+  const toolMode = controlledToolMode ?? localToolMode;
+  const snapConfig = controlledSnapConfig ?? localSnapConfig;
+  const showGrid = controlledShowGrid ?? localShowGrid;
+  const handleToolModeChange = (next: EditorToolMode) => {
+    setLocalToolMode(next);
+    onToolModeChange?.(next);
+  };
+  const handleSnapConfigPatch = (patch: Partial<SmartSnapConfig>) => {
+    setLocalSnapConfig((prev) => ({ ...prev, ...patch }));
+    onSnapConfigChange?.(patch);
+  };
+  const handleShowGridToggle = (next: boolean) => {
+    setLocalShowGrid(next);
+    onShowGridChange?.(next);
+  };
   const [editingTutorLabel, setEditingTutorLabel] = useState<{
     index: number;
     text: string;
@@ -188,6 +281,30 @@ export function KonvaStage({
   }, []);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !e.repeat && !answerReviewMode) {
+        const target = e.target as HTMLElement | null;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+          return;
+        }
+        setSpacePanning(true);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space") setSpacePanning(false);
+    };
+    const onBlur = () => setSpacePanning(false);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [answerReviewMode]);
+
+  useEffect(() => {
     if (!contextMenu) return;
     const closeMenu = () => setContextMenu(null);
     window.addEventListener("pointerdown", closeMenu);
@@ -222,11 +339,15 @@ export function KonvaStage({
     drawStartRef.current = null;
     drawPointsRef.current = [];
     dragStartRef.current = null;
+    panStartRef.current = null;
     setSelectionRect(null);
     setDrawingPreview(null);
     setContextMenu(null);
     setEditingTutorLabel(null);
     setInteractingWidgetId(null);
+    setSnapGuides([]);
+    setSnapMarkers([]);
+    setTransformHud(null);
   }, [answerReviewMode]);
 
   useEffect(() => {
@@ -347,8 +468,13 @@ export function KonvaStage({
   const scale = zoom ?? fitScale;
   const stageWidth = Math.max(viewport.width, crop.width * scale + canvasGutter);
   const stageHeight = Math.max(viewport.height, crop.height * scale + canvasGutter);
-  const offsetX = (stageWidth - crop.width * scale) / 2 - crop.x * scale;
-  const offsetY = (stageHeight - crop.height * scale) / 2 - crop.y * scale;
+  const offsetX = (stageWidth - crop.width * scale) / 2 - crop.x * scale + panOffset.x;
+  const offsetY = (stageHeight - crop.height * scale) / 2 - crop.y * scale + panOffset.y;
+  const spatialIndex = useMemo(() => {
+    if (answerReviewMode || !snapConfig.enabled) return null;
+    return new SpatialSnapIndex(renderedShapes);
+  }, [answerReviewMode, snapConfig.enabled, renderedShapes]);
+  const isPanMode = !answerReviewMode && (toolMode === "pan" || spacePanning);
   const answerReviews = answerReviewMode && !reviewPanel ? answerSlotReviews(shapes, answerOptions) : new Map<string, AnswerSlotReview>();
   const shapesById = new Map(shapes.map((shape) => [shape.id, shape]));
   const selectedLine =
@@ -417,6 +543,7 @@ export function KonvaStage({
 
   const selectShape = (shapeId: string, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     if ("button" in event.evt && event.evt.button !== 0) return;
+    if (isPanMode) return;
     event.cancelBubble = true;
     const additive = isAdditiveSelection(event.evt);
     const targetShape = shapesById.get(shapeId);
@@ -427,44 +554,69 @@ export function KonvaStage({
       onSelectTableCell?.(null);
       setEditingTableCell(null);
     }
+    const groupId = findGroupForShape(editorGroups, shapeId);
+    const expanded = expandSelectionWithGroups(editorGroups, [shapeId], isolatedGroupId);
     if (!additive) {
-      onSelectShapes([shapeId]);
+      if (groupId && isolatedGroupId !== groupId && selectedIdSet.has(shapeId) && selectedShapeIds.length > 1) {
+        onSelectShapes(expanded);
+        return;
+      }
+      onSelectShapes(expanded);
       return;
     }
+    const isAlreadySelected = expanded.every((id) => selectedIdSet.has(id));
     onSelectShapes(
-      selectedIdSet.has(shapeId) ? selectedShapeIds.filter((id) => id !== shapeId) : [...selectedShapeIds, shapeId],
+      isAlreadySelected
+        ? selectedShapeIds.filter((id) => !expanded.includes(id))
+        : Array.from(new Set([...selectedShapeIds, ...expanded])),
     );
   };
 
   const openShapeContextMenu = (shape: EditorShape, event: Konva.KonvaEventObject<MouseEvent>) => {
-    if (!canOpenShapeContextMenu(shape)) return;
     event.evt.preventDefault();
     event.cancelBubble = true;
-    if (!selectedIdSet.has(shape.id)) onSelectShapes([shape.id]);
+    const expanded = expandSelectionWithGroups(editorGroups, [shape.id], isolatedGroupId);
+    if (!selectedIdSet.has(shape.id)) onSelectShapes(expanded);
     setContextMenu({ x: event.evt.clientX, y: event.evt.clientY, shapeId: shape.id });
   };
 
-  const setLineDash = (shapeId: string, strokeDasharray: string | undefined) => {
-    const shape = shapes.find(
-      (candidate): candidate is LineShape | ConnectorShape =>
-        candidate.id === shapeId && (candidate.type === "line" || candidate.type === "connector"),
-    );
-    if (!shape) return;
-    onChangeShapes([{ ...shape, strokeDasharray }]);
+  const setLineDash = (shapeIds: string[], strokeDasharray: string | undefined) => {
+    const idSet = new Set(shapeIds);
+    const updated = shapes
+      .filter((candidate) => idSet.has(candidate.id) && (candidate.type === "line" || candidate.type === "connector" || candidate.type === "rect" || candidate.type === "circle" || candidate.type === "path"))
+      .map((candidate) => ({ ...candidate, strokeDasharray } as EditorShape));
+    if (updated.length) onChangeShapes(updated);
     setContextMenu(null);
   };
 
-  const contextMenuShape = contextMenu ? shapes.find((shape) => shape.id === contextMenu.shapeId) ?? null : null;
+  const contextMenuShape = contextMenu?.shapeId ? shapes.find((shape) => shape.id === contextMenu.shapeId) ?? null : null;
   const contextMenuSelectionIds = contextMenuShape
     ? selectedIdSet.has(contextMenuShape.id)
       ? selectedShapeIds
       : [contextMenuShape.id]
-    : [];
+    : selectedShapeIds;
   const contextAnswerTargets = shapes.filter((shape) => contextMenuSelectionIds.includes(shape.id) && isAnswerSlotShape(shape));
+  const contextSupportsDash = shapes.some(
+    (s) => contextMenuSelectionIds.includes(s.id) && (s.type === "line" || s.type === "connector" || s.type === "rect" || s.type === "circle" || s.type === "path"),
+  );
+  const contextAllLocked = contextMenuSelectionIds.length > 0 && shapes.filter((s) => contextMenuSelectionIds.includes(s.id)).every((s) => Boolean(s.locked));
+  const contextCanGroup = contextMenuSelectionIds.length >= 2 && !hasGroupedSelection(editorGroups, contextMenuSelectionIds);
+  const contextCanUngroup = hasGroupedSelection(editorGroups, contextMenuSelectionIds);
+
+  const combinedSelectionBounds = (ids: readonly string[]): CanvasRect => {
+    const boxes = shapes.filter((s) => ids.includes(s.id)).map(shapeBounds);
+    if (!boxes.length) return { x: 0, y: 0, width: 1, height: 1 };
+    const minX = Math.min(...boxes.map((b) => b.x));
+    const minY = Math.min(...boxes.map((b) => b.y));
+    const maxX = Math.max(...boxes.map((b) => b.x + b.width));
+    const maxY = Math.max(...boxes.map((b) => b.y + b.height));
+    return { x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
+  };
 
   const startShapeDrag = (shapeId: string) => {
-    const ids = selectedIdSet.has(shapeId) ? selectedShapeIds : [shapeId];
-    if (!selectedIdSet.has(shapeId)) onSelectShapes([shapeId]);
+    const expanded = expandSelectionWithGroups(editorGroups, [shapeId], isolatedGroupId);
+    const ids = selectedIdSet.has(shapeId) ? selectedShapeIds : expanded;
+    if (!selectedIdSet.has(shapeId)) onSelectShapes(ids);
     if (dragFrameRef.current !== null) cancelAnimationFrame(dragFrameRef.current);
     dragFrameRef.current = null;
     pendingDragMoveRef.current = null;
@@ -476,6 +628,7 @@ export function KonvaStage({
           .filter((shape) => ids.includes(shape.id))
           .map((shape) => [shape.id, { x: shape.x, y: shape.y }]),
       ),
+      movingBounds: combinedSelectionBounds(ids),
     };
     // A multi-node Transformer recalculates the combined bounds whenever any
     // attached node moves. Detach it while dragging so one pointer event does
@@ -486,19 +639,41 @@ export function KonvaStage({
   const positionSelectedDragNodes = (
     dragStart: NonNullable<typeof dragStartRef.current>,
     shapeId: string,
-    x: number,
-    y: number,
+    rawX: number,
+    rawY: number,
+    bypassSnap: boolean,
     layer: Konva.Layer | null,
-  ) => {
-    const activeStart = dragStart?.positions.get(shapeId);
-    if (!activeStart) return;
-    const dx = x - activeStart.x;
-    const dy = y - activeStart.y;
+    commit = false,
+  ): { dx: number; dy: number } => {
+    const activeStart = dragStart.positions.get(shapeId);
+    if (!activeStart) return { dx: 0, dy: 0 };
+    const rawDx = rawX - activeStart.x;
+    const rawDy = rawY - activeStart.y;
+    const snapped = snapShapeTranslation(
+      dragStart.movingBounds,
+      rawDx,
+      rawDy,
+      spatialIndex,
+      snapConfig,
+      scale,
+      new Set(dragStart.ids),
+      bypassSnap,
+    );
+    const dx = snapped.dx;
+    const dy = snapped.dy;
     for (const id of dragStart.ids) {
-      if (id === shapeId) continue;
       const start = dragStart.positions.get(id);
       const node = shapeRefs.current[id];
       if (start && node) node.position({ x: start.x + dx, y: start.y + dy });
+    }
+    if (!commit) {
+      setSnapGuides(snapped.guides);
+      setSnapMarkers(snapped.markers);
+      onSnapTelemetry?.({
+        badge: snapped.markers[0]?.label ?? (snapped.guides.length ? "정렬" : undefined),
+        guides: snapped.guides.length,
+        markers: snapped.markers.length,
+      });
     }
     if (hasInteractiveWidgets) {
       const nextTransforms: Record<string, { x: number; y: number; width: number; height: number; rotation: number }> = {};
@@ -519,6 +694,7 @@ export function KonvaStage({
       }
     }
     layer?.batchDraw();
+    return { dx, dy };
   };
 
   const flushSelectedDragMove = () => {
@@ -527,7 +703,7 @@ export function KonvaStage({
     pendingDragMoveRef.current = null;
     const dragStart = dragStartRef.current;
     if (!pending || !dragStart) return;
-    positionSelectedDragNodes(dragStart, pending.shapeId, pending.x, pending.y, pending.layer);
+    positionSelectedDragNodes(dragStart, pending.shapeId, pending.x, pending.y, pending.bypassSnap, pending.layer, false);
   };
 
   const moveSelectedShapes = (shapeId: string, event: Konva.KonvaEventObject<DragEvent>) => {
@@ -536,6 +712,7 @@ export function KonvaStage({
       shapeId,
       x: event.target.x(),
       y: event.target.y(),
+      bypassSnap: Boolean(event.evt?.altKey),
       layer: event.target.getLayer(),
     };
     if (dragFrameRef.current === null) {
@@ -550,11 +727,19 @@ export function KonvaStage({
     pendingDragMoveRef.current = null;
     dragStartRef.current = null;
     setLiveWidgetTransforms({});
+    setSnapGuides([]);
+    setSnapMarkers([]);
     const activeStart = dragStart?.positions.get(shapeId);
     if (!dragStart || !activeStart) return;
-    positionSelectedDragNodes(dragStart, shapeId, event.target.x(), event.target.y(), event.target.getLayer());
-    const dx = event.target.x() - activeStart.x;
-    const dy = event.target.y() - activeStart.y;
+    const { dx, dy } = positionSelectedDragNodes(
+      dragStart,
+      shapeId,
+      event.target.x(),
+      event.target.y(),
+      Boolean(event.evt?.altKey),
+      event.target.getLayer(),
+      true,
+    );
     const selected = new Set(dragStart.ids);
     onChangeShapes(
       shapes
@@ -572,41 +757,81 @@ export function KonvaStage({
     line: LineShape,
     endpoint: "start" | "end",
     event: Konva.KonvaEventObject<DragEvent>,
+    commit = false,
   ) => {
     event.cancelBubble = true;
-    const point = pointFromEvent(event);
-    if (!point || line.points.length < 4) return;
+    const rawPoint = pointFromEvent(event);
+    if (!rawPoint || line.points.length < 4) return;
     const start = localLinePointToCanvasPoint(line, { x: line.points[0], y: line.points[1] });
     const end = localLinePointToCanvasPoint(line, {
       x: line.points[line.points.length - 2],
       y: line.points[line.points.length - 1],
     });
+    const anchorPoint = endpoint === "start" ? end : start;
+    const snapped = snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set([line.id]), {
+      anchorPoint,
+      forceAngleStep: Boolean(event.evt?.shiftKey),
+      bypass: Boolean(event.evt?.altKey),
+    });
+    const point = { x: snapped.x, y: snapped.y };
+    event.target.position(point);
     const nextStart = endpoint === "start" ? point : start;
     const nextEnd = endpoint === "end" ? point : end;
-    onChangeShapes([
-      {
-        ...line,
-        x: nextStart.x,
-        y: nextStart.y,
-        rotation: 0,
-        offsetX: 0,
-        offsetY: 0,
-        points: [0, 0, roundStageNumber(nextEnd.x - nextStart.x), roundStageNumber(nextEnd.y - nextStart.y)],
-      },
-    ]);
+    const nextLine: LineShape = {
+      ...line,
+      x: nextStart.x,
+      y: nextStart.y,
+      rotation: 0,
+      offsetX: 0,
+      offsetY: 0,
+      points: [0, 0, roundStageNumber(nextEnd.x - nextStart.x), roundStageNumber(nextEnd.y - nextStart.y)],
+    };
+    if (commit) {
+      setSnapGuides([]);
+      setSnapMarkers([]);
+      setTransformHud(null);
+    } else {
+      setSnapGuides(snapped.guides);
+      setSnapMarkers(snapped.markers);
+      setTransformHud({
+        x: point.x + 10 / Math.max(0.25, scale),
+        y: point.y + 10 / Math.max(0.25, scale),
+        text: snapped.badge ? `${getShapeSelectionBadge(nextLine)} · ${snapped.badge}` : getShapeSelectionBadge(nextLine),
+      });
+      onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
+    }
+    onChangeShapes([nextLine]);
   };
 
   const updateConnectorEndpoint = (
     connector: ConnectorShape,
     endpoint: "start" | "end",
     event: Konva.KonvaEventObject<DragEvent>,
+    commit = false,
   ) => {
     event.cancelBubble = true;
-    const point = pointFromEvent(event);
-    if (!point) return;
+    const rawPoint = pointFromEvent(event);
+    if (!rawPoint) return;
     const start = connectorPointToCanvasPoint(connector, connectorStart(connector));
     const end = connectorPointToCanvasPoint(connector, connectorEnd(connector));
     const control = connector.kind === "straight" ? undefined : connectorPointToCanvasPoint(connector, connectorControl(connector));
+    const anchorPoint = endpoint === "start" ? end : start;
+    const snapped = snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set([connector.id]), {
+      anchorPoint,
+      forceAngleStep: Boolean(event.evt?.shiftKey),
+      bypass: Boolean(event.evt?.altKey),
+    });
+    const point = { x: snapped.x, y: snapped.y };
+    event.target.position(point);
+    if (commit) {
+      setSnapGuides([]);
+      setSnapMarkers([]);
+      setTransformHud(null);
+    } else {
+      setSnapGuides(snapped.guides);
+      setSnapMarkers(snapped.markers);
+      onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
+    }
     const nextStart = endpoint === "start" ? point : start;
     const nextEnd = endpoint === "end" ? point : end;
     onChangeShapes([
@@ -626,16 +851,54 @@ export function KonvaStage({
     ]);
   };
 
-  const updateConnectorControl = (connector: ConnectorShape, event: Konva.KonvaEventObject<DragEvent>) => {
+  const updateConnectorControl = (connector: ConnectorShape, event: Konva.KonvaEventObject<DragEvent>, commit = false) => {
     event.cancelBubble = true;
-    const point = pointFromEvent(event);
-    if (!point || connector.kind === "straight") return;
+    const rawPoint = pointFromEvent(event);
+    if (!rawPoint || connector.kind === "straight") return;
+    const snapped = snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set([connector.id]), {
+      bypass: Boolean(event.evt?.altKey),
+    });
+    if (commit) {
+      setSnapGuides([]);
+      setSnapMarkers([]);
+    } else {
+      setSnapGuides(snapped.guides);
+      setSnapMarkers(snapped.markers);
+    }
     onChangeShapes([
       {
         ...connector,
-        control: { x: roundStageNumber(point.x - connector.x), y: roundStageNumber(point.y - connector.y) },
+        control: { x: roundStageNumber(snapped.x - connector.x), y: roundStageNumber(snapped.y - connector.y) },
       },
     ]);
+  };
+
+  const handlePolygonVertexDrag = (
+    shape: PathShape,
+    vertexIndex: number,
+    rawPoint: CanvasPoint,
+    evt: DragEvent,
+    commit: boolean,
+  ) => {
+    const snapped = snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set([shape.id]), {
+      forceAngleStep: Boolean(evt?.shiftKey),
+      bypass: Boolean(evt?.altKey),
+    });
+    if (commit) {
+      setSnapGuides([]);
+      setSnapMarkers([]);
+      setTransformHud(null);
+    } else {
+      setSnapGuides(snapped.guides);
+      setSnapMarkers(snapped.markers);
+      setTransformHud({
+        x: snapped.x + 10 / Math.max(0.25, scale),
+        y: snapped.y + 10 / Math.max(0.25, scale),
+        text: snapped.badge ? `${Math.round(snapped.x)}, ${Math.round(snapped.y)} · ${snapped.badge}` : `${Math.round(snapped.x)}, ${Math.round(snapped.y)}`,
+      });
+      onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
+    }
+    onChangeShapes([updatePolygonVertex(shape, vertexIndex, { x: snapped.x, y: snapped.y })]);
   };
 
   const updatePathAdjustment = (shape: Extract<EditorShape, { type: "path" }>, event: Konva.KonvaEventObject<DragEvent>) => {
@@ -843,11 +1106,35 @@ export function KonvaStage({
           <button type="button" aria-label="캔버스 축소" disabled={scale <= 0.1} onClick={() => setZoom(Math.max(0.1, scale - 0.25))}>−</button>
           <span aria-live="polite">{Math.round(scale * 100)}%</span>
           <button type="button" aria-label="캔버스 확대" disabled={scale >= 5} onClick={() => setZoom(Math.min(5, scale + 0.25))}>+</button>
-          <button type="button" title="실제 크기" onClick={() => setZoom(1)}>1:1</button>
-          <button type="button" title="화면에 맞추기" aria-pressed={zoom === null} onClick={() => setZoom(null)}>맞춤</button>
+          <button type="button" title="실제 크기" onClick={() => { setZoom(1); setPanOffset({ x: 0, y: 0 }); }}>1:1</button>
+          <button type="button" title="화면에 맞추기" aria-pressed={zoom === null && panOffset.x === 0 && panOffset.y === 0} onClick={() => { setZoom(null); setPanOffset({ x: 0, y: 0 }); }}>맞춤</button>
         </div>
       </div>
-      <div className={`konva-canvas-viewport${showEmptyCanvasNotice ? " is-empty-canvas" : ""}`} ref={surfaceRef}>
+      <div
+        className={`konva-canvas-viewport${showEmptyCanvasNotice ? " is-empty-canvas" : ""}${isPanMode ? " is-pan-mode" : ""}`}
+        ref={surfaceRef}
+        onWheel={(event) => {
+          if (answerReviewMode) return;
+          if (!event.ctrlKey && !event.metaKey) return;
+          event.preventDefault();
+          const container = surfaceRef.current;
+          if (!container) return;
+          const rect = container.getBoundingClientRect();
+          const cursorX = event.clientX - rect.left + container.scrollLeft;
+          const cursorY = event.clientY - rect.top + container.scrollTop;
+          const worldX = (cursorX - offsetX) / scale;
+          const worldY = (cursorY - offsetY) / scale;
+          const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+          const nextScale = clamp(Math.round(scale * factor * 100) / 100, 0.2, 5);
+          const baseOffsetX = (stageWidth - crop.width * nextScale) / 2 - crop.x * nextScale;
+          const baseOffsetY = (stageHeight - crop.height * nextScale) / 2 - crop.y * nextScale;
+          setZoom(nextScale);
+          setPanOffset({
+            x: roundStageNumber(cursorX - worldX * nextScale - baseOffsetX),
+            y: roundStageNumber(cursorY - worldY * nextScale - baseOffsetY),
+          });
+        }}
+      >
       {showEmptyCanvasNotice ? (
         <div className="konva-canvas-empty-notice" role="status">
           <strong>빈 캔버스</strong>
@@ -856,7 +1143,7 @@ export function KonvaStage({
       ) : null}
       <div
         className={`konva-canvas-surface-stack${hasInteractiveWidgets ? " has-live-widgets" : ""}`}
-        style={{ position: "relative", width: stageWidth, height: stageHeight }}
+        style={{ position: "relative", width: stageWidth, height: stageHeight, cursor: isPanMode ? "grab" : undefined }}
       >
       {hasInteractiveWidgets ? (
         <div
@@ -978,28 +1265,66 @@ export function KonvaStage({
         style={{ position: "relative", zIndex: 1 }}
         width={stageWidth}
         height={stageHeight}
+        onContextMenu={(event) => {
+          if (answerReviewMode) return;
+          if (event.target !== event.target.getStage()) return;
+          event.evt.preventDefault();
+          setContextMenu({ x: event.evt.clientX, y: event.evt.clientY, shapeId: null });
+        }}
         onMouseDown={(event) => {
           if (answerReviewMode) return;
+          if (event.evt.button === 1 || (event.evt.button === 0 && isPanMode)) {
+            event.evt.preventDefault();
+            panStartRef.current = {
+              clientX: event.evt.clientX,
+              clientY: event.evt.clientY,
+              panX: panOffset.x,
+              panY: panOffset.y,
+            };
+            return;
+          }
           if (event.evt.button !== 0) return;
           if (event.target !== event.target.getStage()) return;
-          const point = pointFromEvent(event);
-          if (!point) return;
+          setIsolatedGroupId(null);
+          const rawPoint = pointFromEvent(event);
+          if (!rawPoint) return;
           if (drawingPreset && onDrawShape) {
+            const snapped = snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set(), {
+              bypass: Boolean(event.evt.altKey),
+            });
+            const point = { x: snapped.x, y: snapped.y };
             drawStartRef.current = point;
             drawPointsRef.current = [point];
+            setSnapGuides(snapped.guides);
+            setSnapMarkers(snapped.markers);
             setDrawingPreview(previewShapeForDrawing(drawingPreset, point, point, drawPointsRef.current));
             onSelectShapes([]);
             return;
           }
-          selectionStartRef.current = { ...point, additive: isAdditiveSelection(event.evt) };
-          setSelectionRect({ x: point.x, y: point.y, width: 0, height: 0 });
+          selectionStartRef.current = { ...rawPoint, additive: isAdditiveSelection(event.evt) };
+          setSelectionRect({ x: rawPoint.x, y: rawPoint.y, width: 0, height: 0 });
         }}
         onMouseMove={(event) => {
           if (answerReviewMode) return;
+          if (panStartRef.current) {
+            const dx = event.evt.clientX - panStartRef.current.clientX;
+            const dy = event.evt.clientY - panStartRef.current.clientY;
+            setPanOffset({ x: panStartRef.current.panX + dx, y: panStartRef.current.panY + dy });
+            return;
+          }
           if (event.evt.buttons && (event.evt.buttons & 1) === 0) return;
           if (drawStartRef.current && drawingPreset) {
-            const point = pointFromEvent(event);
-            if (!point) return;
+            const rawPoint = pointFromEvent(event);
+            if (!rawPoint) return;
+            const snapped = snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set(), {
+              anchorPoint: drawStartRef.current,
+              forceAngleStep: Boolean(event.evt.shiftKey),
+              bypass: Boolean(event.evt.altKey),
+            });
+            const point = { x: snapped.x, y: snapped.y };
+            setSnapGuides(snapped.guides);
+            setSnapMarkers(snapped.markers);
+            onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
             if (drawingPreset === "freeformScribble") drawPointsRef.current = appendFreeformPoint(drawPointsRef.current, point);
             setDrawingPreview(previewShapeForDrawing(drawingPreset, drawStartRef.current, point, drawPointsRef.current));
             return;
@@ -1012,13 +1337,29 @@ export function KonvaStage({
         }}
         onMouseUp={(event) => {
           if (answerReviewMode) return;
+          if (panStartRef.current) {
+            panStartRef.current = null;
+            return;
+          }
           if (event.evt.button !== 0) return;
           if (drawStartRef.current && drawingPreset && onDrawShape) {
             const start = drawStartRef.current;
             const points = drawPointsRef.current;
-            const end = pointFromEvent(event) ?? drawingEndPoint(drawingPreview ?? previewShapeForDrawing(drawingPreset, start, start, points));
+            const rawEnd = pointFromEvent(event);
+            const snappedEnd = rawEnd
+              ? snapPoint(rawEnd, spatialIndex, snapConfig, scale, new Set(), {
+                  anchorPoint: start,
+                  forceAngleStep: Boolean(event.evt.shiftKey),
+                  bypass: Boolean(event.evt.altKey),
+                })
+              : null;
+            const end = snappedEnd
+              ? { x: snappedEnd.x, y: snappedEnd.y }
+              : drawingEndPoint(drawingPreview ?? previewShapeForDrawing(drawingPreset, start, start, points));
             drawStartRef.current = null;
             drawPointsRef.current = [];
+            setSnapGuides([]);
+            setSnapMarkers([]);
             const preview = drawingPreview;
             setDrawingPreview(null);
             if (preview && shapeLongEnough(preview)) {
@@ -1039,34 +1380,17 @@ export function KonvaStage({
           }
 
           const hits = renderedShapes.filter((shape) => intersectsRect(shapeBounds(shape), rect)).map((shape) => shape.id);
-          onSelectShapes(start.additive ? Array.from(new Set([...selectedShapeIds, ...hits])) : hits);
+          const expandedHits = expandSelectionWithGroups(editorGroups, hits, isolatedGroupId);
+          onSelectShapes(start.additive ? Array.from(new Set([...selectedShapeIds, ...expandedHits])) : expandedHits);
         }}
         onTouchStart={(event) => {
           if (answerReviewMode) return;
           if (event.target === event.target.getStage()) onSelectShapes([]);
         }}
       >
+        {/* Layer 1: Problem Content Graphics (pure authored problem content only) */}
         <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
           <Rect x={crop.x} y={crop.y} width={crop.width} height={crop.height} fill={hasInteractiveWidgets ? undefined : "#ffffff"} stroke="#cbd5e1" strokeWidth={1} listening={false} />
-          {showMobileGuide ? (
-            <Group listening={false}>
-              <Line
-                points={[mobileGuideX, crop.y, mobileGuideX, crop.y + crop.height]}
-                stroke={isMobileWidthWarning ? "#f59e0b" : "#6366f1"}
-                strokeWidth={1.5 / Math.max(0.25, scale)}
-                dash={[6 / Math.max(0.25, scale), 5 / Math.max(0.25, scale)]}
-                opacity={0.75}
-              />
-              <Text
-                x={mobileGuideX + 4 / Math.max(0.25, scale)}
-                y={crop.y + 6 / Math.max(0.25, scale)}
-                text="720px"
-                fontSize={11 / Math.max(0.25, scale)}
-                fill={isMobileWidthWarning ? "#d97706" : "#4f46e5"}
-                opacity={0.85}
-              />
-            </Group>
-          ) : null}
           {renderedShapes.map((shape) => (
             <ShapeRenderer
               key={shape.id}
@@ -1077,11 +1401,13 @@ export function KonvaStage({
                   ? { row: activeTableCell.row, col: activeTableCell.col }
                   : null
               }
-              interactive={!answerReviewMode}
+              interactive={!answerReviewMode && !isPanMode}
               nodeRef={(node) => {
                 shapeRefs.current[shape.id] = node;
               }}
               onSelect={(event) => selectShape(shape.id, event)}
+              onHoverEnter={(id) => setHoveredShapeId(id)}
+              onHoverLeave={(id) => setHoveredShapeId((cur) => (cur === id ? null : cur))}
               onDoubleClick={
                 shape.type === "interactiveWidget" && !answerReviewMode
                   ? (event) => {
@@ -1096,7 +1422,15 @@ export function KonvaStage({
                         const hit = hitTableCellFromEvent(shape, event) ?? { row: 1, col: 1 };
                         openTableCellEditor(shape, hit.row, hit.col);
                       }
-                    : undefined
+                    : (() => {
+                        const gid = findGroupForShape(editorGroups, shape.id);
+                        if (!gid || answerReviewMode) return undefined;
+                        return (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+                          event.cancelBubble = true;
+                          setIsolatedGroupId(gid);
+                          onSelectShapes([shape.id]);
+                        };
+                      })()
               }
               onDragStart={() => startShapeDrag(shape.id)}
               onDragMove={(event) => moveSelectedShapes(shape.id, event)}
@@ -1104,6 +1438,102 @@ export function KonvaStage({
               onContextMenu={(event) => openShapeContextMenu(shape, event)}
             />
           ))}
+        </Layer>
+
+        {/* Layer 2: Editor-only Overlays, Selection, Handles, Smart Snap Guides & Grid */}
+        <EditorOverlayLayer
+          offsetX={offsetX}
+          offsetY={offsetY}
+          scale={scale}
+          crop={crop}
+          canvasWidth={width}
+          canvasHeight={height}
+          showGrid={showGrid && !answerReviewMode}
+          gridSize={snapConfig.gridSize}
+          showMobileGuide={showMobileGuide}
+          isMobileWidthWarning={isMobileWidthWarning}
+          mobileGuideX={mobileGuideX}
+          renderedShapes={renderedShapes}
+          selectedShapeIds={answerReviewMode ? [] : selectedShapeIds}
+          hoveredShapeId={answerReviewMode ? null : hoveredShapeId}
+          editorGroups={editorGroups}
+          isolatedGroupId={isolatedGroupId}
+          selectionRect={answerReviewMode ? null : selectionRect}
+          snapGuides={answerReviewMode ? [] : snapGuides}
+          snapMarkers={answerReviewMode ? [] : snapMarkers}
+          transformHud={answerReviewMode ? null : transformHud}
+          transformerRef={transformerRef}
+          hasImageSelected={hasImageSelected}
+          onDragVertexMove={(shape, index, point, evt) => handlePolygonVertexDrag(shape, index, point, evt, false)}
+          onDragVertexEnd={(shape, index, point, evt) => handlePolygonVertexDrag(shape, index, point, evt, true)}
+          onInsertPolygonVertex={(shape, edgeIndex, point) => {
+            onChangeShapes([insertPolygonVertex(shape, edgeIndex, point)]);
+          }}
+          onRemovePolygonVertex={(shape, index) => {
+            const next = removePolygonVertex(shape, index);
+            if (next) onChangeShapes([next]);
+          }}
+          onTransform={() => {
+            const tr = transformerRef.current;
+            if (tr && selectedShapeIds.length >= 1) {
+              const firstNode = shapeRefs.current[selectedShapeIds[0]];
+              const firstShape = shapesById.get(selectedShapeIds[0]);
+              if (firstNode && firstShape) {
+                if (tr.getActiveAnchor() === "rotater") {
+                  const snapped = snapRotationAngle(firstNode.rotation(), false, 15, 3.5);
+                  if (snapped.snapped && selectedShapeIds.length === 1) {
+                    firstNode.rotation(snapped.rotation);
+                  }
+                  const b = shapeBounds(firstShape);
+                  setTransformHud({
+                    x: b.x + b.width / 2,
+                    y: b.y - 24 / Math.max(0.25, scale),
+                    text: `${Math.round(((firstNode.rotation() % 360) + 360) % 360)}°`,
+                  });
+                } else {
+                  const box = tr.getClientRect();
+                  const w = Math.round(box.width / Math.max(0.01, scale));
+                  const h = Math.round(box.height / Math.max(0.01, scale));
+                  setTransformHud({
+                    x: (box.x - offsetX) / scale,
+                    y: (box.y - offsetY) / scale + h + 8 / Math.max(0.25, scale),
+                    text: `${w} × ${h}`,
+                  });
+                }
+              }
+            }
+            if (!hasInteractiveWidgets) return;
+            const nextTransforms: Record<string, { x: number; y: number; width: number; height: number; rotation: number }> = {};
+            for (const id of selectedShapeIds) {
+              const shape = interactiveWidgetShapes.find((candidate) => candidate.id === id);
+              const node = shapeRefs.current[id];
+              if (!shape || !node) continue;
+              nextTransforms[id] = {
+                x: node.x(),
+                y: node.y(),
+                width: Math.max(40, shape.width * Math.abs(node.scaleX())),
+                height: Math.max(40, shape.height * Math.abs(node.scaleY())),
+                rotation: node.rotation(),
+              };
+            }
+            if (Object.keys(nextTransforms).length > 0) {
+              setLiveWidgetTransforms(nextTransforms);
+            }
+          }}
+          onTransformEnd={() => {
+            setLiveWidgetTransforms({});
+            setTransformHud(null);
+            const scaleTextFont = selectedShapeIds.length > 1;
+            const transformed = selectedShapeIds
+              .map((id) => {
+                const node = shapeRefs.current[id];
+                const shape = shapes.find((candidate) => candidate.id === id);
+                return node && shape ? shapeFromNode(shape, node, scaleTextFont) : null;
+              })
+              .filter((shape): shape is EditorShape => Boolean(shape));
+            if (transformed.length) onChangeShapes(transformed);
+          }}
+        >
           {!isCanvasSelect && !answerReviewMode
             ? flowBlockGroups.map((group, index) => {
                 const badgeText = `블록 ${index + 1}`;
@@ -1227,19 +1657,6 @@ export function KonvaStage({
             }}
             onOverlayMove={answerReviewMode ? undefined : onTutorOverlayMove}
           />
-          {!answerReviewMode && selectionRect ? (
-            <Rect
-              x={selectionRect.x}
-              y={selectionRect.y}
-              width={selectionRect.width}
-              height={selectionRect.height}
-              fill="rgba(37, 99, 235, 0.08)"
-              stroke="#2563eb"
-              strokeWidth={1}
-              dash={[5, 4]}
-              listening={false}
-            />
-          ) : null}
           {drawingPreview ? (
             <ShapeRenderer
               shape={drawingPreview}
@@ -1260,67 +1677,19 @@ export function KonvaStage({
           {selectedLine ? (
             <LineEndpointHandles
               line={selectedLine}
-              onDragMove={(endpoint, event) => updateLineEndpoint(selectedLine, endpoint, event)}
-              onDragEnd={(endpoint, event) => updateLineEndpoint(selectedLine, endpoint, event)}
+              onDragMove={(endpoint, event) => updateLineEndpoint(selectedLine, endpoint, event, false)}
+              onDragEnd={(endpoint, event) => updateLineEndpoint(selectedLine, endpoint, event, true)}
             />
           ) : null}
           {selectedConnector ? (
             <ConnectorHandles
               connector={selectedConnector}
-              onEndpointDrag={(endpoint, event) => updateConnectorEndpoint(selectedConnector, endpoint, event)}
-              onControlDrag={(event) => updateConnectorControl(selectedConnector, event)}
+              onEndpointDrag={(endpoint, event) => updateConnectorEndpoint(selectedConnector, endpoint, event, false)}
+              onEndpointDragEnd={(endpoint, event) => updateConnectorEndpoint(selectedConnector, endpoint, event, true)}
+              onControlDrag={(event) => updateConnectorControl(selectedConnector, event, false)}
+              onControlDragEnd={(event) => updateConnectorControl(selectedConnector, event, true)}
             />
           ) : null}
-          {!answerReviewMode ? <Transformer
-            ref={transformerRef}
-            keepRatio={hasImageSelected}
-            rotateEnabled
-            ignoreStroke
-            borderStroke="#6b7280"
-            borderStrokeWidth={1}
-            anchorFill="#ffffff"
-            anchorStroke="#6b7280"
-            anchorStrokeWidth={2}
-            anchorSize={10}
-            anchorCornerRadius={10}
-            rotateAnchorOffset={34}
-            rotateAnchorCursor="grab"
-            boundBoxFunc={(_oldBox, newBox) => {
-              if (newBox.width < 6 || newBox.height < 6) return _oldBox;
-              return newBox;
-            }}
-            onTransform={() => {
-              if (!hasInteractiveWidgets) return;
-              const nextTransforms: Record<string, { x: number; y: number; width: number; height: number; rotation: number }> = {};
-              for (const id of selectedShapeIds) {
-                const shape = interactiveWidgetShapes.find((candidate) => candidate.id === id);
-                const node = shapeRefs.current[id];
-                if (!shape || !node) continue;
-                nextTransforms[id] = {
-                  x: node.x(),
-                  y: node.y(),
-                  width: Math.max(40, shape.width * Math.abs(node.scaleX())),
-                  height: Math.max(40, shape.height * Math.abs(node.scaleY())),
-                  rotation: node.rotation(),
-                };
-              }
-              if (Object.keys(nextTransforms).length > 0) {
-                setLiveWidgetTransforms(nextTransforms);
-              }
-            }}
-            onTransformEnd={() => {
-              setLiveWidgetTransforms({});
-              const scaleTextFont = selectedShapeIds.length > 1;
-              const transformed = selectedShapeIds
-                .map((id) => {
-                  const node = shapeRefs.current[id];
-                  const shape = shapes.find((candidate) => candidate.id === id);
-                  return node && shape ? shapeFromNode(shape, node, scaleTextFont) : null;
-                })
-                .filter((shape): shape is EditorShape => Boolean(shape));
-              if (transformed.length) onChangeShapes(transformed);
-            }}
-          /> : null}
           {selectedAdjustablePath ? (
             <PathAdjustmentHandle
               shape={selectedAdjustablePath}
@@ -1335,9 +1704,35 @@ export function KonvaStage({
               onUpdate={(nextTable) => onChangeShapes([nextTable])}
             />
           ) : null}
-        </Layer>
+        </EditorOverlayLayer>
       </Stage>
       </div>
+      {!answerReviewMode && (onStartDrawPreset || onToolModeChange) ? (
+        <FloatingToolbar
+          toolMode={isPanMode ? "pan" : toolMode}
+          drawingPreset={drawingPreset}
+          selectedCount={selectedShapeIds.length}
+          canGroup={selectedShapeIds.length >= 2 && !hasGroupedSelection(editorGroups, selectedShapeIds)}
+          canUngroup={hasGroupedSelection(editorGroups, selectedShapeIds)}
+          allLocked={selectedShapeIds.length > 0 && shapes.filter((s) => selectedIdSet.has(s.id)).every((s) => Boolean(s.locked))}
+          snapConfig={snapConfig}
+          showGrid={showGrid}
+          onToolModeChange={handleToolModeChange}
+          onStartDrawPreset={(preset) => onStartDrawPreset?.(preset)}
+          onAddText={() => onAddText?.()}
+          onAddMath={() => onAddMath?.()}
+          onSnapConfigChange={handleSnapConfigPatch}
+          onShowGridChange={handleShowGridToggle}
+          onAlign={onAlignShapes}
+          onDistribute={onDistributeShapes}
+          onReorderLayer={onReorderLayer}
+          onGroup={onGroupShapes}
+          onUngroup={onUngroupShapes}
+          onDuplicate={onDuplicateShapes}
+          onToggleLock={onToggleLockShapes}
+          onDelete={onDeleteShapes}
+        />
+      ) : null}
       </div>
       {(answerPromptShapes.length > 0 || (!isCanvasSelect && answerChoices.length > 0)) && !answerReviewMode ? (
         <div className="konva-answer-prompt-preview" role="region" aria-label="정답 선택 영역">
@@ -1455,37 +1850,29 @@ export function KonvaStage({
         />
       ) : null}
       {!answerReviewMode && contextMenu ? (
-        <div className="konva-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
-          {contextAnswerTargets.length ? (
-            contextAnswerTargets.every((shape) => shape.interaction) ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onRestoreShapesFromAnswer?.(contextAnswerTargets.map((shape) => shape.id));
-                  setContextMenu(null);
-                }}
-              >
-                일반 도형으로 되돌리기
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  onConvertShapesToAnswer?.(contextAnswerTargets.map((shape) => shape.id));
-                  setContextMenu(null);
-                }}
-              >
-                AnswerSlot으로 변환
-              </button>
-            )
-          ) : null}
-          <button type="button" onClick={() => setLineDash(contextMenu.shapeId, "8 7")}>
-            점선으로 변경
-          </button>
-          <button type="button" onClick={() => setLineDash(contextMenu.shapeId, undefined)}>
-            실선으로 변경
-          </button>
-        </div>
+        <ContextMenu
+          menu={contextMenu}
+          selectionCount={contextMenuSelectionIds.length}
+          canPaste={canPaste}
+          canGroup={contextCanGroup}
+          canUngroup={contextCanUngroup}
+          allLocked={contextAllLocked}
+          supportsStrokeDash={contextSupportsDash}
+          answerTargets={contextAnswerTargets}
+          onClose={() => setContextMenu(null)}
+          onCopy={() => onCopyShapes?.()}
+          onPaste={() => onPasteShapes?.()}
+          onDuplicate={() => onDuplicateShapes?.()}
+          onDelete={() => onDeleteShapes?.()}
+          onGroup={() => onGroupShapes?.()}
+          onUngroup={() => onUngroupShapes?.()}
+          onToggleLock={() => onToggleLockShapes?.()}
+          onReorderLayer={(action) => onReorderLayer?.(action)}
+          onAlign={onAlignShapes}
+          onSetLineDash={(dash) => setLineDash(contextMenuSelectionIds, dash)}
+          onConvertToAnswer={onConvertShapesToAnswer}
+          onRestoreFromAnswer={onRestoreShapesFromAnswer}
+        />
       ) : null}
     </div>
   );
@@ -1844,10 +2231,6 @@ function renderPriority(shape: EditorShape): number {
   return 0;
 }
 
-function canOpenShapeContextMenu(shape: EditorShape): boolean {
-  return shape.type === "line" || shape.type === "connector" || isAnswerSlotShape(shape);
-}
-
 function isAnswerSlotShape(shape: EditorShape): boolean {
   return shape.type === "rect" || shape.type === "circle" || shape.type === "path" || shape.type === "text";
 }
@@ -2078,8 +2461,8 @@ function stringStyle(value: unknown, fallback: string): string {
 }
 
 function previewShapeForDrawing(preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points: CanvasPoint[] = []): EditorShape {
-  const stroke = "#111827";
-  const strokeWidth = 1.2;
+  const stroke = "#1E293B";
+  const strokeWidth = 1.5;
   const connectorKind = connectorKindForPreset(preset);
   if (connectorKind) {
     return {
@@ -2110,6 +2493,47 @@ function previewShapeForDrawing(preset: ShapePreset, start: CanvasPoint, end: Ca
   const bounds = normalizeRect(start.x, start.y, end.x - start.x, end.y - start.y);
   const width = Math.max(1, bounds.width);
   const height = Math.max(1, bounds.height);
+  if (preset === "rect" || preset === "roundRect") {
+    return {
+      id: "drawing.preview",
+      type: "rect",
+      x: bounds.x,
+      y: bounds.y,
+      width,
+      height,
+      cornerRadius: preset === "roundRect" ? 12 : 0,
+      fill: "rgba(47, 111, 237, 0.06)",
+      stroke,
+      strokeWidth,
+    };
+  }
+  if (preset === "circle") {
+    const r = Math.max(2, Math.hypot(end.x - start.x, end.y - start.y) / 2);
+    return {
+      id: "drawing.preview",
+      type: "circle",
+      x: (start.x + end.x) / 2,
+      y: (start.y + end.y) / 2,
+      radius: r,
+      fill: "rgba(47, 111, 237, 0.06)",
+      stroke,
+      strokeWidth,
+    };
+  }
+  if (preset === "triangle") {
+    return {
+      id: "drawing.preview",
+      type: "path",
+      x: bounds.x,
+      y: bounds.y,
+      width,
+      height,
+      d: `M ${Math.round((width / 2) * 100) / 100} 0 L ${width} ${height} L 0 ${height} Z`,
+      fill: "rgba(47, 111, 237, 0.06)",
+      stroke,
+      strokeWidth,
+    };
+  }
   return {
     id: "drawing.preview",
     type: "path",
@@ -2276,9 +2700,9 @@ function LineEndpointHandles({
       <Circle
         x={start.x}
         y={start.y}
-        radius={5}
+        radius={5.5}
         fill="#ffffff"
-        stroke="#6b7280"
+        stroke="#2F6FED"
         strokeWidth={2}
         draggable
         onMouseDown={(event) => {
@@ -2293,9 +2717,9 @@ function LineEndpointHandles({
       <Circle
         x={end.x}
         y={end.y}
-        radius={5}
+        radius={5.5}
         fill="#ffffff"
-        stroke="#6b7280"
+        stroke="#2F6FED"
         strokeWidth={2}
         draggable
         onMouseDown={(event) => {
@@ -2314,11 +2738,15 @@ function LineEndpointHandles({
 function ConnectorHandles({
   connector,
   onEndpointDrag,
+  onEndpointDragEnd,
   onControlDrag,
+  onControlDragEnd,
 }: {
   connector: ConnectorShape;
   onEndpointDrag: (endpoint: "start" | "end", event: Konva.KonvaEventObject<DragEvent>) => void;
+  onEndpointDragEnd: (endpoint: "start" | "end", event: Konva.KonvaEventObject<DragEvent>) => void;
   onControlDrag: (event: Konva.KonvaEventObject<DragEvent>) => void;
+  onControlDragEnd: (event: Konva.KonvaEventObject<DragEvent>) => void;
 }) {
   const start = connectorPointToCanvasPoint(connector, connectorStart(connector));
   const end = connectorPointToCanvasPoint(connector, connectorEnd(connector));
@@ -2328,9 +2756,9 @@ function ConnectorHandles({
       <Circle
         x={start.x}
         y={start.y}
-        radius={5}
+        radius={5.5}
         fill="#ffffff"
-        stroke="#6b7280"
+        stroke="#2F6FED"
         strokeWidth={2}
         draggable
         onMouseDown={(event) => {
@@ -2340,14 +2768,14 @@ function ConnectorHandles({
           event.cancelBubble = true;
         }}
         onDragMove={(event) => onEndpointDrag("start", event)}
-        onDragEnd={(event) => onEndpointDrag("start", event)}
+        onDragEnd={(event) => onEndpointDragEnd("start", event)}
       />
       <Circle
         x={end.x}
         y={end.y}
-        radius={5}
+        radius={5.5}
         fill="#ffffff"
-        stroke="#6b7280"
+        stroke="#2F6FED"
         strokeWidth={2}
         draggable
         onMouseDown={(event) => {
@@ -2357,7 +2785,7 @@ function ConnectorHandles({
           event.cancelBubble = true;
         }}
         onDragMove={(event) => onEndpointDrag("end", event)}
-        onDragEnd={(event) => onEndpointDrag("end", event)}
+        onDragEnd={(event) => onEndpointDragEnd("end", event)}
       />
       {control ? (
         <Circle
@@ -2365,7 +2793,7 @@ function ConnectorHandles({
           y={control.y}
           radius={6}
           fill="#facc15"
-          stroke="#6b7280"
+          stroke="#2F6FED"
           strokeWidth={2}
           draggable
           onMouseDown={(event) => {
@@ -2375,7 +2803,7 @@ function ConnectorHandles({
             event.cancelBubble = true;
           }}
           onDragMove={onControlDrag}
-          onDragEnd={onControlDrag}
+          onDragEnd={onControlDragEnd}
         />
       ) : null}
     </>

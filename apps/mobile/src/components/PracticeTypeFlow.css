@@ -1,0 +1,54 @@
+/* Lucian UX/UI Prompt #201 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#201 */
+.u201 {
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 30px;
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ux-ink) 12%, transparent) 1px, transparent 0) 0 0/14px 14px, var(--ux-surface);
+  color: var(--ux-ink);
+  box-shadow: 0 0 0 1px var(--ux-line), 0 30px 60px -36px var(--ux-shadow-strong);
+}
+.u201 .u201-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.u201 .u201-hd h3 { margin: 0; font-size: 1.125rem; letter-spacing: -.02em; }
+.u201 .u201-hd small { display: flex; align-items: center; gap: 5px; color: var(--ux-ink-2); margin-top: 3px; }
+.u201 .u201-hd small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ux-accent); }
+.u201 .u201-run {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: var(--ux-ink); color: var(--ux-surface); font: inherit; font-weight: 750; cursor: pointer;
+}
+.u201 .u201-run svg { width: 12px; height: 12px; }
+.u201 .u201-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.u201 .u201-ls { display: grid; list-style: none; margin: 0; padding: 0; }
+.u201 .u201-nd {
+  width: 100%; min-height: 62px; padding: 8px 10px; border: 0; border-radius: 13px; background: var(--ux-surface);
+  color: inherit; text-align: start; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 0 0 1px var(--ux-line), 0 8px 18px -12px var(--ux-shadow-strong); transition: box-shadow .3s, transform .3s;
+}
+.u201 .u201-nd.is-done { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ux-accent) 55%, transparent), 0 8px 18px -12px var(--ux-shadow-strong); }
+.u201 .u201-nd.is-run {
+  box-shadow: 0 0 0 1.5px var(--ux-accent), 0 10px 24px -10px color-mix(in srgb, var(--ux-accent) 60%, transparent);
+  transform: translateY(-1px);
+}
+.u201 .u201-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--ux-accent-soft); color: var(--ux-accent); font-weight: 800; }
+.u201 .u201-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.u201 .u201-tx span { display: block; margin-top: 2px; font-size: .875rem; color: var(--ux-ink-2); }
+.u201.u201-current { padding: 8px; border-radius: 18px; }
+.u201 .u201-tx h2 { margin: 0; font-size: 1.125rem; }
+.u201 .u201-stage-count { flex: none; color: var(--ux-ink-2); font-size: .875rem; }
+.u201 .u201-s { position: relative; flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ux-line-2); }
+.u201 .u201-nd.is-run .u201-s { box-shadow: inset 0 0 0 2px var(--ux-accent); }
+.u201 .u201-nd.is-done .u201-s { background: var(--ux-accent); color: var(--ux-accent-ink); box-shadow: none; }
+.u201 .u201-nd.is-done .u201-s::after {
+  content: ""; position: absolute; left: 5px; top: 3px; width: 4px; height: 7px;
+  border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg);
+}
+.u201 .u201-connector { position: relative; display: block; width: 2px; height: 16px; margin-inline-start: 22px; background: var(--ux-line-2); }
+.u201 .u201-connector.is-on { background: color-mix(in srgb, var(--ux-accent) 60%, transparent); }
+.u201 .u201-connector.is-on::after {
+  content: ""; position: absolute; left: -3px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ux-accent); filter: drop-shadow(0 0 4px var(--ux-accent)); animation: u201-flow .52s ease-in-out both;
+}
+@keyframes u201-flow { from { top: 0; } to { top: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .u201 .u201-nd { transition: none; }
+  .u201 .u201-connector.is-on::after { animation: none; display: none; }
+}

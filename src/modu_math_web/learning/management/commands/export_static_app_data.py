@@ -80,6 +80,9 @@ class Command(BaseCommand):
                         "grade": problem.grade,
                         "category": cat,
                         "unit_category": unit_category(problem.catalog_data or {}, problem.problem_id),
+                        "problem_type": serialized_list["problem_type"],
+                        "topic": serialized_list["topic"],
+                        "sub_unit": serialized_list["sub_unit"],
                     }
                 )
                 student_payload = {

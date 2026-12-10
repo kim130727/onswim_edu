@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ONS_MATH_TOKENS } from "@modu/student-renderer";
 import { ProblemList, problemLanguages, type ProblemLanguage } from "../components/ProblemList";
 import {
   applyLayoutPatches,
@@ -62,6 +63,24 @@ import { DivisionModal } from "./DivisionModal";
 import { buildDivisionShapes, type DivisionConfig } from "./divisionTool";
 import { NumberCardsModal } from "./NumberCardsModal";
 import { buildNumberCardShapes, type NumberCardsConfig } from "./numberCardsTool";
+import { alignShapes, distributeShapes, type AlignMode, type DistributeMode } from "./editor_ux/alignDistribute";
+import {
+  groupShapeIds,
+  hasGroupedSelection,
+  pruneDeletedFromGroups,
+  ungroupShapeIds,
+  type EditorGroupMap,
+} from "./editor_ux/editorGroups";
+import type { EditorToolMode } from "./editor_ux/FloatingToolbar";
+import { reorderShapes, type LayerOrderAction } from "./editor_ux/layerOrder";
+import { DEFAULT_SMART_SNAP_CONFIG, type SmartSnapConfig } from "./editor_ux/smartSnap";
+
+const MathUiGalleryModal = lazy(() =>
+  import("./editor_ux/MathUiGalleryModal").then((m) => ({ default: m.MathUiGalleryModal })),
+);
+const EditorPlaygroundModal = lazy(() =>
+  import("./editor_ux/EditorPlaygroundModal").then((m) => ({ default: m.EditorPlaygroundModal })),
+);
 
 const initialProblem = sampleProblem as ProblemJson;
 type SidePanelTab = "properties" | "answers" | "flow" | "json" | "review";
@@ -107,6 +126,16 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const skipHistoryRef = useRef(false);
   const saveRetry = useRef<{ mode: "save" | "build" | "preview"; review?: AnswerReviewSettings } | null>(null);
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
+  const [toolMode, setToolMode] = useState<EditorToolMode>("select");
+  const [editorGroups, setEditorGroups] = useState<EditorGroupMap>({});
+  const [snapConfig, setSnapConfig] = useState<SmartSnapConfig>(DEFAULT_SMART_SNAP_CONFIG);
+  const [showGrid, setShowGrid] = useState(false);
+  const [galleryModalOpen, setGalleryModalOpen] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("gallery") === "1",
+  );
+  const [playgroundModalOpen, setPlaygroundModalOpen] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("playground") === "1",
+  );
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
@@ -242,6 +271,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     prevDocumentRef.current = nextDocument;
     setUndoStack([]);
     setRedoStack([]);
+    setEditorGroups({});
     setDocument(nextDocument);
     setSelectedProblemId(problem.id);
     setOpeningProblemId(null);
@@ -931,7 +961,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     const height = rows * cellSize;
     const x = box.x;
     const y = box.y;
-    const stroke = "#2563eb";
+    const stroke = ONS_MATH_TOKENS.light.palette.blue.stroke;
     const strokeWidth = 1;
     const base = nextId("graphpaper");
     const shapes: EditorShape[] = [];
@@ -985,7 +1015,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       x: box.x,
       y: axisY,
       points: [0, 0, box.width, 0],
-      stroke: "#111827",
+      stroke: ONS_MATH_TOKENS.light.numberLine.axis,
       strokeWidth: 2,
     });
 
@@ -996,7 +1026,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         x: box.x,
         y: axisY,
         points: [0, 0, highlightTicks * step, 0],
-        stroke: "#0ea5e9",
+        stroke: ONS_MATH_TOKENS.light.numberLine.highlight,
         strokeWidth: 5,
       });
     }
@@ -1011,7 +1041,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         x: tickX,
         y: axisY - halfTick,
         points: [0, 0, 0, halfTick * 2],
-        stroke: "#111827",
+        stroke: isMajor ? ONS_MATH_TOKENS.light.numberLine.majorTick : ONS_MATH_TOKENS.light.numberLine.minorTick,
         strokeWidth: isMajor ? 2 : 1.4,
       });
       if (isMajor) {
@@ -1026,7 +1056,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           text: String(wholeNum),
           fontSize: 22,
           fontFamily: KONVA_PREVIEW_FONT_FAMILY,
-          fill: "#111827",
+          fill: ONS_MATH_TOKENS.light.ink,
           align: "center",
           valign: "middle",
           sourceKind: "text_box",
@@ -1059,8 +1089,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         y: box.y,
         width: Math.round(cellW * 100) / 100,
         height: box.height,
-        fill: i < shaded ? "#f3d5e5" : "#ffffff",
-        stroke: "#475569",
+        fill: i < shaded ? ONS_MATH_TOKENS.light.fractionBar.fill : ONS_MATH_TOKENS.light.fractionBar.empty,
+        stroke: ONS_MATH_TOKENS.light.fractionBar.stroke,
         strokeWidth: 1.5,
       });
     }
@@ -1131,12 +1161,78 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     if (!selectedShapeIds.length) return;
     const selected = new Set(selectedShapeIds);
     setSaveStatus("unsaved");
-    setDocument((current) => ({
-      ...current,
-      shapes: current.shapes.filter((shape) => !selected.has(shape.id)),
-    }));
+    setDocument((current) => {
+      const nextShapes = current.shapes.filter((shape) => !selected.has(shape.id));
+      const validIds = new Set(nextShapes.map((s) => s.id));
+      setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, validIds));
+      return { ...current, shapes: nextShapes };
+    });
     setSelectedShapeIds([]);
   }, [selectedShapeIds]);
+
+  const handleAlignShapes = useCallback(
+    (mode: AlignMode) => {
+      const updated = alignShapes(document.shapes, selectedShapeIds, mode, document.canvas);
+      if (updated.length) updateShapes(updated);
+    },
+    [document.canvas, document.shapes, selectedShapeIds, updateShapes],
+  );
+
+  const handleDistributeShapes = useCallback(
+    (mode: DistributeMode) => {
+      const updated = distributeShapes(document.shapes, selectedShapeIds, mode);
+      if (updated.length) updateShapes(updated);
+    },
+    [document.shapes, selectedShapeIds, updateShapes],
+  );
+
+  const handleReorderLayer = useCallback(
+    (action: LayerOrderAction) => {
+      if (!selectedShapeIds.length) return;
+      setSaveStatus("unsaved");
+      setDocument((current) => ({
+        ...current,
+        shapes: reorderShapes(current.shapes, selectedShapeIds, action),
+      }));
+    },
+    [selectedShapeIds],
+  );
+
+  const handleGroupSelected = useCallback(() => {
+    if (selectedShapeIds.length < 2) return;
+    const result = groupShapeIds(editorGroups, selectedShapeIds);
+    if (result.groupId) {
+      setEditorGroups(result.groups);
+      setMessage(`${selectedShapeIds.length}개 요소를 그룹으로 묶었습니다.`);
+    }
+  }, [editorGroups, selectedShapeIds]);
+
+  const handleUngroupSelected = useCallback(() => {
+    if (!hasGroupedSelection(editorGroups, selectedShapeIds)) return;
+    setEditorGroups((prev) => ungroupShapeIds(prev, selectedShapeIds));
+    setMessage("그룹을 해제했습니다.");
+  }, [editorGroups, selectedShapeIds]);
+
+  const handleToggleLockSelected = useCallback(() => {
+    if (!selectedShapeIds.length) return;
+    const selected = new Set(selectedShapeIds);
+    const targets = document.shapes.filter((s) => selected.has(s.id));
+    if (!targets.length) return;
+    const allLocked = targets.every((s) => Boolean(s.locked));
+    updateShapes(targets.map((s) => ({ ...s, locked: !allLocked } as EditorShape)));
+  }, [document.shapes, selectedShapeIds, updateShapes]);
+
+  const handleSelectAll = useCallback(() => {
+    setSelectedShapeIds(document.shapes.filter((s) => s.visible !== false).map((s) => s.id));
+  }, [document.shapes]);
+
+  const handleStartDrawPreset = useCallback(
+    (preset: ShapePreset) => {
+      setToolMode("select");
+      setDrawingPreset((cur) => (cur === preset ? null : preset));
+    },
+    [],
+  );
 
   const copySelected = useCallback(() => {
     const selected = new Set(selectedShapeIds);
@@ -1245,6 +1341,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       skipHistoryRef.current = true;
       prevDocumentRef.current = previous;
       setDocument(previous);
+      setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, new Set(previous.shapes.map((s) => s.id))));
       setSaveStatus("unsaved");
       setMessage("이전 편집 상태로 되돌렸습니다.");
       return;
@@ -1262,6 +1359,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       skipHistoryRef.current = true;
       prevDocumentRef.current = next;
       setDocument(next);
+      setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, new Set(next.shapes.map((s) => s.id))));
       setSaveStatus("unsaved");
       setMessage("되돌린 편집을 다시 실행했습니다.");
       return;
@@ -1273,12 +1371,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (studentPreviewOpen) return;
+      if (studentPreviewOpen || galleryModalOpen || playgroundModalOpen) return;
       if (isEditableTarget(event.target)) return;
       const key = event.key.toLowerCase();
       const commandKey = event.ctrlKey || event.metaKey;
       if (event.key === "Escape") {
         setDrawingPreset(null);
+        setToolMode("select");
         return;
       }
 
@@ -1302,6 +1401,49 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         return;
       }
 
+      if (!commandKey && !event.altKey) {
+        if (key === "v") {
+          setDrawingPreset(null);
+          setToolMode("select");
+          return;
+        }
+        if (key === "h") {
+          setDrawingPreset(null);
+          setToolMode("pan");
+          return;
+        }
+        if (key === "l") {
+          handleStartDrawPreset("line");
+          return;
+        }
+        if (key === "a") {
+          handleStartDrawPreset("arrow");
+          return;
+        }
+        if (key === "r") {
+          handleStartDrawPreset("rect");
+          return;
+        }
+        if (key === "o") {
+          handleStartDrawPreset("circle");
+          return;
+        }
+        if (key === "p") {
+          handleStartDrawPreset("triangle");
+          return;
+        }
+        if (key === "t") {
+          event.preventDefault();
+          addText();
+          return;
+        }
+        if (key === "m") {
+          event.preventDefault();
+          addMath();
+          return;
+        }
+      }
+
       if (!commandKey) return;
       if (key === "z" && !event.shiftKey) {
         event.preventDefault();
@@ -1309,6 +1451,30 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       } else if (key === "y" || (key === "z" && event.shiftKey)) {
         event.preventDefault();
         handleRedo();
+      } else if (key === "a") {
+        event.preventDefault();
+        handleSelectAll();
+      } else if (key === "g" && event.shiftKey) {
+        event.preventDefault();
+        handleUngroupSelected();
+      } else if (key === "g") {
+        event.preventDefault();
+        handleGroupSelected();
+      } else if (key === "l") {
+        event.preventDefault();
+        handleToggleLockSelected();
+      } else if (event.key === "]" && event.shiftKey) {
+        event.preventDefault();
+        handleReorderLayer("front");
+      } else if (event.key === "]") {
+        event.preventDefault();
+        handleReorderLayer("forward");
+      } else if (event.key === "[" && event.shiftKey) {
+        event.preventDefault();
+        handleReorderLayer("back");
+      } else if (event.key === "[") {
+        event.preventDefault();
+        handleReorderLayer("backward");
       } else if (key === "c") {
         event.preventDefault();
         copySelected();
@@ -1323,7 +1489,28 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [copySelected, deleteSelected, document.shapes, duplicateSelected, handleRedo, handleUndo, pasteClipboard, selectedShapeIds, updateShapes, studentPreviewOpen]);
+  }, [
+    addMath,
+    addText,
+    copySelected,
+    deleteSelected,
+    document.shapes,
+    duplicateSelected,
+    galleryModalOpen,
+    handleGroupSelected,
+    handleRedo,
+    handleReorderLayer,
+    handleSelectAll,
+    handleStartDrawPreset,
+    handleToggleLockSelected,
+    handleUndo,
+    handleUngroupSelected,
+    pasteClipboard,
+    playgroundModalOpen,
+    selectedShapeIds,
+    studentPreviewOpen,
+    updateShapes,
+  ]);
 
   const refreshJson = useCallback(() => {
     setDocument((current) => ({ ...current }));
@@ -1821,6 +2008,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onChange={patchSelectedShape}
             onScaleSelection={scaleSelectedShapes}
             onTextRoleChange={setSelectedTextRole}
+            canGroup={selectedShapeIds.length >= 2 && !hasGroupedSelection(editorGroups, selectedShapeIds)}
+            canUngroup={hasGroupedSelection(editorGroups, selectedShapeIds)}
+            onAlign={handleAlignShapes}
+            onDistribute={handleDistributeShapes}
+            onGroup={handleGroupSelected}
+            onUngroup={handleUngroupSelected}
+            onReorderLayer={handleReorderLayer}
           />
         ) : null}
         {activeSidePanel === "flow" ? (
@@ -1901,6 +2095,22 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         }
         inspectorControl={
           <div className="editor-layout-controls" aria-label="속성 패널, 테마 및 계정">
+            <button
+              type="button"
+              className="editor-theme-toggle"
+              title="Modern Math 그래픽 및 교구 비교 갤러리"
+              onClick={() => setGalleryModalOpen(true)}
+            >
+              UI 갤러리
+            </button>
+            <button
+              type="button"
+              className="editor-theme-toggle"
+              title="벡터 편집 및 Smart Snap 테스트 샌드박스"
+              onClick={() => setPlaygroundModalOpen(true)}
+            >
+              Playground
+            </button>
             <button
               type="button"
               className="editor-theme-toggle"
@@ -2248,6 +2458,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             tutorOverlays={activeTutorOverlays}
             activeTutorOverlayIndex={activeTutorOverlayIndex}
             drawingPreset={drawingPreset}
+            toolMode={toolMode}
+            editorGroups={editorGroups}
+            snapConfig={snapConfig}
+            showGrid={showGrid}
+            canPaste={clipboardRef.current.length > 0}
             answerReviewMode={answerReviewMode}
             highlightedAnswerIndex={highlightedAnswerIndex}
             answerOptions={answerBindingOptions}
@@ -2312,6 +2527,25 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             }}
             onDrawShape={addDrawnShape}
             onDrawingComplete={() => setDrawingPreset(null)}
+            onToolModeChange={(mode) => {
+              setDrawingPreset(null);
+              setToolMode(mode);
+            }}
+            onStartDrawPreset={handleStartDrawPreset}
+            onAddText={addText}
+            onAddMath={addMath}
+            onSnapConfigChange={(patch) => setSnapConfig((prev) => ({ ...prev, ...patch }))}
+            onShowGridChange={setShowGrid}
+            onAlignShapes={handleAlignShapes}
+            onDistributeShapes={handleDistributeShapes}
+            onReorderLayer={handleReorderLayer}
+            onGroupShapes={handleGroupSelected}
+            onUngroupShapes={handleUngroupSelected}
+            onCopyShapes={copySelected}
+            onPasteShapes={pasteClipboard}
+            onDuplicateShapes={duplicateSelected}
+            onToggleLockShapes={handleToggleLockSelected}
+            onDeleteShapes={deleteSelected}
             onTutorOverlaySelect={selectTutorOverlay}
             onTutorOverlayChange={changeActiveTutorOverlay}
             onTutorOverlayMove={moveActiveTutorOverlay}
@@ -2319,6 +2553,16 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           )}
         </div>
       </div>
+      {galleryModalOpen ? (
+        <Suspense fallback={<div className="editor-modal-loading">Math UI Gallery 로딩 중…</div>}>
+          <MathUiGalleryModal open={galleryModalOpen} onClose={() => setGalleryModalOpen(false)} />
+        </Suspense>
+      ) : null}
+      {playgroundModalOpen ? (
+        <Suspense fallback={<div className="editor-modal-loading">Editor Playground 로딩 중…</div>}>
+          <EditorPlaygroundModal open={playgroundModalOpen} onClose={() => setPlaygroundModalOpen(false)} />
+        </Suspense>
+      ) : null}
       <footer className="editor-workspace-footer">
         <span className="editor-context-help">{studentPreviewOpen ? "학생 앱과 동일한 화면에서 문제를 풀어볼 수 있습니다 · 왼쪽 목록에서 다른 문제로 바로 전환할 수 있습니다." : drawingPreset ? "캔버스를 드래그해 도형을 그리세요 · Esc 취소" : answerReviewMode ? "학생에게 보이는 정답 화면을 확인하고 검수하세요." : "요소 클릭 → 오른쪽에서 설정 · 글자 두 번 클릭 → 바로 편집 · Shift + 클릭 → 여러 요소 선택"}</span>
         <details className="editor-activity"><summary>작업 메시지</summary><p role="status">{message}</p></details>
@@ -2658,8 +2902,8 @@ function createShapeFromDrag(
   end: CanvasPoint,
   points: CanvasPoint[] = [],
 ): EditorShape {
-  const stroke = "#111827";
-  const strokeWidth = 1.2;
+  const stroke = ONS_MATH_TOKENS.light.ink;
+  const strokeWidth = 1.5;
   const connectorKind = connectorKindForPreset(preset);
   if (connectorKind) {
     return {
@@ -2688,6 +2932,49 @@ function createShapeFromDrag(
     };
   }
   const bounds = normalizeDragBounds(start, end, points);
+  if (preset === "rect" || preset === "roundRect") {
+    return {
+      id,
+      type: "rect",
+      x: roundCanvasNumber(bounds.x),
+      y: roundCanvasNumber(bounds.y),
+      width: roundCanvasNumber(Math.max(8, bounds.width)),
+      height: roundCanvasNumber(Math.max(8, bounds.height)),
+      cornerRadius: preset === "roundRect" ? 12 : 0,
+      fill: "#ffffff",
+      stroke,
+      strokeWidth,
+    };
+  }
+  if (preset === "circle") {
+    const r = roundCanvasNumber(Math.max(6, Math.hypot(end.x - start.x, end.y - start.y) / 2));
+    return {
+      id,
+      type: "circle",
+      x: roundCanvasNumber((start.x + end.x) / 2),
+      y: roundCanvasNumber((start.y + end.y) / 2),
+      radius: r,
+      fill: "#ffffff",
+      stroke,
+      strokeWidth,
+    };
+  }
+  if (preset === "triangle") {
+    const w = roundCanvasNumber(Math.max(8, bounds.width));
+    const h = roundCanvasNumber(Math.max(8, bounds.height));
+    return {
+      id,
+      type: "path",
+      x: roundCanvasNumber(bounds.x),
+      y: roundCanvasNumber(bounds.y),
+      width: w,
+      height: h,
+      d: `M ${roundCanvasNumber(w / 2)} 0 L ${w} ${h} L 0 ${h} Z`,
+      fill: "#ffffff",
+      stroke,
+      strokeWidth,
+    };
+  }
   return {
     id,
     type: "path",
@@ -2705,9 +2992,9 @@ function createShapeFromDrag(
 function createShapeFromPreset(preset: ShapePreset, id: string): EditorShape {
   const x = 220;
   const y = 180;
-  const stroke = "#111827";
+  const stroke = ONS_MATH_TOKENS.light.ink;
   const fill = "#ffffff";
-  const strokeWidth = 1.2;
+  const strokeWidth = 1.5;
 
   switch (preset) {
     case "line":
@@ -2801,10 +3088,10 @@ function createBaseTenBlockShape(
     width: roundCanvasNumber(dimensions.width * scale),
     height: roundCanvasNumber(dimensions.height * scale),
     depth: roundCanvasNumber(dimensions.depth * scale),
-    fill: "#b9dd9f",
-    topFill: "#d2edbf",
-    sideFill: "#9fcd86",
-    stroke: "#7ea86f",
+    fill: ONS_MATH_TOKENS.light.baseTen.front,
+    topFill: ONS_MATH_TOKENS.light.baseTen.top,
+    sideFill: ONS_MATH_TOKENS.light.baseTen.side,
+    stroke: ONS_MATH_TOKENS.light.baseTen.stroke,
     strokeWidth: 0.8,
   };
 }

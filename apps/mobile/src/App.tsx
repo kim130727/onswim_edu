@@ -162,6 +162,11 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
           )}
 
           <main className="student-main">
+            {activeTab === "public" && activeAssignmentId === null && (
+              <div hidden={Boolean(practiceCtx)}>
+                <ProblemLibraryScreen api={api} locale={locale} active={!practiceCtx} onOpenProblem={setPracticeCtx} />
+              </div>
+            )}
             {practiceCtx ? (
               <PracticeLearningScreen
                 api={api}
@@ -179,14 +184,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
                   setRefreshTick((v) => v + 1);
                 }}
               />
-            ) : activeTab === "public" ? (
-              <ProblemLibraryScreen
-                api={api}
-                locale={locale}
-                active={activeTab === "public"}
-                onOpenProblem={(ctx) => setPracticeCtx(ctx)}
-              />
-            ) : (
+            ) : activeTab === "assignments" ? (
               <AssignmentsListScreen
                 api={api}
                 user={user}
@@ -194,7 +192,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
                 refreshTick={refreshTick}
                 onOpenAssignment={(id) => setActiveAssignmentId(id)}
               />
-            )}
+            ) : null}
           </main>
         </>
       )}

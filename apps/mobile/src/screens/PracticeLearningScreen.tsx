@@ -18,6 +18,7 @@ import { ProblemLoadError } from "../components/ProblemLoadError";
 import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { StepProgressBar } from "../components/StepProgressBar";
 import { ApiError, type ProblemListItem, type StudentApiClient } from "../services/api";
+import type { PracticeStage } from "../services/practiceTypes";
 
 export interface PracticeSessionContext {
   problemId: number;
@@ -31,6 +32,7 @@ export interface PracticeSessionContext {
   category: string | null;
   goalDone: number;
   goalTarget: number;
+  stages?: PracticeStage[];
 }
 
 export interface PracticeLearningScreenProps {
@@ -103,6 +105,10 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
     void loadProblem(currentProblemId);
     return () => { loadSequence.current += 1; };
   }, [currentProblemId, loadProblem]);
+
+  useEffect(() => {
+    if (initialContext.stages) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [currentProblemId, initialContext.stages]);
 
   // Poll problem version every 5 seconds for live editor updates
   useEffect(() => {
@@ -186,6 +192,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       setIndex(nextIdx);
       return;
     }
+    if (initialContext.stages) return;
     const nextPage = page + delta;
     if (nextPage < 1) return;
     try {
@@ -209,6 +216,19 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   };
 
   const absolutePos = (page - 1) * 50 + index + 1;
+  let stageStart = 0;
+  const stageIndex = initialContext.stages?.findIndex((stage) => {
+    if (index < stageStart + stage.count) return true;
+    stageStart += stage.count;
+    return false;
+  }) ?? -1;
+  const stage = initialContext.stages?.[stageIndex];
+  const stagePosition = index - stageStart + 1;
+  const isLastStageProblem = stage && stagePosition === stage.count;
+  const nextStage = isLastStageProblem && initialContext.stages?.[stageIndex + 1];
+  const finishFlow = Boolean(isLastStageProblem && !nextStage);
+  const backLabel = stage ? (locale === "ko" ? "유형별 학습으로" : "До навчання за типами")
+    : translateStudent(locale, "backToCategories");
   const canSubmit = Boolean(item && !submitting && grading?.correct !== true && isAnswerComplete(answer, item.fields));
   const changeAnswer = (value: unknown) => {
     setAnswer(value);
@@ -219,21 +239,32 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
     <div className="student-section">
       {!review && <><div className="student-toolbar-row">
         <button type="button" className="student-btn" onClick={onBack}>
-          ← {translateStudent(locale, "backToCategories")}
+          ← {backLabel}
         </button>
         <span className="student-position-badge">
           {translateStudent(locale, "lessonPosition", { current: absolutePos, total: Math.max(totalCount, absolutePos) })}
         </span>
       </div>
 
-      <StepProgressBar
+      {stage ? <section className="ux u201 u201-current" aria-labelledby="practice-stage-title">
+        <div className="u201-nd is-run">
+          <span className="u201-ic" aria-hidden="true">{stageIndex + 1}</span>
+          <div className="u201-tx">
+            <h2 id="practice-stage-title">{stage.title}</h2>
+            <span>{translateStudent(locale, "lessonPosition", { current: stagePosition, total: stage.count })}</span>
+          </div>
+          <span className="u201-stage-count">
+            {locale === "ko" ? "유형" : "Тип"} {stageIndex + 1}/{initialContext.stages?.length}
+          </span>
+        </div>
+      </section> : <StepProgressBar
         current={absolutePos}
         total={Math.max(totalCount, absolutePos)}
         label={translateStudent(locale, "lessonPosition", {
           current: absolutePos,
           total: Math.max(totalCount, absolutePos),
         })}
-      />
+      />}
 
       <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} /></>}
 
@@ -309,10 +340,10 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
               <button
                 type="button"
                 className="modu-action-btn"
-                disabled={submitting || absolutePos >= totalCount}
-                onClick={() => void goStep(1)}
+                disabled={submitting || (!finishFlow && absolutePos >= totalCount)}
+                onClick={() => { if (finishFlow) onBack(); else void goStep(1); }}
               >
-                {translateStudent(locale, "next")}
+                {finishFlow ? backLabel : nextStage ? (locale === "ko" ? "다음 유형" : "Наступний тип") : translateStudent(locale, "next")}
               </button>
             </div>}
           </div>

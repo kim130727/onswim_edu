@@ -1,3 +1,5 @@
+import { ONS_MATH_TOKENS } from "../mathTokens";
+
 export type InteractiveWidgetKind =
   | "protractor_2d"
   | "graph_2d"
@@ -247,7 +249,7 @@ export function normalizeVoxel3DProps(raw: Record<string, unknown> | undefined):
     gridCols: clampGrid(raw.gridCols, Math.max(3, maxBlockX + 1), 2, 6),
     gridRows: clampGrid(raw.gridRows, Math.max(3, maxBlockZ + 1), 2, 6),
     maxLayers: clampGrid(raw.maxLayers, Math.max(3, maxBlockY + 1), 1, 6),
-    blockColor: typeof raw.blockColor === "string" && raw.blockColor.trim() ? raw.blockColor : "#f3be7a",
+    blockColor: typeof raw.blockColor === "string" && raw.blockColor.trim() ? raw.blockColor : ONS_MATH_TOKENS.light.widget3D.voxelDefault,
     extraBlocksLimit:
       typeof raw.extraBlocksLimit === "number" && Number.isFinite(raw.extraBlocksLimit)
         ? Math.max(0, Math.min(20, Math.trunc(raw.extraBlocksLimit)))
@@ -271,7 +273,7 @@ export function defaultSolid3DProps(): Solid3DWidgetProps {
         label: "가",
         shape: "cuboid",
         dimensions: { w: 3, d: 2, h: 5, unit: "cm" },
-        color: "#7dd3fc",
+        color: ONS_MATH_TOKENS.light.widget3D.solidPrimary,
         showDimensions: true,
         showHiddenEdges: true,
       },
@@ -280,7 +282,7 @@ export function defaultSolid3DProps(): Solid3DWidgetProps {
         label: "나",
         shape: "cuboid",
         dimensions: { w: 3, d: 2, h: 3, unit: "cm" },
-        color: "#fdba74",
+        color: ONS_MATH_TOKENS.light.widget3D.solidSecondary,
         showDimensions: true,
         showHiddenEdges: true,
       },
@@ -325,7 +327,7 @@ export function normalizeSolid3DProps(raw: Record<string, unknown> | undefined):
             position: rawPos
               ? { x: posNum(rawPos.x), y: posNum(rawPos.y), z: posNum(rawPos.z) }
               : { x: 0, y: 0, z: 0 },
-            color: typeof s.color === "string" ? s.color : idx % 2 === 0 ? "#7dd3fc" : "#fdba74",
+            color: typeof s.color === "string" ? s.color : idx % 2 === 0 ? ONS_MATH_TOKENS.light.widget3D.solidPrimary : ONS_MATH_TOKENS.light.widget3D.solidSecondary,
             showDimensions: typeof s.showDimensions === "boolean" ? s.showDimensions : true,
             showHiddenEdges: typeof s.showHiddenEdges === "boolean" ? s.showHiddenEdges : true,
           };
@@ -358,7 +360,7 @@ export function defaultGraph2DProps(): GraphWidgetProps {
       {
         id: "record_line",
         type: "line",
-        color: "#db2777",
+        color: ONS_MATH_TOKENS.light.palette.coral.stroke,
         values: [19.2, 18.4, 17.8, 17.4],
         editable: true,
       },
@@ -406,7 +408,7 @@ export function normalizeGraph2DProps(raw: Record<string, unknown> | undefined):
         .map((s, idx) => ({
           id: typeof s.id === "string" && s.id ? s.id : `series_${idx + 1}`,
           type: (s.type === "bar" ? "bar" : "line") as "bar" | "line",
-          color: typeof s.color === "string" && s.color ? s.color : idx === 0 ? "#db2777" : "#f59e0b",
+          color: typeof s.color === "string" && s.color ? s.color : idx === 0 ? ONS_MATH_TOKENS.light.palette.coral.stroke : ONS_MATH_TOKENS.light.palette.amber.stroke,
           values: categories.map((_, ci) => {
             const val = Array.isArray(s.values) ? s.values[ci] : null;
             return typeof val === "number" && Number.isFinite(val) ? val : null;

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { ONS_MATH_TOKENS } from "../../mathTokens";
 import { normalizeSolid3DProps, type Solid3DItemSpec } from "../types";
 import {
   addTextbookLighting,
@@ -191,9 +192,9 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
       const geom = buildSolidGeometry(item);
       const opacity = overlayMode ? (idx === 0 ? 0.35 : 0.62) : unitCubesOn ? 0.22 : 0.88;
       const meshGroup = createOutlinedMesh(geom, {
-        color: item.color ?? "#7dd3fc",
+        color: item.color ?? ONS_MATH_TOKENS.light.widget3D.solidPrimary,
         opacity,
-        edgeColor: "#1e293b",
+        edgeColor: ONS_MATH_TOKENS.light.widget3D.edge,
         showHiddenEdges: item.showHiddenEdges !== false,
       });
 
@@ -342,9 +343,9 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
               style={{
                 padding: "2px 7px",
                 borderRadius: 6,
-                border: activePreset === preset ? "1px solid #0284c7" : "1px solid #cbd5e1",
-                background: activePreset === preset ? "#0284c7" : "#ffffff",
-                color: activePreset === preset ? "#ffffff" : "#334155",
+                border: activePreset === preset ? "1px solid #34785C" : `1px solid ${ONS_MATH_TOKENS.light.border}`,
+                background: activePreset === preset ? "#34785C" : ONS_MATH_TOKENS.light.surface,
+                color: activePreset === preset ? "#ffffff" : ONS_MATH_TOKENS.light.inkMuted,
                 fontSize: 11,
                 fontWeight: 600,
                 cursor: "pointer",

@@ -1,3 +1,4 @@
+import { ONS_MATH_TOKENS } from "@modu/student-renderer";
 import type { AnswerInteractionType, AnswerKeyboard, AnswerRole, AnswerValueType, EditorShape, InputInteraction, InputStyle } from "../types/editorShape";
 import type { ReactNode } from "react";
 import { scalePathData } from "../utils/pathData";
@@ -6,6 +7,9 @@ import { resolveAnswerBinding, type AnswerBindingOption } from "./answerReview";
 import { estimateTextWidth, fitTextBoxToContent, fittedTextHeight } from "./converters";
 import { InteractiveWidgetInspector } from "./InteractiveWidgetInspector";
 import { RichMathTextEditor } from "./RichMathTextEditor";
+import type { AlignMode, DistributeMode } from "./editor_ux/alignDistribute";
+import type { LayerOrderAction } from "./editor_ux/layerOrder";
+import { extractPolygonVertices } from "./editor_ux/polygonVertices";
 import {
   addTableColumn,
   addTableRow,
@@ -35,6 +39,13 @@ interface PropertyPanelProps {
   onChange: (patch: Partial<EditorShape>) => void;
   onScaleSelection?: (scalePercent: number) => void;
   onTextRoleChange: (role: string) => void;
+  canGroup?: boolean;
+  canUngroup?: boolean;
+  onAlign?: (mode: AlignMode) => void;
+  onDistribute?: (mode: DistributeMode) => void;
+  onGroup?: () => void;
+  onUngroup?: () => void;
+  onReorderLayer?: (action: LayerOrderAction) => void;
   syncPanel?: ReactNode;
 }
 
@@ -46,7 +57,27 @@ const CANVAS_PRESETS = [
 
 export type { AnswerBindingOption } from "./answerReview";
 
-export function PropertyPanel({ shape, selectedShapes = [], activeTableCell = null, onSelectTableCell, answerOptions = [], canvas, onCanvasChange, saveStatus, onChange, onScaleSelection, onTextRoleChange, syncPanel }: PropertyPanelProps) {
+export function PropertyPanel({
+  shape,
+  selectedShapes = [],
+  activeTableCell = null,
+  onSelectTableCell,
+  answerOptions = [],
+  canvas,
+  onCanvasChange,
+  saveStatus,
+  onChange,
+  onScaleSelection,
+  onTextRoleChange,
+  canGroup = false,
+  canUngroup = false,
+  onAlign,
+  onDistribute,
+  onGroup,
+  onUngroup,
+  onReorderLayer,
+  syncPanel,
+}: PropertyPanelProps) {
   if (!shape) {
     if (selectedShapes.length > 1) {
       return (
@@ -56,6 +87,52 @@ export function PropertyPanel({ shape, selectedShapes = [], activeTableCell = nu
             {syncPanel && <div className="konva-field-wide">{syncPanel}</div>}
             <ReadOnlyField label="선택한 요소" value={`${selectedShapes.length}개`} />
             <NumberField label="크기 (%)" value={100} onChange={(scale) => onScaleSelection?.(scale)} />
+            {(onAlign || onDistribute || onGroup || onUngroup || onReorderLayer) ? (
+              <details className="konva-property-details konva-accordion-group konva-field-wide" open>
+                <summary>정렬 · 균등 배치 · 그룹 · 순서</summary>
+                <div className="konva-property-detail-grid">
+                  {onAlign ? (
+                    <div className="konva-field-wide">
+                      <span className="konva-mini-label">정렬</span>
+                      <div className="konva-ux-btn-grid">
+                        <button type="button" className="konva-mini-btn" onClick={() => onAlign("left")}>왼쪽</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onAlign("centerH")}>가로중앙</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onAlign("right")}>오른쪽</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onAlign("top")}>위쪽</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onAlign("centerV")}>세로중앙</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onAlign("bottom")}>아래쪽</button>
+                      </div>
+                    </div>
+                  ) : null}
+                  {onDistribute && selectedShapes.length >= 3 ? (
+                    <div className="konva-field-wide">
+                      <span className="konva-mini-label">균등 배치</span>
+                      <div className="konva-ux-btn-row">
+                        <button type="button" className="konva-mini-btn" onClick={() => onDistribute("horizontal")}>가로 균등</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onDistribute("vertical")}>세로 균등</button>
+                      </div>
+                    </div>
+                  ) : null}
+                  {(canGroup || canUngroup) ? (
+                    <div className="konva-field-wide konva-ux-btn-row">
+                      {canGroup && onGroup ? <button type="button" className="konva-mini-btn" onClick={onGroup}>그룹화 (Ctrl+G)</button> : null}
+                      {canUngroup && onUngroup ? <button type="button" className="konva-mini-btn" onClick={onUngroup}>그룹 해제</button> : null}
+                    </div>
+                  ) : null}
+                  {onReorderLayer ? (
+                    <div className="konva-field-wide">
+                      <span className="konva-mini-label">레이어 순서</span>
+                      <div className="konva-ux-btn-row">
+                        <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("front")}>맨앞</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("forward")}>앞</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("backward")}>뒤</button>
+                        <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("back")}>맨뒤</button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </details>
+            ) : null}
             <TextPlacementFields shapes={selectedShapes} onChange={onTextRoleChange} />
           </div>
         </section>
@@ -383,15 +460,28 @@ export function PropertyPanel({ shape, selectedShapes = [], activeTableCell = nu
               </>
             ) : null}
             {shape.type === "circle" ? (
-              <NumberField label="반지름" value={shape.radius} onChange={(radius) => onChange({ radius } as Partial<EditorShape>)} />
+              <>
+                <NumberField label="반지름" value={shape.radius} onChange={(radius) => onChange({ radius } as Partial<EditorShape>)} />
+                <ReadOnlyField label="지름" value={`${round(shape.radius * 2)} px`} />
+              </>
             ) : null}
             {shape.type === "line" && shape.points.length >= 4 ? (
-              <NumberField
-                label="선 길이"
-                value={lineLength(shape.points)}
-                onChange={(length) => onChange({ points: resizeLinePoints(shape.points, length) } as Partial<EditorShape>)}
-              />
+              <>
+                <NumberField
+                  label="선 길이"
+                  value={lineLength(shape.points)}
+                  onChange={(length) => onChange({ points: resizeLinePoints(shape.points, length) } as Partial<EditorShape>)}
+                />
+                <ReadOnlyField
+                  label="각도"
+                  value={`${Math.round(((Math.atan2(shape.points[shape.points.length - 1] - shape.points[1], shape.points[shape.points.length - 2] - shape.points[0]) * 180) / Math.PI + 360) % 360)}°`}
+                />
+              </>
             ) : null}
+            {shape.type === "path" ? (() => {
+              const poly = extractPolygonVertices(shape);
+              return poly ? <ReadOnlyField label="다각형 꼭짓점" value={`${poly.vertices.length}개`} /> : null;
+            })() : null}
             {shape.type === "connector" && shape.kind === "straight" ? (
               <NumberField
                 label="선 길이"
@@ -399,28 +489,119 @@ export function PropertyPanel({ shape, selectedShapes = [], activeTableCell = nu
                 onChange={(length) => onChange({ end: resizeConnectorEnd(shape.start, shape.end, length) } as Partial<EditorShape>)}
               />
             ) : null}
+            {onReorderLayer ? (
+              <div className="konva-field-wide">
+                <span className="konva-mini-label">레이어 순서</span>
+                <div className="konva-ux-btn-row">
+                  <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("front")}>맨앞</button>
+                  <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("forward")}>앞</button>
+                  <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("backward")}>뒤</button>
+                  <button type="button" className="konva-mini-btn" onClick={() => onReorderLayer("back")}>맨뒤</button>
+                </div>
+              </div>
+            ) : null}
           </div>
         </details>
         <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-style`} open={shape.type === "math" || shape.type === "image" ? true : undefined}>
           <summary>스타일 · 서식</summary>
           <div className="konva-property-detail-grid">
+            {"stroke" in shape ? (
+              <div className="konva-field-wide">
+                <span className="konva-mini-label">Modern Math 빠른 색상 (선)</span>
+                <div className="konva-swatch-row">
+                  {ONS_MATH_TOKENS.light.swatches.map((swatch) => (
+                    <button
+                      key={`stroke-${swatch.key}`}
+                      type="button"
+                      className={`konva-swatch-btn${shape.stroke === swatch.stroke ? " is-active" : ""}`}
+                      title={`${swatch.label} 선`}
+                      style={{ background: swatch.stroke }}
+                      onClick={() => onChange({ stroke: swatch.stroke } as Partial<EditorShape>)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {"fill" in shape && shape.type !== "text" && shape.type !== "math" ? (
+              <div className="konva-field-wide">
+                <span className="konva-mini-label">Modern Math 파스텔 채우기</span>
+                <div className="konva-swatch-row">
+                  <button
+                    type="button"
+                    className={`konva-mini-btn${!shape.fill || shape.fill === "none" || shape.fill === "transparent" ? " is-active" : ""}`}
+                    onClick={() => onChange({ fill: "none" } as Partial<EditorShape>)}
+                  >
+                    없음
+                  </button>
+                  {ONS_MATH_TOKENS.light.swatches.map((swatch) => (
+                    <button
+                      key={`fill-${swatch.key}`}
+                      type="button"
+                      className={`konva-swatch-btn${shape.fill === swatch.fill ? " is-active" : ""}`}
+                      title={`${swatch.label} 채우기`}
+                      style={{ background: swatch.fill, borderColor: swatch.stroke }}
+                      onClick={() => onChange({ fill: swatch.fill } as Partial<EditorShape>)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {"fill" in shape ? <TextField label="채우기 색" value={shape.fill ?? ""} onChange={(fill) => onChange({ fill } as Partial<EditorShape>)} /> : null}
             {"stroke" in shape ? (
               <TextField label="선 색" value={shape.stroke ?? ""} onChange={(stroke) => onChange({ stroke } as Partial<EditorShape>)} />
             ) : null}
             {"strokeWidth" in shape ? (
-              <NumberField
-                label="선 두께"
-                value={shape.strokeWidth ?? 1}
-                onChange={(strokeWidth) => onChange({ strokeWidth } as Partial<EditorShape>)}
-              />
+              <>
+                <NumberField
+                  label="선 두께"
+                  value={shape.strokeWidth ?? 1}
+                  onChange={(strokeWidth) => onChange({ strokeWidth } as Partial<EditorShape>)}
+                />
+                <div className="konva-field-wide konva-ux-btn-row">
+                  {[1, 1.5, 2, 3].map((w) => (
+                    <button
+                      key={`sw-${w}`}
+                      type="button"
+                      className={`konva-mini-btn${(shape.strokeWidth ?? 1) === w ? " is-active" : ""}`}
+                      onClick={() => onChange({ strokeWidth: w } as Partial<EditorShape>)}
+                    >
+                      {w}px
+                    </button>
+                  ))}
+                </div>
+              </>
             ) : null}
             {shape.type === "line" || shape.type === "connector" || shape.type === "path" || shape.type === "rect" || shape.type === "circle" ? (
-              <TextField
-                label="점선 간격"
-                value={shape.strokeDasharray ?? ""}
-                onChange={(strokeDasharray) => onChange({ strokeDasharray } as Partial<EditorShape>)}
-              />
+              <>
+                <TextField
+                  label="점선 간격"
+                  value={shape.strokeDasharray ?? ""}
+                  onChange={(strokeDasharray) => onChange({ strokeDasharray } as Partial<EditorShape>)}
+                />
+                <div className="konva-field-wide konva-ux-btn-row">
+                  <button
+                    type="button"
+                    className={`konva-mini-btn${!shape.strokeDasharray ? " is-active" : ""}`}
+                    onClick={() => onChange({ strokeDasharray: undefined } as Partial<EditorShape>)}
+                  >
+                    실선
+                  </button>
+                  <button
+                    type="button"
+                    className={`konva-mini-btn${shape.strokeDasharray === "6 4" ? " is-active" : ""}`}
+                    onClick={() => onChange({ strokeDasharray: "6 4" } as Partial<EditorShape>)}
+                  >
+                    짧은 점선
+                  </button>
+                  <button
+                    type="button"
+                    className={`konva-mini-btn${shape.strokeDasharray === "8 7" ? " is-active" : ""}`}
+                    onClick={() => onChange({ strokeDasharray: "8 7" } as Partial<EditorShape>)}
+                  >
+                    점선
+                  </button>
+                </div>
+              </>
             ) : null}
             {shape.type === "text" ? (
               <TextField

@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { CanvasDigitInput } from "./CanvasDigitInput";
 import { InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
+import { ONS_MATH_TOKENS } from "./mathTokens";
 import { ResponsiveTableCard, extractResponsiveTable } from "./ResponsiveTableCard";
 import { translateStudent } from "./strings";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
@@ -1003,6 +1004,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           fill={String(a.fill ?? "none")}
           stroke={String(a.stroke ?? "none")}
           strokeWidth={readNumber(a["stroke-width"]) ?? 1}
+          strokeLinejoin="round"
           strokeDasharray={a["stroke-dasharray"] ? String(a["stroke-dasharray"]) : undefined}
           transform={transform}
         />
@@ -1026,7 +1028,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     }
 
     if (el.type === "line") {
-      const stroke = String(a.stroke ?? "#1e293b");
+      const stroke = String(a.stroke ?? ONS_MATH_TOKENS.light.ink);
       if (stroke.toLowerCase() === "none") return null;
       return (
         <line
@@ -1085,7 +1087,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       const x = readNumber(a.x) ?? 0;
       const y = readNumber(a.y) ?? 0;
       const fontSize = readNumber(a["font-size"]) ?? 18;
-      const fill = String(a.fill ?? "#1e293b");
+      const fill = String(a.fill ?? ONS_MATH_TOKENS.light.ink);
       const anchor = String(a["text-anchor"] ?? "start");
       const fontWeight = a["font-weight"] ? String(a["font-weight"]) : undefined;
       const lines = text.split("\n");

@@ -364,59 +364,6 @@ body,
   gap: var(--mm-p-space-3);
 }
 
-.student-list-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mm-p-space-3);
-  flex-wrap: wrap;
-}
-
-.student-problem-cards {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mm-p-space-2);
-}
-
-.student-problem-row {
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  gap: var(--mm-p-space-3);
-  padding: var(--mm-p-space-3) var(--mm-p-space-4);
-  border-radius: var(--mm-p-radius-sm);
-  border: 1.5px solid var(--mm-color-border-subtle);
-  background: var(--mm-color-bg-surface);
-  color: var(--mm-color-text-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--mm-motion-fast) var(--mm-p-ease),
-    background var(--mm-motion-fast) var(--mm-p-ease);
-}
-
-.student-problem-row:hover {
-  border-color: var(--mm-color-primary);
-  background: var(--mm-color-primary-soft);
-}
-
-.student-problem-num {
-  min-width: 34px;
-  height: 34px;
-  border-radius: var(--mm-p-radius-pill);
-  background: var(--mm-color-primary-soft);
-  color: var(--mm-color-primary-hover);
-  font-family: var(--mm-p-font-mono);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.student-problem-title {
-  flex: 1;
-  font-weight: 600;
-}
-
 .student-btn {
   min-width: var(--mm-touch-min);
   min-height: var(--mm-touch-min);
@@ -919,12 +866,6 @@ body,
   padding: var(--mm-p-space-4);
   max-width: 960px;
   margin: 0 auto;
-}
-
-.student-pagination {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--mm-p-space-2);
 }
 
 /* Tablet & up (mobile-first progressive enhancement) */

@@ -27,9 +27,37 @@ test("expands a grade card and opens the unit dropped on the learning route", as
   await page.mouse.up();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /02단원 · 평면도형/ })).toBeFocused();
-  await page.getByRole("button", { name: "학습 시작" }).click();
+  await page.getByRole("button", { name: "이 유형 풀기" }).click();
   await expect(page.locator(".modu-student-problem-view")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("continues through problems of the selected type and returns to the same unit", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/iframe.html?id=problem-library--dark-library&viewMode=story");
+  await page.getByRole("button", { name: /^3학년/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^3학년 1학기 · 01단원 · 덧셈과 뺄셈/ }).click();
+  const flow = page.getByRole("region", { name: "유형별 학습" });
+  await expect(flow.getByRole("button", { name: /^측정과 단위/ })).toBeVisible();
+  const vertical = flow.getByRole("button", { name: /^세로셈/ });
+  const total = Number(/([0-9]+)문제/.exec(await vertical.innerText())?.[1]);
+  expect(total).toBeGreaterThan(1);
+  await vertical.press("Enter");
+  await expect(vertical).toHaveAttribute("aria-pressed", "true");
+  await flow.getByRole("button", { name: "이 유형 풀기" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "세로셈", exact: true })).toBeVisible();
+  for (let position = 1; position <= total; position += 1) {
+    await expect(page.getByRole("heading", { name: "세로셈", exact: true })).toBeVisible();
+    await expect(page.locator(".u201-current")).toContainText(`${position} / ${total}번 문제`);
+    await expect(page.locator(".modu-student-problem-view")).toBeVisible();
+    if (position < total) await page.getByRole("button", { name: "다음 문제" }).click();
+  }
+  await page.getByRole("button", { name: "다음 유형" }).click();
+  await expect(page.getByRole("heading", { name: "계산", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /유형별 학습으로/ }).click();
+  await expect(page.getByRole("heading", { name: /01단원 · 덧셈과 뺄셈/ })).toBeVisible();
+  await expect(flow).toBeVisible();
 });
 
 test("opens all grades by keyboard in dark mode and restores focus on Escape", async ({ page }) => {

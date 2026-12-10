@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { ONS_MATH_TOKENS } from "../../mathTokens";
 import { normalizeProtractorProps } from "../types";
 
 export interface Protractor2DWidgetProps {
@@ -199,6 +200,7 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
   }, []);
 
   const isAligned = snappedCenter && snappedAngle;
+  const tokens = ONS_MATH_TOKENS.light;
 
   return (
     <div
@@ -208,8 +210,8 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
         width: "100%",
         height: "100%",
         borderRadius: 10,
-        border: "1px solid #cbd5e1",
-        background: "#ffffff",
+        border: `1px solid ${tokens.border}`,
+        background: tokens.surface,
         overflow: "hidden",
         touchAction: "none",
         userSelect: "none",
@@ -230,8 +232,8 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
               y1={spec.baseLine.y1}
               x2={spec.baseLine.x2}
               y2={spec.baseLine.y2}
-              stroke="#1e293b"
-              strokeWidth={2.2}
+              stroke={tokens.ink}
+              strokeWidth={tokens.strokeWidths.emphasis}
               strokeLinecap="round"
             />
             {spec.anchorPoint && (
@@ -240,9 +242,8 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
                   cx={spec.anchorPoint.x}
                   cy={spec.anchorPoint.y}
                   r={snappedCenter ? 7 : 4.5}
-                  fill={snappedCenter ? "#10b981" : "#0f172a"}
-                  fillOpacity={snappedCenter ? 0.35 : 1}
-                  stroke={snappedCenter ? "#059669" : "none"}
+                  fill={snappedCenter ? tokens.palette.forest.fill : tokens.ink}
+                  stroke={snappedCenter ? tokens.palette.forest.stroke : "none"}
                   strokeWidth={1.5}
                 />
                 {snappedCenter && (
@@ -250,7 +251,7 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
                     cx={spec.anchorPoint.x}
                     cy={spec.anchorPoint.y}
                     r={3}
-                    fill="#059669"
+                    fill={tokens.palette.forest.stroke}
                   />
                 )}
               </g>
@@ -258,20 +259,40 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
           </>
         )}
 
-        {/* Drawn perpendicular lines */}
-        {drawnLines.map((line, i) => (
-          <line
-            key={i}
-            data-testid="protractor-drawn-line"
-            x1={line.x1}
-            y1={line.y1}
-            x2={line.x2}
-            y2={line.y2}
-            stroke={line.isPerpendicular ? "#059669" : "#2563eb"}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-          />
-        ))}
+        {/* Drawn perpendicular lines + Mafs-inspired 90 deg right-angle mark */}
+        {drawnLines.map((line, i) => {
+          const dx = line.x2 - line.x1;
+          const dy = line.y2 - line.y1;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          const bx = -uy;
+          const by = ux;
+          const sq = 11;
+          return (
+            <g key={i}>
+              {line.isPerpendicular && (
+                <path
+                  d={`M ${line.x1 + ux * sq} ${line.y1 + uy * sq} L ${line.x1 + ux * sq + bx * sq} ${line.y1 + uy * sq + by * sq} L ${line.x1 + bx * sq} ${line.y1 + by * sq}`}
+                  fill={tokens.angle.rightAngleFill}
+                  stroke={tokens.palette.forest.stroke}
+                  strokeWidth={1.4}
+                  strokeLinejoin="round"
+                />
+              )}
+              <line
+                data-testid="protractor-drawn-line"
+                x1={line.x1}
+                y1={line.y1}
+                x2={line.x2}
+                y2={line.y2}
+                stroke={line.isPerpendicular ? tokens.palette.forest.stroke : tokens.palette.blue.stroke}
+                strokeWidth={tokens.strokeWidths.emphasis}
+                strokeLinecap="round"
+              />
+            </g>
+          );
+        })}
 
         {/* Movable & Rotatable Protractor */}
         <g
@@ -289,15 +310,16 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
           >
             <path
               d={`M ${-radius} 0 A ${radius} ${radius} 0 0 1 ${radius} 0 Z`}
-              fill={isAligned ? "#dcfce7" : "#e0f2fe"}
-              stroke={isAligned ? "#059669" : "#0284c7"}
-              strokeWidth={2}
+              fill={isAligned ? tokens.palette.forest.softFill : tokens.palette.blue.softFill}
+              stroke={isAligned ? tokens.palette.forest.stroke : tokens.palette.blue.stroke}
+              strokeWidth={1.8}
+              strokeLinejoin="round"
             />
             <path
               d={`M ${-innerRadius} 0 A ${innerRadius} ${innerRadius} 0 0 1 ${innerRadius} 0 Z`}
-              fill="#ffffff"
-              fillOpacity={0.75}
-              stroke={isAligned ? "#059669" : "#38bdf8"}
+              fill={tokens.surface}
+              fillOpacity={0.8}
+              stroke={isAligned ? tokens.palette.forest.stroke : "#93C5FD"}
               strokeWidth={1.2}
             />
             {/* Baseline */}
@@ -306,13 +328,14 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
               y1={0}
               x2={radius}
               y2={0}
-              stroke={isAligned ? "#059669" : "#0284c7"}
+              stroke={isAligned ? tokens.palette.forest.stroke : tokens.palette.blue.stroke}
               strokeWidth={1.8}
+              strokeLinecap="round"
             />
             {/* Center crosshair */}
-            <line x1={-8} y1={0} x2={8} y2={0} stroke="#0369a1" strokeWidth={1.4} />
-            <line x1={0} y1={-8} x2={0} y2={4} stroke="#0369a1" strokeWidth={1.4} />
-            <circle cx={0} cy={0} r={2.5} fill="#0369a1" />
+            <line x1={-8} y1={0} x2={8} y2={0} stroke={tokens.palette.blue.stroke} strokeWidth={1.4} strokeLinecap="round" />
+            <line x1={0} y1={-8} x2={0} y2={4} stroke={tokens.palette.blue.stroke} strokeWidth={1.4} strokeLinecap="round" />
+            <circle cx={0} cy={0} r={2.5} fill={tokens.palette.blue.stroke} />
 
             {/* Tick marks & 10-degree labels */}
             {ticks.map(({ deg, major }) => {
@@ -334,15 +357,16 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
                     y1={outerY}
                     x2={innerX}
                     y2={innerY}
-                    stroke={deg === 90 ? "#dc2626" : "#0284c7"}
+                    stroke={deg === 90 ? tokens.palette.coral.stroke : tokens.palette.blue.stroke}
                     strokeWidth={deg === 90 ? 1.8 : major ? 1.1 : 0.7}
+                    strokeLinecap="round"
                   />
                   {major && deg % 20 === 0 && (
                     <text
                       x={labelX}
                       y={labelY}
                       fontSize={Math.max(7, Math.round(radius * 0.085))}
-                      fill={deg === 90 ? "#dc2626" : "#0369a1"}
+                      fill={deg === 90 ? tokens.palette.coral.stroke : tokens.ink}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontWeight={deg === 90 ? 700 : 500}
@@ -355,7 +379,7 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
                       x={labelX}
                       y={labelY}
                       fontSize={Math.max(8, Math.round(radius * 0.095))}
-                      fill="#dc2626"
+                      fill={tokens.palette.coral.stroke}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontWeight={700}
@@ -379,13 +403,13 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
             >
-              <line x1={0} y1={16} x2={0} y2={0} stroke="#0284c7" strokeWidth={1.5} strokeDasharray="3 2" />
-              <circle cx={0} cy={0} r={9} fill="#0284c7" stroke="#ffffff" strokeWidth={2} />
+              <line x1={0} y1={16} x2={0} y2={0} stroke={tokens.palette.blue.stroke} strokeWidth={1.5} strokeDasharray="3 2" />
+              <circle cx={0} cy={0} r={9} fill={tokens.palette.blue.stroke} stroke={tokens.surface} strokeWidth={2} />
               <text
                 x={0}
                 y={0.5}
                 fontSize={10}
-                fill="#ffffff"
+                fill={tokens.surface}
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontWeight={700}
@@ -416,10 +440,10 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
               style={{
                 padding: "2px 6px",
                 borderRadius: 999,
-                background: "#dcfce7",
-                color: "#047857",
+                background: tokens.palette.forest.softFill,
+                color: tokens.palette.forest.stroke,
                 fontWeight: 700,
-                border: "1px solid #86efac",
+                border: `1px solid ${tokens.palette.forest.stroke}`,
               }}
             >
               밑금 일치
@@ -433,8 +457,8 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
               style={{
                 padding: "3px 8px",
                 borderRadius: 6,
-                border: "1px solid #0284c7",
-                background: "#0284c7",
+                border: "1px solid #34785C",
+                background: "#34785C",
                 color: "#ffffff",
                 fontSize: 11,
                 fontWeight: 600,
@@ -451,9 +475,9 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
             style={{
               padding: "3px 7px",
               borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              color: "#334155",
+              border: `1px solid ${tokens.border}`,
+              background: tokens.surface,
+              color: tokens.inkMuted,
               fontSize: 11,
               fontWeight: 600,
               cursor: "pointer",

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { ONS_MATH_TOKENS } from "../../mathTokens";
 import { normalizeVoxel3DProps } from "../types";
 import {
   addTextbookLighting,
@@ -264,8 +265,8 @@ export const Voxel3DWidget: React.FC<Voxel3DWidgetProps> = ({
       const isExtra = !baseSet.has(voxelKey(coord));
       const boxGeom = new THREE.BoxGeometry(0.98, 0.98, 0.98);
       const cube = createOutlinedMesh(boxGeom, {
-        color: isExtra ? "#38bdf8" : (spec.blockColor ?? "#f3be7a"),
-        edgeColor: isExtra ? "#0369a1" : "#92400e",
+        color: isExtra ? ONS_MATH_TOKENS.light.widget3D.voxelExtra : (spec.blockColor ?? ONS_MATH_TOKENS.light.widget3D.voxelDefault),
+        edgeColor: isExtra ? ONS_MATH_TOKENS.light.widget3D.voxelExtraEdge : "#92400e",
       });
       cube.position.set(coord[0], coord[1], coord[2]);
       cube.traverse((child) => {
@@ -473,9 +474,9 @@ export const Voxel3DWidget: React.FC<Voxel3DWidgetProps> = ({
                 style={{
                   padding: "2px 7px",
                   borderRadius: 6,
-                  border: activePreset === preset ? "1px solid #0284c7" : "1px solid #cbd5e1",
-                  background: activePreset === preset ? "#0284c7" : "#ffffff",
-                  color: activePreset === preset ? "#ffffff" : "#334155",
+                  border: activePreset === preset ? "1px solid #34785C" : `1px solid ${ONS_MATH_TOKENS.light.border}`,
+                  background: activePreset === preset ? "#34785C" : ONS_MATH_TOKENS.light.surface,
+                  color: activePreset === preset ? "#ffffff" : ONS_MATH_TOKENS.light.inkMuted,
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: "pointer",

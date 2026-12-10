@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { Circle, Group, Image as KonvaImage, Line, Path, Rect, Text } from "react-konva";
+import { ONS_MATH_TOKENS } from "../../../../../packages/student-renderer/src/mathTokens";
 import { isAvatarUri, parseAvatarUri } from "./avatar/avatarParts";
 import { renderVectorAvatarDataUri } from "./avatar/vectorRenderer";
 import { isIconUri, parseIconUri } from "./icons/mathIconCatalog";
@@ -26,9 +27,13 @@ interface ShapeRendererProps {
   onDragMove: (event: Konva.KonvaEventObject<DragEvent>) => void;
   onDragEnd: (event: Konva.KonvaEventObject<DragEvent>) => void;
   onContextMenu: (event: Konva.KonvaEventObject<MouseEvent>) => void;
+  onHoverEnter?: (shapeId: string) => void;
+  onHoverLeave?: (shapeId: string) => void;
 }
 
-export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu }: ShapeRendererProps) {
+const DEFAULT_INK = ONS_MATH_TOKENS.light.ink;
+
+export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu, onHoverEnter, onHoverLeave }: ShapeRendererProps) {
   const common = {
     id: shape.id,
     ref: nodeRef,
@@ -49,6 +54,8 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
     onDragMove,
     onDragEnd,
     onContextMenu,
+    onMouseEnter: interactive && onHoverEnter ? () => onHoverEnter(shape.id) : undefined,
+    onMouseLeave: interactive && onHoverLeave ? () => onHoverLeave(shape.id) : undefined,
   };
 
   switch (shape.type) {
@@ -59,8 +66,10 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
           width={shape.width}
           height={shape.height}
           fill={normalizeFill(shape.fill)}
-          stroke={shape.stroke ?? "#111827"}
+          stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1}
+          dash={dashArray(shape.strokeDasharray)}
+          lineJoin="round"
           cornerRadius={shape.cornerRadius ?? 0}
         />
       );
@@ -70,8 +79,9 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
           {...common}
           radius={shape.radius}
           fill={normalizeFill(shape.fill)}
-          stroke={shape.stroke ?? "#111827"}
+          stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1}
+          dash={dashArray(shape.strokeDasharray)}
         />
       );
     case "line":
@@ -79,11 +89,12 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
         <Line
           {...common}
           points={shape.points}
-          stroke={shape.stroke ?? "#111827"}
+          stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}
           hitStrokeWidth={Math.max(12, (shape.strokeWidth ?? 1.2) + 8)}
           lineCap="round"
+          lineJoin="round"
         />
       );
     case "connector":
@@ -92,7 +103,7 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
           {...common}
           data={connectorPathData(shape)}
           fill="transparent"
-          stroke={shape.stroke ?? "#111827"}
+          stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}
           hitStrokeWidth={Math.max(12, (shape.strokeWidth ?? 1.2) + 8)}
@@ -106,7 +117,7 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
           {...common}
           data={pathDataForShape(shape)}
           fill={normalizeFill(shape.fill)}
-          stroke={shape.stroke ?? "#111827"}
+          stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}
           lineCap="round"
@@ -138,7 +149,7 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
           text={shape.text}
           fontSize={shape.fontSize}
           fontFamily={normalizePreviewFontFamily(shape.fontFamily)}
-          fill={shape.fill ?? "#111827"}
+          fill={shape.fill ?? DEFAULT_INK}
           width={textWidth}
           height={textHeight}
           align={shape.align ?? "left"}
@@ -158,7 +169,7 @@ export function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, int
     case "interactiveWidget":
       return <InteractiveWidgetPreviewRenderer shape={shape} isSelected={isSelected} common={common} />;
   }
-}
+});
 
 function TableShapeRenderer({
   shape,

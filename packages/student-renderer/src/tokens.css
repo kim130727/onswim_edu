@@ -133,6 +133,24 @@
   --mm-focus-ring: 0 0 0 3px color-mix(in srgb, var(--mm-color-border-focus) 24%, transparent);
   --mm-motion-fast: 130ms;
   --mm-motion-base: 200ms;
+
+  /* Modern Math Graphics Tokens (Mafs-inspired) */
+  --mm-math-ink: #1e293b;
+  --mm-math-ink-muted: #475569;
+  --mm-math-axis: #334155;
+  --mm-math-grid-major: #cbd5e1;
+  --mm-math-grid-minor: #e6ecf2;
+  --mm-math-axis-header-bg: #edf5f0;
+  --mm-math-blue: #2f6fed;
+  --mm-math-blue-soft: rgba(47, 111, 237, 0.14);
+  --mm-math-forest: #2c7a63;
+  --mm-math-forest-soft: rgba(44, 122, 99, 0.14);
+  --mm-math-coral: #d64f6b;
+  --mm-math-coral-soft: rgba(214, 79, 107, 0.14);
+  --mm-math-amber: #c9821e;
+  --mm-math-amber-soft: rgba(201, 130, 30, 0.16);
+  --mm-math-violet: #6d5bd0;
+  --mm-math-violet-soft: rgba(109, 91, 208, 0.14);
 }
 
 :root,
@@ -1605,6 +1623,23 @@ a:focus-visible {
 
   --mm-color-disabled-bg: #28332d;
   --mm-color-disabled-text: var(--mm-color-text-muted);
+
+  --mm-math-ink: #e6edf3;
+  --mm-math-ink-muted: #94a3b8;
+  --mm-math-axis: #94a3b8;
+  --mm-math-grid-major: #334155;
+  --mm-math-grid-minor: #243038;
+  --mm-math-axis-header-bg: #24342c;
+  --mm-math-blue: #60a5fa;
+  --mm-math-blue-soft: rgba(96, 165, 250, 0.18);
+  --mm-math-forest: #6ee7b7;
+  --mm-math-forest-soft: rgba(110, 231, 183, 0.16);
+  --mm-math-coral: #fb7185;
+  --mm-math-coral-soft: rgba(251, 113, 133, 0.18);
+  --mm-math-amber: #fbbf24;
+  --mm-math-amber-soft: rgba(251, 191, 36, 0.18);
+  --mm-math-violet: #a78bfa;
+  --mm-math-violet-soft: rgba(167, 139, 250, 0.18);
 }
 
 [data-mm-surface="editor"][data-theme="dark"] {

@@ -10,9 +10,10 @@ const api = new StaticStudentApiClient();
 function LibraryExample({ theme }: { theme: "light" | "dark" }) {
   const [practice, setPractice] = useState<PracticeSessionContext | null>(null);
   return <main data-theme={theme} className="student-main">
-    {practice
-      ? <PracticeLearningScreen api={api} locale="ko" initialContext={practice} onBack={() => setPractice(null)} />
-      : <ProblemLibraryScreen api={api} locale="ko" active onOpenProblem={setPractice} />}
+    <div hidden={Boolean(practice)}>
+      <ProblemLibraryScreen api={api} locale="ko" active={!practice} onOpenProblem={setPractice} />
+    </div>
+    {practice && <PracticeLearningScreen api={api} locale="ko" initialContext={practice} onBack={() => setPractice(null)} />}
   </main>;
 }
 

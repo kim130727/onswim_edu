@@ -53,6 +53,9 @@ export interface ProblemListItem {
   grade?: number | string | null;
   category?: string;
   unit_category?: string;
+  problem_type?: string;
+  topic?: string;
+  sub_unit?: string;
 }
 
 export interface PaginatedProblemsResponse {

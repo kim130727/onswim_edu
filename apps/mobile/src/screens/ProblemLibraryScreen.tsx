@@ -1,12 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { translateStudent, type StudentLocale } from "@modu/student-renderer";
 import { GradeCards, GradeLightbox } from "../components/GradeLightbox";
 import { UnitLearningRoute } from "../components/UnitLearningRoute";
 import { PracticeGoalCard } from "../components/PracticeGoalCard";
 import { ListSkeleton } from "../components/LoadingSkeleton";
+import { PracticeTypeFlow } from "../components/PracticeTypeFlow";
+import { groupPracticeTypes, type PracticeTypeGroup } from "../services/practiceTypes";
+import type { PracticeSessionContext } from "./PracticeLearningScreen";
 import type {
   CatalogGrade,
-  PaginatedProblemsResponse,
   ProblemCatalogResponse,
   ProblemListItem,
   StudentApiClient,
@@ -25,19 +27,7 @@ export interface ProblemLibraryScreenProps {
   api: StudentApiClient;
   locale: StudentLocale;
   active: boolean;
-  onOpenProblem: (ctx: {
-    problemId: number;
-    list: ProblemListItem[];
-    index: number;
-    page: number;
-    totalCount: number;
-    scope: "public" | "class";
-    classroomId: number | null;
-    grade: number | string | null;
-    category: string | null;
-    goalDone: number;
-    goalTarget: number;
-  }) => void;
+  onOpenProblem: (ctx: PracticeSessionContext) => void;
 }
 
 export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
@@ -49,18 +39,18 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const [classes, setClasses] = useState<StudentClassroom[]>([]);
   const [classroomId, setClassroomId] = useState<number | null>(null);
   const [catalog, setCatalog] = useState<ProblemCatalogResponse | null>(null);
-  const [step, setStep] = useState<0 | 2>(0);
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [route, setRoute] = useState<{ grade: string; trigger: HTMLButtonElement } | null>(null);
-  const [page, setPage] = useState(1);
-  const [problemPage, setProblemPage] = useState<PaginatedProblemsResponse | null>(null);
+  const [problems, setProblems] = useState<ProblemListItem[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const lastRevisionRef = useRef<string>("");
+  const previouslyActive = useRef(active);
   const problemRequest = useRef(0);
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const hasProblemPage = problemPage !== null;
+  const hasProblems = problems !== null;
+  const showingUnit = selectedCategory !== null;
 
   const scope: "public" | "class" = classroomId === null ? "public" : "class";
 
@@ -74,20 +64,27 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   }, [api]);
 
   const loadProblems = useCallback(
-    async (targetGrade: number | string | null, targetCategory: string | null, targetPage: number) => {
+    async (targetGrade: number | string | null, targetCategory: string | null) => {
       const request = ++problemRequest.current;
       setLoading(true);
       setError("");
       try {
-        const res = await api.getProblems({
-          scope,
-          language: locale,
-          classroom: classroomId,
-          grade: targetGrade,
-          category: targetCategory,
-          page: targetPage,
-        });
-        if (request === problemRequest.current) setProblemPage(res);
+        const items = new Map<number, ProblemListItem>();
+        for (let page = 1; ; page += 1) {
+          const res = await api.getProblems({
+            scope,
+            language: locale,
+            classroom: classroomId,
+            grade: targetGrade,
+            category: targetCategory,
+            page,
+          });
+          if (request !== problemRequest.current) return;
+          const previousSize = items.size;
+          for (const problem of res.results) items.set(problem.id, problem);
+          if (!res.next || items.size === previousSize) break;
+        }
+        setProblems([...items.values()]);
       } catch (err) {
         if (request === problemRequest.current) setError(String(err));
       } finally {
@@ -112,8 +109,8 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         const prevRev = lastRevisionRef.current;
         lastRevisionRef.current = res.revision;
         setCatalog(res);
-        if (silent && prevRev && prevRev !== res.revision && step === 2) {
-          void loadProblems(gradeFilter(selectedGrade), selectedCategory, page);
+        if (silent && prevRev && prevRev !== res.revision && showingUnit) {
+          void loadProblems(gradeFilter(selectedGrade), selectedCategory);
         }
       } catch (err) {
         if (!silent) setError(String(err));
@@ -121,7 +118,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         if (!silent) setLoading(false);
       }
     },
-    [api, scope, locale, classroomId, step, selectedGrade, selectedCategory, page, loadProblems],
+    [api, scope, locale, classroomId, showingUnit, selectedGrade, selectedCategory, loadProblems],
   );
 
   useEffect(() => {
@@ -130,21 +127,22 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   useEffect(() => {
     problemRequest.current += 1;
-    setStep(0);
     setRoute(null);
     setSelectedGrade(null);
     setSelectedCategory(null);
-    setPage(1);
-    setProblemPage(null);
+    setProblems(null);
     void loadCatalog(false);
   }, [locale, classroomId]);
 
   useEffect(() => {
-    if (step === 2 && hasProblemPage) listHeading.current?.focus();
-  }, [step, selectedCategory, selectedGrade, hasProblemPage]);
+    if (active && showingUnit && hasProblems) listHeading.current?.focus();
+  }, [active, showingUnit, selectedCategory, selectedGrade, hasProblems]);
 
   useEffect(() => {
+    const returned = active && !previouslyActive.current;
+    previouslyActive.current = active;
     if (!active) return;
+    if (returned) void loadCatalog(true);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         void loadCatalog(true);
@@ -197,10 +195,30 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     setRoute(null);
     setSelectedGrade(unit.grade);
     setSelectedCategory(unit.category);
-    setProblemPage(null);
-    setStep(2);
-    setPage(1);
-    void loadProblems(gradeFilter(unit.grade), unit.category, 1);
+    setProblems(null);
+    void loadProblems(gradeFilter(unit.grade), unit.category);
+  };
+
+  const groups = useMemo(() => groupPracticeTypes(problems ?? [], locale), [locale, problems]);
+  const completed = new Set((catalog?.goal?.completed_ids ?? []).map(String));
+
+  const startGroup = (group: PracticeTypeGroup) => {
+    const list = groups.flatMap((stage) => stage.problems);
+    const problem = group.problems.find((item) => !completed.has(String(item.id))) ?? group.problems[0];
+    onOpenProblem({
+      problemId: problem.id,
+      list,
+      index: list.findIndex((item) => item.id === problem.id),
+      page: 1,
+      totalCount: list.length,
+      scope,
+      classroomId,
+      grade: apiGrade,
+      category: selectedCategory,
+      goalDone,
+      goalTarget,
+      stages: groups.map(({ id, count, title }) => ({ id, count, title })),
+    });
   };
 
   return (
@@ -242,13 +260,15 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} />
       )}
 
-      {step === 0 ? (
+      {!showingUnit ? (
         <h2 className="student-path-heading">{translateStudent(locale, "chooseLevel")}</h2>
       ) : (
         <div className="student-breadcrumb">
           <button type="button" className="student-link-btn" onClick={() => {
             problemRequest.current += 1;
-            setStep(0);
+            setSelectedCategory(null);
+            setSelectedGrade(null);
+            setProblems(null);
             setLoading(false);
             setError("");
           }}>
@@ -274,7 +294,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         <div className="student-alert error" role="alert">
           {error}
           <button type="button" className="student-btn small"
-            onClick={() => void (step === 2 ? loadProblems(apiGrade, selectedCategory, page) : loadCatalog(false))}>
+            onClick={() => void (showingUnit ? loadProblems(apiGrade, selectedCategory) : loadCatalog(false))}>
             {translateStudent(locale, "retry")}
           </button>
         </div>
@@ -286,7 +306,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         <div className="student-empty">{translateStudent(locale, "libraryEmpty")}</div>
       )}
 
-      {step === 0 && totalCatalogProblems > 0 && (
+      {!showingUnit && totalCatalogProblems > 0 && (
         <GradeCards cards={[
           {
             key: "__ALL__", mark: "∑", title: translateStudent(locale, "allGrades"),
@@ -309,103 +329,16 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         </GradeLightbox>
       )}
 
-      {step === 2 && loading && !problemPage && <ListSkeleton count={4} label={translateStudent(locale, "loading")} />}
+      {showingUnit && loading && !problems && <ListSkeleton count={4} label={translateStudent(locale, "loading")} />}
 
-      {step === 2 && problemPage && (
+      {showingUnit && problems && (
         <div className="student-problem-list-wrap">
           <h2 ref={listHeading} tabIndex={-1} className="student-path-heading">
             {categoryLabel(selectedCategory ?? "")}
           </h2>
-          {problemPage.results.length === 0 ? (
-            <div className="student-empty">{translateStudent(locale, "libraryEmpty")}</div>
-          ) : (
-            <>
-              <div className="student-list-actions">
-                <button
-                  type="button"
-                  className="student-btn primary"
-                  onClick={() =>
-                    onOpenProblem({
-                      problemId: problemPage.results[0].id,
-                      list: problemPage.results,
-                      index: 0,
-                      page,
-                      totalCount: problemPage.count,
-                      scope,
-                      classroomId,
-                      grade: apiGrade,
-                      category: selectedCategory,
-                      goalDone,
-                      goalTarget,
-                    })
-                  }
-                >
-                  {translateStudent(locale, "startLearning")}
-                </button>
-                <span className="student-muted">
-                  {translateStudent(locale, "problemCount", { count: problemPage.count })}
-                </span>
-              </div>
-
-              <div className="student-problem-cards">
-                {problemPage.results.map((item, idx) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="student-problem-row"
-                    onClick={() =>
-                      onOpenProblem({
-                        problemId: item.id,
-                        list: problemPage.results,
-                        index: idx,
-                        page,
-                        totalCount: problemPage.count,
-                        scope,
-                        classroomId,
-                        grade: apiGrade,
-                        category: selectedCategory,
-                        goalDone,
-                        goalTarget,
-                      })
-                    }
-                  >
-                    <span className="student-problem-num">{(page - 1) * 50 + idx + 1}</span>
-                    <span className="student-problem-title">{item.title || item.problem_id || `#${item.id}`}</span>
-                    {item.owner_name && <span className="student-muted">{item.owner_name}</span>}
-                  </button>
-                ))}
-              </div>
-
-              {(problemPage.previous || problemPage.next) && (
-                <div className="student-pagination">
-                  <button
-                    type="button"
-                    className="student-btn"
-                    disabled={!problemPage.previous}
-                    onClick={() => {
-                      const prevPage = Math.max(1, page - 1);
-                      setPage(prevPage);
-                      void loadProblems(apiGrade, selectedCategory, prevPage);
-                    }}
-                  >
-                    {translateStudent(locale, "previousPage")}
-                  </button>
-                  <button
-                    type="button"
-                    className="student-btn"
-                    disabled={!problemPage.next}
-                    onClick={() => {
-                      const nextPage = page + 1;
-                      setPage(nextPage);
-                      void loadProblems(apiGrade, selectedCategory, nextPage);
-                    }}
-                  >
-                    {translateStudent(locale, "nextPage")}
-                  </button>
-                </div>
-              )}
-            </>
-          )}
+          {groups.length
+            ? <PracticeTypeFlow key={selectedCategory} groups={groups} completed={completed} locale={locale} onStart={startGroup} />
+            : <div className="student-empty">{translateStudent(locale, "libraryEmpty")}</div>}
         </div>
       )}
     </div>
