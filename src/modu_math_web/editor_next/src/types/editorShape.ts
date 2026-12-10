@@ -219,4 +219,6 @@ export interface EditorShapeDocument {
     height: number;
   };
   shapes: EditorShape[];
+  /** Optional editor-only vector group mapping (ignored by student renderer). */
+  editorGroups?: Record<string, string[]>;
 }

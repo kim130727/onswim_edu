@@ -67,7 +67,10 @@ import { alignShapes, distributeShapes, type AlignMode, type DistributeMode } fr
 import {
   groupShapeIds,
   hasGroupedSelection,
+  loadPersistedEditorGroups,
+  normalizeEditorGroups,
   pruneDeletedFromGroups,
+  savePersistedEditorGroups,
   ungroupShapeIds,
   type EditorGroupMap,
 } from "./editor_ux/editorGroups";
@@ -127,7 +130,19 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const saveRetry = useRef<{ mode: "save" | "build" | "preview"; review?: AnswerReviewSettings } | null>(null);
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [toolMode, setToolMode] = useState<EditorToolMode>("select");
-  const [editorGroups, setEditorGroups] = useState<EditorGroupMap>({});
+  const [editorGroups, setEditorGroups] = useState<EditorGroupMap>(() => {
+    const validIds = new Set(document.shapes.map((s) => s.id));
+    if (document.editorGroups && Object.keys(document.editorGroups).length > 0) {
+      return normalizeEditorGroups(document.editorGroups, validIds);
+    }
+    return loadPersistedEditorGroups(initialProblem.id, validIds);
+  });
+  const groupsOwnerProblemIdRef = useRef<string>(initialProblem.id);
+
+  useEffect(() => {
+    if (groupsOwnerProblemIdRef.current !== selectedProblemId) return;
+    savePersistedEditorGroups(selectedProblemId, editorGroups);
+  }, [editorGroups, selectedProblemId]);
   const [snapConfig, setSnapConfig] = useState<SmartSnapConfig>(DEFAULT_SMART_SNAP_CONFIG);
   const [showGrid, setShowGrid] = useState(false);
   const [galleryModalOpen, setGalleryModalOpen] = useState(() =>
@@ -271,7 +286,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     prevDocumentRef.current = nextDocument;
     setUndoStack([]);
     setRedoStack([]);
-    setEditorGroups({});
+    const validIds = new Set(nextDocument.shapes.map((s) => s.id));
+    const restoredGroups = nextDocument.editorGroups && Object.keys(nextDocument.editorGroups).length > 0
+      ? normalizeEditorGroups(nextDocument.editorGroups, validIds)
+      : loadPersistedEditorGroups(problem.id, validIds);
+    groupsOwnerProblemIdRef.current = problem.id;
+    setEditorGroups(restoredGroups);
     setDocument(nextDocument);
     setSelectedProblemId(problem.id);
     setOpeningProblemId(null);
@@ -1522,6 +1542,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setSaveStatus("unsaved");
     setDocument(nextDocument);
     setSelectedProblemId(nextDocument.id);
+    const validIds = new Set(nextDocument.shapes.map((s) => s.id));
+    const restoredGroups = nextDocument.editorGroups && Object.keys(nextDocument.editorGroups).length > 0
+      ? normalizeEditorGroups(nextDocument.editorGroups, validIds)
+      : loadPersistedEditorGroups(nextDocument.id, validIds);
+    groupsOwnerProblemIdRef.current = nextDocument.id;
+    setEditorGroups(restoredGroups);
     setSelectedShapeIds([]);
     setMessage("Imported shape JSON.");
   }, []);
@@ -1695,6 +1721,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       prevDocumentRef.current = nextDocument;
       setUndoStack([]);
       setRedoStack([]);
+      setEditorGroups((prevGroups) =>
+        pruneDeletedFromGroups(prevGroups, new Set(nextDocument.shapes.map((s) => s.id))),
+      );
       setDocument(nextDocument);
       const revDetail = response as unknown as ProblemDetailResponse;
       if (typeof revDetail.bank_revision === "number") setBankRevision(revDetail.bank_revision);

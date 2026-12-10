@@ -176,3 +176,51 @@ test("SpatialSnapIndex 150-shape stress benchmark stays under 2ms per query", ()
   const avgMs = elapsed / iterations;
   assert.ok(avgMs < 2, `Expected average snap query < 2ms, got ${avgMs.toFixed(3)}ms`);
 });
+
+test("editorGroups persists, reloads, normalizes, and prunes deleted shapes across sessions", async () => {
+  const groupsBuild = await build({
+    entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/editorGroups.ts", import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "esm",
+  });
+  const {
+    groupShapeIds,
+    loadPersistedEditorGroups,
+    savePersistedEditorGroups,
+    ungroupShapeIds,
+  } = await import(
+    `data:text/javascript;base64,${Buffer.from(groupsBuild.outputFiles[0].text).toString("base64")}`
+  );
+
+  const backing = new Map();
+  const mockStorage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => { backing.set(k, String(v)); },
+    removeItem: (k) => { backing.delete(k); },
+    clear: () => { backing.clear(); },
+    key: (i) => Array.from(backing.keys())[i] ?? null,
+    get length() { return backing.size; },
+  };
+
+  const grouped = groupShapeIds({}, ["tri_1", "label_a", "angle_1"]);
+  assert.ok(grouped.groupId);
+  savePersistedEditorGroups("grade3/p001", grouped.groups, mockStorage);
+
+  // Reload with all shapes still present
+  const reloaded = loadPersistedEditorGroups("grade3/p001", new Set(["tri_1", "label_a", "angle_1"]), mockStorage);
+  assert.deepEqual(reloaded, grouped.groups);
+
+  // Reload when one shape was deleted — remaining 2 stay grouped
+  const pruned = loadPersistedEditorGroups("grade3/p001", new Set(["tri_1", "label_a"]), mockStorage);
+  assert.deepEqual(pruned[grouped.groupId], ["tri_1", "label_a"]);
+
+  // Reload when only 1 shape remains — group is automatically dropped
+  const dropped = loadPersistedEditorGroups("grade3/p001", new Set(["tri_1"]), mockStorage);
+  assert.deepEqual(dropped, {});
+
+  // Ungrouping and saving clears persisted storage for that problem
+  const ungrouped = ungroupShapeIds(grouped.groups, ["tri_1"]);
+  savePersistedEditorGroups("grade3/p001", ungrouped, mockStorage);
+  assert.deepEqual(loadPersistedEditorGroups("grade3/p001", undefined, mockStorage), {});
+});

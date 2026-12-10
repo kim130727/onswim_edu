@@ -3,6 +3,100 @@ import { getShapeBounds, paddedRect, type CanvasRect } from "./shapeBoundsUtil";
 
 export type EditorGroupMap = Record<string, string[]>;
 
+const STORAGE_KEY = "onswim.editorGroups.v1";
+const MAX_PERSISTED_PROBLEMS = 500;
+
+interface PersistedGroupStore {
+  order: string[];
+  byProblem: Record<string, EditorGroupMap>;
+}
+
+export function normalizeEditorGroups(
+  raw: unknown,
+  validIds?: ReadonlySet<string>,
+): EditorGroupMap {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const next: EditorGroupMap = {};
+  const used = new Set<string>();
+  for (const [gid, members] of Object.entries(raw as Record<string, unknown>)) {
+    if (!gid.trim() || !Array.isArray(members)) continue;
+    const cleaned: string[] = [];
+    for (const item of members) {
+      if (typeof item !== "string" || !item) continue;
+      if (validIds && !validIds.has(item)) continue;
+      if (used.has(item)) continue;
+      cleaned.push(item);
+      used.add(item);
+    }
+    if (cleaned.length >= 2) {
+      next[gid] = cleaned;
+    }
+  }
+  return next;
+}
+
+function readStore(storage?: Storage | null): PersistedGroupStore {
+  const target = storage ?? (typeof window !== "undefined" ? window.localStorage : null);
+  if (!target) return { order: [], byProblem: {} };
+  try {
+    const raw = target.getItem(STORAGE_KEY);
+    if (!raw) return { order: [], byProblem: {} };
+    const parsed = JSON.parse(raw) as Partial<PersistedGroupStore>;
+    const byProblem = parsed.byProblem && typeof parsed.byProblem === "object" ? parsed.byProblem : {};
+    const order = Array.isArray(parsed.order)
+      ? parsed.order.filter((id): id is string => typeof id === "string" && id in byProblem)
+      : Object.keys(byProblem);
+    return { order, byProblem };
+  } catch {
+    return { order: [], byProblem: {} };
+  }
+}
+
+function writeStore(store: PersistedGroupStore, storage?: Storage | null): void {
+  const target = storage ?? (typeof window !== "undefined" ? window.localStorage : null);
+  if (!target) return;
+  try {
+    target.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore quota or private-mode storage errors
+  }
+}
+
+export function loadPersistedEditorGroups(
+  problemId: string,
+  validIds?: ReadonlySet<string>,
+  storage?: Storage | null,
+): EditorGroupMap {
+  if (!problemId) return {};
+  const store = readStore(storage);
+  return normalizeEditorGroups(store.byProblem[problemId], validIds);
+}
+
+export function savePersistedEditorGroups(
+  problemId: string,
+  groups: EditorGroupMap,
+  storage?: Storage | null,
+): void {
+  if (!problemId) return;
+  const normalized = normalizeEditorGroups(groups);
+  const store = readStore(storage);
+  const order = store.order.filter((id) => id !== problemId);
+
+  if (Object.keys(normalized).length === 0) {
+    delete store.byProblem[problemId];
+    store.order = order;
+  } else {
+    store.byProblem[problemId] = normalized;
+    order.push(problemId);
+    while (order.length > MAX_PERSISTED_PROBLEMS) {
+      const oldest = order.shift();
+      if (oldest) delete store.byProblem[oldest];
+    }
+    store.order = order;
+  }
+  writeStore(store, storage);
+}
+
 export function findGroupForShape(groups: EditorGroupMap, shapeId: string): string | null {
   for (const [groupId, memberIds] of Object.entries(groups)) {
     if (memberIds.includes(shapeId)) return groupId;

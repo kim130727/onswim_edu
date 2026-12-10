@@ -21,6 +21,8 @@ export interface ProblemJson {
   title: string;
   canvas: ProblemCanvas;
   objects: ProblemObject[];
+  /** Optional editor-only vector group mapping (ignored by student renderer). */
+  editor_groups?: Record<string, string[]>;
 }
 
 export interface BaseProblemObject<Type extends string, Props extends Record<string, unknown>> {

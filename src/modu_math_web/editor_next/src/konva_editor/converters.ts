@@ -95,11 +95,14 @@ export function fractionMathSize(latex: string, fontSize: number, fontFamily?: s
 }
 
 export function problemJsonToEditorDocument(problem: ProblemJson): EditorShapeDocument {
+  const shapes = problem.objects.flatMap((object) => problemObjectToEditorShape(object, problem.canvas));
+  const hasGroups = problem.editor_groups && Object.keys(problem.editor_groups).length > 0;
   return {
     id: problem.id,
     title: problem.title,
     canvas: problem.canvas,
-    shapes: problem.objects.flatMap((object) => problemObjectToEditorShape(object, problem.canvas)),
+    shapes,
+    ...(hasGroups ? { editorGroups: problem.editor_groups } : {}),
   };
 }
 
@@ -107,14 +110,19 @@ export function editorDocumentToProblemJson(document: EditorShapeDocument, base:
   const editedObjects = document.shapes.flatMap(editorShapeToProblemObject);
   const editedIds = new Set(editedObjects.map((object) => object.id));
   const preservedObjects = base.objects.filter((object) => !editedIds.has(object.id) && !isSupportedProblemObject(object));
-
-  return {
+  const next: ProblemJson = {
     ...base,
     id: document.id,
     title: document.title,
     canvas: document.canvas,
     objects: [...preservedObjects, ...editedObjects],
   };
+  if (document.editorGroups && Object.keys(document.editorGroups).length > 0) {
+    next.editor_groups = document.editorGroups;
+  } else {
+    delete next.editor_groups;
+  }
+  return next;
 }
 
 function problemObjectToEditorShape(object: ProblemObject, canvas: ProblemCanvas): EditorShape[] {
