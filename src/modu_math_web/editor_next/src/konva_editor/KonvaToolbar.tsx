@@ -1,5 +1,9 @@
 import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { EditorToolMode } from "./editor_ux/FloatingToolbar";
+import type { SmartSnapConfig } from "./editor_ux/smartSnap";
+import { ShortcutsMenu, SnapSettingsMenu } from "./editor_ux/SnapShortcutMenus";
+import { DockIcon } from "./editor_ux/toolIcons";
 
 export type ShapePreset =
   | "line"
@@ -133,6 +137,14 @@ interface KonvaToolbarProps {
   currentRevision?: number | null;
   revisions?: { revision: number; created_at: string; reason: string }[];
   onSelectRevision?: (revision: number) => void;
+  toolMode?: EditorToolMode;
+  drawingPreset?: ShapePreset | null;
+  snapConfig?: SmartSnapConfig;
+  showGrid?: boolean;
+  onToolModeChange?: (mode: EditorToolMode) => void;
+  onStartDrawPreset?: (preset: ShapePreset) => void;
+  onSnapConfigChange?: (patch: Partial<SmartSnapConfig>) => void;
+  onShowGridChange?: (next: boolean) => void;
 }
 
 interface IconButtonProps {
@@ -517,8 +529,11 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
   const [toolGroup, setToolGroup] = useState<"basic" | "math" | "manage">("basic");
   const [isShapeMenuOpen, setShapeMenuOpen] = useState(false);
   const [isBaseTenMenuOpen, setBaseTenMenuOpen] = useState(false);
+  const [topPopover, setTopPopover] = useState<"snap" | "shortcuts" | null>(null);
   const shapeMenuRef = useRef<HTMLDivElement | null>(null);
   const baseTenMenuRef = useRef<HTMLDivElement | null>(null);
+  const topPopoverRef = useRef<HTMLDivElement | null>(null);
+  const activeToolKey = props.drawingPreset ?? props.toolMode ?? "select";
 
   useEffect(() => {
     if (!isShapeMenuOpen) return;
@@ -559,6 +574,25 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [isBaseTenMenuOpen]);
+
+  useEffect(() => {
+    if (!topPopover) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (topPopoverRef.current?.contains(event.target as Node)) return;
+      setTopPopover(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setTopPopover(null);
+      }
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [topPopover]);
 
   return (
     <div className="mvp-toolbar editor-toolbox">
@@ -698,6 +732,53 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       </div>
       <div className="editor-tool-content" id="editor-tool-content" role="group" aria-label={toolGroup === "basic" ? "기본 요소 도구" : toolGroup === "math" ? "수학 교구 도구" : "정답 및 파일 도구"}>
       {toolGroup === "basic" ? <>
+      {props.onToolModeChange && props.onStartDrawPreset ? (
+        <div className="editor-vector-tools" role="group" aria-label="선택 및 그리기 도구">
+          <button
+            type="button"
+            className={`icon-button${activeToolKey === "select" ? " is-active" : ""}`}
+            title="선택 도구 (V)"
+            aria-pressed={activeToolKey === "select"}
+            onClick={() => props.onToolModeChange?.("select")}
+          >
+            <DockIcon kind="select" />
+            <span>선택</span>
+          </button>
+          <button
+            type="button"
+            className={`icon-button${activeToolKey === "pan" ? " is-active" : ""}`}
+            title="화면 이동 (H 또는 Space 누르기)"
+            aria-pressed={activeToolKey === "pan"}
+            onClick={() => props.onToolModeChange?.("pan")}
+          >
+            <DockIcon kind="pan" />
+            <span>이동</span>
+          </button>
+          <span className="editor-toolbar-sep" aria-hidden="true" />
+          {(
+            [
+              { preset: "line", label: "선분", title: "선분 그리기 (L)" },
+              { preset: "arrow", label: "화살표", title: "화살표 그리기 (A)" },
+              { preset: "rect", label: "사각형", title: "사각형 그리기 (R)" },
+              { preset: "circle", label: "원", title: "원 그리기 (O)" },
+              { preset: "triangle", label: "삼각형", title: "삼각형 그리기 (P)" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.preset}
+              type="button"
+              className={`icon-button${activeToolKey === item.preset ? " is-active" : ""}`}
+              title={item.title}
+              aria-pressed={activeToolKey === item.preset}
+              onClick={() => props.onStartDrawPreset?.(item.preset)}
+            >
+              <DockIcon kind={item.preset} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+          <span className="editor-toolbar-sep" aria-hidden="true" />
+        </div>
+      ) : null}
       <div className="shape-menu-wrap" ref={shapeMenuRef}>
         <button
           type="button"
@@ -812,6 +893,44 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       </> : null}
       </div>
       <IconButton label="선택 삭제" icon="delete" onClick={props.onDeleteSelected} disabled={!props.hasSelection} />
+      {props.snapConfig && props.onSnapConfigChange && props.onShowGridChange ? (
+        <div className="editor-insert-utils" ref={topPopoverRef}>
+          <div className="editor-floating-popover-wrap">
+            <button
+              type="button"
+              className={`icon-button${props.snapConfig.enabled ? " is-active" : ""}`}
+              title="Smart Snap 및 그리드 설정 (Alt 키로 일시 해제)"
+              aria-expanded={topPopover === "snap"}
+              onClick={() => setTopPopover((cur) => (cur === "snap" ? null : "snap"))}
+            >
+              <DockIcon kind="snap" />
+              <span>{props.snapConfig.enabled ? "스냅 ON ▾" : "스냅 OFF ▾"}</span>
+            </button>
+            {topPopover === "snap" ? (
+              <SnapSettingsMenu
+                snapConfig={props.snapConfig}
+                showGrid={Boolean(props.showGrid)}
+                placement="down"
+                onSnapConfigChange={props.onSnapConfigChange}
+                onShowGridChange={props.onShowGridChange}
+              />
+            ) : null}
+          </div>
+          <div className="editor-floating-popover-wrap">
+            <button
+              type="button"
+              className={`icon-button${topPopover === "shortcuts" ? " is-active" : ""}`}
+              title="편집 단축키 안내"
+              aria-label="단축키 안내"
+              aria-expanded={topPopover === "shortcuts"}
+              onClick={() => setTopPopover((cur) => (cur === "shortcuts" ? null : "shortcuts"))}
+            >
+              <span>단축키</span>
+            </button>
+            {topPopover === "shortcuts" ? <ShortcutsMenu placement="down" /> : null}
+          </div>
+        </div>
+      ) : null}
       </div>
       )}
     </div>

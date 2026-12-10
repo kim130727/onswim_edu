@@ -1,4 +1,3 @@
-import { ONS_MATH_TOKENS } from "@modu/student-renderer";
 import type { AnswerInteractionType, AnswerKeyboard, AnswerRole, AnswerValueType, EditorShape, InputInteraction, InputStyle } from "../types/editorShape";
 import type { ReactNode } from "react";
 import { scalePathData } from "../utils/pathData";
@@ -503,105 +502,28 @@ export function PropertyPanel({
           </div>
         </details>
         <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-style`} open={shape.type === "math" || shape.type === "image" ? true : undefined}>
-          <summary>스타일 · 서식</summary>
+          <summary>세부 스타일 (직접 입력)</summary>
           <div className="konva-property-detail-grid">
-            {"stroke" in shape ? (
-              <div className="konva-field-wide">
-                <span className="konva-mini-label">Modern Math 빠른 색상 (선)</span>
-                <div className="konva-swatch-row">
-                  {ONS_MATH_TOKENS.light.swatches.map((swatch) => (
-                    <button
-                      key={`stroke-${swatch.key}`}
-                      type="button"
-                      className={`konva-swatch-btn${shape.stroke === swatch.stroke ? " is-active" : ""}`}
-                      title={`${swatch.label} 선`}
-                      style={{ background: swatch.stroke }}
-                      onClick={() => onChange({ stroke: swatch.stroke } as Partial<EditorShape>)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {"fill" in shape && shape.type !== "text" && shape.type !== "math" ? (
-              <div className="konva-field-wide">
-                <span className="konva-mini-label">Modern Math 파스텔 채우기</span>
-                <div className="konva-swatch-row">
-                  <button
-                    type="button"
-                    className={`konva-mini-btn${!shape.fill || shape.fill === "none" || shape.fill === "transparent" ? " is-active" : ""}`}
-                    onClick={() => onChange({ fill: "none" } as Partial<EditorShape>)}
-                  >
-                    없음
-                  </button>
-                  {ONS_MATH_TOKENS.light.swatches.map((swatch) => (
-                    <button
-                      key={`fill-${swatch.key}`}
-                      type="button"
-                      className={`konva-swatch-btn${shape.fill === swatch.fill ? " is-active" : ""}`}
-                      title={`${swatch.label} 채우기`}
-                      style={{ background: swatch.fill, borderColor: swatch.stroke }}
-                      onClick={() => onChange({ fill: swatch.fill } as Partial<EditorShape>)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
+            <p className="konva-answer-hint konva-field-wide">
+              색·채우기·선 모양·크기는 캔버스 오른쪽 위 스타일 패널에서 바꿀 수 있습니다.
+            </p>
             {"fill" in shape ? <TextField label="채우기 색" value={shape.fill ?? ""} onChange={(fill) => onChange({ fill } as Partial<EditorShape>)} /> : null}
             {"stroke" in shape ? (
               <TextField label="선 색" value={shape.stroke ?? ""} onChange={(stroke) => onChange({ stroke } as Partial<EditorShape>)} />
             ) : null}
             {"strokeWidth" in shape ? (
-              <>
-                <NumberField
-                  label="선 두께"
-                  value={shape.strokeWidth ?? 1}
-                  onChange={(strokeWidth) => onChange({ strokeWidth } as Partial<EditorShape>)}
-                />
-                <div className="konva-field-wide konva-ux-btn-row">
-                  {[1, 1.5, 2, 3].map((w) => (
-                    <button
-                      key={`sw-${w}`}
-                      type="button"
-                      className={`konva-mini-btn${(shape.strokeWidth ?? 1) === w ? " is-active" : ""}`}
-                      onClick={() => onChange({ strokeWidth: w } as Partial<EditorShape>)}
-                    >
-                      {w}px
-                    </button>
-                  ))}
-                </div>
-              </>
+              <NumberField
+                label="선 두께"
+                value={shape.strokeWidth ?? 1}
+                onChange={(strokeWidth) => onChange({ strokeWidth } as Partial<EditorShape>)}
+              />
             ) : null}
             {shape.type === "line" || shape.type === "connector" || shape.type === "path" || shape.type === "rect" || shape.type === "circle" ? (
-              <>
-                <TextField
-                  label="점선 간격"
-                  value={shape.strokeDasharray ?? ""}
-                  onChange={(strokeDasharray) => onChange({ strokeDasharray } as Partial<EditorShape>)}
-                />
-                <div className="konva-field-wide konva-ux-btn-row">
-                  <button
-                    type="button"
-                    className={`konva-mini-btn${!shape.strokeDasharray ? " is-active" : ""}`}
-                    onClick={() => onChange({ strokeDasharray: undefined } as Partial<EditorShape>)}
-                  >
-                    실선
-                  </button>
-                  <button
-                    type="button"
-                    className={`konva-mini-btn${shape.strokeDasharray === "6 4" ? " is-active" : ""}`}
-                    onClick={() => onChange({ strokeDasharray: "6 4" } as Partial<EditorShape>)}
-                  >
-                    짧은 점선
-                  </button>
-                  <button
-                    type="button"
-                    className={`konva-mini-btn${shape.strokeDasharray === "8 7" ? " is-active" : ""}`}
-                    onClick={() => onChange({ strokeDasharray: "8 7" } as Partial<EditorShape>)}
-                  >
-                    점선
-                  </button>
-                </div>
-              </>
+              <TextField
+                label="점선 간격"
+                value={shape.strokeDasharray ?? ""}
+                onChange={(strokeDasharray) => onChange({ strokeDasharray } as Partial<EditorShape>)}
+              />
             ) : null}
             {shape.type === "text" ? (
               <TextField

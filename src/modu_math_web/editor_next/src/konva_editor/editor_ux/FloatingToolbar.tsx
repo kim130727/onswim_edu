@@ -3,6 +3,8 @@ import type { ShapePreset } from "../KonvaToolbar";
 import type { AlignMode, DistributeMode } from "./alignDistribute";
 import type { LayerOrderAction } from "./layerOrder";
 import type { SmartSnapConfig } from "./smartSnap";
+import { ShortcutsMenu, SnapSettingsMenu } from "./SnapShortcutMenus";
+import { DockIcon } from "./toolIcons";
 
 export type EditorToolMode = "select" | "pan";
 
@@ -15,6 +17,7 @@ interface FloatingToolbarProps {
   allLocked: boolean;
   snapConfig: SmartSnapConfig;
   showGrid: boolean;
+  showDock?: boolean;
   onToolModeChange: (mode: EditorToolMode) => void;
   onStartDrawPreset: (preset: ShapePreset) => void;
   onAddText: () => void;
@@ -31,8 +34,6 @@ interface FloatingToolbarProps {
   onDelete?: () => void;
 }
 
-const GRID_SIZE_OPTIONS = [8, 10, 16, 20, 32] as const;
-
 export function FloatingToolbar({
   toolMode,
   drawingPreset,
@@ -42,6 +43,7 @@ export function FloatingToolbar({
   allLocked,
   snapConfig,
   showGrid,
+  showDock = true,
   onToolModeChange,
   onStartDrawPreset,
   onAddText,
@@ -165,269 +167,126 @@ export function FloatingToolbar({
       ) : null}
 
       {/* Bottom-center tldraw-inspired tool dock */}
-      <div
-        className="editor-floating-dock"
-        role="toolbar"
-        aria-label="캔버스 벡터 편집 도구"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          className={activeToolKey === "select" ? "is-active" : undefined}
-          title="선택 도구 (V)"
-          onClick={() => onToolModeChange("select")}
+      {showDock ? (
+        <div
+          className="editor-floating-dock"
+          role="toolbar"
+          aria-label="캔버스 벡터 편집 도구"
+          onPointerDown={(e) => e.stopPropagation()}
         >
-          <DockIcon kind="select" />
-          <span>선택</span>
-        </button>
-        <button
-          type="button"
-          className={activeToolKey === "pan" ? "is-active" : undefined}
-          title="화면 이동 (H 또는 Space 누르기)"
-          onClick={() => onToolModeChange("pan")}
-        >
-          <DockIcon kind="pan" />
-          <span>이동</span>
-        </button>
-
-        <span className="editor-floating-sep" aria-hidden="true" />
-
-        <button
-          type="button"
-          className={activeToolKey === "line" ? "is-active" : undefined}
-          title="선분 그리기 (L)"
-          onClick={() => onStartDrawPreset("line")}
-        >
-          <DockIcon kind="line" />
-          <span>선분</span>
-        </button>
-        <button
-          type="button"
-          className={activeToolKey === "arrow" ? "is-active" : undefined}
-          title="화살표 그리기 (A)"
-          onClick={() => onStartDrawPreset("arrow")}
-        >
-          <DockIcon kind="arrow" />
-          <span>화살표</span>
-        </button>
-        <button
-          type="button"
-          className={activeToolKey === "rect" ? "is-active" : undefined}
-          title="사각형 추가 (R)"
-          onClick={() => onStartDrawPreset("rect")}
-        >
-          <DockIcon kind="rect" />
-          <span>사각형</span>
-        </button>
-        <button
-          type="button"
-          className={activeToolKey === "circle" ? "is-active" : undefined}
-          title="원 추가 (O)"
-          onClick={() => onStartDrawPreset("circle")}
-        >
-          <DockIcon kind="circle" />
-          <span>원</span>
-        </button>
-        <button
-          type="button"
-          className={activeToolKey === "triangle" ? "is-active" : undefined}
-          title="삼각형 추가 (P)"
-          onClick={() => onStartDrawPreset("triangle")}
-        >
-          <DockIcon kind="triangle" />
-          <span>삼각형</span>
-        </button>
-        <button type="button" title="텍스트 추가 (T)" onClick={onAddText}>
-          <DockIcon kind="text" />
-          <span>텍스트</span>
-        </button>
-        <button type="button" title="수식 추가 (M)" onClick={onAddMath}>
-          <DockIcon kind="math" />
-          <span>수식</span>
-        </button>
-
-        <span className="editor-floating-sep" aria-hidden="true" />
-
-        {/* Smart Snap & Grid popover */}
-        <div className="editor-floating-popover-wrap">
           <button
             type="button"
-            className={snapConfig.enabled ? "is-active" : undefined}
-            title="Smart Snap 및 그리드 설정 (Alt 키로 일시 해제)"
-            aria-expanded={openPopover === "snap"}
-            onClick={() => togglePopover("snap")}
+            className={activeToolKey === "select" ? "is-active" : undefined}
+            title="선택 도구 (V)"
+            onClick={() => onToolModeChange("select")}
           >
-            <DockIcon kind="snap" />
-            <span>{snapConfig.enabled ? "스냅 ON" : "스냅 OFF"}</span>
+            <DockIcon kind="select" />
+            <span>선택</span>
           </button>
-          {openPopover === "snap" ? (
-            <div className="editor-floating-popover is-up" role="dialog" aria-label="스냅 설정">
-              <div className="editor-floating-popover-title">수학 Smart Snap</div>
-              <label className="editor-snap-check">
-                <input
-                  type="checkbox"
-                  checked={snapConfig.enabled}
-                  onChange={(e) => onSnapConfigChange({ enabled: e.target.checked })}
-                />
-                <span>전체 스냅 활성화 (Alt 일시 해제)</span>
-              </label>
-              <label className="editor-snap-check">
-                <input
-                  type="checkbox"
-                  checked={snapConfig.mathSnap}
-                  disabled={!snapConfig.enabled}
-                  onChange={(e) => onSnapConfigChange({ mathSnap: e.target.checked })}
-                />
-                <span>수학 기하 스냅 (교점·중점·중심·원주·평행·직각)</span>
-              </label>
-              <label className="editor-snap-check">
-                <input
-                  type="checkbox"
-                  checked={snapConfig.shapeSnap}
-                  disabled={!snapConfig.enabled}
-                  onChange={(e) => onSnapConfigChange({ shapeSnap: e.target.checked })}
-                />
-                <span>도형 정렬 가이드 스냅</span>
-              </label>
-              <label className="editor-snap-check">
-                <input
-                  type="checkbox"
-                  checked={snapConfig.gridSnap}
-                  disabled={!snapConfig.enabled}
-                  onChange={(e) => onSnapConfigChange({ gridSnap: e.target.checked })}
-                />
-                <span>격자 스냅</span>
-              </label>
-              <label className="editor-snap-check">
-                <input
-                  type="checkbox"
-                  checked={showGrid}
-                  onChange={(e) => onShowGridChange(e.target.checked)}
-                />
-                <span>편집 격자 표시</span>
-              </label>
-              <div className="editor-snap-grid-sizes">
-                <span>간격</span>
-                {GRID_SIZE_OPTIONS.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    className={snapConfig.gridSize === sz ? "is-selected" : undefined}
-                    onClick={() => onSnapConfigChange({ gridSize: sz })}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        {/* Keyboard shortcuts popover */}
-        <div className="editor-floating-popover-wrap">
           <button
             type="button"
-            title="단축키 안내"
-            aria-label="단축키 안내"
-            aria-expanded={openPopover === "shortcuts"}
-            onClick={() => togglePopover("shortcuts")}
+            className={activeToolKey === "pan" ? "is-active" : undefined}
+            title="화면 이동 (H 또는 Space 누르기)"
+            onClick={() => onToolModeChange("pan")}
           >
-            <span>단축키</span>
+            <DockIcon kind="pan" />
+            <span>이동</span>
           </button>
-          {openPopover === "shortcuts" ? (
-            <div className="editor-floating-popover is-up is-wide" role="dialog" aria-label="키보드 단축키">
-              <div className="editor-floating-popover-title">편집 단축키</div>
-              <dl className="editor-shortcut-list">
-                <div><dt>V / H</dt><dd>선택 / 화면 이동</dd></div>
-                <div><dt>Space+드래그</dt><dd>화면 이동 (Pan)</dd></div>
-                <div><dt>Ctrl+휠</dt><dd>커서 기준 확대·축소</dd></div>
-                <div><dt>L / A / R / O / P</dt><dd>선분 / 화살표 / 사각 / 원 / 삼각</dd></div>
-                <div><dt>T / M</dt><dd>텍스트 / 수식 추가</dd></div>
-                <div><dt>Alt+드래그</dt><dd>스냅 일시 해제</dd></div>
-                <div><dt>Shift+선/회전</dt><dd>15° 각도 고정</dd></div>
-                <div><dt>Ctrl+G / Shift+G</dt><dd>그룹화 / 그룹 해제</dd></div>
-                <div><dt>Ctrl+L / Ctrl+A</dt><dd>잠금 / 전체 선택</dd></div>
-                <div><dt>Ctrl+[ / ]</dt><dd>레이어 뒤로 / 앞으로</dd></div>
-                <div><dt>Ctrl+Z / Ctrl+Y</dt><dd>실행 취소 / 다시 실행</dd></div>
-                <div><dt>Ctrl+D / Del</dt><dd>복제 / 삭제</dd></div>
-              </dl>
-            </div>
-          ) : null}
+
+          <span className="editor-floating-sep" aria-hidden="true" />
+
+          <button
+            type="button"
+            className={activeToolKey === "line" ? "is-active" : undefined}
+            title="선분 그리기 (L)"
+            onClick={() => onStartDrawPreset("line")}
+          >
+            <DockIcon kind="line" />
+            <span>선분</span>
+          </button>
+          <button
+            type="button"
+            className={activeToolKey === "arrow" ? "is-active" : undefined}
+            title="화살표 그리기 (A)"
+            onClick={() => onStartDrawPreset("arrow")}
+          >
+            <DockIcon kind="arrow" />
+            <span>화살표</span>
+          </button>
+          <button
+            type="button"
+            className={activeToolKey === "rect" ? "is-active" : undefined}
+            title="사각형 추가 (R)"
+            onClick={() => onStartDrawPreset("rect")}
+          >
+            <DockIcon kind="rect" />
+            <span>사각형</span>
+          </button>
+          <button
+            type="button"
+            className={activeToolKey === "circle" ? "is-active" : undefined}
+            title="원 추가 (O)"
+            onClick={() => onStartDrawPreset("circle")}
+          >
+            <DockIcon kind="circle" />
+            <span>원</span>
+          </button>
+          <button
+            type="button"
+            className={activeToolKey === "triangle" ? "is-active" : undefined}
+            title="삼각형 추가 (P)"
+            onClick={() => onStartDrawPreset("triangle")}
+          >
+            <DockIcon kind="triangle" />
+            <span>삼각형</span>
+          </button>
+          <button type="button" title="텍스트 추가 (T)" onClick={onAddText}>
+            <DockIcon kind="text" />
+            <span>텍스트</span>
+          </button>
+          <button type="button" title="수식 추가 (M)" onClick={onAddMath}>
+            <DockIcon kind="math" />
+            <span>수식</span>
+          </button>
+
+          <span className="editor-floating-sep" aria-hidden="true" />
+
+          <div className="editor-floating-popover-wrap">
+            <button
+              type="button"
+              className={snapConfig.enabled ? "is-active" : undefined}
+              title="Smart Snap 및 그리드 설정 (Alt 키로 일시 해제)"
+              aria-expanded={openPopover === "snap"}
+              onClick={() => togglePopover("snap")}
+            >
+              <DockIcon kind="snap" />
+              <span>{snapConfig.enabled ? "스냅 ON" : "스냅 OFF"}</span>
+            </button>
+            {openPopover === "snap" ? (
+              <SnapSettingsMenu
+                snapConfig={snapConfig}
+                showGrid={showGrid}
+                placement="up"
+                onSnapConfigChange={onSnapConfigChange}
+                onShowGridChange={onShowGridChange}
+              />
+            ) : null}
+          </div>
+
+          <div className="editor-floating-popover-wrap">
+            <button
+              type="button"
+              title="단축키 안내"
+              aria-label="단축키 안내"
+              aria-expanded={openPopover === "shortcuts"}
+              onClick={() => togglePopover("shortcuts")}
+            >
+              <span>단축키</span>
+            </button>
+            {openPopover === "shortcuts" ? <ShortcutsMenu placement="up" /> : null}
+          </div>
         </div>
-      </div>
+      ) : null}
     </>
   );
-}
-
-function DockIcon({
-  kind,
-}: {
-  kind: "select" | "pan" | "line" | "arrow" | "rect" | "circle" | "triangle" | "text" | "math" | "snap";
-}) {
-  switch (kind) {
-    case "select":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M4.5 3.5 15 10l-4.8 1.2L8.5 16Z" />
-        </svg>
-      );
-    case "pan":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M7 10V5.5a1 1 0 0 1 2 0V9m0-4a1 1 0 0 1 2 0v4m0-3.5a1 1 0 0 1 2 0V10m0-2.5a1 1 0 0 1 2 0v4.8a4.5 4.5 0 0 1-4.5 4.5H9.5A4.5 4.5 0 0 1 5 12.3V9.5a1 1 0 0 1 2 0Z" />
-        </svg>
-      );
-    case "line":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <line x1="4" y1="16" x2="16" y2="4" />
-          <circle cx="4" cy="16" r="1.5" />
-          <circle cx="16" cy="4" r="1.5" />
-        </svg>
-      );
-    case "arrow":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <line x1="4" y1="16" x2="15.5" y2="4.5" />
-          <path d="M10 4.5h5.5V10" />
-        </svg>
-      );
-    case "rect":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <rect x="4" y="5" width="12" height="10" rx="1.5" />
-        </svg>
-      );
-    case "circle":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <circle cx="10" cy="10" r="6" />
-        </svg>
-      );
-    case "triangle":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M10 4 16.5 16h-13Z" />
-        </svg>
-      );
-    case "text":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M4.5 5.5h11M10 5.5v9.5M7.5 15h5" />
-        </svg>
-      );
-    case "math":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M4 13h3l2 3 3-11h4" />
-        </svg>
-      );
-    case "snap":
-      return (
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M6 4v5a4 4 0 0 0 8 0V4" />
-          <path d="M4.5 4h3M12.5 4h3" />
-        </svg>
-      );
-  }
 }

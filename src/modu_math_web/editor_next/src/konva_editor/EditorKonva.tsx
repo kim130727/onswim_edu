@@ -77,6 +77,16 @@ import {
 import type { EditorToolMode } from "./editor_ux/FloatingToolbar";
 import { reorderShapes, type LayerOrderAction } from "./editor_ux/layerOrder";
 import { DEFAULT_SMART_SNAP_CONFIG, type SmartSnapConfig } from "./editor_ux/smartSnap";
+import {
+  DEFAULT_SHAPE_STYLE,
+  FONT_SIZE_BY_SIZE,
+  applyStylePatch,
+  applyStyleToNewShape,
+  mergeStyleCapabilities,
+  readSelectionStyle,
+  type ShapeStyleState,
+} from "./editor_ux/shapeStyle";
+import { StylePanel } from "./editor_ux/StylePanel";
 
 const MathUiGalleryModal = lazy(() =>
   import("./editor_ux/MathUiGalleryModal").then((m) => ({ default: m.MathUiGalleryModal })),
@@ -145,6 +155,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   }, [editorGroups, selectedProblemId]);
   const [snapConfig, setSnapConfig] = useState<SmartSnapConfig>(DEFAULT_SMART_SNAP_CONFIG);
   const [showGrid, setShowGrid] = useState(false);
+  const [nextShapeStyle, setNextShapeStyle] = useState<ShapeStyleState>(DEFAULT_SHAPE_STYLE);
+  const [stylePanelCollapsed, setStylePanelCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem("onswim.stylePanel.collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [galleryModalOpen, setGalleryModalOpen] = useState(() =>
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("gallery") === "1",
   );
@@ -567,9 +586,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         setMessage(`${shapePresetLabel(preset)}: 캔버스에서 드래그해서 그리세요.`);
         return;
       }
-      addShape(createShapeFromPreset(preset, nextId(preset)));
+      addShape(applyStyleToNewShape(createShapeFromPreset(preset, nextId(preset)), nextShapeStyle));
     },
-    [addShape, nextId],
+    [addShape, nextId, nextShapeStyle],
   );
 
   const setAnswerSlotState = useCallback(
@@ -604,51 +623,61 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const addDrawnShape = useCallback(
     (preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points?: CanvasPoint[]) => {
-      addShape(createShapeFromDrag(preset, nextId(preset), start, end, points));
+      addShape(applyStyleToNewShape(createShapeFromDrag(preset, nextId(preset), start, end, points), nextShapeStyle));
     },
-    [addShape, nextId],
+    [addShape, nextId, nextShapeStyle],
   );
 
   const addText = useCallback(() => {
     const text = "Text";
-    const fontSize = 30;
+    const fontSize = FONT_SIZE_BY_SIZE[nextShapeStyle.size];
     const desiredWidth = autoTextWidth(text, fontSize);
     const box = fitInsertBox(desiredWidth, fittedTextHeight(text, fontSize, desiredWidth), 24, 24);
-    addShape({
-      id: nextId("text"),
-      type: "text",
-      x: box.x,
-      y: box.y,
-      text,
-      fontSize,
-      fontFamily: KONVA_PREVIEW_FONT_FAMILY,
-      fill: "#111827",
-      width: box.width,
-      height: box.height,
-      lineHeight: 1.25,
-      sourceKind: "text",
-    });
-  }, [addShape, fitInsertBox, nextId]);
+    addShape(
+      applyStyleToNewShape(
+        {
+          id: nextId("text"),
+          type: "text",
+          x: box.x,
+          y: box.y,
+          text,
+          fontSize,
+          fontFamily: KONVA_PREVIEW_FONT_FAMILY,
+          fill: "#111827",
+          width: box.width,
+          height: box.height,
+          lineHeight: 1.25,
+          sourceKind: "text",
+        },
+        nextShapeStyle,
+      ),
+    );
+  }, [addShape, fitInsertBox, nextId, nextShapeStyle]);
 
   const addMathShape = useCallback(
     (latex: string, width?: number, height?: number) => {
-      const fontSize = 30;
+      const fontSize = FONT_SIZE_BY_SIZE[nextShapeStyle.size];
       const fracSize = fractionMathSize(latex, fontSize);
       const targetWidth = width ?? (fracSize ? fracSize.width : 260);
       const targetHeight = height ?? (fracSize ? fracSize.height : 72);
       const box = fitInsertBox(targetWidth, targetHeight, 48, 32);
-      addShape({
-        id: nextId("math"),
-        type: "math",
-        x: box.x,
-        y: box.y,
-        latex,
-        width: box.width,
-        height: box.height,
-        fontSize,
-      });
+      addShape(
+        applyStyleToNewShape(
+          {
+            id: nextId("math"),
+            type: "math",
+            x: box.x,
+            y: box.y,
+            latex,
+            width: box.width,
+            height: box.height,
+            fontSize,
+          },
+          nextShapeStyle,
+        ),
+      );
     },
-    [addShape, fitInsertBox, nextId],
+    [addShape, fitInsertBox, nextId, nextShapeStyle],
   );
 
   const addMath = useCallback(() => {
@@ -1252,6 +1281,43 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       setDrawingPreset((cur) => (cur === preset ? null : preset));
     },
     [],
+  );
+
+  const handleToggleStylePanel = useCallback(() => {
+    setStylePanelCollapsed((cur) => {
+      const next = !cur;
+      try {
+        window.localStorage.setItem("onswim.stylePanel.collapsed", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const selectionCaps = useMemo(() => mergeStyleCapabilities(selectedShapes), [selectedShapes]);
+  const hasEditableSelectionStyle =
+    selectedShapes.length > 0 &&
+    (selectionCaps.color || selectionCaps.fill || selectionCaps.dash || selectionCaps.size);
+  const stylePanelState = useMemo(
+    () => (hasEditableSelectionStyle ? readSelectionStyle(selectedShapes) : nextShapeStyle),
+    [hasEditableSelectionStyle, nextShapeStyle, selectedShapes],
+  );
+  const stylePanelCaps = hasEditableSelectionStyle
+    ? selectionCaps
+    : { color: true, fill: true, dash: true, size: true };
+  const stylePanelTargetLabel = hasEditableSelectionStyle
+    ? `선택한 도형 ${selectedShapes.length}개`
+    : "다음 도형 스타일";
+
+  const handleStylePanelChange = useCallback(
+    (patch: Partial<ShapeStyleState>) => {
+      setNextShapeStyle((cur) => ({ ...cur, ...patch }));
+      if (!hasEditableSelectionStyle) return;
+      const updated = selectedShapes.map((shape) => applyStylePatch(shape, patch));
+      updateShapes(updated);
+    },
+    [hasEditableSelectionStyle, selectedShapes, updateShapes],
   );
 
   const copySelected = useCallback(() => {
@@ -2277,6 +2343,17 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         onSelectRevision={(rev) => void checkoutRevision(rev)}
         onBuild={buildCurrentProblem}
         onNewFile={openNewFileModal}
+        toolMode={toolMode}
+        drawingPreset={drawingPreset}
+        snapConfig={snapConfig}
+        showGrid={showGrid}
+        onToolModeChange={(mode) => {
+          setDrawingPreset(null);
+          setToolMode(mode);
+        }}
+        onStartDrawPreset={handleStartDrawPreset}
+        onSnapConfigChange={(patch) => setSnapConfig((prev) => ({ ...prev, ...patch }))}
+        onShowGridChange={setShowGrid}
       />
       <VerticalArithmeticModal
         open={verticalArithModalOpen}
@@ -2527,6 +2604,19 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             }
             showAnswerCanvas={activeReview.show_canvas !== false}
             editorPanel={inspectorOpen ? editorPanel : undefined}
+            showFloatingDock={false}
+            stylePanel={
+              answerReviewMode ? null : (
+                <StylePanel
+                  state={stylePanelState}
+                  caps={stylePanelCaps}
+                  targetLabel={stylePanelTargetLabel}
+                  collapsed={stylePanelCollapsed}
+                  onToggleCollapsed={handleToggleStylePanel}
+                  onChange={handleStylePanelChange}
+                />
+              )
+            }
             reviewPanel={<AnswerReviewPanel settings={activeReview}
               answerPrompt={document.shapes.filter((shape) => shape.type === "text" && shape.semanticRole === "answer_prompt").map((shape) => shape.type === "text" ? shape.text : "").join("\n")}
               onEditAnswerPrompt={() => {

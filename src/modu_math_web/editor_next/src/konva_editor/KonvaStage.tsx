@@ -79,6 +79,8 @@ interface KonvaStageProps {
   showAnswerCanvas?: boolean;
   editorPanel?: ReactNode;
   reviewPanel?: ReactNode;
+  stylePanel?: ReactNode;
+  showFloatingDock?: boolean;
   onSelectShapes: (ids: string[]) => void;
   onChangeShapes: (shapes: EditorShape[]) => void;
   activeTableCell?: { shapeId: string; row: number; col: number } | null;
@@ -134,6 +136,8 @@ export function KonvaStage({
   showAnswerCanvas = true,
   editorPanel,
   reviewPanel,
+  stylePanel,
+  showFloatingDock = true,
   onSelectShapes,
   onChangeShapes,
   activeTableCell = null,
@@ -1707,6 +1711,7 @@ export function KonvaStage({
         </EditorOverlayLayer>
       </Stage>
       </div>
+      {stylePanel}
       {!answerReviewMode && (onStartDrawPreset || onToolModeChange) ? (
         <FloatingToolbar
           toolMode={isPanMode ? "pan" : toolMode}
@@ -1717,6 +1722,7 @@ export function KonvaStage({
           allLocked={selectedShapeIds.length > 0 && shapes.filter((s) => selectedIdSet.has(s.id)).every((s) => Boolean(s.locked))}
           snapConfig={snapConfig}
           showGrid={showGrid}
+          showDock={showFloatingDock}
           onToolModeChange={handleToolModeChange}
           onStartDrawPreset={(preset) => onStartDrawPreset?.(preset)}
           onAddText={() => onAddText?.()}

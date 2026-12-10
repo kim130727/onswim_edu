@@ -3,12 +3,13 @@ import { test } from "node:test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
-const [polyBuild, alignBuild, layerBuild, groupBuild, convBuild] = await Promise.all([
+const [polyBuild, alignBuild, layerBuild, groupBuild, convBuild, styleBuild] = await Promise.all([
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/polygonVertices.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/alignDistribute.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/layerOrder.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/editorGroups.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/converters.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
+  build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/shapeStyle.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
 ]);
 
 const { extractPolygonVertices, updatePolygonVertex, insertPolygonVertex, removePolygonVertex } = await import(
@@ -25,6 +26,16 @@ const { groupShapeIds, ungroupShapeIds, expandSelectionWithGroups, pruneDeletedF
 );
 const { editorDocumentToProblemJson } = await import(
   `data:text/javascript;base64,${Buffer.from(convBuild.outputFiles[0].text).toString("base64")}`
+);
+const {
+  DEFAULT_SHAPE_STYLE,
+  STYLE_COLORS,
+  applyStylePatch,
+  applyStyleToNewShape,
+  parseDash,
+  readSelectionStyle,
+} = await import(
+  `data:text/javascript;base64,${Buffer.from(styleBuild.outputFiles[0].text).toString("base64")}`
 );
 
 test("polygonVertices extracts, updates, inserts, and removes vertices cleanly", () => {
@@ -118,4 +129,74 @@ test("editorDocumentToProblemJson leaks zero editor-only overlay, snap, or group
   assert.equal(raw.includes("selectionRect"), false);
   assert.equal(raw.includes("hover"), false);
   assert.equal(exported.objects.length, 2);
+});
+
+test("shapeStyle applies default, semi-fill tint recalculation, dash scaling, text, locked/widgets, and mixed selection", () => {
+  const colorByKey = Object.fromEntries(STYLE_COLORS.map((c) => [c.key, c]));
+
+  // 1. Default style on new rect & text
+  const newRect = applyStyleToNewShape(
+    { id: "r_new", type: "rect", x: 10, y: 10, width: 80, height: 50 },
+    DEFAULT_SHAPE_STYLE,
+  );
+  assert.equal(newRect.stroke, "#1E293B");
+  assert.equal(newRect.strokeWidth, 1.5);
+  assert.equal(newRect.fill, "#ffffff");
+  assert.equal(newRect.strokeDasharray, undefined);
+
+  const newText = applyStyleToNewShape(
+    { id: "t_new", type: "text", x: 10, y: 10, text: "Hi", fontSize: 16 },
+    DEFAULT_SHAPE_STYLE,
+  );
+  assert.equal(newText.fontSize, 30);
+  assert.equal(newText.fill, "#1E293B");
+
+  // 2. Semi fill recalculates tint on subsequent color change
+  const blueSemi = applyStylePatch(newRect, { color: "blue", fill: "semi" });
+  assert.equal(blueSemi.stroke, colorByKey.blue.stroke);
+  assert.equal(blueSemi.fill, colorByKey.blue.tint);
+  const redSemi = applyStylePatch(blueSemi, { color: "red" });
+  assert.equal(redSemi.stroke, colorByKey.red.stroke);
+  assert.equal(redSemi.fill, colorByKey.red.tint);
+
+  // 3. Line ignores fill, dotted xl computes based on strokeWidth 4
+  const lineBase = { id: "l1", type: "line", x: 0, y: 0, points: [0, 0, 100, 0], stroke: "#1E293B", strokeWidth: 1.5 };
+  const lineNoFill = applyStylePatch(lineBase, { fill: "solid" });
+  assert.equal("fill" in lineNoFill, false);
+  const dottedLine = applyStylePatch(lineBase, { dash: "dotted", size: "xl" });
+  assert.equal(dottedLine.strokeWidth, 4);
+  assert.equal(parseDash(dottedLine.strokeDasharray, 4), "dotted");
+
+  // 4. Text maps color->fill, size l->fontSize 40
+  const styledText = applyStylePatch(newText, { color: "green", size: "l" });
+  assert.equal(styledText.fill, colorByKey.green.stroke);
+  assert.equal(styledText.fontSize, 40);
+
+  // 5. Locked, widget, baseTenBlock, table, image remain unchanged
+  const nonEditable = [
+    { id: "locked_r", type: "rect", x: 0, y: 0, width: 20, height: 20, locked: true },
+    { id: "w1", type: "interactiveWidget", x: 0, y: 0, width: 100, height: 100, widget: { kind: "graph_2d" } },
+    { id: "b1", type: "baseTenBlock", kind: "ten", x: 0, y: 0, width: 20, height: 60, depth: 10 },
+    { id: "tb1", type: "table", x: 0, y: 0, columnWidths: [50], rowHeights: [30], cells: [] },
+    { id: "img1", type: "image", x: 0, y: 0, src: "x.png", width: 50, height: 50 },
+  ];
+  for (const s of nonEditable) {
+    assert.strictEqual(applyStylePatch(s, { color: "red", fill: "solid", dash: "dashed", size: "xl" }), s);
+  }
+
+  // 6. readSelectionStyle handles mixed, uniform, and unsupported selections
+  const mixed = readSelectionStyle([blueSemi, redSemi]);
+  assert.equal(mixed.color, "mixed");
+  assert.equal(mixed.fill, "semi");
+
+  const uniform = readSelectionStyle([blueSemi, { ...blueSemi, id: "r2" }]);
+  assert.equal(uniform.color, "blue");
+  assert.equal(uniform.fill, "semi");
+
+  const unsupported = readSelectionStyle(nonEditable);
+  assert.deepEqual(unsupported, { color: null, fill: null, dash: null, size: null });
+
+  // 7. Legacy "6 4" and "8 7" parse as dashed
+  assert.equal(parseDash("6 4", 1.5), "dashed");
+  assert.equal(parseDash("8 7", 1.5), "dashed");
 });

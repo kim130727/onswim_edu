@@ -5321,3 +5321,275 @@ input {
   overflow: auto;
   padding: 8px;
 }
+
+/* Integrated Toolbar Vector Tools & Popover Anchoring */
+.editor-vector-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.editor-vector-tools button.icon-button.is-active,
+.editor-insert-utils button.icon-button.is-active {
+  background: var(--mm-color-primary-soft, #e4efe7);
+  border-color: var(--mm-color-primary-border, #afc8b8);
+  color: var(--mm-color-primary, #34785c);
+  font-weight: 700;
+}
+
+.editor-vector-tools button.icon-button svg,
+.editor-insert-utils button.icon-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.editor-toolbar-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--mm-color-border-subtle, #e2e8f0);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.editor-insert-utils {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.editor-floating-popover.is-down-right {
+  top: calc(100% + 6px);
+  bottom: auto;
+  right: 0;
+  left: auto;
+}
+
+/* Top-right tldraw-inspired Style Panel */
+.editor-style-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 14;
+  width: 154px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+}
+
+.editor-style-panel.is-collapsed {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.editor-style-collapse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.editor-style-collapse-pill:hover {
+  background: #f8fafc;
+}
+
+.editor-style-dot-preview {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.editor-style-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.editor-style-target {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-style-collapse-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.editor-style-collapse-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.editor-style-collapse-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.editor-style-colors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.editor-style-color-btn {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.editor-style-color-btn:hover {
+  background: #f8fafc;
+}
+
+.editor-style-color-btn.is-active {
+  background: #f1f5f9;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+}
+
+.editor-style-color-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+}
+
+.editor-style-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 0 2px;
+}
+
+.editor-style-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.editor-style-row.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.editor-style-opt-btn,
+.editor-style-size-btn {
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.editor-style-opt-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.editor-style-opt-btn:hover,
+.editor-style-size-btn:hover {
+  background: #f8fafc;
+}
+
+.editor-style-opt-btn.is-active,
+.editor-style-size-btn.is-active {
+  background: #f1f5f9;
+  color: #0f172a;
+  box-shadow: inset 0 0 0 1px #cbd5e1;
+}
+
+.editor-style-panel button:focus-visible {
+  outline: 2px solid #34785c;
+  outline-offset: 2px;
+}
+
+/* Dark theme coverage for Style Panel & Floating Popovers */
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-panel:not(.is-collapsed),
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-collapse-pill,
+[data-mm-surface="editor"][data-theme="dark"] .editor-floating-popover {
+  background: var(--mm-color-bg-surface, #1e293b);
+  border-color: var(--mm-color-border-subtle, #334155);
+  color: var(--mm-color-text-primary, #f1f5f9);
+}
+
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-divider {
+  background: var(--mm-color-border-subtle, #334155);
+}
+
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-target,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-collapse-btn {
+  color: var(--mm-color-text-muted, #94a3b8);
+}
+
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-opt-btn,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-size-btn {
+  color: var(--mm-color-text-secondary, #cbd5e1);
+}
+
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-color-btn:hover,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-opt-btn:hover,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-size-btn:hover,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-collapse-btn:hover,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-collapse-pill:hover {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-color-btn.is-active,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-opt-btn.is-active,
+[data-mm-surface="editor"][data-theme="dark"] .editor-style-size-btn.is-active {
+  background: rgba(52, 120, 92, 0.25);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(114, 196, 158, 0.45);
+}
