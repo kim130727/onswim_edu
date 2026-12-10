@@ -202,6 +202,8 @@ export function KonvaStage({
   const [selectionRect, setSelectionRect] = useState<CanvasRect | null>(null);
   const [drawingPreview, setDrawingPreview] = useState<EditorShape | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [touchMultiSelect, setTouchMultiSelect] = useState(false);
+  const [touchStyleOpen, setTouchStyleOpen] = useState(false);
   const [hoveredShapeId, setHoveredShapeId] = useState<string | null>(null);
   const [isolatedGroupId, setIsolatedGroupId] = useState<string | null>(null);
   const [localToolMode, setLocalToolMode] = useState<EditorToolMode>("select");
@@ -549,7 +551,7 @@ export function KonvaStage({
     if ("button" in event.evt && event.evt.button !== 0) return;
     if (isPanMode) return;
     event.cancelBubble = true;
-    const additive = isAdditiveSelection(event.evt);
+    const additive = isAdditiveSelection(event.evt) || (touchMultiSelect && "touches" in event.evt);
     const targetShape = shapesById.get(shapeId);
     if (!additive && targetShape?.type === "table") {
       const hit = hitTableCellFromEvent(targetShape, event);
@@ -1113,6 +1115,19 @@ export function KonvaStage({
           <button type="button" title="실제 크기" onClick={() => { setZoom(1); setPanOffset({ x: 0, y: 0 }); }}>1:1</button>
           <button type="button" title="화면에 맞추기" aria-pressed={zoom === null && panOffset.x === 0 && panOffset.y === 0} onClick={() => { setZoom(null); setPanOffset({ x: 0, y: 0 }); }}>맞춤</button>
         </div>
+        {!answerReviewMode && (
+          <div className="editor-touch-actions">
+            {stylePanel && <button type="button" aria-pressed={touchStyleOpen}
+              onClick={() => setTouchStyleOpen(value => !value)}>스타일</button>}
+            <button type="button" aria-pressed={touchMultiSelect} onClick={() => setTouchMultiSelect(value => !value)}>
+              다중 선택
+            </button>
+            <button type="button" aria-haspopup="menu" disabled={!selectedShapeIds.length && !canPaste} onClick={(event) => {
+              const anchor = event.currentTarget.getBoundingClientRect();
+              setContextMenu({ x: anchor.left, y: anchor.bottom, shapeId: selectedShapeIds[0] ?? null });
+            }}>편집 명령</button>
+          </div>
+        )}
       </div>
       <div
         className={`konva-canvas-viewport${showEmptyCanvasNotice ? " is-empty-canvas" : ""}${isPanMode ? " is-pan-mode" : ""}`}
@@ -1275,8 +1290,8 @@ export function KonvaStage({
           event.evt.preventDefault();
           setContextMenu({ x: event.evt.clientX, y: event.evt.clientY, shapeId: null });
         }}
-        onMouseDown={(event) => {
-          if (answerReviewMode) return;
+        onPointerDown={(event) => {
+          if (answerReviewMode || !event.evt.isPrimary) return;
           if (event.evt.button === 1 || (event.evt.button === 0 && isPanMode)) {
             event.evt.preventDefault();
             panStartRef.current = {
@@ -1308,8 +1323,8 @@ export function KonvaStage({
           selectionStartRef.current = { ...rawPoint, additive: isAdditiveSelection(event.evt) };
           setSelectionRect({ x: rawPoint.x, y: rawPoint.y, width: 0, height: 0 });
         }}
-        onMouseMove={(event) => {
-          if (answerReviewMode) return;
+        onPointerMove={(event) => {
+          if (answerReviewMode || !event.evt.isPrimary) return;
           if (panStartRef.current) {
             const dx = event.evt.clientX - panStartRef.current.clientX;
             const dy = event.evt.clientY - panStartRef.current.clientY;
@@ -1339,8 +1354,8 @@ export function KonvaStage({
           if (!point) return;
           setSelectionRect(normalizeRect(start.x, start.y, point.x - start.x, point.y - start.y));
         }}
-        onMouseUp={(event) => {
-          if (answerReviewMode) return;
+        onPointerUp={(event) => {
+          if (answerReviewMode || !event.evt.isPrimary) return;
           if (panStartRef.current) {
             panStartRef.current = null;
             return;
@@ -1364,9 +1379,8 @@ export function KonvaStage({
             drawPointsRef.current = [];
             setSnapGuides([]);
             setSnapMarkers([]);
-            const preview = drawingPreview;
             setDrawingPreview(null);
-            if (preview && shapeLongEnough(preview)) {
+            if (shapeLongEnough(previewShapeForDrawing(drawingPreset, start, end, points))) {
               onDrawShape(drawingPreset, start, end, points);
             }
             onDrawingComplete?.();
@@ -1387,9 +1401,15 @@ export function KonvaStage({
           const expandedHits = expandSelectionWithGroups(editorGroups, hits, isolatedGroupId);
           onSelectShapes(start.additive ? Array.from(new Set([...selectedShapeIds, ...expandedHits])) : expandedHits);
         }}
-        onTouchStart={(event) => {
-          if (answerReviewMode) return;
-          if (event.target === event.target.getStage()) onSelectShapes([]);
+        onPointerCancel={() => {
+          panStartRef.current = null;
+          drawStartRef.current = null;
+          drawPointsRef.current = [];
+          selectionStartRef.current = null;
+          setDrawingPreview(null);
+          setSelectionRect(null);
+          setSnapGuides([]);
+          setSnapMarkers([]);
         }}
       >
         {/* Layer 1: Problem Content Graphics (pure authored problem content only) */}
@@ -1711,7 +1731,7 @@ export function KonvaStage({
         </EditorOverlayLayer>
       </Stage>
       </div>
-      {stylePanel}
+      {stylePanel && <div className="editor-touch-style" data-open={touchStyleOpen}>{stylePanel}</div>}
       {!answerReviewMode && (onStartDrawPreset || onToolModeChange) ? (
         <FloatingToolbar
           toolMode={isPanMode ? "pan" : toolMode}

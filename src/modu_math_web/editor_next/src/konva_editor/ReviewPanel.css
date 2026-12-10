@@ -46,31 +46,6 @@
 .editor-review-verdict-badge[data-verdict="pass"] { background: var(--mm-color-success-bg); color: var(--mm-color-success-text); }
 .editor-review-record summary { min-block-size: 48px; padding-block: 12px; box-sizing: border-box; }
 
-@media (max-width: 720px) {
-  .konva-editor .konva-editor-body:has(.editor-review-panel) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(140px, 30%) minmax(0, 1fr);
-  }
-
-  .konva-editor.explorer-collapsed .konva-editor-body:has(.editor-review-panel) {
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .konva-editor-body:has(.editor-review-panel) > .explorer-resizer,
-  .konva-editor .presentation-with-panel:has(.editor-review-panel) > :not(.konva-side-panel) {
-    display: none;
-  }
-
-  .konva-editor .presentation-with-panel:has(.editor-review-panel):has(> .inspector-resizer) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .konva-editor .presentation-with-panel:has(.editor-review-panel) > .konva-side-panel {
-    grid-column: 1;
-    grid-row: 1;
-  }
-}
 .editor-review-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor-review-response { padding-inline-start: 10px; border-inline-start: 2px solid var(--mm-color-border-subtle); }
 .editor-review-item-picker { max-height: 200px; overflow: auto; }

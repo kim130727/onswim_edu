@@ -35,7 +35,7 @@ import { createDefaultTableShape, resizeTableProportionally, tableTotalHeight, t
 import { KONVA_PREVIEW_FONT_FAMILY } from "./fonts";
 import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
-import { KonvaToolbar, type ShapePreset } from "./KonvaToolbar";
+import { KonvaToolbar, type CompactEditorPanel, type ShapePreset } from "./KonvaToolbar";
 import { KidAvatarMakerModal } from "./avatar/KidAvatarMakerModal";
 import { encodeAvatarUri, isAvatarUri, parseAvatarUri, type AvatarConfig } from "./avatar/avatarParts";
 import { avatarTargets, replaceAvatarShapes } from "./avatar/avatarReplacement";
@@ -213,6 +213,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("properties");
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [compactPanel, setCompactPanel] = useState<CompactEditorPanel | null>(null);
+  useEffect(() => {
+    if (!compactPanel) return;
+    const closePanel = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setCompactPanel(null);
+    };
+    window.addEventListener("keydown", closePanel);
+    return () => window.removeEventListener("keydown", closePanel);
+  }, [compactPanel]);
   const [isAvatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarTargetId, setAvatarTargetId] = useState("");
   const [isIconModalOpen, setIconModalOpen] = useState(false);
@@ -371,6 +380,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           renderer: detail.renderer,
           canvas_presentation: detail.canvas_presentation,
         });
+        setCompactPanel(panel => panel === "explorer" ? null : panel);
         setBankRevision(detail.bank_revision ?? null);
         setBankRevisions(detail.bank_revisions ?? []);
         const problemLanguage = problemLanguageFromId(detail.problem_id);
@@ -2067,10 +2077,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onUnifiedSave={() => saveAllChanges()}
             onChange={handleReviewChange}
             onOpenAdminWorkspace={() => {
+              setCompactPanel(null);
               setStudentPreviewOpen(false);
               setReviewAdminOpen(true);
             }}
             onPreviewViewport={(viewport) => {
+              setCompactPanel(null);
               setReviewAdminOpen(false);
               setStudentPreviewViewport(viewport);
               setStudentPreviewOpen(true);
@@ -2160,8 +2172,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       className={`math-problem-editor konva-editor${explorerOpen && !reviewAdminOpen ? "" : " explorer-collapsed"}`}
       data-mm-surface="editor"
       data-theme={editorTheme}
+      data-compact-panel={compactPanel ?? undefined}
     >
       <KonvaToolbar
+        compactPanel={compactPanel}
+        onCompactPanelChange={setCompactPanel}
         workspaceHeader={<>
           <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>문제 스튜디오</strong></div>
           {!reviewAdminOpen && (
@@ -2179,6 +2194,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 setStudentPreviewOpen(false);
                 setInspectorOpen(true);
                 setActiveSidePanel("review");
+                setCompactPanel("properties");
               }}
             />
           )}
@@ -2216,7 +2232,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             >
               {editorTheme === "dark" ? "☀ 라이트" : "🌙 다크"}
             </button>
-            <button type="button" aria-pressed={inspectorOpen} disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => setInspectorOpen(value => !value)}>속성 패널</button>
+            <button type="button" className="editor-desktop-inspector" aria-pressed={inspectorOpen}
+              disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => {
+                setCompactPanel(null);
+                setInspectorOpen(value => !value);
+              }}>속성 패널</button>
             {account?.authenticated && account.onLogout && (
               <div className="editor-account-controls" data-testid="editor-account-controls">
                 {account.username && (
@@ -2494,6 +2514,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen && !reviewAdminOpen ? " reviewing-answers" : ""}${studentPreviewOpen || reviewAdminOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
         style={{ "--explorer-width": `${explorer.width}px`, "--inspector-width": `${inspector.width}px` } as React.CSSProperties}
       >
+        {compactPanel && <button type="button" className="editor-compact-backdrop" aria-label="패널 닫기"
+          tabIndex={-1} onClick={() => setCompactPanel(null)} />}
         <ProblemList
           key={problemListVersion}
           selectedProblemId={openingProblemId ?? selectedProblemId}
@@ -2510,6 +2532,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             setStudentPreviewOpen(false);
             setInspectorOpen(true);
             setActiveSidePanel("review");
+            setCompactPanel("properties");
           }}
         />
         <div
@@ -2603,7 +2626,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                   : answerPresentationMode
             }
             showAnswerCanvas={activeReview.show_canvas !== false}
-            editorPanel={inspectorOpen ? editorPanel : undefined}
+            editorPanel={inspectorOpen || compactPanel === "properties" ? editorPanel : undefined}
             showFloatingDock={false}
             stylePanel={
               answerReviewMode ? null : (
@@ -2620,6 +2643,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             reviewPanel={<AnswerReviewPanel settings={activeReview}
               answerPrompt={document.shapes.filter((shape) => shape.type === "text" && shape.semanticRole === "answer_prompt").map((shape) => shape.type === "text" ? shape.text : "").join("\n")}
               onEditAnswerPrompt={() => {
+                setCompactPanel(null);
                 setAnswerReviewMode(false);
                 setSelectedShapeIds(document.shapes.filter((shape) => shape.semanticRole === "answer_prompt").map((shape) => shape.id));
                 setActiveSidePanel("properties");
@@ -2630,8 +2654,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onSave={override => saveAllChanges({ reviewOverride: override })}
               busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
               feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 수정" : saveStatus === "built" ? "저장 및 Build 완료" : ""}
-              onSelect={(ids) => { setAnswerReviewMode(false); setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
-              onEditLayout={() => { setAnswerReviewMode(false); setActiveSidePanel("properties"); }}
+              onSelect={(ids) => { setCompactPanel(null); setAnswerReviewMode(false); setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
+              onEditLayout={() => { setCompactPanel(null); setAnswerReviewMode(false); setActiveSidePanel("properties"); }}
               onHighlightAnswer={setHighlightedAnswerIndex}
               canvasChoiceCandidates={canvasChoiceCandidates} />}
             onSelectShapes={setSelectedShapeIds}

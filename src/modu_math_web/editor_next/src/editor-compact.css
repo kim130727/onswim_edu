@@ -1,0 +1,282 @@
+.editor-compact-bar,
+.editor-compact-backdrop,
+.editor-touch-actions {
+  display: none;
+}
+
+.editor-touch-style { display: contents; }
+
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1366px), (max-height: 500px) and (max-width: 1500px) {
+  .math-problem-editor.konva-editor {
+    height: 100%;
+    max-height: 100dvh;
+    position: relative;
+    isolation: isolate;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .konva-editor .editor-compact-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    background: var(--mm-color-bg-surface);
+  }
+
+  .konva-editor .editor-compact-bar button {
+    white-space: nowrap;
+    width: auto;
+    min-width: 44px;
+    min-height: 48px;
+    padding: 0 8px;
+    font-size: 12px;
+    touch-action: manipulation;
+  }
+
+  .konva-editor .editor-compact-bar button[aria-expanded="true"] {
+    border-color: var(--mm-color-primary-border);
+    background: var(--mm-color-primary-soft);
+    color: var(--mm-color-primary-hover);
+  }
+
+  .konva-editor .editor-compact-bar button:last-child { margin-inline-start: auto; }
+
+  .konva-editor .editor-toolbox {
+    position: relative;
+    z-index: 30;
+  }
+
+  .konva-editor .editor-toolbox > :is(.editor-workspace-header, .editor-insert-row) {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 60px);
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    align-items: flex-start;
+    align-content: flex-start;
+    gap: 8px;
+    padding: 8px;
+    background: var(--mm-color-bg-surface);
+    border: 1px solid var(--mm-color-border-subtle);
+    border-radius: 0 0 12px 12px;
+  }
+
+  .konva-editor[data-compact-panel="more"] .editor-toolbox > .editor-workspace-header,
+  .konva-editor[data-compact-panel="tools"] .editor-toolbox > .editor-insert-row {
+    display: flex;
+  }
+
+  .konva-editor .editor-workspace-header :is(.editor-explorer-control, .editor-desktop-save, .editor-desktop-inspector) {
+    display: none;
+  }
+
+  .konva-editor .editor-workspace-header :is(.answer-review-toggle, .editor-layout-controls),
+  .konva-editor .editor-insert-row :is(.editor-tool-groups, .editor-tool-content, .editor-vector-tools, .editor-insert-utils) {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+    margin-inline: 0;
+  }
+
+  .konva-editor .editor-workspace-header .answer-review-toggle,
+  .konva-editor .editor-insert-row .editor-tool-content {
+    flex-basis: 100%;
+  }
+
+  .konva-editor .editor-toolbox > :is(.editor-workspace-header, .editor-insert-row) :is(button, .editor-teacher-link) {
+    width: auto;
+    min-height: 48px;
+    touch-action: manipulation;
+  }
+
+  .konva-editor .editor-insert-row :is(.shape-palette, .editor-floating-popover) {
+    position: static;
+    width: min(420px, calc(100vw - 42px));
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-block-start: 8px;
+  }
+
+  .konva-editor .editor-insert-row :is(.shape-menu-wrap, .editor-floating-popover-wrap) {
+    max-width: 100%;
+  }
+
+  .konva-editor .editor-insert-row .shape-palette-grid {
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  }
+
+  .konva-editor .konva-editor-body,
+  .konva-editor .konva-editor-body.previewing-student,
+  .konva-editor .presentation-layout,
+  .konva-editor .presentation-with-panel:has(> .answer-authoring-dock),
+  .konva-editor .presentation-with-panel:has(> .inspector-resizer) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .konva-editor .konva-editor-body,
+  .konva-editor .presentation-layout {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .konva-editor .konva-editor-body { grid-template-rows: minmax(0, 1fr); }
+  .konva-editor .konva-main-panel { grid-area: 1 / 1; }
+  .konva-editor .explorer-resizer { display: none; }
+
+  .konva-editor .editor-compact-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 18;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: rgb(15 23 42 / 24%);
+  }
+
+  .konva-editor .konva-editor-body > .problem-list-panel,
+  .konva-editor .presentation-layout > .konva-side-panel,
+  .konva-editor .presentation-review:not(.presentation-canvas-hidden) > .answer-review-panel {
+    display: none;
+    position: absolute;
+    grid-area: auto;
+    inset-block: 0;
+    z-index: 20;
+    width: min(100%, 420px);
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    background: var(--mm-color-bg-surface);
+  }
+
+  .konva-editor[data-compact-panel="explorer"] .konva-editor-body > .problem-list-panel {
+    display: flex;
+    inset-inline: 0 auto;
+  }
+
+  .konva-editor[data-compact-panel="properties"] .presentation-layout > .konva-side-panel {
+    display: grid;
+    inset-inline: auto 0;
+  }
+
+  .konva-editor[data-compact-panel="properties"] .presentation-review:not(.presentation-canvas-hidden) > .answer-review-panel {
+    display: grid;
+    inset-inline: auto 0;
+  }
+
+  .konva-editor:has(.presentation-canvas-hidden)[data-compact-panel="properties"] .editor-compact-backdrop {
+    display: none;
+  }
+
+  .konva-editor .konva-side-tabs {
+    overflow-x: auto;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .konva-editor .konva-side-tabs button {
+    flex: 0 0 auto;
+    min-height: 48px;
+    white-space: nowrap;
+  }
+
+  .konva-editor .review-canvas-toolbar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 8px;
+  }
+
+  .konva-editor .review-canvas-toolbar > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .konva-editor .review-canvas-toolbar .review-fit-toggle { margin-inline-start: 0; }
+  .konva-editor .review-canvas-toolbar .canvas-zoom-controls { order: -2; }
+  .konva-editor .review-canvas-toolbar .editor-touch-actions { order: -1; }
+
+  .konva-editor .editor-ux-context-menu {
+    inset: auto 8px max(8px, env(safe-area-inset-bottom)) !important;
+    max-height: calc(100dvh - 70px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .konva-editor .editor-ux-context-menu button { min-height: 48px; }
+
+  .konva-editor .review-canvas-toolbar button,
+  .konva-editor .review-fit-toggle,
+  .konva-editor .review-mobile-guide-toggle {
+    min-height: 48px;
+  }
+
+  .konva-editor .editor-touch-actions {
+    display: inline-flex;
+    gap: 8px;
+  }
+
+  .konva-editor .editor-touch-actions button {
+    padding: 0 8px;
+    border: 1px solid var(--mm-color-border-subtle);
+    border-radius: 8px;
+    background: var(--mm-color-bg-surface);
+    color: var(--mm-color-text-primary);
+  }
+
+  .konva-editor .editor-touch-style[data-open="false"] { display: none; }
+
+  .konva-editor .editor-touch-actions button[aria-pressed="true"] {
+    background: var(--mm-color-primary-soft);
+    color: var(--mm-color-primary-hover);
+  }
+
+  .konva-editor .konva-canvas-viewport {
+    touch-action: none;
+  }
+
+  .konva-editor .konva-canvas-empty-notice {
+    width: max-content;
+    max-width: calc(100% - 24px);
+    box-sizing: border-box;
+    white-space: normal;
+  }
+
+  .konva-editor .editor-style-panel:not(.is-collapsed) {
+    max-height: calc(100% - 16px);
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+
+  .konva-editor .editor-context-help { display: none; }
+  .konva-editor .editor-workspace-footer {
+    justify-content: space-between;
+    min-width: 0;
+    padding-block: 4px max(4px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 500px) and (max-width: 1500px) {
+  .konva-editor .presentation-layout {
+    padding-block: 4px;
+    row-gap: 4px;
+  }
+
+  .konva-editor .editor-workspace-footer:not(:has(.editor-activity[open])) {
+    position: absolute;
+    inset: auto 8px 8px auto;
+    z-index: 15;
+    border: 1px solid var(--mm-color-border-subtle);
+    border-radius: 8px;
+  }
+
+  .konva-editor .editor-workspace-footer:not(:has(.editor-activity[open])) > span:last-child { margin-inline-start: 4px; }
+}

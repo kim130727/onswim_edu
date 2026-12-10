@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:editor-browser": "node scripts/editor-workspace.browser.mjs",
+    "test:editor-compact": "node scripts/editor-compact.browser.mjs",
     "test:editor-review-dock": "node scripts/editor-review-dock.browser.mjs",
     "test:editor-preview": "node scripts/editor-student-preview.browser.mjs",
     "test:editor-parity": "node scripts/editor-student-parity.browser.mjs",

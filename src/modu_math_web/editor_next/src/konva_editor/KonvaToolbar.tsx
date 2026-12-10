@@ -85,7 +85,11 @@ type ToolName =
   | "saveBuild"
   | "build";
 
+export type CompactEditorPanel = "explorer" | "tools" | "properties" | "more";
+
 interface KonvaToolbarProps {
+  compactPanel: CompactEditorPanel | null;
+  onCompactPanelChange: (panel: CompactEditorPanel | null) => void;
   workspaceHeader?: ReactNode;
   headerStatus?: ReactNode;
   inspectorControl?: ReactNode;
@@ -596,7 +600,23 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
 
   return (
     <div className="mvp-toolbar editor-toolbox">
-      <header className="editor-action-row editor-workspace-header">
+      <nav className="editor-compact-bar" aria-label="모바일 편집 도구">
+        {!props.reviewAdminMode && <button type="button" aria-expanded={props.compactPanel === "explorer"}
+          onClick={() => props.onCompactPanelChange(props.compactPanel === "explorer" ? null : "explorer")}>문제 탐색</button>}
+        {!props.studentPreviewMode && !props.reviewAdminMode && <>
+          <button type="button" aria-expanded={props.compactPanel === "tools"} aria-controls="editor-insert-tools"
+            onClick={() => props.onCompactPanelChange(props.compactPanel === "tools" ? null : "tools")}>도구</button>
+          <button type="button" aria-expanded={props.compactPanel === "properties"}
+            onClick={() => props.onCompactPanelChange(props.compactPanel === "properties" ? null : "properties")}>
+            {props.answerReviewMode ? "검수" : "속성"}
+          </button>
+        </>}
+        <ProgressButton type="button" className="icon-button primary" aria-label="저장하고 화면 반영"
+          task={props.onSaveAndBuild} disabled={props.busy} busyLabel="저장 중…" doneLabel="저장 및 화면 반영 완료">저장</ProgressButton>
+        <button type="button" aria-expanded={props.compactPanel === "more"} aria-controls="editor-workspace-actions"
+          onClick={() => props.onCompactPanelChange(props.compactPanel === "more" ? null : "more")}>더보기</button>
+      </nav>
+      <header id="editor-workspace-actions" className="editor-action-row editor-workspace-header">
       {props.workspaceHeader}
       <button type="button" className="new-file-button" title="새파일" aria-label="새파일" onClick={props.onNewFile}>
         <ToolbarIcon name="newFile" />
@@ -617,6 +637,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active" : ""}
           aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
           onClick={() => {
+            props.onCompactPanelChange(null);
             props.onReviewAdminModeChange?.(false);
             props.onStudentPreviewModeChange(false);
             props.onAnswerReviewModeChange(false);
@@ -630,6 +651,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active review" : ""}
           aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
           onClick={() => {
+            if (props.compactPanel === "more") props.onCompactPanelChange("properties");
             props.onReviewAdminModeChange?.(false);
             props.onStudentPreviewModeChange(false);
             props.onAnswerReviewModeChange(true);
@@ -647,6 +669,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           aria-pressed={props.studentPreviewMode && !props.reviewAdminMode}
           disabled={props.studentPreviewDisabled}
           onClick={() => {
+            props.onCompactPanelChange(null);
             props.onReviewAdminModeChange?.(false);
             props.onStudentPreviewModeChange(true);
           }}
@@ -659,7 +682,10 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             title="검토자 초대 및 문항 일괄 배정"
             className={props.reviewAdminMode ? "active review" : ""}
             aria-pressed={Boolean(props.reviewAdminMode)}
-            onClick={() => props.onReviewAdminModeChange?.(true)}
+            onClick={() => {
+              props.onCompactPanelChange(null);
+              props.onReviewAdminModeChange?.(true);
+            }}
           >
             검토 관리
           </button>
@@ -716,7 +742,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           ))}
         </select>
       )}
-      <ProgressButton type="button" className="icon-button primary" title="저장하고 화면 반영"
+      <ProgressButton type="button" className="icon-button primary editor-desktop-save" title="저장하고 화면 반영"
         aria-label="저장하고 화면 반영" task={props.onSaveAndBuild} disabled={props.busy}
         busyLabel="저장 중…" doneLabel="저장 및 화면 반영 완료">
         <ToolbarIcon name="saveBuild" /><span>저장하고 화면 반영</span>
@@ -724,7 +750,14 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       {props.inspectorControl}
       </header>
       {props.studentPreviewMode || props.reviewAdminMode ? null : (
-      <div className="editor-insert-row">
+      <div className="editor-insert-row" id="editor-insert-tools" onClick={(event) => {
+        const tool = (event.target as Element).closest("button");
+        if (props.compactPanel === "tools" && tool
+          && !tool.closest(".editor-tool-groups, .editor-insert-utils")
+          && !tool.classList.contains("shape-menu-trigger")) {
+          props.onCompactPanelChange(null);
+        }
+      }}>
       <div className="editor-tool-groups" role="group" aria-label="도구 분류">
         {([{ id: "basic", label: "기본 요소" }, { id: "math", label: "수학 교구" }, { id: "manage", label: "정답 및 파일" }] as const).map(group => (
           <button type="button" key={group.id} aria-pressed={toolGroup === group.id} aria-controls="editor-tool-content" onClick={() => { setToolGroup(group.id); setShapeMenuOpen(false); setBaseTenMenuOpen(false); }}>{group.label}</button>
