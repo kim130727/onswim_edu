@@ -5,6 +5,7 @@ import { normalizeProblemContent } from "@modu/student-renderer";
 import { App } from "../App";
 import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { PracticeLearningScreen } from "../screens/PracticeLearningScreen";
+import { PracticeTypeFlow } from "../components/PracticeTypeFlow";
 import { ProblemLibraryScreen } from "../screens/ProblemLibraryScreen";
 import { StudentApiClient } from "../services/api";
 
@@ -182,5 +183,64 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     // Clicking grade-list breadcrumb returns to grade cards
     fireEvent.click(screen.getByRole("button", { name: "학년 고르기" }));
     expect(screen.getByRole("button", { name: /3학년/ })).toBeInTheDocument();
+  });
+
+  it("expands a practice type card into detail on click and starts learning from the detail panel", async () => {
+    const onStart = vi.fn();
+    const groups = [
+      {
+        id: "models",
+        title: "수 모형과 자리값",
+        count: 2,
+        problems: [
+          { id: 1, problem_id: "p1", title: "p1", grade: 3, category: "u1" },
+          { id: 2, problem_id: "p2", title: "p2", grade: 3, category: "u1" },
+        ],
+      },
+      {
+        id: "vertical",
+        title: "세로셈",
+        count: 3,
+        problems: [
+          { id: 3, problem_id: "p3", title: "p3", grade: 3, category: "u1" },
+          { id: 4, problem_id: "p4", title: "p4", grade: 3, category: "u1" },
+          { id: 5, problem_id: "p5", title: "p5", grade: 3, category: "u1" },
+        ],
+      },
+    ];
+
+    render(
+      <PracticeTypeFlow
+        groups={groups}
+        completed={new Set(["1"])}
+        locale="ko"
+        onStart={onStart}
+      />,
+    );
+
+    // No standalone "이 유형 풀기" button before opening a card
+    expect(screen.queryByRole("button", { name: "이 유형 풀기" })).toBeNull();
+
+    const verticalCard = screen.getByRole("button", { name: /^세로셈/ });
+    expect(verticalCard).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(verticalCard);
+
+    expect(verticalCard).toHaveAttribute("aria-expanded", "true");
+    const startBtn = await screen.findByRole("button", { name: "학습 시작하기" });
+    expect(startBtn).toBeInTheDocument();
+
+    // Closing returns to collapsed list
+    const closeBtn = screen.getByRole("button", { name: "목록으로 돌아가기" });
+    fireEvent.click(closeBtn);
+    await vi.waitFor(() => {
+      expect(verticalCard).toHaveAttribute("aria-expanded", "false");
+    });
+
+    // Opening partially solved card shows "이어서 풀기" and calls onStart
+    const modelsCard = screen.getByRole("button", { name: /^수 모형과 자리값/ });
+    fireEvent.click(modelsCard);
+    const continueBtn = await screen.findByRole("button", { name: "이어서 풀기" });
+    fireEvent.click(continueBtn);
+    expect(onStart).toHaveBeenCalledWith(groups[0]);
   });
 });

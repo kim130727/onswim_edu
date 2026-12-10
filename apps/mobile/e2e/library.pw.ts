@@ -22,7 +22,9 @@ test("switches main screen to a grade unit route and opens the unit dropped on t
   await expect(unit).toHaveAttribute("data-drop-target", "true");
   await page.mouse.up();
   await expect(page.getByRole("heading", { name: /02단원 · 평면도형/ })).toBeFocused();
-  await page.getByRole("button", { name: "이 유형 풀기" }).click();
+  const flow = page.getByRole("region", { name: "유형별 학습" });
+  await flow.locator(".u328-card").first().click();
+  await flow.getByRole("button", { name: "학습 시작하기" }).click();
   await expect(page.locator(".modu-student-problem-view")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
@@ -39,8 +41,8 @@ test("continues through problems of the selected type and returns to the same un
   const total = Number(/([0-9]+)문제/.exec(await vertical.innerText())?.[1]);
   expect(total).toBeGreaterThan(1);
   await vertical.press("Enter");
-  await expect(vertical).toHaveAttribute("aria-pressed", "true");
-  await flow.getByRole("button", { name: "이 유형 풀기" }).press("Enter");
+  await expect(vertical).toHaveAttribute("aria-expanded", "true");
+  await flow.getByRole("button", { name: "학습 시작하기" }).press("Enter");
   await expect(page.getByRole("heading", { name: "세로셈", exact: true })).toBeVisible();
   for (let position = 1; position <= total; position += 1) {
     await expect(page.getByRole("heading", { name: "세로셈", exact: true })).toBeVisible();
