@@ -1,0 +1,40 @@
+.unit-route {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 18px;
+}
+.unit-route .unit-route-instructions { margin: 0 0 8px; color: var(--ux-ink-2); }
+.unit-route .u318-stop { grid-template-columns: 48px minmax(0, 1fr); }
+.unit-route .u318-stop > svg { left: 9px; }
+.unit-route .u318-dot.unit-route-handle,
+.unit-route .unit-route-marker {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--ux-surface);
+  border-radius: 50%;
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  touch-action: none;
+  cursor: grab;
+}
+.unit-route .unit-route-marker {
+  position: fixed;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 6px 18px -8px var(--ux-shadow-strong);
+  pointer-events: none;
+}
+.unit-route .unit-route-card { min-height: 72px; gap: 4px; }
+.unit-route .unit-route-card[data-drop-target] {
+  background: var(--ux-accent-soft);
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -2px;
+}

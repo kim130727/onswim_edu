@@ -2,7 +2,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import "./LearningRoute.css";
 
-export function LearningRoute({ children, ordered = false }: { children: ReactNode[]; ordered?: boolean }) {
+export function LearningRoute({ children, ordered = false, startMarker }: {
+  children: ReactNode[];
+  ordered?: boolean;
+  startMarker?: ReactNode;
+}) {
   const list = useRef<HTMLOListElement | HTMLUListElement>(null);
   const List = ordered ? "ol" : "ul";
 
@@ -36,7 +40,9 @@ export function LearningRoute({ children, ordered = false }: { children: ReactNo
           <path className="u318-guide" d={index % 2 ? "M8 0 C8 35 22 35 22 70" : "M22 0 C22 35 8 35 8 70"} />
           <path pathLength={1} className="u318-route" d={index % 2 ? "M8 0 C8 35 22 35 22 70" : "M22 0 C22 35 8 35 8 70"} />
         </svg>
-        <span className="u318-dot" aria-hidden="true">{ordered ? index + 1 : ""}</span>
+        {index === 0 && startMarker
+          ? startMarker
+          : <span className="u318-dot" aria-hidden="true">{ordered ? index + 1 : ""}</span>}
         <div className="u318-card">{content}</div>
       </li>
     )}

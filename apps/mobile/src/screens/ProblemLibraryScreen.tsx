@@ -1,6 +1,7 @@
-import { LearningRoute } from "../components/LearningRoute";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { translateStudent, type StudentLocale } from "@modu/student-renderer";
+import { GradeCards, GradeLightbox } from "../components/GradeLightbox";
+import { UnitLearningRoute } from "../components/UnitLearningRoute";
 import { PracticeGoalCard } from "../components/PracticeGoalCard";
 import { ListSkeleton } from "../components/LoadingSkeleton";
 import type {
@@ -11,6 +12,14 @@ import type {
   StudentApiClient,
   StudentClassroom,
 } from "../services/api";
+
+function gradeKey(grade: CatalogGrade["grade"]) {
+  return grade === null || grade === "" ? "__OTHER__" : String(grade);
+}
+
+function gradeFilter(grade: string | null) {
+  return grade === "__OTHER__" ? "null" : grade;
+}
 
 export interface ProblemLibraryScreenProps {
   api: StudentApiClient;
@@ -40,14 +49,18 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const [classes, setClasses] = useState<StudentClassroom[]>([]);
   const [classroomId, setClassroomId] = useState<number | null>(null);
   const [catalog, setCatalog] = useState<ProblemCatalogResponse | null>(null);
-  const [step, setStep] = useState<0 | 1 | 2>(0);
-  const [selectedGrade, setSelectedGrade] = useState<number | string | null>(null);
+  const [step, setStep] = useState<0 | 2>(0);
+  const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [route, setRoute] = useState<{ grade: string; trigger: HTMLButtonElement } | null>(null);
   const [page, setPage] = useState(1);
   const [problemPage, setProblemPage] = useState<PaginatedProblemsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const lastRevisionRef = useRef<string>("");
+  const problemRequest = useRef(0);
+  const listHeading = useRef<HTMLHeadingElement>(null);
+  const hasProblemPage = problemPage !== null;
 
   const scope: "public" | "class" = classroomId === null ? "public" : "class";
 
@@ -62,6 +75,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   const loadProblems = useCallback(
     async (targetGrade: number | string | null, targetCategory: string | null, targetPage: number) => {
+      const request = ++problemRequest.current;
       setLoading(true);
       setError("");
       try {
@@ -73,11 +87,11 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
           category: targetCategory,
           page: targetPage,
         });
-        setProblemPage(res);
+        if (request === problemRequest.current) setProblemPage(res);
       } catch (err) {
-        setError(String(err));
+        if (request === problemRequest.current) setError(String(err));
       } finally {
-        setLoading(false);
+        if (request === problemRequest.current) setLoading(false);
       }
     },
     [api, scope, locale, classroomId],
@@ -99,7 +113,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         lastRevisionRef.current = res.revision;
         setCatalog(res);
         if (silent && prevRev && prevRev !== res.revision && step === 2) {
-          void loadProblems(selectedGrade, selectedCategory, page);
+          void loadProblems(gradeFilter(selectedGrade), selectedCategory, page);
         }
       } catch (err) {
         if (!silent) setError(String(err));
@@ -115,13 +129,19 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   }, [loadClasses]);
 
   useEffect(() => {
+    problemRequest.current += 1;
     setStep(0);
+    setRoute(null);
     setSelectedGrade(null);
     setSelectedCategory(null);
     setPage(1);
     setProblemPage(null);
     void loadCatalog(false);
   }, [locale, classroomId]);
+
+  useEffect(() => {
+    if (step === 2 && hasProblemPage) listHeading.current?.focus();
+  }, [step, selectedCategory, selectedGrade, hasProblemPage]);
 
   useEffect(() => {
     if (!active) return;
@@ -138,11 +158,6 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   const grades: CatalogGrade[] = catalog?.grades ?? [];
   const totalCatalogProblems = grades.reduce((sum, g) => sum + g.count, 0);
-  const currentGradeObj =
-    selectedGrade === "__ALL__"
-      ? null
-      : grades.find((g) => String(g.grade ?? "__OTHER__") === String(selectedGrade));
-
   const goalDone = catalog?.goal?.completed_ids?.length ?? 0;
   const goalTarget = catalog?.goal?.target ?? 5;
 
@@ -152,34 +167,40 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     return translateStudent(locale, "gradeCard", { grade: g });
   };
 
-  const categoryLabel = (key: string) => {
+  const categoryLabel = (key: string, grade = selectedGrade) => {
     const unit = /^unit:([12]):(\d+):(.*)$/.exec(key);
     if (!unit) return key.replace(/^unit:other:/, "") || translateStudent(locale, "otherCategory");
     const [, semester, number, topic] = unit;
     return locale === "ko"
-      ? gradeLabel(selectedGrade) + " " + semester + "학기 · " + number + "단원 · " + topic
-      : gradeLabel(selectedGrade) + " · " + semester + " семестр · " + number + " · " + topic;
+      ? gradeLabel(grade) + " " + semester + "학기 · " + number + "단원 · " + topic
+      : gradeLabel(grade) + " · " + semester + " семестр · " + number + " · " + topic;
   };
 
-  const openGrade = (gradeKey: number | string | null) => {
-    setSelectedGrade(gradeKey);
-    if (gradeKey === "__ALL__") {
-      setSelectedCategory(null);
-      setStep(2);
-      setPage(1);
-      void loadProblems(null, null, 1);
-    } else {
-      setStep(1);
-    }
-  };
+  const apiGrade = gradeFilter(selectedGrade);
+  const routeGrades = route?.grade === "__ALL__" ? grades : grades.filter((grade) => gradeKey(grade.grade) === route?.grade);
+  const stops = routeGrades.flatMap((grade) => {
+    const key = gradeKey(grade.grade);
+    return (grade.units ?? grade.categories).map((category) => ({
+      id: JSON.stringify([key, category.key]),
+      grade: key,
+      category: category.key,
+      title: route?.grade === "__ALL__" && !/^unit:[12]:/.test(category.key)
+        ? `${gradeLabel(key)} · ${categoryLabel(category.key, key)}`
+        : categoryLabel(category.key, key),
+      count: translateStudent(locale, "problemCount", { count: category.count }),
+    }));
+  });
 
-  const apiGrade = selectedGrade === "__ALL__" ? null : selectedGrade === "__OTHER__" ? "null" : selectedGrade;
-
-  const openCategory = (catKey: string | null) => {
-    setSelectedCategory(catKey);
+  const openCategory = (id: string) => {
+    const unit = stops.find((stop) => stop.id === id);
+    if (!unit) return;
+    setRoute(null);
+    setSelectedGrade(unit.grade);
+    setSelectedCategory(unit.category);
+    setProblemPage(null);
     setStep(2);
     setPage(1);
-    void loadProblems(apiGrade, catKey, 1);
+    void loadProblems(gradeFilter(unit.grade), unit.category, 1);
   };
 
   return (
@@ -225,7 +246,12 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         <h2 className="student-path-heading">{translateStudent(locale, "chooseLevel")}</h2>
       ) : (
         <div className="student-breadcrumb">
-          <button type="button" className="student-link-btn" onClick={() => setStep(0)}>
+          <button type="button" className="student-link-btn" onClick={() => {
+            problemRequest.current += 1;
+            setStep(0);
+            setLoading(false);
+            setError("");
+          }}>
             {translateStudent(locale, "chooseLevel")}
           </button>
           {selectedGrade !== null && (
@@ -234,16 +260,11 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
               <button
                 type="button"
                 className="student-link-btn"
-                onClick={() => (selectedGrade === "__ALL__" ? setStep(0) : setStep(1))}
+                aria-haspopup="dialog"
+                onClick={(event) => setRoute({ grade: selectedGrade, trigger: event.currentTarget })}
               >
                 {gradeLabel(selectedGrade)}
               </button>
-            </>
-          )}
-          {step === 2 && (
-            <>
-              <span aria-hidden="true"> / </span>
-              <strong>{selectedCategory !== null ? categoryLabel(selectedCategory) : translateStudent(locale, "allCategories")}</strong>
             </>
           )}
         </div>
@@ -252,7 +273,8 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
       {error && (
         <div className="student-alert error" role="alert">
           {error}
-          <button type="button" className="student-btn small" onClick={() => void loadCatalog(false)}>
+          <button type="button" className="student-btn small"
+            onClick={() => void (step === 2 ? loadProblems(apiGrade, selectedCategory, page) : loadCatalog(false))}>
             {translateStudent(locale, "retry")}
           </button>
         </div>
@@ -265,47 +287,35 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
       )}
 
       {step === 0 && totalCatalogProblems > 0 && (
-        <div className="student-path-grid">
-          <button type="button" className="student-path-card" onClick={() => openGrade("__ALL__")}>
-            <strong>{translateStudent(locale, "allGrades")}</strong>
-            <span>{translateStudent(locale, "problemCount", { count: totalCatalogProblems })}</span>
-          </button>
-          {grades.map((g, idx) => {
-            const key = g.grade === null || g.grade === "" ? "__OTHER__" : g.grade;
-            return (
-              <button
-                key={`${String(key)}-${idx}`}
-                type="button"
-                className="student-path-card"
-                onClick={() => openGrade(key)}
-              >
-                <strong>{gradeLabel(key)}</strong>
-                <span>{translateStudent(locale, "problemCount", { count: g.count })}</span>
-              </button>
-            );
-          })}
-        </div>
+        <GradeCards cards={[
+          {
+            key: "__ALL__", mark: "∑", title: translateStudent(locale, "allGrades"),
+            count: translateStudent(locale, "problemCount", { count: totalCatalogProblems }),
+          },
+          ...grades.map((grade) => ({
+            key: gradeKey(grade.grade), mark: String(grade.grade || "·"), title: gradeLabel(grade.grade),
+            count: translateStudent(locale, "problemCount", { count: grade.count }),
+          })),
+        ]} onOpen={(grade, trigger) => setRoute({ grade, trigger })} />
       )}
 
-      {step === 1 && currentGradeObj && (
-        <LearningRoute>
-          {[
-            <button key="all" type="button" className="student-path-card" onClick={() => openCategory(null)}>
-              <strong>{translateStudent(locale, "allCategories")}</strong>
-              <span>{translateStudent(locale, "problemCount", { count: currentGradeObj.count })}</span>
-            </button>,
-            ...(currentGradeObj.units ?? currentGradeObj.categories).map((cat) => (
-              <button key={cat.key} type="button" className="student-path-card" onClick={() => openCategory(cat.key)}>
-                <strong>{categoryLabel(cat.key)}</strong>
-                <span>{translateStudent(locale, "problemCount", { count: cat.count })}</span>
-              </button>
-            )),
-          ]}
-        </LearningRoute>
+      {route && (
+        <GradeLightbox title={gradeLabel(route.grade)} trigger={route.trigger} onClose={() => setRoute(null)}
+          closeLabel={locale === "ko" ? "단원 경로 닫기" : "Закрити маршрут"}>
+          <UnitLearningRoute stops={stops} emptyLabel={translateStudent(locale, "libraryEmpty")}
+            instructions={locale === "ko" ? "표시를 단원까지 끌어 놓거나 단원 카드를 누르세요." : "Перетягніть позначку до розділу або виберіть його картку."}
+            markerLabel={locale === "ko" ? "단원 선택 표시" : "Позначка вибору розділу"}
+            onSelect={openCategory} />
+        </GradeLightbox>
       )}
+
+      {step === 2 && loading && !problemPage && <ListSkeleton count={4} label={translateStudent(locale, "loading")} />}
 
       {step === 2 && problemPage && (
         <div className="student-problem-list-wrap">
+          <h2 ref={listHeading} tabIndex={-1} className="student-path-heading">
+            {categoryLabel(selectedCategory ?? "")}
+          </h2>
           {problemPage.results.length === 0 ? (
             <div className="student-empty">{translateStudent(locale, "libraryEmpty")}</div>
           ) : (
