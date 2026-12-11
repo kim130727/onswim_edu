@@ -16,6 +16,8 @@ LOGIN = "/api/v1/auth/reviewer-login/"
 
 @pytest.mark.django_db
 def test_active_reviewer_can_sign_in_as_separate_teacher_and_loses_access_on_revocation(monkeypatch):
+    from modu_math_web.problem_bank import views as bank_views
+
     django_admin = get_user_model().objects.create_user("test-editor-admin", email="reviewer@example.test", is_staff=True)
     subject = uuid4()
     active = True
@@ -37,6 +39,9 @@ def test_active_reviewer_can_sign_in_as_separate_teacher_and_loses_access_on_rev
     assert api.post("/api/v1/auth/editor-session/").status_code == 204
     assert api.get("/api/v1/auth/me/").data["role"] == "teacher"
     assert api.get("/api/v1/admin/users/").status_code == 403
+    monkeypatch.setattr(bank_views, "editor_enabled", lambda request: True)
+    assert api.post("/api/editor/problem-bank/editor/create/", {}, format="json").status_code == 403
+    assert api.get("/api/editor/problem-bank/editor/ko/unassigned.dsl.py/").status_code == 404
     Token.objects.filter(user=user).update(created=timezone.now() - timedelta(hours=2))
     assert api.get("/api/v1/auth/me/").status_code == 401
     renewed = api.post(LOGIN, data, format="json")

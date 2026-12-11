@@ -45,9 +45,9 @@ def verify_review_credentials(email, password):
             verified = json.loads(response.read(65536))
         identity = verified["user"]
         if (
-            not verified.get("access_token") or not identity.get("email_confirmed_at")
+            not verified.get("access_token") or not identity.get("email") or not identity.get("email_confirmed_at")
             or identity.get("is_anonymous")
-            or any(factor.get("status") == "verified" for factor in identity.get("factors", []))
+            or any(factor.get("status") == "verified" for factor in (identity.get("factors") or ()))
         ):
             raise ReviewLoginRejected
         return UUID(identity["id"]), identity["email"]
@@ -55,7 +55,7 @@ def verify_review_credentials(email, password):
         if exc.code in (400, 401, 403, 422):
             raise ReviewLoginRejected from exc
         raise ReviewLoginUnavailable from exc
-    except (OSError, URLError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, URLError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise ReviewLoginUnavailable from exc
 
 

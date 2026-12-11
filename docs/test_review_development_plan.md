@@ -107,3 +107,11 @@ Cloudflare는 현재 `apps/mobile`의 정적 문제 데이터를 사용한다. �
 4. Cloudflare 학생 앱 빌드에 `VITE_STATIC_MODE=true`, `VITE_TEST_REVIEW_MODE=true`, `VITE_REVIEW_SUPABASE_URL`, `VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY`를 설정하고 빌드·배포한다. 배포 후 같은 빌드 ID로 `uv run python manage.py register_review_build <고유한-빌드-ID>`를 실행한다. 등록 명령은 설정된 Cloudflare 주소에서 배포된 매니페스트를 확인한 뒤 저장한다.
 5. 관리자 계정으로 웹에디터의 **검토 기록 → 검토 관리**를 열어 검토자를 초대하고, 대표 단원을 선택해 문항을 배정한다. 검토자는 초대 메일 링크에서 비밀번호를 설정한다. Cloudflare에서 메모를 임시저장하고 재로그인하여 복원한 뒤 판정을 제출한다.
 6. 에디터에서 같은 판정을 열어 실제로 문항을 수정한다. 새 테스트 빌드를 배포·등록한 뒤 원본 기록에서 **재검토 요청**을 실행하고, Cloudflare에서 새 판정을 남겨 두 이력이 이어지는지 확인한다.
+
+## 검토앱 계정으로 에디터 로그인
+
+에디터 로그인 화면의 **검토앱 계정으로 로그인**을 선택하고 기존 검토앱 이메일과 비밀번호를 입력한다. Django는 Supabase에 자격 증명을 확인하고, 등록된 활성 검토자의 Supabase 사용자 ID를 개별 Django 교사 계정에 연결한다. 비밀번호는 Django에 저장하지 않는다. 기존 계정과 이메일이 같아도 자동으로 연결하거나 관리자 권한을 가져오지 않는다.
+
+에디터 서버에 기존 검토용 `REVIEW_SUPABASE_URL`, `REVIEW_DATABASE_URL`과 같은 Supabase 프로젝트의 `REVIEW_SUPABASE_PUBLISHABLE_KEY`를 설정한다. Django의 `0021_review_teacher_identity` 마이그레이션과 에디터 번들 배포 후 시험 계정으로 로그인한다. 연동 세션은 최대 한 시간이며 활성 검토자 상태는 최대 1분간 캐시한다. 별도 2단계 인증이 설정된 계정의 경우 이 비밀번호 로그인 경로는 추가 인증을 지원할 때까지 접근을 허용하지 않는다.
+
+연동 교사 계정에는 편집·검토 배정을 별도로 적용한다. 공유 문제은행에 즉시 반영하는 기존 배포 경로에는 연동 계정의 쓰기 권한이 없다. 최종 승인과 배포 권한은 기존 관리자 계정을 사용한다.
