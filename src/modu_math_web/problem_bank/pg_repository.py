@@ -185,6 +185,50 @@ class PostgresRepository:
                     for row in cur.fetchall()
                 ]
 
+    def sync_catalog(self):
+        with self.connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT p.editor_id, p.problem_id, p.language, p.source_path, p.title,
+                       p.problem_type, r.revision, r.digest, r.created_at
+                FROM problem_bank.problems p
+                LEFT JOIN problem_bank.revisions r
+                    ON r.editor_id = p.editor_id AND r.revision = p.current_revision
+                ORDER BY p.editor_id
+                """
+            )
+            rows = cur.fetchall()
+        if any(row["revision"] is None for row in rows):
+            raise ValueError("A problem bank entry is missing its current revision.")
+        return [{**row, "created_at": _iso_utc(row["created_at"])} for row in rows]
+
+    def sync_artifacts(self, revisions):
+        if not revisions:
+            return {}
+        with self.connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT r.editor_id, r.artifacts
+                FROM unnest(%s::text[], %s::integer[], %s::text[], %s::timestamptz[])
+                    AS requested(editor_id, revision, digest, created_at)
+                JOIN problem_bank.problems p
+                    ON p.editor_id = requested.editor_id AND p.current_revision = requested.revision
+                JOIN problem_bank.revisions r
+                    ON r.editor_id = requested.editor_id AND r.revision = requested.revision
+                    AND r.digest = requested.digest AND r.created_at = requested.created_at
+                """,
+                (
+                    [row["editor_id"] for row in revisions],
+                    [row["revision"] for row in revisions],
+                    [row["digest"] for row in revisions],
+                    [row["created_at"] for row in revisions],
+                ),
+            )
+            rows = cur.fetchall()
+        if len(rows) != len(revisions):
+            raise ValueError("The problem bank changed during sync. Run the sync again.")
+        return {row["editor_id"]: json.loads(row["artifacts"]) for row in rows}
+
     def all_current_for_sync(self):
         with self.connection() as conn:
             with conn.cursor() as cur:

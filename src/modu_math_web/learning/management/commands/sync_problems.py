@@ -5,6 +5,7 @@ import logging
 import os
 import time
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -35,6 +36,12 @@ def _unique_strings(values: list[Any]) -> list[str]:
     return list(
         dict.fromkeys(str(value).strip() for value in values if str(value).strip())
     )
+
+
+def _bank_sync_signature(revision, manifest_entry, updated_at):
+    # Include the local update time so edits made outside this command are rechecked.
+    payload = [1, revision, manifest_entry, updated_at.isoformat()]
+    return sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
 class Command(BaseCommand):
@@ -119,13 +126,19 @@ class Command(BaseCommand):
         )
 
         bank_items: dict[str, dict[str, Any]] = {}
+        postgres_bank = None
         if not options.get("no_problem_bank"):
             pg_url = os.environ.get("PROBLEM_BANK_DATABASE_URL")
             bank_path = options.get("problem_bank")
             if pg_url and bank_path is None:
                 from modu_math_web.problem_bank.pg_repository import PostgresRepository
 
-                for item in PostgresRepository(pg_url).all_current_for_sync():
+                postgres_bank = PostgresRepository(pg_url)
+                items = (
+                    postgres_bank.sync_catalog() if bank_only
+                    else postgres_bank.all_current_for_sync()
+                )
+                for item in items:
                     bank_items[item["editor_id"]] = item
             else:
                 if bank_path is None:
@@ -199,23 +212,30 @@ class Command(BaseCommand):
                 if pure.name.endswith(".dsl.py") and pure.name != "problem.dsl.py"
                 else bank_entry["problem_id"]
             )
-            entries.append({
+            entry = {
                 "language": lang,
                 "prefix": prefix,
                 "source_path": rel_source,
                 "parent_rel": pure.parent.as_posix() if str(pure.parent) != "." else lang,
-                "bundle": bank_entry["artifacts"],
                 "updated_at": datetime.fromisoformat(
                     str(bank_entry["created_at"]).replace("Z", "+00:00")
                 ),
-            })
+            }
+            if bank_only:
+                entry["bank_revision"] = bank_entry
+            else:
+                entry["bundle"] = bank_entry["artifacts"]
+            entries.append(entry)
 
         existing_by_key = {}
         publications_by_path = {}
         source_paths = [entry["source_path"] for entry in entries]
         if bank_only:
             prefixes = {entry["prefix"] for entry in entries}
-            existing = Problem.objects.select_related("publication").filter(
+            existing = Problem.objects.select_related("publication").only(
+                "problem_id", "language", "updated_at", "bank_sync_signature",
+                "publication__source_path", "publication__bank_source_present",
+            ).filter(
                 Q(problem_id__in=prefixes) | Q(publication__source_path__in=source_paths)
             )
             for problem in existing:
@@ -224,7 +244,47 @@ class Command(BaseCommand):
                 if publication and publication.source_path:
                     publications_by_path[publication.source_path] = publication
 
-        seen_keys = set()
+            pending = []
+            seen_keys = set()
+            for entry in entries:
+                source_path = entry["source_path"]
+                publication = publications_by_path.get(source_path)
+                key = (
+                    (publication.problem.problem_id, publication.problem.language)
+                    if publication else (entry["prefix"], entry["language"])
+                )
+                if key in seen_keys:
+                    raise CommandError(f"Duplicate problem id {key[0]} ({key[1]}) in Supabase.")
+                seen_keys.add(key)
+                entry["key"] = key
+                previous = existing_by_key.get(key)
+                previous_publication = getattr(previous, "publication", None)
+                if (
+                    not options["dry_run"] and previous
+                    and (
+                        not previous_publication or not previous_publication.source_path
+                        or (
+                            previous_publication.source_path == source_path
+                            and previous_publication.bank_source_present is True
+                        )
+                    )
+                    and previous.bank_sync_signature == _bank_sync_signature(
+                        entry["bank_revision"], manifest_by_id.get(key[0]), previous.updated_at
+                    )
+                ):
+                    unchanged += 1
+                else:
+                    pending.append(entry)
+
+            bundles = (
+                postgres_bank.sync_artifacts([entry["bank_revision"] for entry in pending])
+                if pending else {}
+            )
+            for entry in pending:
+                entry["bundle"] = bundles[entry["bank_revision"]["editor_id"]]
+            entries = pending
+            self.stdout.write(f"Problem bank artifacts fetched: {len(bundles)}")
+
         for entry in entries:
             language = entry["language"]
             prefix = entry["prefix"]
@@ -241,18 +301,18 @@ class Command(BaseCommand):
             semantic = dict(bundle.get("semantic") or {})
             problem_id = prefix
             source_path = entry["source_path"]
-            existing_publication = publications_by_path.get(source_path) if bank_only else (
-                ProblemPublication.objects.filter(source_path=source_path)
-                .select_related("problem")
-                .first()
-            )
-            if existing_publication:
-                problem_id = existing_publication.problem.problem_id
-                language = existing_publication.problem.language
+            if bank_only:
+                problem_id, language = entry["key"]
+            else:
+                existing_publication = (
+                    ProblemPublication.objects.filter(source_path=source_path)
+                    .select_related("problem")
+                    .first()
+                )
+                if existing_publication:
+                    problem_id = existing_publication.problem.problem_id
+                    language = existing_publication.problem.language
             key = (problem_id, language)
-            if bank_only and key in seen_keys:
-                raise CommandError(f"Duplicate problem id {problem_id} ({language}) in Supabase.")
-            seen_keys.add(key)
             semantic["problem_id"] = problem_id
             metadata = (
                 semantic.get("metadata")
@@ -395,44 +455,42 @@ class Command(BaseCommand):
                 updated += int(exists)
                 created += int(not exists)
                 continue
-            previous = existing_by_key.get(key) if bank_only else (
-                Problem.objects.filter(problem_id=problem_id, language=language)
-                .select_related("publication")
-                .first()
-            )
-            previous_publication = (
-                getattr(previous, "publication", None) if previous else None
-            )
-            if (
-                previous_publication
-                and previous_publication.source_path
-                and previous_publication.source_path != source_path
-            ):
-                raise CommandError(
-                    f"Problem id collision: {problem_id} ({source_path}). Existing source is {previous_publication.source_path}."
-                )
-            if bank_only and previous and all(
-                getattr(previous, field) == value for field, value in defaults.items()
-            ):
-                if previous_publication and previous_publication.source_path == source_path:
-                    if previous_publication.bank_source_present is not True:
-                        ProblemPublication.objects.filter(pk=previous_publication.pk).update(
-                            bank_source_present=True
-                        )
-                unchanged += 1
-                continue
             # Commit each problem before reading/rendering the next one. A
             # catalog-wide transaction holds row locks for the entire import
             # and blocks editor builds until their HTTP workers time out.
             with transaction.atomic():
-                problem, was_created = Problem.objects.update_or_create(
-                    problem_id=problem_id,
-                    language=language,
-                    defaults=defaults,
+                previous = Problem.objects.select_for_update().filter(
+                    problem_id=problem_id, language=language
+                ).first()
+                previous_publication = getattr(previous, "publication", None) if previous else None
+                if (
+                    previous_publication
+                    and previous_publication.source_path
+                    and previous_publication.source_path != source_path
+                ):
+                    raise CommandError(
+                        f"Problem id collision: {problem_id} ({source_path}). Existing source is {previous_publication.source_path}."
+                    )
+                original = existing_by_key.get(key)
+                if bank_only and previous and (
+                    original is None or previous.updated_at != original.updated_at
+                    or previous.bank_sync_signature != original.bank_sync_signature
+                ):
+                    raise CommandError(f"Problem {problem_id} changed during sync. Run the sync again.")
+
+                unchanged_content = bank_only and previous is not None and all(
+                    getattr(previous, field) == value for field, value in defaults.items()
                 )
-                updated += int(not was_created)
+                if unchanged_content:
+                    problem, was_created = previous, False
+                    unchanged += 1
+                else:
+                    problem, was_created = Problem.objects.update_or_create(
+                        problem_id=problem_id, language=language, defaults=defaults
+                    )
+                    updated += int(not was_created)
                 if was_created:
-                    ProblemPublication.objects.create(
+                    previous_publication = ProblemPublication.objects.create(
                         problem=problem,
                         status=options["new_status"],
                         source_path=source_path,
@@ -443,6 +501,11 @@ class Command(BaseCommand):
                     ProblemPublication.objects.filter(pk=previous_publication.pk).exclude(
                         bank_source_present=True
                     ).update(bank_source_present=True)
+                if bank_only:
+                    signature = _bank_sync_signature(
+                        entry["bank_revision"], manifest_by_id.get(problem_id), problem.updated_at
+                    )
+                    Problem.objects.filter(pk=problem.pk).update(bank_sync_signature=signature)
             created += int(was_created)
 
         if bank_only and not options["dry_run"]:

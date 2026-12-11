@@ -72,15 +72,29 @@ def test_supabase_changes_preserve_publication_and_problem_ids(tmp_path, monkeyp
         "problem_id": "sample",
         "language": "ko",
         "source_path": "examples/problems/ko/sample.dsl.py",
+        "revision": 1,
+        "digest": "one",
         "created_at": "2026-12-09T00:00:00+00:00",
         "artifacts": {"semantic": {"answer": {"value": 1}}},
     }]
-    monkeypatch.setattr(PostgresRepository, "all_current_for_sync", lambda _: rows[:])
+    downloads = []
+
+    def catalog(_):
+        return [{key: value for key, value in row.items() if key != "artifacts"} for row in rows]
+
+    def artifacts(_, revisions):
+        downloads.append([(row["editor_id"], row["revision"]) for row in revisions])
+        requested = {row["editor_id"] for row in revisions}
+        return {row["editor_id"]: row["artifacts"] for row in rows if row["editor_id"] in requested}
+
+    monkeypatch.setattr(PostgresRepository, "sync_catalog", catalog)
+    monkeypatch.setattr(PostgresRepository, "sync_artifacts", artifacts)
 
     def sync():
         call_command("sync_problems", root=tmp_path, supabase_only=True, stdout=StringIO())
 
     sync()
+    assert downloads == [[("ko/sample.dsl.py", 1)]]
     problem = Problem.objects.get(problem_id="sample")
     publication = problem.publication
     assert publication.status == "draft"
@@ -92,15 +106,36 @@ def test_supabase_changes_preserve_publication_and_problem_ids(tmp_path, monkeyp
     sync()
     problem.refresh_from_db()
     assert problem.updated_at == updated_at
+    assert len(downloads) == 1
 
-    rows[0]["artifacts"]["semantic"]["answer"]["value"] = 2
+    original_revision = rows[0].copy()
+    rows[0].update(revision=2, digest="two", artifacts={"semantic": {"answer": {"value": 2}}})
+    legacy_problem = Problem.objects.create(problem_id="second")
+    legacy_publication = ProblemPublication.objects.create(problem=legacy_problem)
+    rows.append({
+        **original_revision,
+        "editor_id": "ko/second.dsl.py",
+        "problem_id": "second",
+        "source_path": "examples/problems/ko/second.dsl.py",
+    })
     sync()
     problem.refresh_from_db()
     assert problem.answer == {"value": 2}
     assert public_problems().get().pk == problem.pk
+    assert downloads[-1] == [("ko/sample.dsl.py", 2), ("ko/second.dsl.py", 1)]
+    legacy_publication.refresh_from_db()
+    assert legacy_publication.source_path is None
 
-    removed = rows.pop()
+    rows[0] = original_revision
     sync()
+    problem.refresh_from_db()
+    assert problem.answer == {"value": 1}
+    assert downloads[-1] == [("ko/sample.dsl.py", 1)]
+
+    removed = rows.pop(0)
+    previous_downloads = len(downloads)
+    sync()
+    assert len(downloads) == previous_downloads
     assert not public_problems().exists()
     publication.refresh_from_db()
     assert publication.status == "published"
@@ -108,6 +143,20 @@ def test_supabase_changes_preserve_publication_and_problem_ids(tmp_path, monkeyp
     rows.append(removed)
     sync()
     assert public_problems().get().pk == problem.pk
+    assert downloads[-1] == [("ko/sample.dsl.py", 1)]
+
+    signature = Problem.objects.get(pk=problem.pk).bank_sync_signature
+    rows[-1] = {**removed, "revision": 3, "digest": "three", "artifacts": {"semantic": {"metadata": {"grade": "invalid"}}}}
+    with pytest.raises(ValueError):
+        sync()
+    problem.refresh_from_db()
+    assert problem.bank_sync_signature == signature
+    assert problem.answer == {"value": 1}
+    rows[-1]["artifacts"] = {"semantic": {"answer": {"value": 3}}}
+    sync()
+    problem.refresh_from_db()
+    assert problem.answer == {"value": 3}
+    assert downloads[-2:] == [[("ko/sample.dsl.py", 3)]] * 2
 
 
 @pytest.mark.django_db

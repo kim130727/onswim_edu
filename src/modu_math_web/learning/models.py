@@ -236,6 +236,7 @@ class Problem(models.Model):
     layout_data = models.JSONField(default=dict)
     renderer_data = models.JSONField(default=dict)
     source_updated_at = models.DateTimeField(null=True, blank=True)
+    bank_sync_signature = models.CharField(max_length=64, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
