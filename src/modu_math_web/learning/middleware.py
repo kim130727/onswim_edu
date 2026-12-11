@@ -127,6 +127,10 @@ class EditorAccessMiddleware:
         problem_id = view_kwargs.get("problem_id")
         if not problem_id or not request.path.startswith("/api/editor/"):
             return None
+        if getattr(request.resolver_match, "url_name", None) == "editor-problem-reviews":
+            # The view checks the registered publication and its owner. Bank
+            # publications can exist without a file on the editor server.
+            return None
         user = getattr(request, "user", None)
         if settings.DEBUG and not (user and user.is_authenticated):
             return None

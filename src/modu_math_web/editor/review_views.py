@@ -34,7 +34,7 @@ from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.learning.services.review_content import review_content_version
 from modu_math_web.learning.services.review_store import LATEST_BUILD, ReviewStoreUnavailable, review_store
 
-from .services.problems import resolve_problem_paths
+from .services.problems import resolve_problem_paths, validate_problem_id
 
 
 class IsReviewAdmin(BasePermission):
@@ -72,9 +72,19 @@ def note_value(request):
 
 def author_problem(request, problem_id):
     try:
-        publication = source_publication(resolve_problem_paths(problem_id))
-    except (FileNotFoundError, ValueError) as exc:
+        key = validate_problem_id(problem_id)
+    except ValueError as exc:
         raise NotFound() from exc
+    variants = (key,) if key.endswith(".dsl.py") else (key, f"{key}/problem.dsl.py", f"{key}.dsl.py")
+    matches = list(ProblemPublication.objects.filter(source_path__in=variants).select_related("problem")[:2])
+    if len(matches) > 1:
+        raise NotFound("문항 원본 경로가 중복되어 검토 기록을 확인할 수 없습니다.")
+    publication = matches[0] if matches else None
+    if publication is None:
+        try:
+            publication = source_publication(resolve_problem_paths(key))
+        except (FileNotFoundError, ValueError) as exc:
+            raise NotFound("검토에 연결된 문항이 없습니다.") from exc
     if not publication:
         raise NotFound("검토에 연결된 문항이 없습니다.")
     if not is_admin(request.user) and publication.owner_id != request.user.pk:
@@ -526,11 +536,9 @@ def problem_reviews(request, problem_id, *, db):
                     )
                     _REVIEWER_ID_CACHE[user_email] = reviewer_id
         if reviewer_id is None:
-            db.execute("select id from public.review_reviewers where active = true order by display_name, id limit 1")
-            fallback_reviewer = db.fetchone()
-            if not fallback_reviewer:
-                return Response({"detail": "먼저 [검토 관리]에서 검토자를 1명 이상 등록해 주세요."}, status=409)
-            reviewer_id = fallback_reviewer["id"]
+            return Response({
+                "detail": "현재 에디터 계정과 연결된 검토자 계정이 없습니다. [검토 관리]에서 같은 이메일의 검토자 계정을 연결해 주세요.",
+            }, status=409)
 
         db.execute(
             """insert into public.review_assignments
