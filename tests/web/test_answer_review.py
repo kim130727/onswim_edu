@@ -47,7 +47,7 @@ def test_circle_problem_grades_the_choice_values_sent_by_student_preview(tmp_pat
     client = _setup_django(tmp_path)
     from django.conf import settings
 
-    root = Path(__file__).resolve().parents[2] / "examples" / "problems"
+    root = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "problems"
     source = next(root.rglob("*008636.dsl.py"))
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
@@ -71,7 +71,7 @@ def test_line_problem_hides_legacy_panel_punctuation_and_grades_slot_ids(tmp_pat
     client = _setup_django(tmp_path)
     from django.conf import settings
 
-    root = Path(__file__).resolve().parents[2] / "examples" / "problems"
+    root = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "problems"
     source = next(root.rglob("*008974.dsl.py"))
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
@@ -98,7 +98,7 @@ def test_two_rays_use_the_same_visible_canvas_and_viewport(tmp_path):
     client = _setup_django(tmp_path)
     from django.conf import settings
 
-    root = Path(__file__).resolve().parents[2] / "examples" / "problems"
+    root = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "problems"
     source = next(root.rglob("*008977.dsl.py"))
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
@@ -127,7 +127,7 @@ def test_division_choices_stay_inside_diagram_cards_after_build(tmp_path):
     client = _setup_django(tmp_path)
     from django.conf import settings
 
-    root = Path(__file__).resolve().parents[2] / "examples" / "problems"
+    root = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "problems"
     source = next(root.rglob("*009137.dsl.py"))
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
@@ -160,7 +160,7 @@ def test_route_problem_saved_canvas_choice_reaches_student_grader(tmp_path):
     client = _setup_django(tmp_path)
     from django.conf import settings
 
-    root = Path(__file__).resolve().parents[2] / "examples" / "problems"
+    root = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "problems"
     source = next(root.rglob("P3_1_01_00040_07646.dsl.py"))
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
@@ -239,7 +239,7 @@ def test_review_save_build_reopen_is_persistent(tmp_path, mode):
 
 def test_8631_marker_and_value_form_five_choices():
     from modu_math_web.editor.services.content_store import paths_for, read_content
-    content = read_content(paths_for(Path('examples/problems'), 'ko/S3_elem_3_008631.dsl.py'))
+    content = read_content(paths_for(Path('tests/fixtures/problems'), 'ko/S3_elem_3_008631.dsl.py'))
     layout, semantic = content['layout'], content['semantic']
     original = deepcopy((layout, semantic))
     result, updated, _ = structure_presentation(layout, semantic)
@@ -303,7 +303,7 @@ def test_saved_canvas_answer_order_is_used_by_the_student_preview(tmp_path):
     client = _setup_django(tmp_path)
     from django.conf import settings
 
-    root = Path(__file__).resolve().parents[2] / "examples" / "problems"
+    root = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "problems"
     source = next(root.rglob("P3_1_01_00040_15472.dsl.py"))
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative

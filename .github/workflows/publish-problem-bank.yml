@@ -9,6 +9,10 @@ on:
         description: Rebuild both sites even if the published content matches
         type: boolean
         default: false
+      editor_save:
+        description: Process changes requested by an editor save
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,19 +43,44 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install .
-      - name: Sync and export
+      - name: Restore last successful export
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/problem-bank-cache
+          key: problem-bank-export-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: problem-bank-export-${{ github.sha }}-
+      - name: Check for pending changes
+        id: pending
         env:
           DATABASE_URL: ${{ secrets.PROBLEM_PUBLICATION_DATABASE_URL }}
           PROBLEM_BANK_DATABASE_URL: ${{ secrets.PROBLEM_BANK_DATABASE_URL }}
+          MANUAL_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.editor_save }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          : "${DATABASE_URL:?}" "${PROBLEM_BANK_DATABASE_URL:?}"
+          cache="$RUNNER_TEMP/problem-bank-cache"
+          mkdir -p "$cache"
+          fingerprint=$(python manage.py problem_bank_publication_fingerprint)
+          printf '%s\n' "$fingerprint" > "$RUNNER_TEMP/problem-bank-pending"
+          if [[ "$MANUAL_RUN" == true || "$FORCE" == true || ! -f "$cache/published" || "$fingerprint" != "$(cat "$cache/published")" ]]; then
+            echo 'needed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sync the live app
+        if: steps.pending.outputs.needed == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.PROBLEM_PUBLICATION_DATABASE_URL }}
+          PROBLEM_BANK_DATABASE_URL: ${{ secrets.PROBLEM_BANK_DATABASE_URL }}
+        run: |
+          python manage.py migrate --check
+          python manage.py sync_problems --supabase-only
+      - name: Export the review app
+        if: steps.pending.outputs.needed == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.PROBLEM_PUBLICATION_DATABASE_URL }}
           REVIEW_DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          : "${DATABASE_URL:?}" "${PROBLEM_BANK_DATABASE_URL:?}"
-          : "${VERCEL_TOKEN:?}" "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}"
           : "${CLOUDFLARE_API_TOKEN:?}" "${CLOUDFLARE_ACCOUNT_ID:?}"
           case "$WORKERS_REVIEW_MODE" in
             true) : "${REVIEW_DATABASE_URL:?}" "${VITE_REVIEW_SUPABASE_URL:?}" "${VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY:?}" ;;
@@ -63,12 +92,12 @@ jobs:
             false) : "${VERCEL_API_BASE_URL:?}" ;;
             *) echo "Set VERCEL_STATIC_MODE to true or false"; exit 1 ;;
           esac
-          python manage.py migrate --check
-          python manage.py sync_problems --supabase-only
           # Start with a fresh directory so removed problems have no stale detail JSON.
-          mv apps/mobile/public/static-data "$RUNNER_TEMP/previous-static-data"
-          python manage.py export_static_app_data --review-build "bank-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          rm -rf apps/mobile/public/static-data
+          python manage.py export_static_app_data --review-build "bank-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --cache-dir "$RUNNER_TEMP/problem-bank-cache/details"
       - name: Check published versions
+        if: steps.pending.outputs.needed == 'true'
         id: release
         env:
           FORCE: ${{ inputs.force }}
@@ -92,7 +121,7 @@ jobs:
           npm --prefix apps/mobile run build
           npx --yes wrangler@4 deploy
       - name: Verify and register the Cloudflare review build
-        if: vars.WORKERS_REVIEW_MODE == 'true'
+        if: steps.pending.outputs.needed == 'true' && vars.WORKERS_REVIEW_MODE == 'true'
         env:
           REVIEW_DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
           REVIEW_APP_URL: https://onswim-edu.kim130727.workers.dev
@@ -108,6 +137,7 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VERCEL_API_BASE_URL }}
           VITE_TEST_REVIEW_MODE: 'false'
         run: |
+          : "${VERCEL_TOKEN:?}" "${VERCEL_ORG_ID:?}" "${VERCEL_PROJECT_ID:?}"
           npm --prefix apps/mobile run build
           mkdir -p .vercel/output
           mv apps/mobile/dist .vercel/output/static
@@ -122,3 +152,12 @@ jobs:
           }
           JSON
           npx --yes vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+      - name: Record successful publication
+        if: steps.pending.outputs.needed == 'true'
+        run: cp "$RUNNER_TEMP/problem-bank-pending" "$RUNNER_TEMP/problem-bank-cache/published"
+      - name: Save successful export
+        if: steps.pending.outputs.needed == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/problem-bank-cache
+          key: problem-bank-export-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}

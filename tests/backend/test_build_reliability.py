@@ -14,6 +14,51 @@ from modu_math_web.learning.services.problem_access import public_problems
 from modu_math_web.problem_bank.pg_repository import PostgresRepository
 
 
+@pytest.mark.django_db
+def test_static_review_export_only_renders_changed_public_problems(tmp_path):
+    cache = tmp_path / "cache"
+    first = Problem.objects.create(problem_id="first", language="ko", answer={"value": 1})
+    second = Problem.objects.create(problem_id="second", language="ko")
+    for problem in (first, second):
+        ProblemPublication.objects.create(problem=problem, status="published", visibility="public")
+
+    def export(build_id):
+        output = tmp_path / build_id
+        stdout = StringIO()
+        with connection.execute_wrapper(check_sql):
+            call_command("export_static_app_data", review_build=build_id, output=output, cache_dir=cache, stdout=stdout)
+        return output, stdout.getvalue()
+
+    payload_loads = []
+
+    def check_sql(execute, sql, params, many, context):
+        if '"learning_problem"."renderer_data"' in sql:
+            payload_loads.append(params)
+        return execute(sql, params, many, context)
+
+    before, log = export("first-build")
+    assert "2 rendered" in log
+    payload_loads.clear()
+
+    unchanged, log = export("second-build")
+    assert "0 rendered" in log
+    assert not payload_loads
+    old_detail = json.loads((before / "problems" / f"{first.pk}.json").read_bytes())
+    reused_detail = json.loads((unchanged / "problems" / f"{first.pk}.json").read_bytes())
+    assert reused_detail == {**old_detail, "_review_build_id": "second-build"}
+
+    first.answer = {"value": 2}
+    first.save()
+    second.publication.visibility = "private"
+    second.publication.save()
+    changed, log = export("third-build")
+    assert "1 rendered" in log
+    new_detail = json.loads((changed / "problems" / f"{first.pk}.json").read_bytes())
+    assert new_detail["_answer"] == {"value": 2}
+    assert new_detail["_review_version"] != old_detail["_review_version"]
+    assert not (changed / "problems" / f"{second.pk}.json").exists()
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("dry_run", [False, True])
 def test_import_releases_locks_before_reading_next_problem(tmp_path, monkeypatch, dry_run):

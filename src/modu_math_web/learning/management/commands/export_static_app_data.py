@@ -21,11 +21,28 @@ from modu_math_web.learning.services.assignments import student_problem
 from modu_math_web.learning.services.review_content import BUILD_ID_PATTERN, review_content_version
 
 
+def read_export_cache(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def export_key(updated_at, publication_updated_at, owner):
+    return [
+        updated_at.isoformat(),
+        publication_updated_at.isoformat() if publication_updated_at else None,
+        owner,
+    ]
+
+
 class Command(BaseCommand):
     help = "Export published public problems into static JSON files for apps/mobile."
 
     def add_arguments(self, parser):
         parser.add_argument("--review-build", help="Include a manifest for this Cloudflare build ID.")
+        parser.add_argument("--cache-dir", type=Path, help="Reuse unchanged public problem exports.")
         parser.add_argument(
             "--output",
             type=Path,
@@ -38,6 +55,12 @@ class Command(BaseCommand):
         if build_id is not None and not BUILD_ID_PATTERN.fullmatch(build_id):
             raise CommandError("Invalid Cloudflare review build ID.")
         output_dir: Path = options["output"].resolve()
+        cache_dir = options["cache_dir"]
+        versions = {}
+        if cache_dir:
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            versions = read_export_cache(cache_dir / "versions.json")
+        next_versions = {}
         manifest_items = []
         problems_dir = output_dir / "problems"
         problems_dir.mkdir(parents=True, exist_ok=True)
@@ -52,6 +75,7 @@ class Command(BaseCommand):
             languages = ["ko"]
 
         total_exported = 0
+        rendered = 0
         for lang in languages:
             lang_qs = base_qs.filter(language=lang)
             catalog = practice_catalog(lang_qs, AnonymousUser())
@@ -68,42 +92,76 @@ class Command(BaseCommand):
             )
 
             list_items = []
-            for problem in lang_qs:
-                serialized_list = ProblemListSerializer(problem).data
-                cat = category_key(problem.catalog_data or {})
+            if cache_dir:
+                summaries = list(lang_qs.values_list(
+                    "pk", "updated_at", "publication__updated_at", "publication__owner__username", "catalog_data",
+                ))
+                cached = {}
+                for pk, updated_at, publication_updated_at, owner, _ in summaries:
+                    if versions.get(str(pk)) == export_key(updated_at, publication_updated_at, owner):
+                        payload = read_export_cache(cache_dir / f"{pk}.json")
+                        if payload.get("id") == pk and "_answer" in payload:
+                            cached[pk] = payload
+                changed = lang_qs.in_bulk(pk for pk, *_ in summaries if pk not in cached)
+            else:
+                changed = {problem.pk: problem for problem in lang_qs}
+                summaries = [(pk, None, None, None, problem.catalog_data) for pk, problem in changed.items()]
+                cached = {}
+
+            for pk, updated_at, publication_updated_at, owner, catalog_data in summaries:
+                student_payload = cached.get(pk)
+                if student_payload is not None:
+                    next_versions[str(pk)] = export_key(updated_at, publication_updated_at, owner)
+                else:
+                    problem = changed.get(pk)
+                    if problem is None:
+                        continue
+                    student_payload = {
+                        **ProblemListSerializer(problem).data,
+                        **freeze_images(student_problem(problem), problem),
+                        "_answer": problem.answer,
+                    }
+                    rendered += 1
+                    if cache_dir:
+                        publication = problem.publication
+                        next_versions[str(pk)] = export_key(
+                            problem.updated_at, publication.updated_at,
+                            publication.owner.username if publication.owner_id else None,
+                        )
+                        (cache_dir / f"{pk}.json").write_text(
+                            json.dumps(student_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8",
+                        )
+
+                cat = category_key(catalog_data or {})
+                problem_id = student_payload["problem_id"]
                 list_items.append(
                     {
-                        "id": problem.pk,
-                        "problem_id": problem.problem_id,
-                        "title": serialized_list.get("title") or problem.problem_id,
-                        "owner_name": serialized_list.get("owner_name") or "",
-                        "grade": problem.grade,
+                        "id": pk,
+                        "problem_id": problem_id,
+                        "title": student_payload.get("title") or problem_id,
+                        "owner_name": student_payload.get("owner_name") or "",
+                        "grade": student_payload["grade"],
                         "category": cat,
-                        "unit_category": unit_category(problem.catalog_data or {}, problem.problem_id),
-                        "problem_type": serialized_list["problem_type"],
-                        "topic": serialized_list["topic"],
-                        "sub_unit": serialized_list["sub_unit"],
+                        "unit_category": unit_category(catalog_data or {}, problem_id),
+                        "problem_type": student_payload["problem_type"],
+                        "topic": student_payload["topic"],
+                        "sub_unit": student_payload["sub_unit"],
                     }
                 )
-                student_payload = {
-                    **serialized_list,
-                    **freeze_images(student_problem(problem), problem),
-                    "_answer": problem.answer,
-                }
                 if build_id:
-                    version = review_content_version(student_payload, problem.answer)
+                    version = review_content_version(student_payload, student_payload["_answer"])
                     student_payload["_review_version"] = version
                     student_payload["_review_build_id"] = build_id
                     manifest_items.append({
-                        "problem_key": problem.problem_id,
+                        "problem_key": problem_id,
                         "language": lang,
                         "version": version,
-                        "static_id": problem.pk,
-                        "title": serialized_list.get("title") or problem.problem_id,
-                        "grade": str(problem.grade) if problem.grade is not None else None,
+                        "static_id": pk,
+                        "title": student_payload.get("title") or problem_id,
+                        "grade": str(student_payload["grade"]) if student_payload["grade"] is not None else None,
                         "category": cat,
                     })
-                (problems_dir / f"{problem.pk}.json").write_text(
+                (problems_dir / f"{pk}.json").write_text(
                     json.dumps(
                         student_payload,
                         ensure_ascii=False,
@@ -127,8 +185,15 @@ class Command(BaseCommand):
         elif manifest_path.exists():
             manifest_path.unlink()
 
+        if cache_dir:
+            for path in cache_dir.glob("*.json"):
+                if path.stem.isdecimal() and path.stem not in next_versions:
+                    path.unlink()
+            (cache_dir / "versions.json").write_text(json.dumps(next_versions), encoding="utf-8")
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Exported {total_exported} public problems across {languages} to {output_dir}"
+                f" ({rendered} rendered from the database)"
             )
         )

@@ -231,8 +231,8 @@ class SyncProblemsTests(TestCase):
     def test_sync_imports_existing_contracts_without_modifying_them(self):
         from django.conf import settings
 
-        root = settings.BASE_DIR / "examples" / "problems"
-        catalog_path = next((settings.BASE_DIR / "locales" / "uk").glob("*.json"))
+        root = settings.BASE_DIR / "tests" / "fixtures" / "problems"
+        catalog_path = settings.BASE_DIR / "locales" / "uk" / "S3_elem_3_008631.json"
         source_path = root / "ko" / (catalog_path.stem + ".dsl.py")
         if not source_path.is_file():
             source_path = next((root / "ko").rglob(catalog_path.stem + ".dsl.py"))

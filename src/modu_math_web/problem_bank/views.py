@@ -33,6 +33,7 @@ from .editor_core import (
     candidate,
     validate,
 )
+from .publish import request_publication
 from .repository import Conflict, Repository, digest
 
 logger = logging.getLogger(__name__)
@@ -375,6 +376,8 @@ def editor_create(request):
             artifacts=artifacts,
             dsl_source=dsl_source,
         )
+        if os.environ.get("PROBLEM_BANK_DATABASE_URL"):
+            request_publication()
         return reply(editor_detail(repo, created, None), 201)
     except Exception as exc:
         return failure(exc)
@@ -389,6 +392,11 @@ def editor(request, problem_id, operation="detail"):
         repo = repository()
         editor_id, paths = _safe_resolve_paths(problem_id)
         current = repo.get(editor_id)
+
+        def publish_if_changed(saved):
+            if saved["revision"] != current["revision"] and os.environ.get("PROBLEM_BANK_DATABASE_URL"):
+                request_publication()
+
         if operation == "detail" and request.method == "GET":
             return reply(editor_detail(repo, current, paths))
         if operation == "student-preview":
@@ -436,12 +444,14 @@ def editor(request, problem_id, operation="detail"):
                 "editor",
                 "Editor layout update",
             )
+            publish_if_changed(saved)
             return reply(
                 {**editor_detail(repo, saved, paths), "ok": True, "applied": applied}
             )
         if operation == "answer-review" and request.method == "POST":
             data = from_request(request)
             saved = apply_answer_review(repo, editor_id, data.get("review", {}))
+            publish_if_changed(saved)
             return reply(
                 {
                     **editor_detail(repo, saved, paths),
@@ -452,6 +462,7 @@ def editor(request, problem_id, operation="detail"):
         if operation == "tutor-flow" and request.method == "POST":
             data = from_request(request)
             saved = apply_tutor_flow(repo, editor_id, data.get("tutor_flow", []))
+            publish_if_changed(saved)
             return reply(
                 {
                     **editor_detail(repo, saved, paths),
@@ -465,6 +476,7 @@ def editor(request, problem_id, operation="detail"):
             data = from_request(request)
             target_rev = int(data["revision"])
             switched = repo.checkout_revision(editor_id, target_rev)
+            publish_if_changed(switched)
             return reply(editor_detail(repo, switched, paths))
         raise ValueError("Unsupported editor action")
     except Exception as exc:

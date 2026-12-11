@@ -52,6 +52,9 @@ def main():
     force = os.environ.get("FORCE") == "true"
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         for target in ("workers", "vercel"):
+            if target == "vercel" and not force and os.environ.get("VERCEL_STATIC_MODE") == "false":
+                print("vercel=false", file=output)
+                continue
             deployed = deployed_release(os.environ[f"{target.upper()}_URL"])
             deployed_id = deployed.get("build_id")
             valid_id = isinstance(deployed_id, str) and re.fullmatch(r"bank-[0-9]+-[0-9]+", deployed_id)

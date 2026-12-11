@@ -185,6 +185,20 @@ class PostgresRepository:
                     for row in cur.fetchall()
                 ]
 
+    def publication_fingerprint(self) -> str:
+        with self.connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT md5(COALESCE(jsonb_agg(to_jsonb(p) || jsonb_build_object(
+                    'digest', r.digest, 'created_at', r.created_at
+                ) ORDER BY p.editor_id)::text, '[]')) AS fingerprint
+                FROM problem_bank.problems p
+                LEFT JOIN problem_bank.revisions r ON r.editor_id = p.editor_id
+                    AND r.revision = p.current_revision
+                """
+            )
+            return cur.fetchone()["fingerprint"]
+
     def sync_catalog(self):
         with self.connection() as conn, conn.cursor() as cur:
             cur.execute(

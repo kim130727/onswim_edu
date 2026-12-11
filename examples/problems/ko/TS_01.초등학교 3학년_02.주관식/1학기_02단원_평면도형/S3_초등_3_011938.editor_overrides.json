@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "deleted_slots": [
-    "slot.answer.paren_left",
-    "slot.answer.paren_right"
-  ]
-}

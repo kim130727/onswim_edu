@@ -1,6 +1,7 @@
 ﻿import json
 from pathlib import Path
 import sqlite3
+from unittest.mock import Mock
 
 import pytest
 
@@ -12,7 +13,47 @@ from modu_math_web.problem_bank.interchange import logical_export, logical_impor
 from modu_math_web.problem_bank.repository import Conflict, Repository, digest, encode
 
 ROOT = Path(__file__).resolve().parents[2]
-PROBLEM_ROOT = ROOT / "examples/problems"
+PROBLEM_ROOT = ROOT / "tests/fixtures/problems"
+
+
+def test_postgres_editor_queues_publication_only_when_revision_changes(monkeypatch):
+    from django.test import RequestFactory
+
+    from modu_math_web.problem_bank import views
+
+    repo = Mock()
+    repo.get.return_value = {"revision": 1}
+    repo.checkout_revision.side_effect = lambda editor_id, revision: {"revision": revision}
+    monkeypatch.setenv("PROBLEM_BANK_DATABASE_URL", "postgresql://fixture")
+    monkeypatch.setattr(views, "editor_enabled", lambda request: True)
+    monkeypatch.setattr(views, "repository", lambda: repo)
+    monkeypatch.setattr(views, "_safe_resolve_paths", lambda problem_id: (problem_id, None))
+    monkeypatch.setattr(views, "editor_detail", lambda repo, saved, paths: saved)
+    dispatch = Mock()
+    monkeypatch.setattr(views, "request_publication", dispatch)
+
+    for revision in (1, 2):
+        request = RequestFactory().post("/", {"revision": revision}, content_type="application/json")
+        response = views.editor(request, "ko/sample.dsl.py", "checkout-revision")
+        assert response.status_code == 200
+        assert dispatch.call_count == revision - 1
+
+
+def test_publication_dispatch_failure_does_not_fail_the_editor_save(monkeypatch, caplog):
+    from http.client import RemoteDisconnected
+
+    from modu_math_web.problem_bank import publish
+
+    def disconnected(request, *, timeout):
+        assert request.get_method() == "POST"
+        assert json.loads(request.data) == {"ref": "main", "inputs": {"editor_save": True}}
+        raise RemoteDisconnected
+
+    monkeypatch.setenv("PROBLEM_BANK_PUBLISH_TOKEN", "test-only-token")
+    monkeypatch.setattr(publish, "urlopen", disconnected)
+    publish.request_publication()
+    assert "publication dispatch failed" in caplog.text
+    assert "test-only-token" not in caplog.text
 
 
 def test_trial_review_requests_use_read_only_transactions(monkeypatch):
@@ -75,7 +116,7 @@ def trial(tmp_path):
     repo = Repository(tmp_path / "trial.sqlite", initialize=True)
     raw = encode(artifacts)
     original = source.read_bytes()
-    source_path = source.relative_to(ROOT).as_posix()
+    source_path = f"examples/problems/{path}"
     with repo.connection(write=True) as db:
         db.execute(
             "INSERT INTO problems VALUES (?,?,?,?,?,?,?)",

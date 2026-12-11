@@ -5,6 +5,7 @@ import mimetypes
 import os
 from typing import Any
 
+from django.db import transaction
 from django.http import FileResponse, HttpResponse
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.http import require_GET, require_POST
@@ -12,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin
+from modu_math_web.problem_bank.publish import request_publication
 
 from .services.build import build_with_artifacts
 from .services.dsl_patch import DslPatchError, apply_layout_patches, save_tutor_renderer_flow
@@ -58,7 +60,8 @@ def problem_publication(request, problem_id):
 
     from modu_math_web.problem_bank.views import _safe_resolve_paths, editor_enabled, repository
 
-    if os.environ.get("PROBLEM_BANK_DATABASE_URL") and editor_enabled(request):
+    bank_editor = bool(os.environ.get("PROBLEM_BANK_DATABASE_URL")) and editor_enabled(request)
+    if bank_editor:
         from modu_math_web.learning.models import ProblemPublication
         from modu_math_web.learning.services.problem_access import can_edit
 
@@ -81,6 +84,8 @@ def problem_publication(request, problem_id):
         serializer = PublicationSerializer(publication, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save(updated_by=request.user)
+        if bank_editor:
+            transaction.on_commit(request_publication)
     return Response({"id": publication.problem_id, **PublicationSerializer(publication).data})
 
 

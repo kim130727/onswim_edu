@@ -33,6 +33,8 @@ services:
       MODU_PROBLEMS_ROOT: /app/examples/problems
       MODU_PROBLEM_BANK_DB: /app/data/problem-bank/master.sqlite
       PROBLEM_BANK_DATABASE_URL: ${PROBLEM_BANK_DATABASE_URL:-}
+      PROBLEM_BANK_PUBLISH_TOKEN: ${PROBLEM_BANK_PUBLISH_TOKEN:-}
+      PROBLEM_BANK_SYNC_INTERVAL: ${PROBLEM_BANK_SYNC_INTERVAL:-}
       MODU_STUDENT_STATIC_ROOT: /app/student-static
       REVIEW_DATABASE_URL: ${REVIEW_DATABASE_URL:-}
       REVIEW_SUPABASE_URL: ${REVIEW_SUPABASE_URL:-}
@@ -44,7 +46,11 @@ services:
       - |
         python manage.py migrate
         if [ -n "$$PROBLEM_BANK_DATABASE_URL" ]; then
-          python manage.py sync_problems --supabase-only --watch 60 &
+          set -- --supabase-only
+          if [ -n "$$PROBLEM_BANK_SYNC_INTERVAL" ]; then
+            set -- "$$@" --watch "$$PROBLEM_BANK_SYNC_INTERVAL"
+          fi
+          python manage.py sync_problems "$$@" &
         else
           python manage.py sync_problems --new-status published --new-visibility public &
         fi
