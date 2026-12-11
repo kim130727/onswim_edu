@@ -185,6 +185,22 @@ def test_studio_refuses_existing_problem_bank_file(tmp_path):
     assert path.read_bytes() == original
 
 
+def test_sqlite_backup_reopens_verified_revisions_without_overwriting_existing_file(tmp_path, problem):
+    source = tmp_path / "studio.sqlite3"
+    backup = tmp_path / "backup.sqlite3"
+    store = StudioRevisionStore(source, initialize=True)
+    root = store.seed_approved(EDITOR_ID, problem, actor="admin", reason="Baseline")
+    committed = commit(store, root, edit(problem, 20))
+    call_command("backup_studio_store", studio_db=source, output=backup)
+    copy = StudioRevisionStore(backup)
+    assert copy.get_approved(EDITOR_ID) == (root, problem)
+    assert copy.get_revision(EDITOR_ID, committed) == edit(problem, 20)
+    before = backup.read_bytes()
+    with pytest.raises(CommandError, match="already exists"):
+        call_command("backup_studio_store", studio_db=source, output=backup)
+    assert backup.read_bytes() == before
+
+
 @pytest.mark.django_db
 def test_release_build_projects_only_approved_revisions_and_can_replay_old_release(tmp_path, problem):
     studio_db = tmp_path / "studio.sqlite3"

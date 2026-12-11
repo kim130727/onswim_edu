@@ -63,7 +63,7 @@ import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioStoragePanel } from "./StudioStoragePanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
-import { loadStudioCapabilities, type StudioChanges, type StudioDraft } from "../api/studioApi";
+import { loadStudioCapabilities, saveStudioDraft, type StudioChanges, type StudioDraft } from "../api/studioApi";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
 import { MultiplicationModal } from "./MultiplicationModal";
@@ -185,6 +185,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
   const [studioNotice, setStudioNotice] = useState("");
+  const studioDraftRef = useRef<StudioDraft | null>(null);
+  const studioAutosaveRef = useRef<() => Promise<void>>(async () => undefined);
+  const studioAutosaveBusy = useRef(false);
+  const studioAutosaveFailed = useRef(false);
   useEffect(() => () => setStudioDraftProblem(null), []);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
@@ -394,6 +398,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           canvas_presentation: detail.canvas_presentation,
         });
         setStudioDraftProblem(null);
+        studioDraftRef.current = null;
         setStudioEditingVersion(null);
         setCompactPanel(panel => panel === "explorer" ? null : panel);
         setBankRevision(detail.bank_revision ?? null);
@@ -2061,6 +2066,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     if (needsPreviewBuild && !window.confirm("저장하지 않은 변경을 버리고 저장된 Studio 초안을 열까요?")) return;
     const detail = studioDetail(draft);
     setStudioDraftProblem(selectedProblemId);
+    studioDraftRef.current = draft;
+    studioAutosaveFailed.current = false;
     setStudioEditingVersion(draft.version);
     setStudioNotice("");
     setProblem(problemDetailToCanonicalProblem(detail), "Studio 초안을 열었습니다.", draft.artifacts);
@@ -2071,6 +2078,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       const detail = await loadProblem(selectedProblemId);
       setProblem(problemDetailToCanonicalProblem(detail), "편집 원본으로 돌아왔습니다.", detail);
       setStudioDraftProblem(null);
+      studioDraftRef.current = null;
       setStudioEditingVersion(null);
     } catch (error) {
       setMessage(String(error));
@@ -2084,10 +2092,45 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     builtDocumentRef.current = problemJsonToEditorDocument(baseline);
     setDraftReview(value => value === changes.answer_review ? null : value);
     setDraftTutorFlow(value => value === changes.tutor_flow ? null : value);
+    studioDraftRef.current = draft;
+    studioAutosaveFailed.current = false;
     setStudioEditingVersion(draft.version);
     setStudioNotice("");
     setSaveStatus("saved");
   };
+  const studioChanges = (): StudioChanges => ({
+    patches: problemJsonToLayoutPatches(baseProblemJson, editorDocumentToProblemJson(document, baseProblemJson)),
+    ...(draftReview ? { answer_review: draftReview } : {}),
+    ...(draftTutorFlow ? { tutor_flow: draftTutorFlow } : {}),
+  });
+  studioAutosaveRef.current = async () => {
+    const draft = studioDraftRef.current;
+    if (!draft || studioAutosaveBusy.current || studioAutosaveFailed.current) return;
+    const changes = studioChanges();
+    if (!changes.patches.length && !changes.answer_review && !changes.tutor_flow) return;
+    studioAutosaveBusy.current = true;
+    try {
+      const saved = await saveStudioDraft(selectedProblemId, {
+        draft, approved_revision: draft.parent_revision, approved: draft.artifacts,
+      }, changes);
+      if (studioDraftRef.current?.version === draft.version) {
+        markStudioDraftSaved(saved, changes);
+        setStudioNotice("Studio 초안이 자동 저장됐습니다.");
+      }
+    } catch (error) {
+      if (studioDraftRef.current?.version === draft.version) {
+        studioAutosaveFailed.current = true;
+        setStudioNotice(`Studio 초안 자동 저장을 확인하지 못했습니다. ${String(error)}`);
+      }
+    } finally {
+      studioAutosaveBusy.current = false;
+    }
+  };
+  useEffect(() => {
+    if (studioEditingVersion === null) return;
+    const timer = window.setInterval(() => void studioAutosaveRef.current(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [studioEditingVersion]);
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
@@ -2123,11 +2166,14 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       <div className="konva-side-content">
         {studioPreview && activeSidePanel === "review" && selectedProblemId !== initialProblem.id && (
           <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId}
-            editingVersion={studioEditingVersion} onResume={resumeStudioDraft} onSaved={markStudioDraftSaved} readChanges={() => ({
-            patches: problemJsonToLayoutPatches(baseProblemJson, editorDocumentToProblemJson(document, baseProblemJson)),
-            ...(draftReview ? { answer_review: draftReview } : {}),
-            ...(draftTutorFlow ? { tutor_flow: draftTutorFlow } : {}),
-          })} />
+            editingVersion={studioEditingVersion} assetsEnabled={Boolean(studioCapabilities?.assets_enabled)}
+            onResume={resumeStudioDraft} onSaved={markStudioDraftSaved} onAttached={draft => {
+              if (studioEditingVersion !== null) {
+                studioDraftRef.current = draft;
+                studioAutosaveFailed.current = false;
+                setStudioEditingVersion(draft.version);
+              }
+            }} readChanges={studioChanges} />
         )}
         {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_decide
           && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}

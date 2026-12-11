@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
 import {
-  commitStudioDraft, loadStudioDraft, loadStudioHistory, rebaseStudioRevision, saveStudioDraft, submitStudioRevision,
+  attachStudioAsset, commitStudioDraft, loadStudioDraft, loadStudioHistory, rebaseStudioRevision, saveStudioDraft, submitStudioRevision,
   type StudioChanges, type StudioDraft, type StudioDraftState, type StudioRevision,
 } from "../api/studioApi";
 import { EditorRequestError } from "../api/editorApi";
 
 const labels = { committed: "확정", submitted: "검토 대기", approved: "승인", rejected: "반려" };
 
-export function StudioRevisionPanel({ editorId, readChanges, editingVersion, onResume, onSaved }: {
+export function StudioRevisionPanel({ editorId, readChanges, editingVersion, assetsEnabled, onResume, onSaved, onAttached }: {
   editorId: string;
   readChanges: () => StudioChanges;
   editingVersion: string | null;
+  assetsEnabled: boolean;
   onResume: (draft: StudioDraft) => void;
   onSaved: (draft: StudioDraft, changes: StudioChanges) => void;
+  onAttached: (draft: StudioDraft) => void;
 }) {
   const [state, setState] = useState<StudioDraftState | null>(null);
   const [history, setHistory] = useState<StudioRevision[]>([]);
@@ -36,7 +38,7 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, onR
       })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
-  }, [editorId, retry]);
+  }, [editorId, editingVersion, retry]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -92,6 +94,31 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, onR
         <label>변경 사유<input value={reason} onChange={event => setReason(event.target.value)} required maxLength={1000} /></label>
         <button disabled={busy || !reason.trim()}>초안 확정</button>
       </form>}
+      {assetsEnabled && state.draft && <details>
+        <summary>초안에 이미지·음원 첨부</summary>
+        {Object.entries(state.draft.artifacts.assets ?? {}).map(([name, asset]) => (
+          <p key={name}>{name} · {asset.visibility === "student" ? "학생 공개 예정" : "편집 전용"}</p>
+        ))}
+        <form onSubmit={event => {
+          event.preventDefault();
+          const version = state.draft?.version;
+          if (!version) return;
+          const form = new FormData(event.currentTarget);
+          form.set("visibility", form.has("student_release") ? "student" : "editor");
+          form.delete("student_release");
+          void run(async () => {
+            const saved = await attachStudioAsset(editorId, version, form);
+            setState({ ...state, draft: saved });
+            onAttached(saved);
+            setMessage("첨부를 초안에 저장했습니다.");
+          });
+        }}>
+          <label>첨부 이름 <input name="name" required maxLength={96} pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,95}" /></label>
+          <label>파일 <input name="file" type="file" accept="image/png,image/jpeg,image/webp,audio/wav,audio/ogg,audio/mpeg" required /></label>
+          <label><input name="student_release" type="checkbox" /> 승인 후 학생용 배포에 포함</label>
+          <button disabled={busy}>초안에 첨부</button>
+        </form>
+      </details>}
       {history.map(item => <article key={item.revision} className="editor-review-record">
         <strong>리비전 {item.revision} · {labels[item.status]}</strong>
         <p>{item.reason}</p>

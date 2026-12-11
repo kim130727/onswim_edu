@@ -1,9 +1,12 @@
 import json
+from base64 import b64decode
 from pathlib import Path
 from sqlite3 import connect
 
 import pytest
 from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
@@ -165,7 +168,9 @@ def test_admin_can_assign_one_problem_to_multiple_editors_and_a_scoped_reviewer(
 
     reviewer_grant = admin.post(assignments, {"user_id": peer_id, "role": "reviewer"}, format="json")
     assert reviewer_grant.status_code == 200
-    assert peer.get("/api/editor/studio/capabilities/").data == {"can_review": True, "can_decide": False}
+    assert peer.get("/api/editor/studio/capabilities/").data == {
+        "can_review": True, "can_decide": False, "assets_enabled": False,
+    }
     assert admin.delete(assignments + f"{editor_grant.data['id']}/").status_code == 204
     assert peer.get(BASE_URL + "draft/").status_code == 404
     assert peer.get(url + "comparison/").data["can_decide"] is False
@@ -266,3 +271,46 @@ def test_translation_stays_independent_and_needs_review_after_source_approval(st
     assert state["current_translation_revision"] == translated_revision
     assert admin.post(path, reviews, format="json").status_code == 409
     assert store.get_approved(translated_id)[0] == translated_revision
+
+
+@pytest.mark.django_db
+def test_studio_deduplicates_assets_and_exports_only_explicit_student_attachments(studio, settings, tmp_path):
+    store, artifacts, approved, _, owner, peer, admin = studio
+    root = tmp_path / "uploads"
+    settings.STUDIO_ASSET_ROOT = str(root)
+    png = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB9sAAAAASUVORK5CYII=")
+    jpeg = b"\xff\xd8\xff\xd9"
+    version = _save(owner, approved, artifacts)
+
+    def upload(current, name, data, visibility=None):
+        fields = {"expected_version": current, "name": name, "file": SimpleUploadedFile(name, data)}
+        if visibility:
+            fields["visibility"] = visibility
+        response = owner.post(BASE_URL + "draft-assets/", fields)
+        assert response.status_code == 201, response.data
+        return response.data
+
+    unchanged = upload(version, "private.png", png)
+    published = upload(unchanged["version"], "student.png", png, "student")
+    private = upload(published["version"], "internal.jpg", jpeg)
+    assets = private["artifacts"]["assets"]
+    assert assets["private.png"]["sha256"] == assets["student.png"]["sha256"]
+    assert assets["private.png"]["visibility"] == "editor"
+    assert len([path for path in root.glob("*/*") if path.is_file()]) == 2
+
+    url, revision = _commit(owner, private["version"])
+    assert peer.get(url + "assets/private.png/").status_code == 404
+    file = owner.get(url + "assets/private.png/")
+    assert file.status_code == 200
+    assert b"".join(file.streaming_content) == png
+    assert owner.post(url + "submit/", format="json").status_code == 200
+    assert admin.post(url + "decision/", {
+        "decision": "approve", "expected_approved": approved, "reason": "Verified",
+    }, format="json").status_code == 200
+
+    output = tmp_path / "review-build"
+    call_command("build_studio_release", studio_db=store.path, output=output, build_id="asset-test")
+    files = list((output / "static-data" / "assets").iterdir())
+    assert [file.name for file in files] == [assets["student.png"]["sha256"]]
+    assert files[0].read_bytes() == png
+    assert store.get_approved(EDITOR_ID)[0] == revision

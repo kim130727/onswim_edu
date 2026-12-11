@@ -1,6 +1,7 @@
 """Stage a Studio release or apply its approved content to a local student database."""
 
 from pathlib import Path, PurePosixPath
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from django.conf import settings
@@ -12,6 +13,7 @@ from modu_math_web.learning.models import ProblemPublication
 from modu_math_web.learning.services.authoring_access import apply_authored_content
 from modu_math_web.learning.services.review_content import BUILD_ID_PATTERN
 from modu_math_web.problem_bank.studio_release import validate_release, write_manifest
+from modu_math_web.problem_bank.studio_assets import StudioAssetStore
 from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
 from modu_math_web.problem_bank.studio_postgres import PostgresStudioRevisionStore
 
@@ -72,6 +74,7 @@ class Command(BaseCommand):
                         problem_pk=[item["static_id"] for item in items],
                         stdout=self.stdout,
                     )
+                    self._export_assets(staged / "static-data" / "assets", approvals)
                     manifest = write_manifest(staged, build_id, items)
                     if apply:
                         staged.rename(destination)
@@ -88,6 +91,25 @@ class Command(BaseCommand):
             f"Prepared Studio release {manifest['build_id']} with {len(items)} approved problems."
             + (" Updated local student data." if apply else " Student database changes were rolled back.")
         ))
+
+    @staticmethod
+    def _export_assets(destination, approvals):
+        recorded = {}
+        for item in approvals:
+            for asset in item["artifacts"].get("assets", {}).values():
+                if asset.get("visibility") != "student":
+                    continue
+                existing = recorded.setdefault(asset["sha256"], asset)
+                if existing != asset:
+                    raise ValueError("Conflicting metadata for an approved Studio asset.")
+        if not recorded:
+            return
+        if not settings.STUDIO_ASSET_ROOT:
+            raise ValueError("Configure local Studio asset storage before building this release.")
+        assets = StudioAssetStore(settings.STUDIO_ASSET_ROOT)
+        destination.mkdir()
+        for checksum, asset in recorded.items():
+            copyfile(assets.verify(asset), destination / checksum)
 
     @staticmethod
     def _project(item, previous):

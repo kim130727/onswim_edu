@@ -28,6 +28,7 @@ SECRET_KEY = os.environ.get("MODU_MATH_WEB_SECRET_KEY", "dev-secret-key")
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() in {"1", "true", "yes"}
 STUDIO_DB_PATH = os.environ.get("MODU_STUDIO_DB", "").strip()
 STUDIO_POSTGRES_URL = os.environ.get("MODU_STUDIO_POSTGRES_URL", "").strip()
+STUDIO_ASSET_ROOT = os.environ.get("MODU_STUDIO_ASSET_ROOT", "").strip()
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")

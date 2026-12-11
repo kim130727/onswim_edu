@@ -2,7 +2,9 @@ import { requestJson, type ProblemDetailResponse, type TutorRendererStep } from 
 import type { AnswerReviewSettings } from "../konva_editor/answerReview";
 import type { StudentProblemContent } from "@modu/student-renderer";
 
-export type StudioArtifacts = Pick<ProblemDetailResponse, "semantic" | "solvable" | "layout" | "renderer">;
+export type StudioArtifacts = Pick<ProblemDetailResponse, "semantic" | "solvable" | "layout" | "renderer"> & {
+  assets?: Record<string, { sha256: string; bytes: number; content_type: string; visibility: "editor" | "student" }>;
+};
 export type StudioChanges = {
   patches: unknown[];
   answer_review?: AnswerReviewSettings;
@@ -45,7 +47,7 @@ export type StudioTranslation = {
 };
 
 export function loadStudioCapabilities(signal?: AbortSignal) {
-  return requestJson<{ can_review: boolean; can_decide: boolean }>("/api/editor/studio/capabilities/", { signal });
+  return requestJson<{ can_review: boolean; can_decide: boolean; assets_enabled: boolean }>("/api/editor/studio/capabilities/", { signal });
 }
 
 export function searchStudioCatalog(filters: URLSearchParams) {
@@ -78,6 +80,11 @@ export function saveStudioDraft(editorId: string, state: StudioDraftState, chang
     parent_revision: state.draft?.parent_revision ?? state.approved_revision,
     expected_version: state.draft?.version ?? null,
   }, "PATCH");
+}
+
+export function attachStudioAsset(editorId: string, version: string, form: FormData) {
+  form.set("expected_version", version);
+  return requestJson<StudioDraft>(`${prefix(editorId)}draft-assets/`, { method: "POST", body: form });
 }
 
 export function loadStudioHistory(editorId: string, signal?: AbortSignal) {

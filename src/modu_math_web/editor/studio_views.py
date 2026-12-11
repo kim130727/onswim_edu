@@ -9,8 +9,9 @@ from django.db import connection, transaction
 from django.db.models import CharField, Q, Value
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce
-from rest_framework import serializers
-from rest_framework.decorators import api_view, permission_classes
+from django.http import FileResponse
+from rest_framework import parsers, serializers
+from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from psycopg import Error as PostgresError
@@ -24,6 +25,7 @@ from modu_math_web.problem_bank.editor_core import (
 from modu_math_web.problem_bank.repository import Conflict, encode
 from modu_math_web.problem_bank.revision_delta import make_delta
 from modu_math_web.problem_bank.studio_merge import StudioMergeConflict, merge_layout_revision
+from modu_math_web.problem_bank.studio_assets import StudioAssetStore
 from modu_math_web.problem_bank.studio_revisions import RevisionIntegrityError, StudioRevisionStore
 from modu_math_web.problem_bank.studio_postgres import PostgresStudioRevisionStore
 
@@ -66,6 +68,17 @@ class Page(serializers.Serializer):
 
 class PreviewQuery(serializers.Serializer):
     approved = serializers.IntegerField(min_value=1)
+
+
+class RetentionQuery(serializers.Serializer):
+    keep_recent = serializers.IntegerField(min_value=1, max_value=1000, default=10)
+
+
+class AssetUpload(serializers.Serializer):
+    name = serializers.RegexField(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$")
+    expected_version = serializers.CharField(max_length=32)
+    file = serializers.FileField()
+    visibility = serializers.ChoiceField(choices=("editor", "student"), default="editor")
 
 
 class PreviewGrade(serializers.Serializer):
@@ -168,7 +181,7 @@ def _run(action, *args, **kwargs):
 
 
 def _bundle(artifacts):
-    return {key: artifacts[key] for key in ("semantic", "solvable", "layout", "renderer") if key in artifacts}
+    return {key: artifacts[key] for key in ("semantic", "solvable", "layout", "renderer", "assets") if key in artifacts}
 
 
 def _draft_response(store, editor_id, author):
@@ -230,6 +243,51 @@ def studio_draft_preview(request, editor_id):
         draft["artifacts"], draft["version"], publication.problem.problem_id,
     )
     return Response({"correct": problem.check_answer(attempt["answer"])} if attempt else content)
+
+
+def _assets():
+    if not settings.STUDIO_ASSET_ROOT:
+        raise NotFound("Local Studio asset storage is disabled.")
+    return StudioAssetStore(settings.STUDIO_ASSET_ROOT)
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+@parser_classes([parsers.MultiPartParser])
+def studio_attach_asset(request, editor_id):
+    store = _store()
+    assets = _assets()
+    editor_id, _, _ = _source(request, editor_id)
+    author = _author(request)
+    values = _values(AssetUpload, request.data)
+    draft = _run(store.get_draft, editor_id, author)
+    if not draft or draft["version"] != values["expected_version"]:
+        raise StudioConflict("The draft changed. Reload it before attaching an asset.")
+    metadata = _run(assets.put, values["file"])
+    metadata["visibility"] = values["visibility"]
+    artifacts = draft["artifacts"]
+    artifacts.setdefault("assets", {})[values["name"]] = metadata
+    version = _run(
+        store.save_draft, editor_id, author, parent_revision=draft["parent_revision"],
+        expected_version=draft["version"], artifacts=artifacts,
+    )
+    return Response({"version": version, "parent_revision": draft["parent_revision"], "artifacts": _bundle(artifacts)}, status=201)
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_revision_asset(request, editor_id, revision, name):
+    store = _store()
+    assets = _assets()
+    editor_id, _, reviewer = _source(request, editor_id, edit=False)
+    _, artifacts = _run(store.revision_for_user, editor_id, revision, author=_author(request), reviewer=reviewer)
+    metadata = artifacts.get("assets", {}).get(name)
+    if not metadata:
+        raise NotFound("The Studio revision does not reference this asset.")
+    path = _run(assets.verify, metadata)
+    response = FileResponse(path.open("rb"), content_type=metadata["content_type"], as_attachment=True, filename=name)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @api_view(["GET", "POST"])
@@ -385,7 +443,7 @@ def studio_capabilities(request):
     reviewer = admin or StudioProblemAssignment.objects.filter(
         user=request.user, role=StudioProblemAssignment.Role.REVIEWER, active=True,
     ).exists()
-    return Response({"can_review": reviewer, "can_decide": admin})
+    return Response({"can_review": reviewer, "can_decide": admin, "assets_enabled": bool(settings.STUDIO_ASSET_ROOT)})
 
 
 @api_view(["GET"])
@@ -433,6 +491,16 @@ def studio_admin_stats(request):
     store = _store()
     _administrator(request)
     return Response(_run(store.storage_summary))
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_retention_preview(request, editor_id):
+    store = _store()
+    _administrator(request)
+    editor_id, _, _ = _source(request, editor_id)
+    values = _values(RetentionQuery, request.query_params)
+    return Response({"editor_id": editor_id, "candidates": _run(store.preview_prune, editor_id, **values)})
 
 
 def _translation_state(store, link):
