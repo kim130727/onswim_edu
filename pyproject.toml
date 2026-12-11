@@ -51,7 +51,7 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.package-data]
 "modu_math.renderer" = ["assets/*.ttf"]
-"modu_math_web.problem_bank" = ["schema.sql"]
+"modu_math_web.problem_bank" = ["schema.sql", "schema_studio.sql"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

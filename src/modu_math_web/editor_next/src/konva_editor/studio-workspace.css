@@ -1,0 +1,14 @@
+.konva-editor .editor-workspace-header .studio-workspace-nav {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.konva-editor .editor-workspace-header .studio-workspace-nav button {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.studio-workspace-nav button:focus-visible {
+  outline: 2px solid var(--mm-color-border-focus);
+  outline-offset: 2px;
+}

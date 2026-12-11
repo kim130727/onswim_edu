@@ -55,6 +55,7 @@ import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/revie
 import { EditorRequestError } from "../api/editorApi";
 import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
+import { isStudioPreview, StudioWorkspaceNav, type StudioWorkspace } from "./StudioWorkspaceNav";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
 import { MultiplicationModal } from "./MultiplicationModal";
@@ -2167,6 +2168,23 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     }
   };
 
+  const studioPreview = isStudioPreview();
+  const studioWorkspace = reviewAdminOpen ? "admin" : activeSidePanel === "review" && !studentPreviewOpen ? "review" : "editor";
+  const selectStudioWorkspace = (workspace: StudioWorkspace) => {
+    if (workspace === "admin" && !canManageReviews) return;
+    setDrawingPreset(null);
+    setStudentPreviewOpen(false);
+    setReviewAdminOpen(workspace === "admin");
+    if (workspace === "review") {
+      setInspectorOpen(true);
+      setActiveSidePanel("review");
+      setCompactPanel("properties");
+    } else if (activeSidePanel === "review" || workspace === "admin") {
+      setActiveSidePanel("properties");
+      setCompactPanel(null);
+    }
+  };
+
   return (
     <div
       className={`math-problem-editor konva-editor${explorerOpen && !reviewAdminOpen ? "" : " explorer-collapsed"}`}
@@ -2178,7 +2196,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         compactPanel={compactPanel}
         onCompactPanelChange={setCompactPanel}
         workspaceHeader={<>
-          <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>문제 스튜디오</strong></div>
+          <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>{studioPreview ? "온쉼에듀 Studio" : "문제 스튜디오"}</strong></div>
+          {studioPreview && (
+            <StudioWorkspaceNav active={studioWorkspace} canManage={canManageReviews} onSelect={selectStudioWorkspace} />
+          )}
           {!reviewAdminOpen && (
             <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
               <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
