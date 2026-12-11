@@ -5,7 +5,7 @@ from sqlite3 import DatabaseError, OperationalError
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import CharField, Q, Value
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce
@@ -15,7 +15,7 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied, 
 from rest_framework.response import Response
 from psycopg import Error as PostgresError
 
-from modu_math_web.learning.models import ProblemPublication, StudioProblemAssignment
+from modu_math_web.learning.models import ProblemPublication, StudioProblemAssignment, StudioTranslationLink
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.problem_bank.editor_core import (
@@ -91,6 +91,15 @@ class CatalogPage(Page):
     subject = serializers.CharField(required=False, max_length=32)
     language = serializers.CharField(required=False, max_length=16)
     grade = serializers.IntegerField(required=False, min_value=1, max_value=12)
+
+
+class TranslationSource(serializers.Serializer):
+    source_editor_id = serializers.CharField(max_length=512)
+
+
+class TranslationReviewed(serializers.Serializer):
+    source_revision = serializers.IntegerField(min_value=1)
+    translation_revision = serializers.IntegerField(min_value=1)
 
 
 def _store():
@@ -424,6 +433,79 @@ def studio_admin_stats(request):
     store = _store()
     _administrator(request)
     return Response(_run(store.storage_summary))
+
+
+def _translation_state(store, link):
+    source = link.source.source_path.removesuffix("/problem.dsl.py")
+    translation = link.translation.source_path.removesuffix("/problem.dsl.py")
+    revisions = _run(store.approved_revisions, (source, translation))
+    current_source, current_translation = revisions[source], revisions[translation]
+    return {
+        "source_editor_id": source,
+        "source_language": link.source.problem.language,
+        "translation_language": link.translation.problem.language,
+        "current_source_revision": current_source,
+        "current_translation_revision": current_translation,
+        "reviewed_source_revision": link.source_revision,
+        "reviewed_translation_revision": link.translation_revision,
+        "needs_review": (
+            current_source is None or current_translation is None
+            or (link.source_revision, link.translation_revision) != (current_source, current_translation)
+        ),
+    }
+
+
+@api_view(["GET", "PUT", "POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_translation(request, editor_id):
+    store = _store()
+    _, translation, reviewer = _source(request, editor_id, edit=False)
+    if request.method == "PUT":
+        _administrator(request)
+        requested = _values(TranslationSource, request.data)["source_editor_id"]
+        _, source, _ = _source(request, requested, edit=False)
+        if source.pk == translation.pk or source.problem.language == translation.problem.language:
+            raise ValidationError("Choose a different source problem with a different language.")
+        with transaction.atomic():
+            list(ProblemPublication.objects.select_for_update().filter(
+                pk__in=[source.pk, translation.pk],
+            ).order_by("pk").values_list("pk", flat=True))
+            if StudioTranslationLink.objects.filter(
+                Q(translation=source) | Q(source=translation),
+            ).exists():
+                raise StudioConflict("Studio requires one original for each group of translations.")
+            link, _ = StudioTranslationLink.objects.get_or_create(translation=translation, defaults={"source": source})
+            if link.source_id != source.pk:
+                link.source = source
+                link.source_revision = link.translation_revision = link.reviewed_by = None
+                link.save()
+            return Response(_translation_state(store, link))
+
+    link = StudioTranslationLink.objects.select_related("source__problem", "translation__problem").filter(
+        translation=translation,
+    ).first()
+    if not link:
+        if request.method == "GET":
+            return Response(None)
+        raise NotFound("This problem is not linked to a Studio translation.")
+    state = _translation_state(store, link)
+    if request.method == "POST":
+        if not reviewer:
+            raise PermissionDenied("Studio reviewer permission is required.")
+        versions = _values(TranslationReviewed, request.data)
+        if (versions["source_revision"], versions["translation_revision"]) != (
+            state["current_source_revision"], state["current_translation_revision"],
+        ):
+            raise StudioConflict("The approved source or translation changed. Reload both revisions.")
+        updated = StudioTranslationLink.objects.filter(pk=link.pk, source_id=link.source_id).update(
+            source_revision=versions["source_revision"], translation_revision=versions["translation_revision"],
+            reviewed_by=request.user,
+        )
+        if not updated:
+            raise StudioConflict("The translation source changed. Reload the link.")
+        link.refresh_from_db()
+        state = _translation_state(store, link)
+    return Response({**state, "can_review": reviewer})
 
 
 @api_view(["GET", "POST"])
