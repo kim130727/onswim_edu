@@ -7,7 +7,7 @@ from sqlite3 import DatabaseError, OperationalError
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection, transaction
-from django.db.models import CharField, Q, Value
+from django.db.models import CharField, Exists, F, OuterRef, Q
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce
 from django.http import FileResponse
@@ -18,9 +18,13 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied, 
 from rest_framework.response import Response
 from psycopg import Error as PostgresError
 
-from modu_math_web.learning.models import ProblemPublication, StudioEditLease, StudioProblemAssignment, StudioTranslationLink
+from modu_math_web.learning.models import (
+    ProblemPublication, StudioEditLease, StudioProblemAssignment, StudioProblemGroup, StudioReleaseRecord, StudioScopeAssignment,
+    StudioTranslationLink,
+)
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
+from modu_math_web.learning.services.studio_taxonomy import with_studio_taxonomy
 from modu_math_web.problem_bank.editor_core import (
     compile_answer_review, compile_layout_patches, compile_tutor_flow, validate,
 )
@@ -29,7 +33,7 @@ from modu_math_web.problem_bank.revision_delta import make_delta
 from modu_math_web.problem_bank.studio_merge import StudioMergeConflict, merge_layout_revision
 from modu_math_web.problem_bank.studio_assets import StudioAssetStore
 from modu_math_web.problem_bank.studio_revisions import RevisionIntegrityError, StudioRevisionStore
-from modu_math_web.problem_bank.studio_postgres import PostgresStudioRevisionStore
+from modu_math_web.problem_bank.studio_postgres import PostgresStudioRevisionStore, is_local_studio_database
 
 from .services.problems import validate_problem_id
 from .services.student_preview import preview_from_artifacts
@@ -101,11 +105,49 @@ class AssignmentSearch(serializers.Serializer):
     q = serializers.CharField(min_length=1, max_length=150)
 
 
+class ScopeGrant(AssignmentGrant):
+    subject = serializers.RegexField(r"^[a-z][a-z0-9_-]{0,31}$", default="", allow_blank=True)
+    grade = serializers.IntegerField(min_value=0, max_value=12, default=0)
+    language = serializers.RegexField(r"^[a-z][a-z0-9-]{0,15}$", default="", allow_blank=True)
+    unit = serializers.CharField(max_length=255, default="", allow_blank=True)
+    group_id = serializers.IntegerField(min_value=1, default=None, allow_null=True)
+
+    def validate(self, values):
+        if values["unit"] and not (values["subject"] and values["grade"]):
+            raise serializers.ValidationError({"unit": "Choose the unit's subject and grade."})
+        if not any(values[field] for field in ("subject", "grade", "language", "group_id")):
+            raise serializers.ValidationError("Select at least one scope filter.")
+        return values
+
+
 class CatalogPage(Page):
     q = serializers.CharField(required=False, allow_blank=True, max_length=150)
     subject = serializers.CharField(required=False, max_length=32)
     language = serializers.CharField(required=False, max_length=16)
     grade = serializers.IntegerField(required=False, min_value=1, max_value=12)
+    unit = serializers.CharField(required=False, max_length=255)
+
+
+class UnitScope(serializers.Serializer):
+    subject = serializers.CharField(max_length=32)
+    grade = serializers.IntegerField(min_value=1, max_value=12)
+    language = serializers.CharField(required=False, max_length=16)
+
+
+class GroupListPage(Page):
+    active = serializers.BooleanField(default=True)
+
+
+class GroupName(serializers.Serializer):
+    name = serializers.CharField(max_length=120)
+
+
+class GroupStatus(serializers.Serializer):
+    active = serializers.BooleanField()
+
+
+class GroupMember(serializers.Serializer):
+    editor_id = serializers.CharField(max_length=512)
 
 
 class TranslationSource(serializers.Serializer):
@@ -125,7 +167,7 @@ class LeaseSession(serializers.Serializer):
 def _store():
     path = settings.STUDIO_DB_PATH
     postgres = settings.STUDIO_POSTGRES_URL
-    if not settings.DEBUG or not (path or postgres) or connection.vendor != "sqlite":
+    if not settings.DEBUG or not (path or postgres) or not is_local_studio_database(connection):
         raise NotFound("Local Studio workflow is disabled.")
     if path and postgres:
         raise StudioUnavailable("Configure either SQLite or local PostgreSQL for Studio.")
@@ -141,23 +183,58 @@ def _author(request):
     return f"user:{request.user.pk}"
 
 
+def _scope_grants(user, role=None):
+    grants = StudioScopeAssignment.objects.filter(user=user, active=True).filter(
+        Q(group__isnull=True) | Q(group__active=True),
+    )
+    if role is not None:
+        grants = grants.filter(role=role)
+    return grants
+
+
+def _scope_matches(user, role=None):
+    return Exists(_scope_grants(user, role).filter(
+        (Q(subject="") | Q(subject=OuterRef("studio_subject")))
+        & (Q(grade=0) | Q(grade=OuterRef("problem__grade")))
+        & (Q(language="") | Q(language=OuterRef("problem__language")))
+        & (Q(unit="") | Q(unit=OuterRef("studio_unit_key")))
+        & (Q(group__isnull=True) | Q(group__publications=OuterRef("pk")))
+    ))
+
+
+def _can_review(user):
+    role = StudioProblemAssignment.Role.REVIEWER
+    return (
+        is_admin(user)
+        or StudioProblemAssignment.objects.filter(user=user, role=role, active=True).exists()
+        or _scope_grants(user, role).exists()
+    )
+
+
 def _source(request, editor_id, *, edit=True):
     try:
         key = validate_problem_id(editor_id)
     except ValueError as exc:
         raise NotFound("Studio problem not found.") from exc
     paths = [key] if key.endswith(".dsl.py") else [key, f"{key}/problem.dsl.py"]
-    publications = list(ProblemPublication.objects.select_related("problem").filter(
+    admin = is_admin(request.user)
+    publications = ProblemPublication.objects.select_related("problem").filter(
         source_path__in=paths,
-    ).only("owner_id", "source_path", "problem__problem_id", "problem__language")[:2])
+    ).only("owner_id", "source_path", "problem__problem_id", "problem__language")
+    if not admin:
+        publications = with_studio_taxonomy(publications).annotate(
+            scope_editor=_scope_matches(request.user, StudioProblemAssignment.Role.EDITOR),
+            scope_reviewer=_scope_matches(request.user, StudioProblemAssignment.Role.REVIEWER),
+        )
+    publications = list(publications[:2])
     if len(publications) != 1:
         raise NotFound("Studio problem not found.")
     publication = publications[0]
-    if is_admin(request.user):
+    if admin:
         return key, publication, True
     roles = set(publication.studio_assignments.filter(user=request.user, active=True).values_list("role", flat=True))
-    editor = publication.owner_id == request.user.pk or StudioProblemAssignment.Role.EDITOR in roles
-    reviewer = StudioProblemAssignment.Role.REVIEWER in roles
+    editor = publication.owner_id == request.user.pk or publication.scope_editor or StudioProblemAssignment.Role.EDITOR in roles
+    reviewer = publication.scope_reviewer or StudioProblemAssignment.Role.REVIEWER in roles
     if not editor and (edit or not reviewer):
         raise NotFound("Studio problem not found.")
     return key, publication, reviewer
@@ -444,14 +521,25 @@ def studio_review_queue(request):
     page = _values(Page, request.query_params)
     editor_ids = None
     if not is_admin(request.user):
-        paths = StudioProblemAssignment.objects.filter(
-            user=request.user, role=StudioProblemAssignment.Role.REVIEWER, active=True,
-        ).exclude(publication__source_path__isnull=True).exclude(
-            publication__source_path="",
-        ).values_list("publication__source_path", flat=True)
-        editor_ids = sorted({key for path in paths for key in (path, path.removesuffix("/problem.dsl.py"))})
-        if not editor_ids:
+        if not _can_review(request.user):
             raise PermissionDenied("Studio reviewer permission is required.")
+        role = StudioProblemAssignment.Role.REVIEWER
+        paths = with_studio_taxonomy(
+            ProblemPublication.objects.exclude(source_path__isnull=True).exclude(source_path=""),
+        ).filter(
+            Q(studio_assignments__user=request.user, studio_assignments__role=role, studio_assignments__active=True)
+            | Q(_scope_matches(request.user, role)),
+        ).values_list("source_path", flat=True).distinct()
+        paths = set(paths)
+        exact = {path for path in paths if path.endswith(".dsl.py")}
+        aliases = (paths - exact) | {path.removesuffix("/problem.dsl.py") for path in exact if path.endswith("/problem.dsl.py")}
+        if aliases:
+            alternatives = {alias + "/problem.dsl.py" for alias in aliases}
+            registered = ProblemPublication.objects.only("source_path").in_bulk(aliases | alternatives, field_name="source_path")
+            aliases = {alias for alias in aliases if alias not in registered or alias + "/problem.dsl.py" not in registered}
+        editor_ids = sorted(exact | aliases)
+        if not editor_ids:
+            return Response({"items": []})
     return Response({"items": _run(store.review_queue, editor_ids=editor_ids, **page)})
 
 
@@ -460,10 +548,41 @@ def studio_review_queue(request):
 def studio_capabilities(request):
     _store()
     admin = is_admin(request.user)
-    reviewer = admin or StudioProblemAssignment.objects.filter(
-        user=request.user, role=StudioProblemAssignment.Role.REVIEWER, active=True,
-    ).exists()
+    reviewer = _can_review(request.user)
     return Response({"can_review": reviewer, "can_decide": admin, "assets_enabled": bool(settings.STUDIO_ASSET_ROOT)})
+
+
+def _catalog_rows(user, filters):
+    rows = with_studio_taxonomy(ProblemPublication.objects.exclude(
+        source_path__isnull=True,
+    ).exclude(source_path="").exclude(bank_source_present=False))
+    if not is_admin(user):
+        rows = rows.filter(
+            Q(owner=user) | Q(studio_assignments__user=user, studio_assignments__active=True)
+            | Q(_scope_matches(user)),
+        )
+    if filters.get("subject"):
+        rows = rows.filter(studio_subject=filters["subject"])
+    if filters.get("language"):
+        rows = rows.filter(problem__language=filters["language"])
+    if filters.get("grade"):
+        rows = rows.filter(problem__grade=filters["grade"])
+    if filters.get("unit"):
+        rows = rows.filter(studio_unit_key=filters["unit"])
+    if filters.get("group_id"):
+        rows = rows.filter(studio_groups__pk=filters["group_id"])
+    return rows
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_unit_options(request):
+    _store()
+    filters = _values(UnitScope, request.query_params)
+    rows = _catalog_rows(request.user, filters).exclude(studio_unit_key="").annotate(
+        unit=F("studio_unit_key"), label=F("studio_unit_title"),
+    )
+    return Response({"items": list(rows.values("unit", "label").order_by("unit").distinct())})
 
 
 @api_view(["GET"])
@@ -471,26 +590,16 @@ def studio_capabilities(request):
 def studio_catalog(request):
     _store()
     filters = _values(CatalogPage, request.query_params)
-    rows = ProblemPublication.objects.exclude(source_path__isnull=True).exclude(source_path="").exclude(
-        bank_source_present=False,
-    ).annotate(
-        subject=Coalesce(KeyTextTransform("subject", "problem__catalog_data"), Value("math"), output_field=CharField()),
+    rows = _catalog_rows(request.user, filters).annotate(
+        subject=F("studio_subject"), unit_label=F("studio_unit_title"),
         title=Coalesce(KeyTextTransform("title", "problem__catalog_data"), "problem__problem_id", output_field=CharField()),
     )
-    if not is_admin(request.user):
-        rows = rows.filter(Q(owner=request.user) | Q(studio_assignments__user=request.user, studio_assignments__active=True))
     if filters.get("q"):
         term = filters["q"]
         rows = rows.filter(Q(title__icontains=term) | Q(source_path__icontains=term))
-    if "subject" in filters:
-        rows = rows.filter(subject=filters["subject"])
-    if "language" in filters:
-        rows = rows.filter(problem__language=filters["language"])
-    if "grade" in filters:
-        rows = rows.filter(problem__grade=filters["grade"])
     offset, limit = filters["offset"], filters["limit"]
     page = list(rows.order_by("source_path").values(
-        "source_path", "problem__language", "problem__grade", "subject", "title", "status",
+        "source_path", "problem__language", "problem__grade", "subject", "unit_label", "title", "status",
     ).distinct()[offset:offset + limit + 1])
     return Response({"items": [
         {
@@ -498,6 +607,7 @@ def studio_catalog(request):
             "language": row["problem__language"],
             "grade": row["problem__grade"],
             "subject": row["subject"],
+            "unit_label": row["unit_label"],
             "title": row["title"],
             "status": row["status"],
         }
@@ -511,6 +621,21 @@ def studio_admin_stats(request):
     store = _store()
     _administrator(request)
     return Response(_run(store.storage_summary))
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_release_history(request):
+    _store()
+    _administrator(request)
+    page = _values(Page, request.query_params)
+    offset, limit = page["offset"], page["limit"]
+    items = list(StudioReleaseRecord.objects.values(
+        "build_id", "manifest_version", "restores_build_id", "problem_count", "review_problem_count",
+        "prepared_at", "web_prepared_at", "student_applied_at", "student_web_verified_at", "student_web_url",
+        "review_registered_at",
+    )[offset:offset + limit + 1])
+    return Response({"items": items[:limit], "next_offset": offset + limit if len(items) > limit else None})
 
 
 @api_view(["GET"])
@@ -671,6 +796,113 @@ def studio_assignment_users(request):
         Q(is_staff=True) | Q(is_superuser=True) | Q(groups__name="modu_teachers"),
     ).order_by("username").distinct().values("id", "username")[:20]
     return Response({"items": list(matches)})
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_scope_assignments(request):
+    _store()
+    _administrator(request)
+    fields = (
+        "id", "user_id", "user__username", "role", "subject", "grade", "language", "unit",
+        "group_id", "group__name", "group__active",
+    )
+    if request.method == "POST":
+        values = _values(ScopeGrant, request.data)
+        user = get_user_model().objects.filter(pk=values["user_id"], is_active=True).first()
+        if not is_manager(user):
+            raise ValidationError({"user_id": "Select an active teacher or administrator."})
+        if values["group_id"] and not StudioProblemGroup.objects.filter(pk=values["group_id"], active=True).exists():
+            raise ValidationError({"group_id": "Select an active Studio problem group."})
+        if values["unit"] and not _catalog_rows(request.user, values).exists():
+            raise ValidationError({"unit": "Select a unit from the matching Studio catalog."})
+        assignment, _ = StudioScopeAssignment.objects.update_or_create(
+            **values, defaults={"active": True, "updated_by": request.user},
+        )
+        return Response(StudioScopeAssignment.objects.values(*fields).get(pk=assignment.pk))
+    page = _values(Page, request.query_params)
+    offset, limit = page["offset"], page["limit"]
+    rows = list(StudioScopeAssignment.objects.filter(active=True).order_by("id").values(*fields)[offset:offset + limit + 1])
+    return Response({"items": rows[:limit], "next_offset": offset + limit if len(rows) > limit else None})
+
+
+@api_view(["DELETE"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_revoke_scope_assignment(request, assignment_id):
+    _store()
+    _administrator(request)
+    updated = StudioScopeAssignment.objects.filter(pk=assignment_id, active=True).update(
+        active=False, updated_by=request.user, updated_at=timezone.now(),
+    )
+    if not updated:
+        raise NotFound("Studio assignment not found.")
+    return Response(status=204)
+
+
+def _problem_group(group_id):
+    group = StudioProblemGroup.objects.filter(pk=group_id).first()
+    if not group:
+        raise NotFound("Studio problem group not found.")
+    return group
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_problem_groups(request):
+    _store()
+    _administrator(request)
+    if request.method == "POST":
+        name = _values(GroupName, request.data)["name"]
+        group, created = StudioProblemGroup.objects.get_or_create(name=name, defaults={"updated_by": request.user})
+        return Response({"id": group.pk, "name": group.name, "active": group.active}, status=201 if created else 200)
+    page = _values(GroupListPage, request.query_params)
+    rows = StudioProblemGroup.objects.filter(active=page["active"])
+    offset, limit = page["offset"], page["limit"]
+    items = list(rows.order_by("name", "pk").values("id", "name", "active")[offset:offset + limit + 1])
+    return Response({"items": items[:limit], "next_offset": offset + limit if len(items) > limit else None})
+
+
+@api_view(["PATCH"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_problem_group_status(request, group_id):
+    _store()
+    _administrator(request)
+    group = _problem_group(group_id)
+    group.active = _values(GroupStatus, request.data)["active"]
+    group.updated_by = request.user
+    group.save(update_fields=["active", "updated_by", "updated_at"])
+    return Response({"id": group.pk, "name": group.name, "active": group.active})
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_problem_group_members(request, group_id):
+    _store()
+    _administrator(request)
+    group = _problem_group(group_id)
+    if request.method == "POST":
+        editor_id = _values(GroupMember, request.data)["editor_id"]
+        _, publication, _ = _source(request, editor_id)
+        group.publications.add(publication)
+        return Response(status=204)
+    page = _values(Page, request.query_params)
+    offset, limit = page["offset"], page["limit"]
+    items = list(group.publications.annotate(
+        title=Coalesce(
+            KeyTextTransform("title", "problem__catalog_data"), "problem__problem_id", output_field=CharField(),
+        ),
+    ).order_by("source_path", "pk").values("id", "source_path", "title")[offset:offset + limit + 1])
+    return Response({"items": items[:limit], "next_offset": offset + limit if len(items) > limit else None})
+
+
+@api_view(["DELETE"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_remove_problem_group_member(request, group_id, publication_id):
+    _store()
+    _administrator(request)
+    group = _problem_group(group_id)
+    group.publications.remove(publication_id)
+    return Response(status=204)
 
 
 @api_view(["DELETE"])

@@ -196,3 +196,56 @@ def test_daily_goal_counts_unique_correct_free_practice_in_kst(catalog_env):
         )
     anonymous = APIClient().get("/api/v1/problems/catalog/", {"scope": "public"})
     assert anonymous.data["goal"]["completed_ids"] == []
+
+
+@pytest.mark.django_db
+def test_problem_list_defers_large_json_columns_and_preserves_title_fallback():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    def _problem(problem_id, **fields):
+        problem = Problem.objects.create(problem_id=problem_id, **fields)
+        ProblemPublication.objects.create(problem=problem, visibility="public", status="published")
+        return problem
+
+    p_catalog = _problem(
+        "P3_LIST_CATALOG",
+        catalog_data={"title": "카탈로그 제목", "unit": "덧셈"},
+        semantic_data={"metadata": {"title": "시맨틱 제목"}, "body": "x" * 1000},
+        layout_data={"big": "l" * 1000},
+        renderer_data={"big": "r" * 1000},
+        solvable_data={"big": "s" * 1000},
+        answer={"value": 1},
+    )
+    p_semantic = _problem(
+        "P3_LIST_SEMANTIC",
+        catalog_data={"unit": "덧셈"},
+        semantic_data={"metadata": {"title": "시맨틱 제목"}},
+    )
+    p_question = _problem(
+        "P3_LIST_QUESTION",
+        catalog_data={"unit": "덧셈"},
+        semantic_data={"metadata": {"question": "질문 제목"}},
+    )
+    p_fallback = _problem(
+        "P3_LIST_FALLBACK",
+        catalog_data={"unit": "덧셈"},
+        semantic_data={},
+    )
+
+    api = APIClient()
+    with CaptureQueriesContext(connection) as queries:
+        response = api.get("/api/v1/problems/", {"scope": "public"})
+
+    assert response.status_code == 200
+    titles = {item["problem_id"]: item["title"] for item in response.data["results"]}
+    assert titles[p_catalog.problem_id] == "카탈로그 제목"
+    assert titles[p_semantic.problem_id] == "시맨틱 제목"
+    assert titles[p_question.problem_id] == "질문 제목"
+    assert titles[p_fallback.problem_id] == "P3_LIST_FALLBACK"
+
+    all_sql = "\n".join(query["sql"] for query in queries)
+    for deferred_col in ("layout_data", "renderer_data", "solvable_data", '"answer"'):
+        assert deferred_col not in all_sql
+    # No per-row deferred SELECT for semantic_data
+    assert len(queries) <= 3

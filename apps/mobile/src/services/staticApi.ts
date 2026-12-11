@@ -1,5 +1,6 @@
 import type { StudentLocale, StudentProblemContent } from "@modu/student-renderer";
 import {
+  ApiError,
   StudentApiClient,
   type AuthUser,
   type PaginatedProblemsResponse,
@@ -275,7 +276,8 @@ export class StaticStudentApiClient extends StudentApiClient {
   private readonly revisionCache = new Map<number, string>();
 
   constructor(private readonly review?: { key: string; language: string; version: string; buildId: string;
-    onLoad: (state: "loaded" | "error" | "mismatch") => void;
+    getAccessToken?: () => Promise<string | null>;
+    onLoad: (state: "loaded" | "error" | "mismatch" | "access") => void;
     onAnswerLoaded?: (payload: { answer?: Record<string, unknown>; content: StudentProblemContent }) => void }) {
     super();
   }
@@ -285,10 +287,13 @@ export class StaticStudentApiClient extends StudentApiClient {
     return `${base}/static-data/${relPath.replace(/^\/+/, "")}`;
   }
 
-  private async fetchJson<T>(relPath: string): Promise<T> {
-    const res = await fetch(this.dataUrl(relPath), { headers: { Accept: "application/json" }, cache: this.review ? "no-store" : "no-cache" });
+  private async fetchJson<T>(relPath: string, token?: string): Promise<T> {
+    const headers = { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+    const res = await fetch(this.dataUrl(relPath), {
+      headers, cache: this.review ? "no-store" : "no-cache", redirect: token ? "error" : "follow",
+    });
     if (!res.ok) {
-      throw new Error(`정적 문제 데이터를 불러오지 못했습니다. (${res.status})`);
+      throw new ApiError(res.status, `정적 문제 데이터를 불러오지 못했습니다. (${res.status})`);
     }
     return (await res.json()) as T;
   }
@@ -394,10 +399,25 @@ export class StaticStudentApiClient extends StudentApiClient {
   }
 
   override async getStudentProblem(problemId: number): Promise<StudentProblemContent> {
-    const data = await this.fetchJson<StaticProblemFile>(`problems/${problemId}.json`).catch((error) => {
-      this.review?.onLoad("error");
+    let data: StaticProblemFile;
+    try {
+      const path = `problems/${problemId}.json`;
+      const review = this.review;
+      if (review?.getAccessToken) {
+        const token = await review.getAccessToken();
+        if (!token) throw new ApiError(401, "검토자 로그인 상태를 확인해 주세요.");
+        const query = new URLSearchParams({ build: review.buildId, version: review.version });
+        data = await this.fetchJson<StaticProblemFile>(`${path}?${query}`, token);
+      } else {
+        data = await this.fetchJson<StaticProblemFile>(path);
+      }
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : null;
+      this.review?.onLoad(status === 409 ? "mismatch"
+        : this.review.getAccessToken && (status === 401 || status === 403 || status === 503) ? "access"
+          : "error");
       throw error;
-    });
+    }
     if (this.review) {
       const mismatch = data._review_version !== this.review.version || data.problem_id !== this.review.key
         || data.language !== this.review.language || data._review_build_id !== this.review.buildId;

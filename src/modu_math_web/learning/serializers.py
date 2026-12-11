@@ -204,12 +204,17 @@ class ProblemListSerializer(serializers.ModelSerializer):
         return default
 
     def get_title(self, obj):
+        title = self._catalog_value(obj, "title")
+        if title:
+            return title
+        if hasattr(obj, "_semantic_title") or hasattr(obj, "_semantic_question"):
+            return (
+                getattr(obj, "_semantic_title", None)
+                or getattr(obj, "_semantic_question", None)
+                or obj.problem_id
+            )
         metadata = obj.semantic_data.get("metadata", {})
-        return self._catalog_value(
-            obj,
-            "title",
-            default=metadata.get("title") or metadata.get("question") or obj.problem_id,
-        )
+        return metadata.get("title") or metadata.get("question") or obj.problem_id
 
     def get_subject(self, obj):
         return self._catalog_value(obj, "subject", default="math")
@@ -326,7 +331,7 @@ class AttemptSerializer(serializers.ModelSerializer):
             )
         revision = attrs.pop("content_revision", None)
         self.content_revision = revision
-        if revision and revision != attrs["problem"].updated_at.isoformat():
+        if revision and revision != attrs["problem"].content_revision:
             from rest_framework.exceptions import APIException
 
             error = APIException(
@@ -347,7 +352,7 @@ class AttemptSerializer(serializers.ModelSerializer):
         validated_data["problem"] = problem
         if (
             getattr(self, "content_revision", None)
-            and self.content_revision != problem.updated_at.isoformat()
+            and self.content_revision != problem.content_revision
         ):
             from rest_framework.exceptions import APIException
 

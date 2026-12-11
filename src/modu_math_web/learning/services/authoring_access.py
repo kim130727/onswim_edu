@@ -2,6 +2,7 @@
 
 from uuid import uuid4
 
+from django.conf import settings
 from django.db import connection, transaction
 
 from ..models import Problem, ProblemPublication
@@ -90,6 +91,8 @@ def register_source(user, paths, title=""):
 
 @transaction.atomic
 def sync_authored_artifacts(paths, artifacts):
+    if settings.STUDIO_APPROVED_RELEASE_ONLY:
+        return
     # Fail before the HTTP worker deadline if an importer or another editor
     # owns the row. LOCAL settings are restored when this transaction ends.
     if connection.vendor == "postgresql":
@@ -103,7 +106,9 @@ def sync_authored_artifacts(paths, artifacts):
         or not artifacts.get("renderer")
     ):
         return
-    problem = publication.problem
+    problem = Problem.objects.select_for_update().get(pk=publication.problem_id)
+    if problem.studio_approved_revision is not None:
+        return
     if not publication.source_path:
         publication.source_path = source_key(paths)
         publication.save(update_fields=["source_path"])
@@ -130,3 +135,17 @@ def apply_authored_content(problem, artifacts):
         "title": metadata.get("title")
         or problem.catalog_data.get("title", problem.problem_id),
     }
+
+
+def project_studio_approval(problem, item, artifacts):
+    if not all(isinstance(artifacts.get(key), dict) and artifacts[key] for key in ("semantic", "renderer")):
+        raise ValueError(f"Studio release revision has incomplete artifacts: {item['editor_id']}")
+    apply_authored_content(problem, artifacts)
+    problem.studio_approved_revision = item["revision"]
+    problem.studio_approved_sha256 = item["sha256"]
+    problem.studio_approved_assets = artifacts.get("assets") or {}
+    problem.save(update_fields=(
+        "semantic_data", "answer", "layout_data", "renderer_data", "solvable_data", "problem_type",
+        "grade", "concepts", "skills", "catalog_data", "studio_approved_revision", "studio_approved_sha256",
+        "studio_approved_assets", "updated_at",
+    ))

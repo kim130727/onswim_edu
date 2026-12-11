@@ -32,12 +32,24 @@ export type StudioComparison = {
 };
 export type StudioRole = "editor" | "reviewer";
 export type StudioGrant = { id: number; user_id: number; user__username: string; role: StudioRole };
-export type StudioCatalogItem = {
-  editor_id: string; title: string; subject: string; language: string; grade: number | null; status: string;
+export type StudioScope = { subject: string; grade: number; language: string; unit: string };
+export type StudioScopeGrant = StudioGrant & StudioScope & {
+  group_id: number | null; group__name: string | null; group__active: boolean | null;
 };
+export type StudioProblemGroup = { id: number; name: string; active: boolean };
+export type StudioProblemGroupMember = { id: number; source_path: string | null; title: string };
+export type StudioCatalogItem = {
+  editor_id: string; title: string; subject: string; language: string; grade: number | null; status: string; unit_label: string;
+};
+export type StudioUnit = { unit: string; label: string };
 export type StudioStats = {
   problems: number; revisions: number; drafts: number; submitted: number; approvals: number; rejected: number;
   deltas: number; revision_bytes: number; draft_bytes: number; approved_bytes: number;
+};
+export type StudioReleaseRecord = {
+  build_id: string; manifest_version: string; restores_build_id: string; problem_count: number; review_problem_count: number;
+  prepared_at: string; web_prepared_at: string | null; student_applied_at: string | null; review_registered_at: string | null;
+  student_web_verified_at: string | null; student_web_url: string;
 };
 export type StudioTranslation = {
   source_editor_id: string; source_language: string; translation_language: string;
@@ -57,8 +69,18 @@ export function searchStudioCatalog(filters: URLSearchParams) {
   );
 }
 
+export function loadStudioUnits(subject: string, grade: number, language: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ subject, grade: String(grade) });
+  if (language) params.set("language", language);
+  return requestJson<{ items: StudioUnit[] }>(`/api/editor/studio/unit-options/?${params}`, { signal });
+}
+
 export function loadStudioStats(signal?: AbortSignal) {
   return requestJson<StudioStats>("/api/editor/studio/admin/stats/", { signal });
+}
+
+export function loadStudioReleaseHistory(offset = 0) {
+  return requestJson<{ items: StudioReleaseRecord[]; next_offset: number | null }>(`/api/editor/studio/admin/releases/?offset=${offset}`);
 }
 
 function prefix(editorId: string) {
@@ -142,6 +164,50 @@ export function grantStudioAssignment(editorId: string, userId: number, role: St
 
 export function revokeStudioAssignment(editorId: string, assignmentId: number) {
   return requestJson<void>(`${prefix(editorId)}assignments/${assignmentId}/`, { method: "DELETE" });
+}
+
+const scopeAssignments = "/api/editor/studio/admin/scope-assignments/";
+
+export function loadStudioScopeAssignments(offset: number) {
+  return requestJson<{ items: StudioScopeGrant[]; next_offset: number | null }>(`${scopeAssignments}?offset=${offset}`);
+}
+
+export function grantStudioScopeAssignment(userId: number, role: StudioRole, scope: StudioScope, groupId: number | null) {
+  return write<StudioScopeGrant>(scopeAssignments, { user_id: userId, role, ...scope, group_id: groupId });
+}
+
+export function revokeStudioScopeAssignment(assignmentId: number) {
+  return requestJson<void>(`${scopeAssignments}${assignmentId}/`, { method: "DELETE" });
+}
+
+const problemGroups = "/api/editor/studio/admin/problem-groups/";
+
+export function loadStudioProblemGroups(active: boolean, offset = 0) {
+  return requestJson<{ items: StudioProblemGroup[]; next_offset: number | null }>(
+    `${problemGroups}?active=${active}&offset=${offset}`,
+  );
+}
+
+export function createStudioProblemGroup(name: string) {
+  return write<StudioProblemGroup>(problemGroups, { name });
+}
+
+export function setStudioProblemGroupActive(id: number, active: boolean) {
+  return write<StudioProblemGroup>(`${problemGroups}${id}/`, { active }, "PATCH");
+}
+
+export function loadStudioProblemGroupMembers(id: number, offset = 0) {
+  return requestJson<{ items: StudioProblemGroupMember[]; next_offset: number | null }>(
+    `${problemGroups}${id}/members/?offset=${offset}`,
+  );
+}
+
+export function addStudioProblemGroupMember(id: number, editorId: string) {
+  return write<void>(`${problemGroups}${id}/members/`, { editor_id: editorId });
+}
+
+export function removeStudioProblemGroupMember(id: number, memberId: number) {
+  return requestJson<void>(`${problemGroups}${id}/members/${memberId}/`, { method: "DELETE" });
 }
 
 export function loadStudioTranslation(editorId: string, signal?: AbortSignal) {

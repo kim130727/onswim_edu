@@ -1055,7 +1055,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
   }, [assignment.id, assignment.draft_version, initialVerdict, assignment.draft_note, readOnly]);
   const [verdict, setVerdict] = useState<Verdict | null>(() => restoredDraft ? restoredDraft.verdict : initialVerdict);
   const [note, setNote] = useState(() => restoredDraft ? restoredDraft.note : assignment.draft_note);
-  const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch">("loading");
+  const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch" | "access">("loading");
   const [dirty, setDirty] = useState(() => Boolean(restoredDraft));
   const [submitting, setSubmitting] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
@@ -1081,9 +1081,16 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
   noteRef.current = note;
   const mounted = useRef(false);
   const api = useMemo(() => new StaticStudentApiClient({ key: assignment.problem_key, language: assignment.language,
-    version: assignment.version, buildId, onLoad: setProblemState,
+    version: assignment.version, buildId, onLoad: (state) => {
+      setProblemState(state);
+      if (state !== "loaded") setAnswerGuide({ entries: [], orderInsensitive: false });
+    },
+    getAccessToken: import.meta.env.VITE_REVIEW_PROTECTED_DETAILS === "true" ? async () => {
+      const { data } = await client.auth.getSession();
+      return data.session?.access_token ?? null;
+    } : undefined,
     onAnswerLoaded: ({ answer, content }) => setAnswerGuide(buildReviewAnswerGuide(answer, content)) }),
-    [assignment.problem_key, assignment.language, assignment.version, buildId]);
+    [assignment.problem_key, assignment.language, assignment.version, buildId, client]);
   const available = item?.version === assignment.version && problemState !== "mismatch";
   const isRevising = Boolean(assignment.verdict && !readOnly);
   const canSubmit = Boolean(!readOnly && available && verdict && (verdict === "pass" || note.trim())
@@ -1342,6 +1349,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
       </div>
     )}
     {!available && <p role="alert">배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.</p>}
+    {problemState === "access" && <p role="alert">이 문항의 검토 권한을 확인하지 못했습니다. 로그인 상태와 문항 배정을 확인해 주세요.</p>}
     {showAnswerGuide && answerGuide.entries.length > 0 && (
       <section className="test-review-card test-review-answer-guide" aria-label="검토용 정답 가이드">
         <div className="test-review-batch-head">

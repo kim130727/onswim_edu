@@ -237,6 +237,9 @@ class Problem(models.Model):
     renderer_data = models.JSONField(default=dict)
     source_updated_at = models.DateTimeField(null=True, blank=True)
     bank_sync_signature = models.CharField(max_length=64, blank=True, editable=False)
+    studio_approved_revision = models.PositiveBigIntegerField(null=True, editable=False)
+    studio_approved_sha256 = models.CharField(max_length=64, blank=True, editable=False)
+    studio_approved_assets = models.JSONField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -257,6 +260,12 @@ class Problem(models.Model):
 
     def __str__(self) -> str:
         return f"{self.problem_id} ({self.language})"
+
+    @property
+    def content_revision(self) -> str:
+        if self.studio_approved_revision and self.studio_approved_sha256:
+            return f"studio:{self.studio_approved_revision}:{self.studio_approved_sha256}"
+        return self.updated_at.isoformat()
 
     def check_answer(self, submitted: Any) -> bool:
         return answer_matches(self.answer, submitted)
@@ -510,5 +519,8 @@ from .platform_models import (  # noqa: E402,F401
     StudentProfile,
     StudioEditLease,
     StudioProblemAssignment,
+    StudioProblemGroup,
+    StudioReleaseRecord,
+    StudioScopeAssignment,
     StudioTranslationLink,
 )

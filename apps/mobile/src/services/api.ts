@@ -1,5 +1,5 @@
 import type { AssignmentItemData, StudentLocale, StudentProblemContent } from "@modu/student-renderer";
-import { resolveApiBaseUrl } from "./config";
+import { publicProblemSnapshotEnabled, resolveApiBaseUrl } from "./config";
 import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
@@ -123,6 +123,10 @@ export class StudentApiClient {
 
   get apiBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  get usesPublicProblemSnapshot(): boolean {
+    return publicProblemSnapshotEnabled();
   }
 
   get currentUser(): AuthUser | null {
@@ -358,8 +362,40 @@ export class StudentApiClient {
     return this.requestProblemLibrary<PaginatedProblemsResponse>(`/api/v1/problems/?${q.toString()}`);
   }
 
-  async getStudentProblem(problemId: number): Promise<StudentProblemContent> {
+  async getStudentProblem(
+    problemId: number, options?: { scope: "public" | "class"; live?: boolean },
+  ): Promise<StudentProblemContent> {
+    if (this.usesPublicProblemSnapshot && options?.scope === "public" && !options.live) {
+      const published = await this.getPublishedProblem(problemId);
+      if (published) return published;
+    }
     return this.request<StudentProblemContent>(`/api/v1/problems/${problemId}/?presentation=student`);
+  }
+
+  private async getPublishedProblem(problemId: number): Promise<StudentProblemContent | null> {
+    if (!Number.isSafeInteger(problemId) || problemId < 1) return null;
+    const base = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2_500);
+    try {
+      const response = await fetch(`${base}/student-public/problems/${problemId}.json`, {
+        headers: { Accept: "application/json" },
+        credentials: "omit",
+        cache: "no-cache",
+        signal: controller.signal,
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (data?.id !== problemId || typeof data.revision !== "string" ||
+          !/^studio:[1-9]\d*:[a-f0-9]{64}$/.test(data.revision) || "_answer" in data || "answer" in data) {
+        return null;
+      }
+      return data;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   async getProblemVersion(problemId: number): Promise<{ revision: string }> {

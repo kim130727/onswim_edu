@@ -53,3 +53,7 @@ export function isNativeApp(): boolean {
 export function isStaticMode(): boolean {
   return String(import.meta.env.VITE_STATIC_MODE ?? "").trim().toLowerCase() === "true";
 }
+
+export function publicProblemSnapshotEnabled(): boolean {
+  return !isStaticMode() && import.meta.env.VITE_STUDIO_PUBLIC_SNAPSHOT === "true";
+}

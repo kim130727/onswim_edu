@@ -1,6 +1,7 @@
 """Local PostgreSQL adapter for the same Studio revision workflow."""
 
 from contextlib import contextmanager
+import os
 
 import psycopg
 from psycopg import IsolationLevel
@@ -12,6 +13,18 @@ from .studio_revisions import StudioRevisionStore
 _LOCAL_HOSTS = {"localhost": "127.0.0.1", "127.0.0.1": "127.0.0.1", "::1": "::1"}
 _REVISIONS_LOCK = 1937012068
 _PROBLEM_LOCK = 1937012069
+
+
+def is_local_studio_database(connection):
+    if connection.vendor == "sqlite":
+        return True
+    options = connection.settings_dict.get("OPTIONS", {})
+    return (
+        connection.vendor == "postgresql"
+        and connection.settings_dict.get("HOST") in _LOCAL_HOSTS
+        and not {"service", "hostaddr", "host", "dbname"}.intersection(options)
+        and not (os.environ.get("PGHOSTADDR") or os.environ.get("PGSERVICE"))
+    )
 
 
 class _StudioConnection:

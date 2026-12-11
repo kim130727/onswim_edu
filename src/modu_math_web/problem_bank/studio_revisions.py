@@ -323,40 +323,64 @@ class StudioRevisionStore:
         with self._connection() as db:
             return {editor_id: self._approved_id(db, editor_id) for editor_id in editor_ids}
 
-    def release_approvals(self, *, editor_ids=(), pinned=None):
-        """Read a release's approved snapshots from one consistent SQLite view."""
-        result = []
+    def release_approval_headers(self, *, editor_ids=(), pinned=None):
+        """Pin approved revision IDs and hashes without retrieving content payloads."""
+        if pinned is not None:
+            return self._pinned_release(pinned, include_artifacts=False)
+        if len(set(editor_ids)) != len(editor_ids):
+            raise ValueError("A Studio release cannot include the same editor ID twice.")
+        scope, params = self._queue_scope(list(editor_ids) if editor_ids else None)
         with self._connection() as db:
-            if pinned is not None:
-                requested = [(item["editor_id"], item["revision"], item["sha256"]) for item in pinned]
-            else:
-                selected = editor_ids or [
-                    row["editor_id"] for row in db.execute(
-                        """SELECT DISTINCT editor_id FROM studio_revisions r
-                           JOIN studio_approvals a ON a.revision_id=r.id ORDER BY editor_id"""
+            headers = [dict(row) for row in db.execute(
+                f"""WITH heads AS (
+                        SELECT r.editor_id, max(r.id) AS revision
+                        FROM studio_revisions r JOIN studio_approvals a ON a.revision_id=r.id
+                        WHERE 1=1 {scope} GROUP BY r.editor_id
                     )
-                ]
-                requested = [(editor_id, self._approved_id(db, editor_id), None) for editor_id in selected]
-            seen = set()
-            for editor_id, revision, expected_digest in requested:
-                if editor_id in seen:
-                    raise ValueError(f"Duplicate release problem: {editor_id}")
-                seen.add(editor_id)
-                row = db.execute(
-                    """SELECT r.*, a.snapshot FROM studio_revisions r JOIN studio_approvals a
-                       ON a.revision_id=r.id WHERE r.editor_id=? AND r.id=?""",
-                    (editor_id, revision),
-                ).fetchone()
-                if not row or (pinned is not None and row["digest"] != expected_digest):
-                    raise RevisionIntegrityError(f"Release does not match an approved revision: {editor_id}")
-                result.append({
-                    "editor_id": editor_id,
-                    "revision": revision,
-                    "sha256": row["digest"],
-                    "artifacts": self._checked_payload(row, row["snapshot"]),
-                })
-        if not result:
+                    SELECT h.editor_id, h.revision, r.digest AS sha256
+                    FROM heads h JOIN studio_revisions r ON r.id=h.revision
+                    ORDER BY h.editor_id""",
+                params,
+            )]
+        if editor_ids and len(headers) != len(editor_ids):
+            raise RevisionIntegrityError("Every Studio release problem needs an approved revision.")
+        if not headers:
             raise ValueError("A Studio release needs at least one approved revision")
+        return headers
+
+    def release_approvals(self, *, editor_ids=(), pinned=None):
+        """Read verified payloads for the exact pinned approvals."""
+        if pinned is None:
+            pinned = self.release_approval_headers(editor_ids=editor_ids)
+        return self._pinned_release(pinned, include_artifacts=True)
+
+    def _pinned_release(self, pinned, *, include_artifacts):
+        pinned = list(pinned)
+        if not pinned:
+            raise ValueError("A Studio release needs at least one approved revision")
+        if len({item["editor_id"] for item in pinned}) != len(pinned):
+            raise ValueError("Duplicate release problem")
+        result = []
+        snapshot = ", a.snapshot" if include_artifacts else ""
+        with self._connection() as db:
+            for offset in range(0, len(pinned), 500):
+                batch = pinned[offset:offset + 500]
+                revisions = [item["revision"] for item in batch]
+                placeholders = ", ".join("?" for _ in revisions)
+                rows = {row["id"]: row for row in db.execute(
+                    f"""SELECT r.id, r.editor_id, r.digest{snapshot} FROM studio_revisions r JOIN studio_approvals a
+                        ON a.revision_id=r.id WHERE r.id IN ({placeholders})""",
+                    revisions,
+                )}
+                for item in batch:
+                    editor_id, revision, expected_digest = item["editor_id"], item["revision"], item["sha256"]
+                    row = rows.get(revision)
+                    if not row or (row["editor_id"], row["digest"]) != (editor_id, expected_digest):
+                        raise RevisionIntegrityError(f"Release does not match an approved revision: {editor_id}")
+                    header = {"editor_id": editor_id, "revision": revision, "sha256": row["digest"]}
+                    if include_artifacts:
+                        header["artifacts"] = self._checked_payload(row, row["snapshot"])
+                    result.append(header)
         return result
 
     def preview_prune(self, editor_id, *, keep_recent=10):

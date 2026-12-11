@@ -9,6 +9,7 @@ const proxyTarget = process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:8000"
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || "./",
+  publicDir: process.env.MODU_STUDIO_WEB_PUBLIC_DIR || "public",
   plugins: [react()],
   resolve: {
     alias: {

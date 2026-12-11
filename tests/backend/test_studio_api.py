@@ -13,7 +13,8 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from modu_math_web.learning.models import Problem, ProblemPublication, StudioEditLease
+from modu_math_web.learning.models import Problem, ProblemPublication, StudioEditLease, StudioReleaseRecord
+from modu_math_web.problem_bank.studio_release import validate_release
 from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
 
 PREFIX = Path(__file__).resolve().parents[1] / "fixtures/problems/ko/P3_1_01_00040_15621"
@@ -215,6 +216,214 @@ def test_studio_catalog_filters_subject_independently_of_language_and_respects_a
 
 
 @pytest.mark.django_db
+def test_scope_grants_match_all_filters_and_revoke_without_changing_owner_rights(studio):
+    _, artifacts, approved, live, owner, peer, admin = studio
+    live.grade = 3
+    live.save(update_fields=["grade"])
+    outside_scope = Problem.objects.create(problem_id="other-grade", language="ko", grade=4)
+    ProblemPublication.objects.create(problem=outside_scope, source_path="ko/other-grade.dsl.py")
+    translated = Problem.objects.create(problem_id="other-language", language="uk", grade=3)
+    ProblemPublication.objects.create(problem=translated, source_path="uk/other-language.dsl.py")
+    peer_id = User.objects.get(username="studio-peer").pk
+    scopes = "/api/editor/studio/admin/scope-assignments/"
+    grant = {"user_id": peer_id, "role": "reviewer", "subject": "math", "grade": 3, "language": "ko"}
+    assert peer.post(scopes, grant, format="json").status_code == 403
+    assert admin.post(scopes, {"user_id": peer_id, "role": "editor"}, format="json").status_code == 400
+    reviewer_grant = admin.post(scopes, grant, format="json")
+    assert reviewer_grant.status_code == 200
+    assert admin.post(scopes, grant, format="json").data["id"] == reviewer_grant.data["id"]
+    assert [row["editor_id"] for row in peer.get("/api/editor/studio/catalog/").data["items"]] == [EDITOR_ID]
+    assert peer.get(BASE_URL + "draft/").status_code == 404
+    url, revision = _commit(owner, _save(owner, approved, artifacts))
+    assert owner.post(url + "submit/", format="json").status_code == 200
+    assert peer.get(url + "comparison/").status_code == 200
+    assert peer.get("/api/editor/studio/review-queue/").data["items"][0]["revision"] == revision
+    assert peer.post(url + "decision/", {"decision": "reject", "reason": "Check"}, format="json").status_code == 403
+
+    editor_grant = admin.post(scopes, {**grant, "role": "editor"}, format="json")
+    assert editor_grant.status_code == 200
+    assert peer.get(BASE_URL + "draft/").status_code == 200
+    assert admin.get(scopes, {"limit": 1}).data["next_offset"] == 1
+    assert admin.delete(scopes + f"{editor_grant.data['id']}/").status_code == 204
+    assert admin.delete(scopes + f"{reviewer_grant.data['id']}/").status_code == 204
+    assert peer.get(BASE_URL + "draft/").status_code == 404
+    assert peer.get(url + "comparison/").status_code == 404
+    assert owner.get(BASE_URL + "draft/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_unit_scope_uses_the_catalog_unit_and_does_not_cross_term_boundaries(studio):
+    store, artifacts, approved, live, owner, peer, admin = studio
+    live.grade = 3
+    live.problem_id = "P3_1_01_scope"
+    live.catalog_data = {"unit_topic": None, "unitTopic": " 덧셈 "}
+    live.save(update_fields=["grade", "problem_id", "catalog_data"])
+    second_id = "ko/second-semester.dsl.py"
+    second_problem = Problem.objects.create(
+        problem_id="second-term", language="ko", grade=3,
+        catalog_data={"semester": "2", "unitNumber": 1, "unit": "덧셈"},
+    )
+    ProblemPublication.objects.create(problem=second_problem, source_path=second_id)
+    for semester in ("1", "2"):
+        unnumbered = Problem.objects.create(
+            problem_id=f"unnumbered-term-{semester}", language="ko", grade=3,
+            catalog_data={"semester": semester, "unit": "창작"},
+        )
+        ProblemPublication.objects.create(problem=unnumbered, source_path=f"ko/unnumbered-term-{semester}.dsl.py")
+    second_approved = store.seed_approved(second_id, artifacts, actor="import", reason="Existing fixture")
+    author = f"user:{User.objects.get(username='studio-owner').pk}"
+    changed = {**artifacts, "semantic": {**artifacts["semantic"], "note": "Second semester revision"}}
+    token = store.save_draft(
+        second_id, author, parent_revision=second_approved, expected_version=None, artifacts=changed,
+    )
+    second_revision = store.commit(second_id, author, expected_version=token, reason="Other unit draft")
+    store.submit_for_review(second_id, second_revision, author=author)
+
+    units = "/api/editor/studio/unit-options/"
+    query = {"subject": "math", "grade": 3, "language": "ko"}
+    unit = "unit:1:01:덧셈"
+    assert admin.get(units, query).data["items"] == [
+        {"unit": unit, "label": "덧셈"},
+        {"unit": "unit:2:01:덧셈", "label": "덧셈"},
+        {"unit": "unit:term:1:창작", "label": "창작"},
+        {"unit": "unit:term:2:창작", "label": "창작"},
+    ]
+    assert peer.get(units, query).data["items"] == []
+    scopes = "/api/editor/studio/admin/scope-assignments/"
+    grant = {**query, "user_id": User.objects.get(username="studio-peer").pk, "role": "reviewer", "unit": unit}
+    assert admin.post(scopes, {**grant, "grade": 0}, format="json").status_code == 400
+    assert admin.post(scopes, {**grant, "unit": "unit:1:01:없는 단원"}, format="json").status_code == 400
+    reviewer = admin.post(scopes, grant, format="json")
+    assert reviewer.status_code == 200
+    assert peer.get(units, query).data["items"] == [{"unit": unit, "label": "덧셈"}]
+    catalog = "/api/editor/studio/catalog/"
+    assert [item["editor_id"] for item in peer.get(catalog, {**query, "unit": unit}).data["items"]] == [EDITOR_ID]
+    assert peer.get(catalog, {**query, "unit": "unit:2:01:덧셈"}).data["items"] == []
+    comparison, revision = _commit(owner, _save(owner, approved, artifacts))
+    assert owner.post(comparison + "submit/", format="json").status_code == 200
+    assert peer.get(comparison + "comparison/").status_code == 200
+    second_url = f"/api/editor/studio/problems/{second_id}/"
+    assert peer.get(second_url + f"revisions/{second_revision}/comparison/").status_code == 404
+    queue = peer.get("/api/editor/studio/review-queue/").data["items"]
+    assert [(item["editor_id"], item["revision"]) for item in queue] == [(EDITOR_ID, revision)]
+    assert admin.post(scopes, {**grant, "role": "editor"}, format="json").status_code == 200
+    assert peer.get(BASE_URL + "draft/").status_code == 200
+    assert peer.get(second_url + "draft/").status_code == 404
+    assert admin.delete(scopes + f"{reviewer.data['id']}/").status_code == 204
+    assert peer.get(comparison + "comparison/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_admin_group_membership_controls_editor_and_reviewer_access(studio):
+    store, artifacts, approved, live, owner, peer, admin = studio
+    live.grade = 3
+    live.save(update_fields=["grade"])
+    other = Problem.objects.create(problem_id="group-second-problem", language="ko", grade=4)
+    other_id = "ko/other-group-problem.dsl.py"
+    ProblemPublication.objects.create(problem=other, source_path=other_id, owner=User.objects.get(username="studio-owner"))
+    store.seed_approved(other_id, artifacts, actor="import", reason="Other baseline")
+    groups = "/api/editor/studio/admin/problem-groups/"
+    member = {"editor_id": EDITOR_ID}
+    scope = "/api/editor/studio/admin/scope-assignments/"
+    peer_id = User.objects.get(username="studio-peer").pk
+    assert peer.get(groups).status_code == 403
+    assert peer.post(groups, {"name": "보충 문항"}, format="json").status_code == 403
+    group_data = admin.post(groups, {"name": "보충 문항"}, format="json")
+    assert group_data.status_code == 201
+    group_id = group_data.data["id"]
+    assert admin.post(groups, {"name": "보충 문항"}, format="json").data["id"] == group_id
+    group = f"{groups}{group_id}/"
+    members = group + "members/"
+    assert peer.post(members, member, format="json").status_code == 403
+    assert admin.post(members, member, format="json").status_code == 204
+    assert admin.post(members, member, format="json").status_code == 204
+    publications = admin.get(members).data["items"]
+    assert len(publications) == 1
+    assert admin.post(members, {"editor_id": "ko/not-in-bank.dsl.py"}, format="json").status_code == 404
+
+    editor = {"user_id": peer_id, "role": "editor", "group_id": group_id}
+    review = {**editor, "role": "reviewer", "grade": 3}
+    assert admin.post(scope, editor, format="json").status_code == 200
+    assert admin.post(scope, review, format="json").status_code == 200
+    catalog = "/api/editor/studio/catalog/"
+    assert [item["editor_id"] for item in peer.get(catalog).data["items"]] == [EDITOR_ID]
+    assert peer.get(BASE_URL + "draft/").status_code == 200
+    other_url = f"/api/editor/studio/problems/{other_id}/"
+    assert peer.get(other_url + "draft/").status_code == 404
+    url, revision = _commit(owner, _save(owner, approved, artifacts))
+    assert owner.post(url + "submit/", format="json").status_code == 200
+    assert peer.get(url + "comparison/").status_code == 200
+    assert peer.get("/api/editor/studio/review-queue/").data["items"][0]["revision"] == revision
+
+    assert admin.post(members, {"editor_id": other_id}, format="json").status_code == 204
+    assert peer.get(other_url + "draft/").status_code == 200
+    other_source, other_artifacts = store.get_approved(other_id)
+    author = f"user:{User.objects.get(username='studio-owner').pk}"
+    changed = {**other_artifacts, "semantic": {**other_artifacts["semantic"], "note": "Other grade revision"}}
+    version = store.save_draft(other_id, author, parent_revision=other_source, expected_version=None, artifacts=changed)
+    other_revision = store.commit(other_id, author, expected_version=version, reason="Other grade")
+    store.submit_for_review(other_id, other_revision, author=author)
+    assert peer.get(other_url + f"revisions/{other_revision}/comparison/").status_code == 404
+    assert [item["editor_id"] for item in peer.get("/api/editor/studio/review-queue/").data["items"]] == [EDITOR_ID]
+
+    folder = "ko/group-folder"
+    for path in (folder, f"{folder}/problem.dsl.py"):
+        record = Problem.objects.create(problem_id=path, language="ko", grade=3)
+        ProblemPublication.objects.create(problem=record, source_path=path)
+    baseline = store.seed_approved(folder, artifacts, actor="import", reason="Another publication")
+    version = store.save_draft(folder, author, parent_revision=baseline, expected_version=None, artifacts=changed)
+    candidate = store.commit(folder, author, expected_version=version, reason="Ambiguous source")
+    store.submit_for_review(folder, candidate, author=author)
+    assert admin.post(members, {"editor_id": f"{folder}/problem.dsl.py"}, format="json").status_code == 204
+    assert peer.get(f"/api/editor/studio/problems/{folder}/revisions/{candidate}/comparison/").status_code == 404
+    assert [item["editor_id"] for item in peer.get("/api/editor/studio/review-queue/").data["items"]] == [EDITOR_ID]
+
+    assert admin.patch(group, {"active": False}, format="json").status_code == 200
+    assert admin.post(scope, editor, format="json").status_code == 400
+    assert peer.get(BASE_URL + "draft/").status_code == 404
+    assert peer.get(url + "comparison/").status_code == 404
+    assert peer.get("/api/editor/studio/review-queue/").status_code == 403
+    assert admin.get(groups, {"active": "false"}).data["items"][0]["id"] == group_id
+    assert admin.patch(group, {"active": True}, format="json").status_code == 200
+    assert peer.get(url + "comparison/").status_code == 200
+    assert admin.delete(members + f"{publications[0]['id']}/").status_code == 204
+    assert peer.get(BASE_URL + "draft/").status_code == 404
+    assert peer.get(url + "comparison/").status_code == 404
+    assert owner.get(BASE_URL + "draft/").status_code == 200
+    assert Problem.objects.filter(pk=live.pk).exists()
+    assert store.get_approved(EDITOR_ID)[0] == approved
+
+
+@pytest.mark.django_db
+def test_release_history_is_admin_only_and_lists_verified_milestones(studio):
+    _, _, _, _, owner, peer, admin = studio
+    now = timezone.now()
+    StudioReleaseRecord.objects.create(
+        build_id="former-release", manifest_version="a" * 64,
+        problem_count=3, review_problem_count=2, prepared_at=now - timedelta(minutes=5),
+        student_applied_at=now - timedelta(minutes=4),
+    )
+    StudioReleaseRecord.objects.create(
+        build_id="current-candidate", manifest_version="b" * 64, restores_build_id="former-release",
+        problem_count=3, review_problem_count=2, prepared_at=now,
+    )
+    url = "/api/editor/studio/admin/releases/"
+    assert APIClient().get(url).status_code == 401
+    assert owner.get(url).status_code == peer.get(url).status_code == 403
+    assert admin.post(url, {}, format="json").status_code == 405
+    page = admin.get(url, {"limit": 1}).json()
+    assert page["next_offset"] == 1
+    candidate = page["items"][0]
+    assert candidate["build_id"] == "current-candidate"
+    assert candidate["restores_build_id"] == "former-release"
+    assert candidate["student_applied_at"] is None
+    assert candidate["review_registered_at"] is None
+    previous = admin.get(url, {"offset": 1}).json()["items"][0]
+    assert previous["build_id"] == "former-release"
+    assert previous["student_applied_at"] is not None
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("peer_field, status", [("y", 201), ("x", 409)])
 def test_rebase_only_combines_independent_fields_and_creates_an_unapproved_draft(studio, peer_field, status):
     store, artifacts, approved, _, owner, peer, admin = studio
@@ -316,6 +525,11 @@ def test_studio_deduplicates_assets_and_exports_only_explicit_student_attachment
     files = list((output / "static-data" / "assets").iterdir())
     assert [file.name for file in files] == [assets["student.png"]["sha256"]]
     assert files[0].read_bytes() == png
+    manifest = validate_release(output)
+    assert manifest["app_contracts"] == {"student": "django-v1", "review": "static-review-v1"}
+    assert manifest["created_at"].endswith("+00:00")
+    assert manifest["items"][0]["subject"] == "math"
+    assert manifest["public_assets"] == {files[0].name: {"bytes": len(png), "content_type": "image/png"}}
     assert store.get_approved(EDITOR_ID)[0] == revision
 
 

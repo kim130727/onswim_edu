@@ -70,6 +70,8 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   const submissionInProgress = useRef(false);
 
   const currentProblemId = list[index]?.id ?? initialContext.problemId;
+  const { scope } = initialContext;
+  const usesSnapshot = scope === "public" && api.usesPublicProblemSnapshot;
   const answerRef = useRef<unknown>(null);
   answerRef.current = answer;
   const revisionRef = useRef<string>("");
@@ -82,7 +84,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   );
 
   const loadProblem = useCallback(
-    async (problemId: number) => {
+    async (problemId: number, live = false) => {
       const sequence = ++loadSequence.current;
       revisionRef.current = "";
       setProblemLoad(null);
@@ -90,7 +92,9 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       setAnswer(null);
       setGrading(null);
       try {
-        const content = await api.getStudentProblem(problemId);
+        const content = usesSnapshot
+          ? await api.getStudentProblem(problemId, { scope, live })
+          : await api.getStudentProblem(problemId);
         if (loadSequence.current !== sequence) return;
         revisionRef.current = String(content.revision ?? "");
         setProblemLoad({ id: problemId, state: "loaded", content });
@@ -98,7 +102,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         if (loadSequence.current === sequence) setProblemLoad({ id: problemId, state: "error" });
       }
     },
-    [api],
+    [api, scope, usesSnapshot],
   );
 
   useEffect(() => {
@@ -110,7 +114,6 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
     if (initialContext.stages) window.scrollTo({ top: 0, behavior: "instant" });
   }, [currentProblemId, initialContext.stages]);
 
-  // Poll problem version every 5 seconds for live editor updates
   useEffect(() => {
     if (review) return;
     let active = true;
@@ -126,7 +129,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
             answerRef.current !== "" &&
             !(Array.isArray(answerRef.current) && answerRef.current.every((v) => !v));
           if (!hasDraft) {
-            void loadProblem(currentProblemId);
+            void loadProblem(currentProblemId, true);
           } else {
             setUpdateAvailable(true);
           }
@@ -134,12 +137,12 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       } catch {
         // Ignore transient polling failures.
       }
-    }, 5000);
+    }, usesSnapshot ? 60 * 60 * 1000 : 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [api, currentProblemId, loadProblem, review]);
+  }, [api, currentProblemId, loadProblem, review, usesSnapshot]);
 
   const handleSubmit = async (value = answer) => {
     if (!item || submissionInProgress.current || grading?.correct === true || !isAnswerComplete(value, item.fields)) return;
@@ -280,7 +283,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
           <button
             type="button"
             className="student-btn primary small"
-            onClick={() => void loadProblem(currentProblemId)}
+            onClick={() => void loadProblem(currentProblemId, true)}
           >
             {translateStudent(locale, "applyProblemUpdate")}
           </button>
@@ -289,7 +292,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
 
       {item && <ProblemOrientationHint item={item} locale={locale} />}
       {currentLoad?.state === "error" ? (
-        <ProblemLoadError locale={locale} onRetry={() => void loadProblem(currentProblemId)} />
+        <ProblemLoadError locale={locale} onRetry={() => void loadProblem(currentProblemId, true)} />
       ) : !item ? (
         <ProblemSkeleton label={translateStudent(locale, "loading")} />
       ) : (

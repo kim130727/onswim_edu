@@ -85,6 +85,8 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        if settings.STUDIO_APPROVED_RELEASE_ONLY:
+            raise CommandError("Legacy synchronization is disabled in Studio approved-release mode.")
         bank_only = options["supabase_only"]
         if bank_only and (
             not os.environ.get("PROBLEM_BANK_DATABASE_URL")
@@ -233,7 +235,7 @@ class Command(BaseCommand):
         if bank_only:
             prefixes = {entry["prefix"] for entry in entries}
             existing = Problem.objects.select_related("publication").only(
-                "problem_id", "language", "updated_at", "bank_sync_signature",
+                "problem_id", "language", "updated_at", "bank_sync_signature", "studio_approved_revision",
                 "publication__source_path", "publication__bank_source_present",
             ).filter(
                 Q(problem_id__in=prefixes) | Q(publication__source_path__in=source_paths)
@@ -258,6 +260,9 @@ class Command(BaseCommand):
                 seen_keys.add(key)
                 entry["key"] = key
                 previous = existing_by_key.get(key)
+                if previous and previous.studio_approved_revision is not None:
+                    unchanged += 1
+                    continue
                 previous_publication = getattr(previous, "publication", None)
                 if (
                     not options["dry_run"] and previous
@@ -462,6 +467,9 @@ class Command(BaseCommand):
                 previous = Problem.objects.select_for_update().filter(
                     problem_id=problem_id, language=language
                 ).first()
+                if previous and previous.studio_approved_revision is not None:
+                    unchanged += 1
+                    continue
                 previous_publication = getattr(previous, "publication", None) if previous else None
                 if (
                     previous_publication
@@ -509,7 +517,7 @@ class Command(BaseCommand):
             created += int(was_created)
 
         if bank_only and not options["dry_run"]:
-            ProblemPublication.objects.filter(bank_source_present=True).exclude(
+            ProblemPublication.objects.filter(bank_source_present=True, problem__studio_approved_revision__isnull=True).exclude(
                 source_path__in=source_paths
             ).update(bank_source_present=False)
 

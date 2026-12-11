@@ -149,7 +149,7 @@ def student_problem(problem):
         "language": problem.language,
         "grade": problem.grade,
         "problem_type": problem.problem_type,
-        "revision": problem.updated_at.isoformat(),
+        "revision": problem.content_revision,
         "presentation": presentation,
         "prompt": prompt,
         "choices": choices,

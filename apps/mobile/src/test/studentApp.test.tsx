@@ -7,7 +7,7 @@ import { ProblemOrientationHint } from "../components/ProblemOrientationHint";
 import { PracticeLearningScreen } from "../screens/PracticeLearningScreen";
 import { PracticeTypeFlow } from "../components/PracticeTypeFlow";
 import { ProblemLibraryScreen } from "../screens/ProblemLibraryScreen";
-import { StudentApiClient } from "../services/api";
+import { ApiError, StudentApiClient } from "../services/api";
 
 describe("Student React App (auth, session persistence, locale, practice)", () => {
   beforeEach(() => {
@@ -16,6 +16,55 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("reads approved public detail without sending the session, and keeps class detail and grading on Django", async () => {
+    vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "true");
+    vi.stubEnv("VITE_STATIC_MODE", "false");
+    const api = new StudentApiClient("https://backend.example.test");
+    await api.saveSession("session", { id: 2, username: "student", email: "", is_staff: false, role: "student" });
+    const revision = `studio:1:${"a".repeat(64)}`;
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).includes("student-public")) {
+        return new Response(JSON.stringify({ id: 7, prompt: "Approved", revision }));
+      }
+      if (String(url).includes("attempts")) return new Response(JSON.stringify({ is_correct: true }));
+      return new Response(JSON.stringify({ id: 7, prompt: "Live", revision }));
+    });
+
+    expect(await api.getStudentProblem(7, { scope: "public" })).toMatchObject({ prompt: "Approved" });
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/student-public\/problems\/7\.json$/), expect.objectContaining({
+      credentials: "omit", headers: { Accept: "application/json" },
+    }));
+    expect(await api.getStudentProblem(7, { scope: "class" })).toMatchObject({ prompt: "Live" });
+    expect(await api.getStudentProblem(7, { scope: "public", live: true })).toMatchObject({ prompt: "Live" });
+    expect(await api.submitPracticeAttempt({ problem: 7, submitted_answer: "7", content_revision: revision }))
+      .toEqual({ is_correct: true });
+    expect(fetcher.mock.calls.slice(1).map(([url]) => url)).toEqual([
+      "https://backend.example.test/api/v1/problems/7/?presentation=student",
+      "https://backend.example.test/api/v1/problems/7/?presentation=student",
+      "https://backend.example.test/api/v1/attempts/",
+    ]);
+    expect(fetcher.mock.calls[3][1]?.headers).toMatchObject({ Authorization: "Token session" });
+  });
+
+  it("falls back to Django when the public snapshot file is missing or cannot be used", async () => {
+    vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "true");
+    vi.stubEnv("VITE_STATIC_MODE", "false");
+    const api = new StudentApiClient("");
+    const fetcher = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 7, prompt: "Fallback" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 7, revision: `studio:1:${"a".repeat(64)}`, _answer: { value: 7 },
+      })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 7, prompt: "Fallback" })));
+    for (let trial = 0; trial < 2; trial += 1) {
+      expect(await api.getStudentProblem(7, { scope: "public" })).toMatchObject({ prompt: "Fallback" });
+    }
+    expect(fetcher.mock.calls[1][0]).toBe("/api/v1/problems/7/?presentation=student");
+    expect(fetcher.mock.calls[3][0]).toBe("/api/v1/problems/7/?presentation=student");
   });
 
   it("ends a stalled catalog load and lets the student retry", async () => {
@@ -107,6 +156,31 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     expect(submit).toHaveBeenCalledWith({ problem: 7, submitted_answer: "circle", content_revision: "r1" });
     fireEvent.click(choice);
     expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads a stale public problem from Django after a grading conflict", async () => {
+    vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "true");
+    vi.stubEnv("VITE_STATIC_MODE", "false");
+    const api = new StudentApiClient("");
+    const problem = {
+      id: 7, revision: `studio:1:${"a".repeat(64)}`, prompt: "이전 문제",
+      input_schema: { fields: [{ type: "choice", choices: [{ label: "○", value: "circle" }, { label: "×", value: "cross" }] }] },
+    };
+    const load = vi.spyOn(api, "getStudentProblem").mockResolvedValueOnce(problem).mockResolvedValueOnce({
+      ...problem, revision: `studio:2:${"b".repeat(64)}`, prompt: "새 승인 문제",
+    });
+    vi.spyOn(api, "submitPracticeAttempt").mockRejectedValueOnce(new ApiError(409, "new revision"));
+    render(<PracticeLearningScreen api={api} locale="ko" onBack={() => {}}
+      initialContext={{
+        problemId: 7, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
+        classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 5,
+      }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "○" }));
+    const notice = await screen.findByRole("alert");
+    fireEvent.click(notice.querySelector("button")!);
+    expect(await screen.findByText("새 승인 문제")).toBeVisible();
+    expect(load).toHaveBeenNthCalledWith(1, 7, { scope: "public", live: false });
+    expect(load).toHaveBeenNthCalledWith(2, 7, { scope: "public", live: true });
   });
 
   it("logs in, persists session across remount, switches language, and logs out", async () => {

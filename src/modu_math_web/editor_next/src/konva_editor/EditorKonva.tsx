@@ -60,8 +60,10 @@ import { isStudioPreview, StudioWorkspaceNav, type StudioWorkspace } from "./Stu
 import { StudioRevisionPanel } from "./StudioRevisionPanel";
 import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
+import { StudioProblemGroupsPanel } from "./StudioProblemGroupsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioStoragePanel } from "./StudioStoragePanel";
+import { StudioReleaseHistoryPanel } from "./StudioReleaseHistoryPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
 import { StudioEditLock, useStudioLease } from "./StudioEditLock";
 import { loadStudioCapabilities, saveStudioDraft, type StudioChanges, type StudioDraft } from "../api/studioApi";
@@ -2710,7 +2712,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setReviewAdminOpen(false)}
             >
-              {studioPreview && studioCapabilities?.can_decide && <StudioStoragePanel />}
+              {studioPreview && studioCapabilities?.can_decide && <>
+                <StudioAssignmentsPanel />
+                <StudioProblemGroupsPanel />
+                <StudioStoragePanel />
+                <StudioReleaseHistoryPanel />
+              </>}
               {studioPreview && canManageReviews && <StudioReviewQueue />}
             </ReviewAdminWorkspace>
           ) : studentPreviewOpen ? (

@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref_name == github.event.repository.default_branch && vars.AUTO_PUBLISH_PROBLEMS == 'true'
+    if: github.ref_name == github.event.repository.default_branch && vars.AUTO_PUBLISH_PROBLEMS == 'true' && vars.STUDIO_APPROVED_RELEASE_ONLY != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -47,8 +47,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/problem-bank-cache
-          key: problem-bank-export-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: problem-bank-export-${{ github.sha }}-
+          key: problem-bank-export-v1-${{ hashFiles('src/modu_math_web/learning/management/commands/export_static_app_data.py', 'src/modu_math_web/learning/services/assignments.py', 'src/modu_math_web/learning/services/assignment_content.py', 'src/modu_math_web/learning/services/practice_catalog.py', 'src/modu_math_web/learning/services/problem_access.py', 'src/modu_math_web/learning/serializers.py', '.github/workflows/publish-problem-bank.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: problem-bank-export-v1-${{ hashFiles('src/modu_math_web/learning/management/commands/export_static_app_data.py', 'src/modu_math_web/learning/services/assignments.py', 'src/modu_math_web/learning/services/assignment_content.py', 'src/modu_math_web/learning/services/practice_catalog.py', 'src/modu_math_web/learning/services/problem_access.py', 'src/modu_math_web/learning/serializers.py', '.github/workflows/publish-problem-bank.yml') }}-
       - name: Check for pending changes
         id: pending
         env:
@@ -115,11 +115,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          REVIEW_DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
           VITE_STATIC_MODE: 'true'
           VITE_TEST_REVIEW_MODE: ${{ vars.WORKERS_REVIEW_MODE }}
+          VITE_REVIEW_PROTECTED_DETAILS: ${{ vars.WORKERS_REVIEW_MODE }}
         run: |
+          if [[ "$VITE_TEST_REVIEW_MODE" == true ]]; then
+            python manage.py check_review_detail_access
+          fi
           npm --prefix apps/mobile run build
-          npx --yes wrangler@4 deploy
+          if [[ "$VITE_TEST_REVIEW_MODE" == true ]]; then
+            npx --yes wrangler@4 deploy --config wrangler.review.jsonc \
+              --var "REVIEW_SUPABASE_URL:$VITE_REVIEW_SUPABASE_URL" \
+              --var "REVIEW_SUPABASE_PUBLISHABLE_KEY:$VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY"
+          else
+            npx --yes wrangler@4 deploy
+          fi
       - name: Verify and register the Cloudflare review build
         if: steps.pending.outputs.needed == 'true' && vars.WORKERS_REVIEW_MODE == 'true'
         env:
@@ -160,4 +171,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/problem-bank-cache
-          key: problem-bank-export-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: problem-bank-export-v1-${{ hashFiles('src/modu_math_web/learning/management/commands/export_static_app_data.py', 'src/modu_math_web/learning/services/assignments.py', 'src/modu_math_web/learning/services/assignment_content.py', 'src/modu_math_web/learning/services/practice_catalog.py', 'src/modu_math_web/learning/services/problem_access.py', 'src/modu_math_web/learning/serializers.py', '.github/workflows/publish-problem-bank.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}

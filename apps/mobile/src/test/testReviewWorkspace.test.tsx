@@ -10,13 +10,15 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks();
 it("resumes a saved note and only advances after the versioned submission succeeds", async () => {
   vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
   vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");
+  vi.stubEnv("VITE_REVIEW_PROTECTED_DETAILS", "true");
   const items = [1, 2].map((id) => ({ problem_key: `problem-${id}`, version: `version-${id}`, language: "ko", static_id: id }));
   const assignments = items.map((item) => ({ ...item, id: item.static_id, title: `배정 문항 ${item.static_id}`,
     batch: "첫 단원", verdict: null, opened_at: item.static_id === 1 ? "2026-12-06T00:00:00Z" : null,
     draft_version: item.static_id === 1 ? 3 : 0, draft_note: item.static_id === 1 ? "제출 버튼이 가려짐" : "",
     draft_verdict: item.static_id === 1 ? "improve" : null }));
   createClient.mockReturnValue({
-    auth: { onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
+    auth: { getSession: async () => ({ data: { session: { access_token: "reviewer.jwt.fixture" } } }),
+      onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
       callback("INITIAL_SESSION", { user: { id: "reviewer" } });
       return { data: { subscription: { unsubscribe: vi.fn() } } };
     } },
@@ -26,9 +28,13 @@ it("resumes a saved note and only advances after the versioned submission succee
     rpc,
   });
   rpc.mockImplementation(async (name: string) => name === "review_save" ? { data: null, error: { message: "offline" } } : {});
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "test-build", items });
-    const item = url.endsWith("1.json") ? items[0] : items[1];
+    const path = new URL(url, window.location.href);
+    const item = path.pathname.endsWith("1.json") ? items[0] : items[1];
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer reviewer.jwt.fixture" });
+    expect(path.searchParams.get("build")).toBe("test-build");
+    expect(path.searchParams.get("version")).toBe(item.version);
     return Response.json({ id: item.static_id, problem_id: item.problem_key, language: "ko",
       _review_version: item.version, _review_build_id: "test-build", prompt: "문제를 풀어 보세요." });
   }));

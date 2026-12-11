@@ -194,6 +194,23 @@ class ProblemViewSet(viewsets.ReadOnlyModelViewSet):
                 ):
                     condition |= Q(publication__isnull=True)
                 queryset = queryset.filter(condition)
+        if self.action == "list":
+            from django.db.models.fields.json import KeyTextTransform
+
+            queryset = queryset.defer(
+                "answer",
+                "semantic_data",
+                "solvable_data",
+                "layout_data",
+                "renderer_data",
+            ).annotate(
+                _semantic_title=KeyTextTransform(
+                    "title", KeyTextTransform("metadata", "semantic_data")
+                ),
+                _semantic_question=KeyTextTransform(
+                    "question", KeyTextTransform("metadata", "semantic_data")
+                ),
+            )
         return queryset
 
     @action(detail=False, methods=["get"])
@@ -217,9 +234,12 @@ class ProblemViewSet(viewsets.ReadOnlyModelViewSet):
         from django.shortcuts import get_object_or_404
 
         problem = get_object_or_404(
-            self.get_queryset().select_related(None).only("pk", "updated_at"), pk=pk
+            self.get_queryset().select_related(None).only(
+                "pk", "updated_at", "studio_approved_revision", "studio_approved_sha256",
+            ),
+            pk=pk,
         )
-        return Response({"id": problem.pk, "revision": problem.updated_at.isoformat()})
+        return Response({"id": problem.pk, "revision": problem.content_revision})
 
     def retrieve(self, request, *args, **kwargs):
         from .services.problem_access import can_edit, reusable_problems

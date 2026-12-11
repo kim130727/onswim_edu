@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 from django.contrib.auth.models import AnonymousUser
 from django.core.management.base import BaseCommand, CommandError
 
+from modu_math.dsl.problem_store import atomic_write
 from modu_math_web.learning.models import Problem
 from modu_math_web.learning.serializers import ProblemListSerializer
 from modu_math_web.learning.services.assignment_content import freeze_images
@@ -21,19 +23,24 @@ from modu_math_web.learning.services.assignments import student_problem
 from modu_math_web.learning.services.review_content import BUILD_ID_PATTERN, review_content_version
 
 
-def read_export_cache(path):
+def read_export_cache(path, *, expected_hash=None):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = path.read_bytes()
+        if expected_hash is not None and sha256(raw).hexdigest() != expected_hash:
+            return {}
+        data = json.loads(raw)
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
 
 
-def export_key(updated_at, publication_updated_at, owner):
+def export_key(updated_at, publication_updated_at, owner, approved_revision, approved_hash):
     return [
         updated_at.isoformat(),
         publication_updated_at.isoformat() if publication_updated_at else None,
         owner,
+        approved_revision,
+        approved_hash,
     ]
 
 
@@ -98,23 +105,26 @@ class Command(BaseCommand):
             if cache_dir:
                 summaries = list(lang_qs.values_list(
                     "pk", "updated_at", "publication__updated_at", "publication__owner__username", "catalog_data",
+                    "studio_approved_revision", "studio_approved_sha256",
                 ))
                 cached = {}
-                for pk, updated_at, publication_updated_at, owner, _ in summaries:
-                    if versions.get(str(pk)) == export_key(updated_at, publication_updated_at, owner):
-                        payload = read_export_cache(cache_dir / f"{pk}.json")
+                for pk, updated_at, publication_updated_at, owner, _, approved_revision, approved_hash in summaries:
+                    record = versions.get(str(pk))
+                    key = export_key(updated_at, publication_updated_at, owner, approved_revision, approved_hash)
+                    if isinstance(record, dict) and record.get("key") == key and isinstance(record.get("sha256"), str):
+                        payload = read_export_cache(cache_dir / f"{pk}.json", expected_hash=record["sha256"])
                         if payload.get("id") == pk and "_answer" in payload:
                             cached[pk] = payload
                 changed = lang_qs.in_bulk(pk for pk, *_ in summaries if pk not in cached)
             else:
                 changed = {problem.pk: problem for problem in lang_qs}
-                summaries = [(pk, None, None, None, problem.catalog_data) for pk, problem in changed.items()]
+                summaries = [(pk, None, None, None, problem.catalog_data, None, None) for pk, problem in changed.items()]
                 cached = {}
 
-            for pk, updated_at, publication_updated_at, owner, catalog_data in summaries:
+            for pk, _, _, _, catalog_data, _, _ in summaries:
                 student_payload = cached.get(pk)
                 if student_payload is not None:
-                    next_versions[str(pk)] = export_key(updated_at, publication_updated_at, owner)
+                    next_versions[str(pk)] = versions[str(pk)]
                 else:
                     problem = changed.get(pk)
                     if problem is None:
@@ -127,13 +137,16 @@ class Command(BaseCommand):
                     rendered += 1
                     if cache_dir:
                         publication = problem.publication
-                        next_versions[str(pk)] = export_key(
-                            problem.updated_at, publication.updated_at,
-                            publication.owner.username if publication.owner_id else None,
-                        )
-                        (cache_dir / f"{pk}.json").write_text(
-                            json.dumps(student_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8",
-                        )
+                        raw = json.dumps(student_payload, ensure_ascii=False, separators=(",", ":")).encode()
+                        next_versions[str(pk)] = {
+                            "key": export_key(
+                                problem.updated_at, publication.updated_at,
+                                publication.owner.username if publication.owner_id else None,
+                                problem.studio_approved_revision, problem.studio_approved_sha256,
+                            ),
+                            "sha256": sha256(raw).hexdigest(),
+                        }
+                        atomic_write(cache_dir / f"{pk}.json", raw)
 
                 cat = category_key(catalog_data or {})
                 problem_id = student_payload["problem_id"]
@@ -192,7 +205,7 @@ class Command(BaseCommand):
             for path in cache_dir.glob("*.json"):
                 if path.stem.isdecimal() and path.stem not in next_versions:
                     path.unlink()
-            (cache_dir / "versions.json").write_text(json.dumps(next_versions), encoding="utf-8")
+            atomic_write(cache_dir / "versions.json", json.dumps(next_versions).encode())
 
         self.stdout.write(
             self.style.SUCCESS(

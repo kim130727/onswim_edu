@@ -16,11 +16,68 @@ async function open({ width, admin, workflow = false }) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   let draft = null;
   let status = null;
+  let scopeGrant = null;
+  let problemGroup = null;
+  let groupMember = null;
+  let lease = null;
   await page.route(url => url.pathname.startsWith("/api/"), route => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     if (path.endsWith("/reviews/summary/")) return route.fulfill({ json: { admin, items: {} } });
     if (path.endsWith("/reviews/admin/")) return route.fulfill({ json: { reviewers: [], items: [] } });
+    if (path.endsWith("/studio/capabilities/")) {
+      return route.fulfill({ json: { can_review: admin, can_decide: admin, assets_enabled: false } });
+    }
+    if (path.endsWith("/studio/admin/releases/")) {
+      return route.fulfill({ json: { items: [{
+        build_id: "rollback-check", manifest_version: "f".repeat(64), restores_build_id: "prior-check",
+        problem_count: 2, review_problem_count: 1, prepared_at: "2026-12-11T05:00:00Z",
+        web_prepared_at: null, student_applied_at: "2026-12-11T05:03:00Z", review_registered_at: null,
+        student_web_verified_at: null, student_web_url: "",
+      }], next_offset: null } });
+    }
+    if (path.endsWith("/assignment-users/")) {
+      return route.fulfill({ json: { items: [{ id: 31, username: "test-teacher" }] } });
+    }
+    if (path.endsWith("/unit-options/")) {
+      return route.fulfill({ json: { items: [{ unit: "unit:1:01:덧셈", label: "덧셈" }] } });
+    }
+    if (path.endsWith("/problem-groups/")) {
+      if (method === "POST") {
+        assert.deepEqual(route.request().postDataJSON(), { name: "보충 문항" });
+        problemGroup = { id: 12, name: "보충 문항", active: true };
+        return route.fulfill({ status: 201, json: problemGroup });
+      }
+      return route.fulfill({ json: { items: problemGroup ? [problemGroup] : [], next_offset: null } });
+    }
+    if (path.endsWith("/problem-groups/12/members/")) {
+      if (method === "POST") {
+        assert.deepEqual(route.request().postDataJSON(), { editor_id: editorId });
+        groupMember = { id: 15, title: "연습 자료", source_path: editorId };
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({ json: { items: groupMember ? [groupMember] : [], next_offset: null } });
+    }
+    if (path.endsWith("/problem-groups/12/members/15/") && method === "DELETE") {
+      groupMember = null;
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/studio/catalog/")) {
+      return route.fulfill({ json: { items: [{ editor_id: editorId, title: "연습 자료" }], next_offset: null } });
+    }
+    if (path.endsWith("/scope-assignments/")) {
+      if (method === "POST") {
+        const scope = route.request().postDataJSON();
+        assert.deepEqual(scope, { user_id: 31, role: "reviewer", subject: "math", grade: 3, language: "ko", unit: "unit:1:01:덧셈", group_id: 12 });
+        scopeGrant = { id: 2, user__username: "test-teacher", group__name: "보충 문항", group__active: true, ...scope };
+        return route.fulfill({ json: scopeGrant });
+      }
+      return route.fulfill({ json: { items: scopeGrant ? [scopeGrant] : [], next_offset: null } });
+    }
+    if (path.endsWith("/scope-assignments/2/") && method === "DELETE") {
+      scopeGrant = null;
+      return route.fulfill({ status: 204 });
+    }
     if (path.startsWith("/api/editor/reviews/problems/")) {
       return route.fulfill({ json: { records: [], published: null, ready: false } });
     }
@@ -39,6 +96,14 @@ async function open({ width, admin, workflow = false }) {
     }
     if (workflow && path.endsWith("/draft-preview/")) {
       return route.fulfill({ json: { problem_id: "draft", revision: "test-draft", prompt: "저장된 Studio 초안 문제" } });
+    }
+    if (workflow && path.endsWith("/edit-lease/")) {
+      if (method === "PUT") lease = { username: "editor", expires_at: new Date(Date.now() + 60_000).toISOString(), mine: true };
+      if (method === "DELETE") {
+        lease = null;
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({ json: { lease } });
     }
     if (workflow && path.endsWith("/revisions/")) {
       if (method === "POST") {
@@ -98,6 +163,39 @@ try {
   await desktop.getByRole("tab", { name: "검토 기록" }).waitFor();
   await admin.click();
   await desktop.getByRole("heading", { name: "검토 관리", exact: true }).waitFor();
+  const releases = desktop.getByRole("region", { name: "Studio 릴리스 기록" });
+  await releases.getByText("Studio 릴리스 기록", { exact: true }).click();
+  await releases.getByText("rollback-check", { exact: true }).waitFor();
+  await releases.getByText("복원 기준 prior-check", { exact: true }).waitFor();
+  assert.equal(await releases.getByText("확인 전", { exact: true }).count(), 3);
+  const groups = desktop.getByRole("region", { name: "Studio 문항 그룹" });
+  await groups.getByText("Studio 문항 그룹", { exact: true }).click();
+  await groups.getByLabel("그룹 이름").fill("보충 문항");
+  await groups.getByRole("button", { name: "그룹 만들기" }).click();
+  await groups.getByRole("heading", { name: "보충 문항" }).waitFor();
+  await groups.getByLabel("추가할 문항 검색").fill("연습 자료");
+  await groups.getByRole("button", { name: "문항 검색", exact: true }).click();
+  await groups.getByRole("button", { name: "연습 자료 그룹에 추가" }).click();
+  await groups.getByRole("button", { name: "연습 자료 그룹에서 제외" }).waitFor();
+  const scopes = desktop.getByRole("region", { name: "Studio 범위별 배정" });
+  await scopes.getByText("Studio 범위별 배정", { exact: true }).click();
+  await scopes.getByLabel("교사 계정 검색").fill("teacher");
+  await scopes.getByRole("button", { name: "검색", exact: true }).click();
+  const grant = scopes.getByRole("button", { name: "test-teacher 범위별 배정" });
+  await grant.waitFor();
+  assert.equal(await grant.isDisabled(), true);
+  await scopes.getByLabel("배정 역할").selectOption("reviewer");
+  await scopes.getByLabel("과목", { exact: true }).selectOption("math");
+  await scopes.getByLabel("학년", { exact: true }).selectOption("3");
+  await scopes.getByLabel("언어", { exact: true }).selectOption("ko");
+  await scopes.getByLabel("단원", { exact: true }).selectOption("unit:1:01:덧셈");
+  await scopes.getByLabel("문항 그룹", { exact: true }).selectOption("12");
+  await grant.click();
+  await scopes.getByText("수학 · 3학년 · 한국어 · 1학기 1단원 · 덧셈 · 보충 문항", { exact: true }).waitFor();
+  await scopes.getByRole("button", { name: "test-teacher 배정 해제" }).click();
+  await scopes.getByText("직접 배정된 사용자가 없습니다.").waitFor();
+  await groups.getByRole("button", { name: "연습 자료 그룹에서 제외" }).click();
+  await groups.getByText("이 그룹에 등록된 문항이 없습니다.").waitFor();
   await edit.click();
   await jsonTab.click();
   const editJson = desktop.getByRole("button", { name: "JSON 편집", exact: true });

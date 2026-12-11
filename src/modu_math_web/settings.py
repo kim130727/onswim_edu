@@ -181,6 +181,7 @@ PROBLEMS_ROOT = Path(
     os.environ.get("MODU_PROBLEMS_ROOT", BASE_DIR / "examples" / "problems")
 )
 PROBLEM_BANK_WEB_EDITOR = _env_bool("MODU_PROBLEM_BANK_WEB_EDITOR")
+STUDIO_APPROVED_RELEASE_ONLY = _env_bool("MODU_STUDIO_APPROVED_RELEASE_ONLY")
 GOLDEN_PROBLEMS_ROOT = Path(
     os.environ.get("MODU_GOLDEN_PROBLEMS_ROOT", BASE_DIR / "examples" / "golden")
 )

@@ -4,6 +4,7 @@ Only explicitly published public content is shared. Missing publication
 metadata never grants discovery or reuse access.
 """
 
+from django.conf import settings
 from django.db.models import Q
 from rest_framework.exceptions import PermissionDenied
 
@@ -20,8 +21,22 @@ def is_admin(user):
     )
 
 
+def studio_provenance_condition():
+    return Q(studio_approved_revision__gte=1, studio_approved_sha256__regex=r"^[0-9a-f]{64}$")
+
+
+def studio_approved_condition():
+    return studio_provenance_condition() if settings.STUDIO_APPROVED_RELEASE_ONLY else Q()
+
+
+def studio_release_baseline():
+    return Q(publication__status="published", publication__visibility__in=("public", "class")) & ~Q(
+        publication__bank_source_present=False
+    )
+
+
 def public_condition():
-    return Q(publication__status="published", publication__visibility="public") & ~Q(
+    return Q(publication__status="published", publication__visibility="public") & studio_approved_condition() & ~Q(
         publication__bank_source_present=False
     )
 
@@ -38,7 +53,7 @@ def accessible_problems(user):
     if user and user.is_authenticated and user.is_active:
         if is_manager(user):
             condition |= Q(publication__owner=user)
-        condition |= Q(
+        condition |= studio_approved_condition() & Q(
             publication__status="published",
             publication__visibility="class",
             publication__classrooms__archived=False,
@@ -57,11 +72,12 @@ def can_edit(user, problem):
 
 def reusable_problems(user):
     if is_admin(user):
-        return Problem.objects.all()
+        return Problem.objects.filter(studio_approved_condition())
     if not is_manager(user):
         return Problem.objects.none()
     return (
         Problem.objects.filter(
+            studio_approved_condition(),
             Q(publication__owner=user)
             | Q(
                 publication__status="published",

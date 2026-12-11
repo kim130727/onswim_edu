@@ -137,6 +137,45 @@ class StudioProblemAssignment(models.Model):
         indexes = [models.Index(fields=("user", "role", "active"), name="studio_user_role_active_idx")]
 
 
+class StudioProblemGroup(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    publications = models.ManyToManyField(ProblemPublication, related_name="studio_groups", blank=True)
+    active = models.BooleanField(default=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class StudioScopeAssignment(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="studio_scope_assignments")
+    role = models.CharField(max_length=12, choices=StudioProblemAssignment.Role.choices)
+    subject = models.CharField(max_length=32, blank=True, default="")
+    grade = models.PositiveSmallIntegerField(default=0)
+    language = models.CharField(max_length=16, blank=True, default="")
+    unit = models.CharField(max_length=255, blank=True, default="")
+    group = models.ForeignKey(StudioProblemGroup, on_delete=models.PROTECT, null=True, blank=True)
+    active = models.BooleanField(default=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "role", "subject", "grade", "language", "unit"),
+                condition=models.Q(group__isnull=True), name="studio_unique_scope_role",
+            ),
+            models.UniqueConstraint(
+                fields=("user", "role", "subject", "grade", "language", "unit", "group"),
+                condition=models.Q(group__isnull=False), name="studio_unique_group_scope_role",
+            ),
+            models.CheckConstraint(
+                check=(~models.Q(subject="") | models.Q(grade__gt=0) | ~models.Q(language="") | models.Q(group__isnull=False))
+                & models.Q(grade__lte=12)
+                & (models.Q(unit="") | (~models.Q(subject="") & models.Q(grade__gt=0))),
+                name="studio_scope_has_filter",
+            ),
+        ]
+
+
 class StudioTranslationLink(models.Model):
     source = models.ForeignKey(ProblemPublication, on_delete=models.CASCADE, related_name="studio_translations")
     translation = models.OneToOneField(ProblemPublication, on_delete=models.CASCADE, related_name="studio_translation")
@@ -152,6 +191,23 @@ class StudioEditLease(models.Model):
     session = models.UUIDField()
     expires_at = models.DateTimeField()
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class StudioReleaseRecord(models.Model):
+    build_id = models.CharField(max_length=100, unique=True)
+    manifest_version = models.CharField(max_length=64)
+    restores_build_id = models.CharField(max_length=100, blank=True)
+    problem_count = models.PositiveIntegerField()
+    review_problem_count = models.PositiveIntegerField()
+    prepared_at = models.DateTimeField()
+    web_prepared_at = models.DateTimeField(null=True)
+    student_applied_at = models.DateTimeField(null=True)
+    student_web_verified_at = models.DateTimeField(null=True)
+    student_web_url = models.URLField(blank=True)
+    review_registered_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ("-prepared_at", "-pk")
 
 
 class ProblemSet(models.Model):

@@ -6,6 +6,7 @@ from collections import defaultdict
 from time import perf_counter
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
@@ -72,8 +73,9 @@ def practice_catalog(queryset, user, *, public_language=None):
     if public_language is None:
         summary = _catalog_summary(queryset)
     else:
+        namespace = "approved:v1" if settings.STUDIO_APPROVED_RELEASE_ONLY else "v1"
         summary = cache.get_or_set(
-            f"practice-catalog:public:v1:{public_language}",
+            f"practice-catalog:public:{namespace}:{public_language}",
             lambda: _catalog_summary(queryset),
             timeout=60,
         )
