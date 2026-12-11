@@ -1,0 +1,82 @@
+"""Local PostgreSQL adapter for the same Studio revision workflow."""
+
+from contextlib import contextmanager
+
+import psycopg
+from psycopg import IsolationLevel
+from psycopg.conninfo import conninfo_to_dict
+from psycopg.rows import dict_row
+
+from .studio_revisions import StudioRevisionStore
+
+_LOCAL_HOSTS = {"localhost": "127.0.0.1", "127.0.0.1": "127.0.0.1", "::1": "::1"}
+_REVISIONS_LOCK = 1937012068
+_PROBLEM_LOCK = 1937012069
+
+
+class _StudioConnection:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, statement, params=()):
+        return self.connection.execute(statement.replace("?", "%s"), params)
+
+    def executemany(self, statement, params):
+        with self.connection.cursor() as cursor:
+            cursor.executemany(statement.replace("?", "%s"), params)
+
+
+class PostgresStudioRevisionStore(StudioRevisionStore):
+    _payload_size = "octet_length(payload)"
+    _snapshot_size = "octet_length(snapshot)"
+    def __init__(self, conninfo, *, initialize=False):
+        options = conninfo_to_dict(conninfo)
+        host = options.get("host")
+        if host not in _LOCAL_HOSTS or "hostaddr" in options or "service" in options or not options.get("dbname"):
+            raise ValueError("Studio PostgreSQL pilot requires an explicitly named loopback database.")
+        self._conninfo = conninfo
+        self._hostaddr = _LOCAL_HOSTS[host]
+        if initialize:
+            self._initialize()
+        with self._connection() as db:
+            exists = db.execute("SELECT to_regclass('onswim_studio.schema_version') AS marker").fetchone()
+            if not exists["marker"]:
+                raise ValueError("Initialize the local Studio PostgreSQL schema first.")
+            version = db.execute("SELECT version FROM schema_version").fetchone()
+            if not version or version["version"] != 2:
+                raise ValueError("Unsupported Studio PostgreSQL schema version.")
+
+    def _open(self):
+        return psycopg.connect(
+            self._conninfo, hostaddr=self._hostaddr, row_factory=dict_row, connect_timeout=5,
+        )
+
+    def _initialize(self):
+        with self._open() as db:
+            db.execute("SELECT pg_advisory_xact_lock(%s, 0)", (_REVISIONS_LOCK,))
+            marker = db.execute("SELECT to_regclass('onswim_studio.schema_version') AS marker").fetchone()
+            if not marker["marker"]:
+                db.execute(self._schema("schema_studio_pg.sql"))
+
+    @contextmanager
+    def _connection(self, *, write=False, problem_keys=(), global_write=False):
+        with self._open() as connection:
+            connection.isolation_level = IsolationLevel.READ_COMMITTED if write else IsolationLevel.REPEATABLE_READ
+            connection.read_only = not write
+            connection.execute("SET LOCAL search_path TO onswim_studio, pg_catalog")
+            connection.execute("SET LOCAL lock_timeout TO '4s'")
+            if global_write:
+                connection.execute("SELECT pg_advisory_xact_lock(%s, 0)", (_REVISIONS_LOCK,))
+            elif write:
+                connection.execute("SELECT pg_advisory_xact_lock_shared(%s, 0)", (_REVISIONS_LOCK,))
+            for key in sorted(set(problem_keys)):
+                connection.execute(
+                    "SELECT pg_advisory_xact_lock(%s, hashtext(%s))", (_PROBLEM_LOCK, key),
+                )
+            yield _StudioConnection(connection)
+
+    @staticmethod
+    def _queue_scope(editor_ids):
+        if editor_ids is None:
+            return "", ()
+        return "AND r.editor_id = ANY(?::text[])", (editor_ids,)

@@ -7,9 +7,13 @@ from pathlib import Path
 from threading import Barrier
 
 import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
 
+from modu_math_web.learning.models import Problem, ProblemPublication
 from modu_math_web.problem_bank.repository import Conflict, Repository, digest, encode
 from modu_math_web.problem_bank.revision_delta import apply_delta, make_delta
+from modu_math_web.problem_bank.studio_release import validate_release
 from modu_math_web.problem_bank.studio_revisions import RevisionIntegrityError, StudioRevisionStore
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/problems/ko"
@@ -179,3 +183,84 @@ def test_studio_refuses_existing_problem_bank_file(tmp_path):
     with pytest.raises(ValueError, match="separate Studio"):
         StudioRevisionStore(path, initialize=True)
     assert path.read_bytes() == original
+
+
+@pytest.mark.django_db
+def test_release_build_projects_only_approved_revisions_and_can_replay_old_release(tmp_path, problem):
+    studio_db = tmp_path / "studio.sqlite3"
+    store = StudioRevisionStore(studio_db, initialize=True)
+    initial = store.seed_approved(EDITOR_ID, problem, actor="owner", reason="Approved baseline")
+    changed = edit(problem, 42)
+    changed["semantic"]["answer"] = {"value": "999"}
+    submitted = commit(store, initial, changed)
+    store.submit_for_review(EDITOR_ID, submitted, author="teacher")
+    live = Problem.objects.create(problem_id="stable-student-id", language="ko", grade=3, answer={"value": "1"})
+    ProblemPublication.objects.create(problem=live, source_path=EDITOR_ID, status="published", visibility="public")
+    other = Problem.objects.create(problem_id="other-public-problem", language="ko")
+    ProblemPublication.objects.create(problem=other, source_path="ko/other.dsl.py", status="published", visibility="public")
+
+    def build(name, **options):
+        destination = tmp_path / name
+        call_command(
+            "build_studio_release", studio_db=studio_db, output=destination, build_id=name, **options,
+        )
+        manifest = validate_release(destination)
+        detail = json.loads((destination / "static-data" / "problems" / f"{live.pk}.json").read_bytes())
+        assert manifest["items"][0]["problem_key"] == live.problem_id
+        assert {item["static_id"] for item in manifest["items"]} == {live.pk}
+        assert detail["id"] == live.pk
+        return destination, manifest["items"][0], detail
+
+    before, item, detail = build("baseline")
+    assert item["revision"] == initial
+    assert detail["_answer"] == problem["semantic"]["answer"]
+    live.refresh_from_db()
+    assert live.answer == {"value": "1"}
+
+    store.approve(EDITOR_ID, submitted, reviewer="admin", expected_approved=initial, reason="Verify")
+    _, item, detail = build("approved-update", apply_to_local_db=True)
+    assert item["revision"] == submitted
+    assert detail["_answer"] == changed["semantic"]["answer"]
+    live.refresh_from_db()
+    assert live.answer == changed["semantic"]["answer"]
+    assert live.publication.visibility == "public"
+    assert list(Problem.objects.order_by("pk").values_list("pk", flat=True)) == [live.pk, other.pk]
+
+    _, item, detail = build("rollback", from_release=before, apply_to_local_db=True)
+    assert item["revision"] == initial
+    assert detail["_answer"] == problem["semantic"]["answer"]
+    live.refresh_from_db()
+    assert live.answer == problem["semantic"]["answer"]
+
+    detail_path = before / "static-data" / "problems" / f"{live.pk}.json"
+    detail_path.write_text("{}", encoding="utf-8")
+    with pytest.raises(CommandError, match="file hash"):
+        build("tampered", from_release=before, apply_to_local_db=True)
+    assert not (tmp_path / "tampered").exists()
+
+
+@pytest.mark.django_db
+def test_release_rejects_unapproved_revisions_and_rolls_back_if_mapping_is_not_public(tmp_path, problem):
+    studio_db = tmp_path / "studio.sqlite3"
+    store = StudioRevisionStore(studio_db, initialize=True)
+    first = store.seed_approved(EDITOR_ID, problem, actor="admin", reason="Baseline")
+    changed = edit(problem, 35)
+    pending = commit(store, first, changed)
+    with pytest.raises(RevisionIntegrityError, match="approved revision"):
+        store.release_approvals(pinned=[{
+            "editor_id": EDITOR_ID, "revision": pending, "sha256": digest(encode(changed).encode()),
+        }])
+
+    store.seed_approved("ko/private.dsl.py", problem, actor="admin", reason="Private baseline")
+    public = Problem.objects.create(problem_id="public", language="ko", answer={"value": "untouched"})
+    private = Problem.objects.create(problem_id="private", language="ko")
+    ProblemPublication.objects.create(problem=public, source_path=EDITOR_ID, status="published", visibility="public")
+    ProblemPublication.objects.create(problem=private, source_path="ko/private.dsl.py", status="published", visibility="private")
+    output = tmp_path / "reject"
+    with pytest.raises(CommandError, match="not student-public"):
+        call_command(
+            "build_studio_release", studio_db=studio_db, output=output, build_id="reject", apply_to_local_db=True,
+        )
+    public.refresh_from_db()
+    assert public.answer == {"value": "untouched"}
+    assert not output.exists()

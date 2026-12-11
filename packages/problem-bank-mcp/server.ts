@@ -11,6 +11,18 @@ const token = process.env.MODU_PROBLEM_BANK_TOKEN?.trim() ??
   readFileSync(process.env.MODU_PROBLEM_BANK_TOKEN_FILE ??
     new URL("../../../data/problem-bank/runtime/mcp-token.txt", import.meta.url), "utf8").trim();
 
+const studioEndpoint = process.env.MODU_STUDIO_API ? new URL(process.env.MODU_STUDIO_API) : null;
+if (studioEndpoint && (
+  studioEndpoint.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(studioEndpoint.hostname)
+  || studioEndpoint.pathname !== "/api/editor/studio/" || studioEndpoint.search || studioEndpoint.hash
+  || studioEndpoint.username || studioEndpoint.password
+)) {
+  throw new Error("The Studio API requires a local HTTP URL ending in /api/editor/studio/.");
+}
+const studioToken = process.env.MODU_STUDIO_TOKEN?.trim()
+  ?? (studioEndpoint && process.env.MODU_STUDIO_TOKEN_FILE ? readFileSync(process.env.MODU_STUDIO_TOKEN_FILE, "utf8").trim() : "");
+if (studioEndpoint && !studioToken) throw new Error("A Studio teacher API token is required.");
+
 const server = new McpServer({ name: "onswim-problem-bank", version: "0.1.0" });
 const id = z.string().min(1).max(1000);
 const editorId = { editor_id: id };
@@ -135,10 +147,60 @@ for (const [name, description] of [
 tool("save_problem", "Save a validated trial revision using the receipt from preview_changes.", {
   ...editorId, receipt: z.string().regex(/^[a-f0-9]{64}$/), reason: z.string().min(1).max(1000),
 }, async ({ editor_id, receipt, reason }) => {
+  if (studioEndpoint) throw new Error("When Studio is configured, save as a Studio draft instead of writing to the trial bank.");
   const document = documentFor(editor_id);
   const saved = await call("save_problem", { ...document, receipt, reason });
   if (openDocuments.get(editor_id) === document) openDocuments.delete(editor_id);
   return saved;
 });
+
+async function studioCall(editorId: string, path: string, method = "GET", body?: object) {
+  const parts = editorId.split("/");
+  if (parts.some(part => !part || part === "." || part === ".." || part.includes("\\"))) {
+    throw new Error("An exact Studio editor ID is required.");
+  }
+  const url = new URL(`problems/${parts.map(encodeURIComponent).join("/")}/${path}`, studioEndpoint!);
+  const response = await fetch(url, {
+    method,
+    headers: { Authorization: `Token ${studioToken}`, "Content-Type": "application/json", Accept: "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(30_000),
+    redirect: "error",
+  });
+  const data = await response.json() as { detail?: string; error?: string };
+  if (!response.ok) throw new Error(data.detail ?? data.error ?? `Studio API error ${response.status}`);
+  return data;
+}
+
+if (studioEndpoint) {
+  const revision = z.number().int().safe().positive();
+  const version = z.string().regex(/^[a-f0-9]{32}$/);
+  tool("studio_read_draft", "Read the signed-in editor's private Studio draft and approved baseline.", editorId,
+    ({ editor_id }) => studioCall(editor_id, "draft/"));
+  tool("studio_stage_layout", "Save component layout changes to a private Studio draft using its expected version.", {
+    ...editorId,
+    parent_revision: revision,
+    expected_version: version.nullable(),
+    patches: z.array(z.object({
+      op: z.enum(["add", "update", "delete"]),
+      target,
+      value: z.record(z.string(), z.unknown()).optional(),
+    }).strict()).min(1).max(200),
+  }, ({ editor_id, ...changes }) => studioCall(editor_id, "draft/", "PATCH", changes));
+  tool("studio_preview_draft", "Render the saved draft with the common student renderer contract.", editorId,
+    ({ editor_id }) => studioCall(editor_id, "draft-preview/"));
+  tool("studio_revision_history", "List your Studio revisions and visible approvals with pagination.", {
+    ...editorId, ...pagination,
+  }, ({ editor_id, limit = 25, offset = 0 }) => studioCall(editor_id, `revisions/?limit=${limit}&offset=${offset}`));
+  tool("studio_commit_draft", "Create an immutable Studio revision from the specified private draft.", {
+    ...editorId, expected_version: version, reason: z.string().trim().min(1).max(1000),
+  }, ({ editor_id, ...commit }) => studioCall(editor_id, "revisions/", "POST", commit));
+  tool("studio_compare_revision", "Compare a visible Studio revision to the currently approved revision.", {
+    ...editorId, revision,
+  }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/comparison/`));
+  tool("studio_submit_revision", "Validate and submit your revision for human review.", {
+    ...editorId, revision,
+  }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/submit/`, "POST", {}));
+}
 
 await server.connect(new StdioServerTransport());

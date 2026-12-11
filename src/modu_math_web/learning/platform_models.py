@@ -118,6 +118,25 @@ class ProblemPublication(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class StudioProblemAssignment(models.Model):
+    class Role(models.TextChoices):
+        EDITOR = "editor", "Editor"
+        REVIEWER = "reviewer", "Reviewer"
+
+    publication = models.ForeignKey(ProblemPublication, on_delete=models.CASCADE, related_name="studio_assignments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="studio_problem_assignments")
+    role = models.CharField(max_length=12, choices=Role.choices)
+    active = models.BooleanField(default=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("publication", "user", "role"), name="studio_unique_problem_role"),
+        ]
+        indexes = [models.Index(fields=("user", "role", "active"), name="studio_user_role_active_idx")]
+
+
 class ProblemSet(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="problem_sets"

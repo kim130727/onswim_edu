@@ -364,8 +364,9 @@ export function ReviewPanel({
   </section>;
 }
 
-export function ReviewAdminWorkspace({ onChange, onClose }: {
+export function ReviewAdminWorkspace({ onChange, onClose, children }: {
   onChange: () => void; onClose: () => void;
+  children?: React.ReactNode;
 }) {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
@@ -381,6 +382,7 @@ export function ReviewAdminWorkspace({ onChange, onClose }: {
         </div>
       </header>
       <div className="review-admin-body">
+        {children}
         {needsSignIn ? (
           <div className="review-admin-signin-card">
             <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />

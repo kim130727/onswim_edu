@@ -120,6 +120,7 @@ def editor_konva(request: HttpRequest):
             "local_editor": settings.DEBUG,
             "local_editor_login": local_editor_login_enabled(request),
             "problem_bank_enabled": editor_enabled(request),
+            "studio_enabled": settings.DEBUG and bool(settings.STUDIO_DB_PATH or settings.STUDIO_POSTGRES_URL),
         },
     )
 

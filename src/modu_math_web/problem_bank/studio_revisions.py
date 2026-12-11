@@ -11,6 +11,13 @@ from .revision_delta import apply_delta, make_delta
 
 _APPLICATION_ID = 0x4F535354
 _CHECKPOINT_INTERVAL = 5
+_STATUS = """CASE WHEN a.revision_id IS NOT NULL THEN 'approved'
+                  WHEN x.revision_id IS NOT NULL THEN 'rejected'
+                  WHEN s.revision_id IS NOT NULL THEN 'submitted'
+                  ELSE 'committed' END"""
+_REVIEW_JOINS = """LEFT JOIN studio_submissions s ON s.revision_id=r.id
+                   LEFT JOIN studio_approvals a ON a.revision_id=r.id
+                   LEFT JOIN studio_rejections x ON x.revision_id=r.id"""
 
 
 class RevisionIntegrityError(ValueError):
@@ -18,6 +25,8 @@ class RevisionIntegrityError(ValueError):
 
 
 class StudioRevisionStore:
+    _payload_size = "length(CAST(payload AS BLOB))"
+    _snapshot_size = "length(CAST(snapshot AS BLOB))"
     def __init__(self, path: Path, *, initialize=False):
         self.path = path.resolve()
         if initialize:
@@ -28,21 +37,46 @@ class StudioRevisionStore:
             except FileExistsError:
                 pass
             else:
-                schema = Path(__file__).with_name("schema_studio.sql").read_text(encoding="utf-8")
+                schema = self._schema("schema_studio.sql") + self._schema("schema_studio_v2.sql")
                 with closing(sqlite3.connect(self.path)) as db:
                     db.executescript(
                         f"BEGIN IMMEDIATE;\n{schema}\n"
-                        f"PRAGMA application_id={_APPLICATION_ID}; PRAGMA user_version=1; COMMIT;"
+                        f"PRAGMA application_id={_APPLICATION_ID}; PRAGMA user_version=2; COMMIT;"
                     )
         with closing(sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True)) as db:
-            if (
-                db.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID
-                or db.execute("PRAGMA user_version").fetchone()[0] != 1
-            ):
+            if db.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID:
                 raise ValueError("Expected a separate Studio revision database")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version == 1 and initialize:
+            self._backup_v1()
+            with closing(sqlite3.connect(f"{self.path.as_uri()}?mode=rw", uri=True)) as db:
+                db.executescript(f"BEGIN IMMEDIATE;\n{self._schema('schema_studio_v2.sql')}\nPRAGMA user_version=2; COMMIT;")
+        elif version != 2:
+            raise ValueError("Studio database schema needs explicit initialization or upgrade")
+
+    @staticmethod
+    def _schema(name):
+        return Path(__file__).with_name(name).read_text(encoding="utf-8")
+
+    def _backup_v1(self):
+        backup = self.path.with_name(f"{self.path.name}.v1.bak")
+        try:
+            with backup.open("xb"):
+                pass
+        except FileExistsError:
+            backup = self.path.with_name(f"{self.path.name}.v1.{uuid4().hex}.bak")
+            with backup.open("xb"):
+                pass
+        with (
+            closing(sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True)) as source,
+            closing(sqlite3.connect(backup)) as target,
+        ):
+            source.backup(target)
+            if target.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError("Cannot verify Studio schema upgrade backup")
 
     @contextmanager
-    def _connection(self, *, write=False):
+    def _connection(self, *, write=False, problem_keys=(), global_write=False):
         mode = "rw" if write else "ro"
         with closing(sqlite3.connect(f"{self.path.as_uri()}?mode={mode}", uri=True)) as db:
             db.row_factory = sqlite3.Row
@@ -53,22 +87,31 @@ class StudioRevisionStore:
 
     def seed_approved(self, editor_id, artifacts, *, actor, reason):
         """Explicitly import a baseline already chosen as approved for this pilot."""
-        raw = encode(artifacts)
-        with self._connection(write=True) as db:
-            if self._approved_id(db, editor_id) is not None:
-                raise Conflict("The problem already has an approved baseline")
-            revision = db.execute(
-                """INSERT INTO studio_revisions (editor_id, author, reason, digest, payload)
-                   VALUES (?, ?, ?, ?, ?)""",
-                (editor_id, actor, reason, digest(raw.encode()), raw),
-            ).lastrowid
-            db.execute("INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
-                       (revision, actor, reason, raw))
-            return revision
+        return self.seed_approved_batch([(editor_id, artifacts)], actor=actor, reason=reason)[editor_id]
+
+    def seed_approved_batch(self, items, *, actor, reason):
+        items = list(items)
+        revisions = {}
+        with self._connection(write=True, global_write=True) as db:
+            for editor_id, artifacts in items:
+                if self._approved_id(db, editor_id) is not None:
+                    raise Conflict(f"The problem already has an approved baseline: {editor_id}")
+                raw = encode(artifacts)
+                revision = db.execute(
+                    """INSERT INTO studio_revisions (editor_id, author, reason, digest, payload)
+                       VALUES (?, ?, ?, ?, ?) RETURNING id""",
+                    (editor_id, actor, reason, digest(raw.encode()), raw),
+                ).fetchone()["id"]
+                db.execute(
+                    "INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
+                    (revision, actor, reason, raw),
+                )
+                revisions[editor_id] = revision
+        return revisions
 
     def save_draft(self, editor_id, author, *, parent_revision, expected_version, artifacts):
         raw = encode(artifacts)
-        with self._connection(write=True) as db:
+        with self._connection(write=True, problem_keys=[editor_id]) as db:
             draft = self._draft(db, editor_id, author)
             if (draft["version"] if draft else None) != expected_version:
                 raise Conflict("The draft changed in another session")
@@ -103,7 +146,7 @@ class StudioRevisionStore:
     def commit(self, editor_id, author, *, expected_version, reason):
         if not reason.strip():
             raise ValueError("A commit requires a reason")
-        with self._connection(write=True) as db:
+        with self._connection(write=True, problem_keys=[editor_id]) as db:
             draft = self._draft(db, editor_id, author)
             if not draft or draft["version"] != expected_version:
                 raise Conflict("The draft changed in another session")
@@ -125,38 +168,143 @@ class StudioRevisionStore:
             revision = db.execute(
                 """INSERT INTO studio_revisions
                    (editor_id, parent_id, approved_base_id, author, reason, depth, digest, payload)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
                 (editor_id, parent["id"], draft["approved_base_id"], author, reason, depth,
                  digest(raw.encode()), payload),
-            ).lastrowid
+            ).fetchone()["id"]
             db.execute("DELETE FROM studio_drafts WHERE editor_id=? AND author=?", (editor_id, author))
             return revision
 
     def submit_for_review(self, editor_id, revision, *, author):
-        with self._connection(write=True) as db:
+        with self._connection(write=True, problem_keys=[editor_id]) as db:
             item = self._revision(db, editor_id, revision)
             if item["author"] != author or item["approved_base_id"] != self._approved_id(db, editor_id):
                 raise Conflict("Submit your own revision based on the current approved version")
+            if db.execute("SELECT 1 FROM studio_rejections WHERE revision_id=?", (revision,)).fetchone():
+                raise Conflict("A rejected revision must be revised before submitting again")
             self._restore(db, item)
-            db.execute("INSERT OR IGNORE INTO studio_submissions (revision_id) VALUES (?)", (revision,))
+            db.execute(
+                "INSERT INTO studio_submissions (revision_id) VALUES (?) ON CONFLICT (revision_id) DO NOTHING",
+                (revision,),
+            )
 
     def approve(self, editor_id, revision, *, reviewer, expected_approved, reason):
         if not reason.strip():
             raise ValueError("An approval requires a reason")
-        with self._connection(write=True) as db:
+        with self._connection(write=True, problem_keys=[editor_id]) as db:
             item = self._revision(db, editor_id, revision)
             current = self._approved_id(db, editor_id)
             if current != expected_approved or item["approved_base_id"] != current:
                 raise Conflict("The approved revision changed while you were reviewing")
             if reviewer == item["author"]:
                 raise Conflict("An editor cannot approve their own commit")
-            if not db.execute("SELECT 1 FROM studio_submissions WHERE revision_id=?", (revision,)).fetchone():
-                raise Conflict("The revision has not been submitted for review")
+            self._require_pending(db, revision)
             raw = encode(self._restore(db, item))
             db.execute(
                 "INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
                 (revision, reviewer, reason, raw),
             )
+
+    def reject(self, editor_id, revision, *, reviewer, reason):
+        if not reason.strip():
+            raise ValueError("A rejection requires a reason")
+        with self._connection(write=True, problem_keys=[editor_id]) as db:
+            item = self._revision(db, editor_id, revision)
+            if reviewer == item["author"]:
+                raise Conflict("An editor cannot review their own commit")
+            self._require_pending(db, revision)
+            db.execute(
+                "INSERT INTO studio_rejections (revision_id, reviewer, reason) VALUES (?, ?, ?)",
+                (revision, reviewer, reason),
+            )
+
+    @staticmethod
+    def _require_pending(db, revision):
+        row = db.execute(
+            f"""SELECT {_STATUS} AS status FROM studio_revisions r {_REVIEW_JOINS} WHERE r.id=?""",
+            (revision,),
+        ).fetchone()
+        if row["status"] == "committed":
+            raise Conflict("The revision has not been submitted for review")
+        if row["status"] != "submitted":
+            raise Conflict("The revision already has a review decision")
+
+    def revision_history(self, editor_id, *, author, reviewer=False, offset=0, limit=25):
+        with self._connection() as db:
+            return [dict(row) for row in db.execute(
+                f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
+                           r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
+                           x.reason AS rejection_reason
+                    FROM studio_revisions r {_REVIEW_JOINS}
+                    WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
+                                              OR (? AND s.revision_id IS NOT NULL))
+                    ORDER BY r.id DESC LIMIT ? OFFSET ?""",
+                (editor_id, author, reviewer, limit, offset),
+            )]
+
+    def review_queue(self, *, editor_ids=None, offset=0, limit=25):
+        scope, params = self._queue_scope(editor_ids)
+        with self._connection() as db:
+            return [dict(row) for row in db.execute(
+                f"""SELECT r.editor_id, r.id AS revision, r.author, r.reason, s.submitted_at,
+                          r.approved_base_id AS approved_base,
+                          (SELECT max(x.id) FROM studio_revisions x JOIN studio_approvals a1
+                           ON a1.revision_id=x.id WHERE x.editor_id=r.editor_id) AS current_approved
+                   FROM studio_submissions s JOIN studio_revisions r ON r.id=s.revision_id
+                   LEFT JOIN studio_approvals a ON a.revision_id=r.id
+                   LEFT JOIN studio_rejections x ON x.revision_id=r.id
+                   WHERE a.revision_id IS NULL AND x.revision_id IS NULL {scope}
+                   ORDER BY s.submitted_at, r.id LIMIT ? OFFSET ?""",
+                (*params, limit, offset),
+            )]
+
+    def approved_catalog(self, *, prefix="", offset=0, limit=25):
+        pattern = prefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+        with self._connection() as db:
+            return [dict(row) for row in db.execute(
+                """SELECT r.editor_id, max(r.id) AS revision
+                   FROM studio_approvals a JOIN studio_revisions r ON a.revision_id=r.id
+                   WHERE r.editor_id LIKE ? ESCAPE '!'
+                   GROUP BY r.editor_id ORDER BY r.editor_id LIMIT ? OFFSET ?""",
+                (pattern, limit, offset),
+            )]
+
+    def storage_summary(self):
+        with self._connection() as db:
+            row = db.execute(
+                """SELECT count(DISTINCT editor_id) AS problems, count(*) AS revisions,
+                           count(CASE WHEN depth > 0 THEN 1 END) AS deltas,
+                           coalesce(sum({_size}), 0) AS revision_bytes,
+                           (SELECT count(*) FROM studio_drafts) AS drafts,
+                           (SELECT coalesce(sum({_size}), 0) FROM studio_drafts) AS draft_bytes,
+                           (SELECT count(*) FROM studio_approvals) AS approvals,
+                           (SELECT coalesce(sum({_snapshot}), 0) FROM studio_approvals) AS approved_bytes,
+                           (SELECT count(*) FROM studio_rejections) AS rejected,
+                           (SELECT count(*) FROM studio_submissions s
+                            LEFT JOIN studio_approvals a ON a.revision_id=s.revision_id
+                            LEFT JOIN studio_rejections x ON x.revision_id=s.revision_id
+                            WHERE a.revision_id IS NULL AND x.revision_id IS NULL) AS submitted
+                    FROM studio_revisions""".format(_size=self._payload_size, _snapshot=self._snapshot_size),
+            ).fetchone()
+            return {key: int(value) for key, value in dict(row).items()}
+
+    @staticmethod
+    def _queue_scope(editor_ids):
+        if editor_ids is None:
+            return "", ()
+        return "AND r.editor_id IN (SELECT value FROM json_each(?))", (encode(editor_ids),)
+
+    def revision_for_user(self, editor_id, revision, *, author, reviewer=False):
+        with self._connection() as db:
+            item = db.execute(
+                f"""SELECT r.*, {_STATUS} AS status FROM studio_revisions r {_REVIEW_JOINS}
+                    WHERE r.editor_id=? AND r.id=? AND (r.author=? OR a.revision_id IS NOT NULL
+                                                         OR (? AND s.revision_id IS NOT NULL))""",
+                (editor_id, revision, author, reviewer),
+            ).fetchone()
+            if not item:
+                raise FileNotFoundError("Studio revision not found")
+            return dict(item), self._restore(db, item)
 
     def get_revision(self, editor_id, revision):
         with self._connection() as db:
@@ -170,6 +318,42 @@ class StudioRevisionStore:
                 "SELECT snapshot FROM studio_approvals WHERE revision_id=?", (revision,)
             ).fetchone()["snapshot"]
             return revision, self._checked_payload(item, snapshot)
+
+    def release_approvals(self, *, editor_ids=(), pinned=None):
+        """Read a release's approved snapshots from one consistent SQLite view."""
+        result = []
+        with self._connection() as db:
+            if pinned is not None:
+                requested = [(item["editor_id"], item["revision"], item["sha256"]) for item in pinned]
+            else:
+                selected = editor_ids or [
+                    row["editor_id"] for row in db.execute(
+                        """SELECT DISTINCT editor_id FROM studio_revisions r
+                           JOIN studio_approvals a ON a.revision_id=r.id ORDER BY editor_id"""
+                    )
+                ]
+                requested = [(editor_id, self._approved_id(db, editor_id), None) for editor_id in selected]
+            seen = set()
+            for editor_id, revision, expected_digest in requested:
+                if editor_id in seen:
+                    raise ValueError(f"Duplicate release problem: {editor_id}")
+                seen.add(editor_id)
+                row = db.execute(
+                    """SELECT r.*, a.snapshot FROM studio_revisions r JOIN studio_approvals a
+                       ON a.revision_id=r.id WHERE r.editor_id=? AND r.id=?""",
+                    (editor_id, revision),
+                ).fetchone()
+                if not row or (pinned is not None and row["digest"] != expected_digest):
+                    raise RevisionIntegrityError(f"Release does not match an approved revision: {editor_id}")
+                result.append({
+                    "editor_id": editor_id,
+                    "revision": revision,
+                    "sha256": row["digest"],
+                    "artifacts": self._checked_payload(row, row["snapshot"]),
+                })
+        if not result:
+            raise ValueError("A Studio release needs at least one approved revision")
+        return result
 
     def preview_prune(self, editor_id, *, keep_recent=10):
         """List unreferenced old leaves for review without deleting records."""

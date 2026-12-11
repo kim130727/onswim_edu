@@ -11,6 +11,7 @@ import {
   problemDetailToCanonicalProblem,
   saveTutorFlow,
   saveAnswerReview,
+  setStudioDraftProblem,
   trialMode,
   type ProblemDetailResponse,
   type ProblemRevisionSummary,
@@ -56,6 +57,12 @@ import { EditorRequestError } from "../api/editorApi";
 import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { isStudioPreview, StudioWorkspaceNav, type StudioWorkspace } from "./StudioWorkspaceNav";
+import { StudioRevisionPanel } from "./StudioRevisionPanel";
+import { StudioReviewQueue } from "./StudioReviewQueue";
+import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
+import { StudioCatalogPanel } from "./StudioCatalogPanel";
+import { StudioStoragePanel } from "./StudioStoragePanel";
+import { loadStudioCapabilities, type StudioChanges, type StudioDraft } from "../api/studioApi";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
 import { MultiplicationModal } from "./MultiplicationModal";
@@ -175,6 +182,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
+  const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
+  useEffect(() => () => setStudioDraftProblem(null), []);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
   const [divisionModalOpen, setDivisionModalOpen] = useState(false);
@@ -359,7 +368,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const openProblem = useCallback(
     async (problemId: string) => {
       if (saveStatus === "saving" || saveStatus === "building") return;
-      if (draftReview && saveStatus === "unsaved" && !window.confirm("저장하지 않은 검수 수정이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?")) return;
+      if ((draftReview || studioEditingVersion) && saveStatus === "unsaved"
+        && !window.confirm("저장하지 않은 수정 내용이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?")) return;
       if (problemId === selectedProblemId && openingProblemId === null) return;
       const requestSequence = ++problemRequestSequenceRef.current;
       setBuildFailed(false);
@@ -381,6 +391,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           renderer: detail.renderer,
           canvas_presentation: detail.canvas_presentation,
         });
+        setStudioDraftProblem(null);
+        setStudioEditingVersion(null);
         setCompactPanel(panel => panel === "explorer" ? null : panel);
         setBankRevision(detail.bank_revision ?? null);
         setBankRevisions(detail.bank_revisions ?? []);
@@ -392,7 +404,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         setMessage(`Could not load ${problemId}: ${String(error)}`);
       }
     },
-    [setProblem, draftReview, loadProblemFast, openingProblemId, saveStatus, selectedProblemId],
+    [setProblem, draftReview, loadProblemFast, openingProblemId, saveStatus, selectedProblemId, studioEditingVersion],
   );
 
   const initialLinkOpened = useRef(false);
@@ -2017,9 +2029,61 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   );
 
   const saveAndBuildCurrentProblemUnified = useCallback(async () => {
+    if (studioEditingVersion !== null) {
+      setMessage("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.");
+      setInspectorOpen(true);
+      setActiveSidePanel("review");
+      setCompactPanel("properties");
+      return false;
+    }
     return saveAllChanges({ forceBuild: true });
-  }, [saveAllChanges]);
+  }, [saveAllChanges, studioEditingVersion]);
 
+  const studioPreview = isStudioPreview();
+  const [studioCapabilities, setStudioCapabilities] = useState<Awaited<ReturnType<typeof loadStudioCapabilities>> | null>(null);
+  useEffect(() => {
+    if (!studioPreview) return;
+    const controller = new AbortController();
+    void loadStudioCapabilities(controller.signal).then(capabilities => {
+      if (!controller.signal.aborted) setStudioCapabilities(capabilities);
+    }).catch(() => {
+      if (!controller.signal.aborted) setStudioCapabilities(null);
+    });
+    return () => controller.abort();
+  }, [studioPreview]);
+
+  const studioDetail = (draft: StudioDraft): ProblemDetailResponse => ({
+    problem_id: selectedProblemId, base_dir: "", dsl: "", svg: null, ...draft.artifacts,
+  });
+  const resumeStudioDraft = (draft: StudioDraft) => {
+    if (needsPreviewBuild && !window.confirm("저장하지 않은 변경을 버리고 저장된 Studio 초안을 열까요?")) return;
+    const detail = studioDetail(draft);
+    setStudioDraftProblem(selectedProblemId);
+    setStudioEditingVersion(draft.version);
+    setProblem(problemDetailToCanonicalProblem(detail), "Studio 초안을 열었습니다.", draft.artifacts);
+  };
+  const closeStudioDraft = async () => {
+    if (needsPreviewBuild && !window.confirm("저장하지 않은 Studio 변경을 버리고 편집 원본을 열까요?")) return;
+    try {
+      const detail = await loadProblem(selectedProblemId);
+      setProblem(problemDetailToCanonicalProblem(detail), "편집 원본으로 돌아왔습니다.", detail);
+      setStudioDraftProblem(null);
+      setStudioEditingVersion(null);
+    } catch (error) {
+      setMessage(String(error));
+    }
+  };
+  const markStudioDraftSaved = (draft: StudioDraft, changes: StudioChanges) => {
+    if (studioEditingVersion === null) return;
+    const baseline = problemDetailToCanonicalProblem(studioDetail(draft));
+    setBaseProblemJson(baseline);
+    setPreviewArtifacts(draft.artifacts);
+    builtDocumentRef.current = problemJsonToEditorDocument(baseline);
+    setDraftReview(value => value === changes.answer_review ? null : value);
+    setDraftTutorFlow(value => value === changes.tutor_flow ? null : value);
+    setStudioEditingVersion(draft.version);
+    setSaveStatus("saved");
+  };
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
@@ -2053,6 +2117,18 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onClick={() => setActiveSidePanel("review")} icon="review" />
       </div>
       <div className="konva-side-content">
+        {studioPreview && activeSidePanel === "review" && selectedProblemId !== initialProblem.id && (
+          <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId}
+            editingVersion={studioEditingVersion} onResume={resumeStudioDraft} onSaved={markStudioDraftSaved} readChanges={() => ({
+            patches: problemJsonToLayoutPatches(baseProblemJson, editorDocumentToProblemJson(document, baseProblemJson)),
+            ...(draftReview ? { answer_review: draftReview } : {}),
+            ...(draftTutorFlow ? { tutor_flow: draftTutorFlow } : {}),
+          })} />
+        )}
+        {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_decide
+          && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}
+        {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_review
+          && !studioCapabilities.can_decide && <StudioReviewQueue />}
         {activeSidePanel === "review" && (
           <ReviewPanel
             problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
@@ -2168,7 +2244,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     }
   };
 
-  const studioPreview = isStudioPreview();
   const studioWorkspace = reviewAdminOpen ? "admin" : activeSidePanel === "review" && !studentPreviewOpen ? "review" : "editor";
   const selectStudioWorkspace = (workspace: StudioWorkspace) => {
     if (workspace === "admin" && !canManageReviews) return;
@@ -2200,6 +2275,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           {studioPreview && (
             <StudioWorkspaceNav active={studioWorkspace} canManage={canManageReviews} onSelect={selectStudioWorkspace} />
           )}
+          {studioEditingVersion !== null && <div className="editor-layout-controls">
+            <button type="button" onClick={() => void closeStudioDraft()}>Studio 초안 닫기</button>
+          </div>}
           {!reviewAdminOpen && (
             <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
               <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
@@ -2330,6 +2408,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           }
           if (trialWithoutProblem) return;
           setDrawingPreset(null);
+          if (studioEditingVersion !== null) {
+            setStudentPreviewOpen(true);
+            return;
+          }
           if (canRetryBuildOnly) {
             saveRetry.current = { mode: "preview" };
             void retrySave();
@@ -2542,6 +2624,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           selectedProblemId={openingProblemId ?? selectedProblemId}
           language={activeProblemLanguage}
           onOpenProblem={openProblem}
+          studioCatalog={studioPreview && studioCapabilities && <StudioCatalogPanel onOpen={openProblem} />}
           onPrefetchProblem={prefetchProblem}
           onLanguageChange={setActiveProblemLanguage}
           reviewVersion={reviewSummaryVersion}
@@ -2567,7 +2650,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             <ReviewAdminWorkspace
               onChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setReviewAdminOpen(false)}
-            />
+            >
+              {studioPreview && studioCapabilities?.can_decide && <StudioStoragePanel />}
+              {studioPreview && canManageReviews && <StudioReviewQueue />}
+            </ReviewAdminWorkspace>
           ) : studentPreviewOpen ? (
             <ReactStudentPreview
               problemId={selectedProblemId}

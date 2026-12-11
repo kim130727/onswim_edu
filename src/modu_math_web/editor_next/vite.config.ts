@@ -5,10 +5,12 @@ import { resolve } from "node:path";
 
 const outDir = "static/editor_next/konva_assets";
 const sharedStudentRenderer = resolve(__dirname, "../../../packages/student-renderer/src/index.ts");
+const localEditorApi = process.env.MODU_EDITOR_DEV_API;
 
 export default defineConfig({
   plugins: [react(), copyMathJaxAssets()],
   base: "/static/editor_next/konva_assets/",
+  server: localEditorApi ? { proxy: { "/api": localEditorApi } } : undefined,
   resolve: {
     dedupe: ["react", "react-dom", "three"],
     alias: {

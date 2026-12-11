@@ -273,11 +273,15 @@ def apply_editor_patches(repository, editor_id, revision, expected_digest, patch
             raise Conflict(
                 "Revision has changed. Reopen the problem and review the diff."
             )
-    baseline = current["artifacts"]
+    compiled, applied = compile_layout_patches(current["artifacts"], patches)
+    return current, compiled, applied
+
+
+def compile_layout_patches(baseline, patches):
     if not isinstance(patches, list):
         raise ValueError("Expected a list of layout patches")
     if not patches:
-        return current, baseline, []
+        return baseline, []
 
     layout = deepcopy(baseline["layout"])
     slots: list[dict] = list(layout.get("slots") or [])
@@ -378,15 +382,27 @@ def apply_editor_patches(repository, editor_id, revision, expected_digest, patch
         "renderer": renderer,
         "svg": "",
     }
-    return current, compiled, applied
+    return compiled, applied
 
 
 def apply_answer_review(repository, editor_id, review: dict):
     """Persist answer review settings into the SQLite problem revision."""
+    current = repository.get(editor_id)
+    compiled = compile_answer_review(current["artifacts"], review)
+    return repository.save(
+        current["editor_id"],
+        current["revision"],
+        current["digest"],
+        compiled,
+        [{"op": "answer_review", "review": review}],
+        "editor",
+        "Answer review update",
+    )
+
+
+def compile_answer_review(baseline, review):
     if not isinstance(review, dict):
         raise ValueError("Expected review settings object")
-    current = repository.get(editor_id)
-    baseline = current["artifacts"]
     layout = deepcopy(baseline["layout"])
     solvable = deepcopy(baseline["solvable"])
     layout["answer_review"] = deepcopy(review)
@@ -428,38 +444,20 @@ def apply_answer_review(repository, editor_id, review: dict):
     renderer = compile_renderer_json(layout)
     if "tutor_flow" in baseline.get("renderer", {}):
         renderer["tutor_flow"] = baseline["renderer"]["tutor_flow"]
-    compiled = {
+    return {
         **baseline,
         "solvable": solvable,
         "layout": layout,
         "renderer": renderer,
         "svg": "",
     }
-    saved = repository.save(
-        current["editor_id"],
-        current["revision"],
-        current["digest"],
-        compiled,
-        [{"op": "answer_review", "review": review}],
-        "editor",
-        "Answer review update",
-    )
-    return saved
 
 
 def apply_tutor_flow(repository, editor_id, tutor_flow: list):
     """Persist tutor flow steps into the SQLite problem revision."""
-    if not isinstance(tutor_flow, list):
-        raise ValueError("Expected tutor_flow list")
     current = repository.get(editor_id)
-    baseline = current["artifacts"]
-    renderer = deepcopy(baseline["renderer"])
-    renderer["tutor_flow"] = deepcopy(tutor_flow)
-    compiled = {
-        **baseline,
-        "renderer": renderer,
-    }
-    saved = repository.save(
+    compiled = compile_tutor_flow(current["artifacts"], tutor_flow)
+    return repository.save(
         current["editor_id"],
         current["revision"],
         current["digest"],
@@ -468,7 +466,14 @@ def apply_tutor_flow(repository, editor_id, tutor_flow: list):
         "editor",
         "Tutor flow update",
     )
-    return saved
+
+
+def compile_tutor_flow(baseline, tutor_flow):
+    if not isinstance(tutor_flow, list):
+        raise ValueError("Expected tutor_flow list")
+    renderer = deepcopy(baseline["renderer"])
+    renderer["tutor_flow"] = deepcopy(tutor_flow)
+    return {**baseline, "renderer": renderer}
 
 
 def build_new_problem_artifacts(problem_id: str, title: str):

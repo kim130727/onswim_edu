@@ -230,6 +230,18 @@ export class EditorRequestError extends Error {
   }
 }
 
+let studioDraftProblem: string | null = null;
+export function setStudioDraftProblem(problemId: string | null) {
+  studioDraftProblem = problemId;
+}
+
+function previewPath(problemId: string) {
+  if (studioDraftProblem === problemId) {
+    return `/api/editor/studio/problems/${problemId.split("/").map(encodeURIComponent).join("/")}/draft-preview/`;
+  }
+  return encodedProblemPath(problemId, "/student-preview/");
+}
+
 async function fetchEditorResponse(url: string, init: RequestInit, retryRead: boolean) {
   const delays = [300, 1000];
   for (;;) {
@@ -249,8 +261,13 @@ async function fetchEditorResponse(url: string, init: RequestInit, retryRead: bo
 
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? "GET";
+  if (studioDraftProblem && method.toUpperCase() !== "GET"
+    && (url.startsWith("/api/editor/problems/") || url.startsWith("/api/editor/problem-bank/editor/"))) {
+    throw new Error("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장하거나 초안을 닫아 주세요.");
+  }
   const hostedEditor = document.getElementById("root")?.dataset.localEditor === "false";
-  const useEditorSession = hostedEditor || !trialMode() || url.startsWith("/api/editor/reviews/");
+  const useEditorSession = hostedEditor || !trialMode()
+    || url.startsWith("/api/editor/reviews/") || url.startsWith("/api/editor/studio/");
   const retryRead = method.toUpperCase() === "GET" && url.startsWith("/api/editor/problem-bank/editor/");
   const { response, responseText } = await fetchEditorResponse(url, {
     ...init,
@@ -422,11 +439,11 @@ export async function loadProblem(problemId: string): Promise<ProblemDetailRespo
 }
 
 export function loadStudentPreview(problemId: string): Promise<Record<string, unknown>> {
-  return requestJson(encodedProblemPath(problemId, "/student-preview/"));
+  return requestJson(previewPath(problemId));
 }
 
 export function checkStudentPreview(problemId: string, answer: unknown, revision: string): Promise<{ correct: boolean }> {
-  return requestJson(encodedProblemPath(problemId, "/student-preview/"), {
+  return requestJson(previewPath(problemId), {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ answer, revision }),
   });

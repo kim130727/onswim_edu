@@ -107,6 +107,13 @@ def sync_authored_artifacts(paths, artifacts):
     if not publication.source_path:
         publication.source_path = source_key(paths)
         publication.save(update_fields=["source_path"])
+    apply_authored_content(problem, artifacts)
+    problem.save()
+    return problem
+
+
+def apply_authored_content(problem, artifacts):
+    """Populate a problem from authored artifacts without changing its public identity."""
     semantic = artifacts["semantic"]
     metadata = semantic.get("metadata") or {}
     problem.semantic_data = semantic
@@ -123,5 +130,3 @@ def sync_authored_artifacts(paths, artifacts):
         "title": metadata.get("title")
         or problem.catalog_data.get("title", problem.problem_id),
     }
-    problem.save()
-    return problem

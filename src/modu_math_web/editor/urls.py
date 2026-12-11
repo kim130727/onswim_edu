@@ -3,9 +3,24 @@ from __future__ import annotations
 from django.urls import path
 from modu_math_web.problem_bank import views as bank_views
 
-from . import review_views, views
+from . import review_views, studio_views, views
 
 urlpatterns = [
+    path("studio/capabilities/", studio_views.studio_capabilities),
+    path("studio/catalog/", studio_views.studio_catalog),
+    path("studio/admin/stats/", studio_views.studio_admin_stats),
+    path("studio/assignment-users/", studio_views.studio_assignment_users),
+    path("studio/review-queue/", studio_views.studio_review_queue),
+    path("studio/problems/<path:editor_id>/draft/", studio_views.studio_draft),
+    path("studio/problems/<path:editor_id>/draft-preview/", studio_views.studio_draft_preview),
+    path("studio/problems/<path:editor_id>/assignments/", studio_views.studio_assignments),
+    path("studio/problems/<path:editor_id>/assignments/<int:assignment_id>/", studio_views.studio_revoke_assignment),
+    path("studio/problems/<path:editor_id>/revisions/", studio_views.studio_revisions),
+    path("studio/problems/<path:editor_id>/revisions/<int:revision>/comparison/", studio_views.studio_comparison),
+    path("studio/problems/<path:editor_id>/revisions/<int:revision>/preview/", studio_views.studio_comparison_preview),
+    path("studio/problems/<path:editor_id>/revisions/<int:revision>/submit/", studio_views.studio_submit),
+    path("studio/problems/<path:editor_id>/revisions/<int:revision>/rebase/", studio_views.studio_rebase),
+    path("studio/problems/<path:editor_id>/revisions/<int:revision>/decision/", studio_views.studio_decision),
     path("problem-bank/rpc/", bank_views.mcp_rpc),
     path("problem-bank/editor/", bank_views.editor_list),
     path("problem-bank/editor/create/", bank_views.editor_create),

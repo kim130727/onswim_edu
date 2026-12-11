@@ -12,3 +12,26 @@
   outline: 2px solid var(--mm-color-border-focus);
   outline-offset: 2px;
 }
+
+.studio-review-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+.studio-catalog-panel {
+  flex-shrink: 0;
+  max-height: min(34vh, 350px);
+}
+
+.studio-storage-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.studio-storage-values dd {
+  margin: 0;
+  font-weight: 600;
+}

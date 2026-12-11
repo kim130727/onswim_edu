@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { listProblems, trialMode, type ProblemSummary } from "../api/editorApi";
 import { loadReviewSummary, type ReviewSummary } from "../api/reviewApi";
 import { ReviewTrafficLight } from "../konva_editor/ReviewPanel";
@@ -17,6 +17,7 @@ interface ProblemListProps {
   onReviewAdmin?: (allowed: boolean) => void;
   onReviewsLoaded?: (items: Record<string, ReviewSummary> | undefined) => void;
   onOpenProblemReview?: (problemId: string) => void;
+  studioCatalog?: ReactNode;
 }
 
 interface ProblemTreeNode {
@@ -39,7 +40,7 @@ function matchesReviewFilter(review: ReviewSummary | undefined, reviewFilter: st
 }
 
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
-  reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview }: ProblemListProps) {
+  reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview, studioCatalog }: ProblemListProps) {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +167,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   return (
     <aside className="problem-list-panel">
       <div className="panel-title">문제 탐색</div>
+      {studioCatalog}
       <div className="problem-language-toggle" role="tablist" aria-label="Problem language">
         {problemLanguages.map((option) => {
           const equivalentProblemId = selectedProblem?.equivalent_problem_ids?.[option];

@@ -1,0 +1,131 @@
+import { requestJson, type ProblemDetailResponse, type TutorRendererStep } from "./editorApi";
+import type { AnswerReviewSettings } from "../konva_editor/answerReview";
+import type { StudentProblemContent } from "@modu/student-renderer";
+
+export type StudioArtifacts = Pick<ProblemDetailResponse, "semantic" | "solvable" | "layout" | "renderer">;
+export type StudioChanges = {
+  patches: unknown[];
+  answer_review?: AnswerReviewSettings;
+  tutor_flow?: TutorRendererStep[];
+};
+export type StudioDraft = { version: string; parent_revision: number; artifacts: StudioArtifacts };
+export type StudioDraftState = { approved_revision: number; approved: StudioArtifacts; draft: StudioDraft | null };
+export type StudioRevisionStatus = "committed" | "submitted" | "approved" | "rejected";
+export type StudioRevision = {
+  revision: number;
+  status: StudioRevisionStatus;
+  reason: string;
+  rejection_reason?: string;
+  approved_base?: number;
+  can_rebase?: boolean;
+};
+export type StudioSubmission = { editor_id: string; revision: number; reason: string };
+export type StudioComparison = {
+  status: StudioRevisionStatus;
+  approved_base: number | null;
+  current_approved: number;
+  can_decide: boolean;
+  approved: StudioArtifacts;
+  candidate: StudioArtifacts;
+};
+export type StudioRole = "editor" | "reviewer";
+export type StudioGrant = { id: number; user_id: number; user__username: string; role: StudioRole };
+export type StudioCatalogItem = {
+  editor_id: string; title: string; subject: string; language: string; grade: number | null; status: string;
+};
+export type StudioStats = {
+  problems: number; revisions: number; drafts: number; submitted: number; approvals: number; rejected: number;
+  deltas: number; revision_bytes: number; draft_bytes: number; approved_bytes: number;
+};
+
+export function loadStudioCapabilities(signal?: AbortSignal) {
+  return requestJson<{ can_review: boolean; can_decide: boolean }>("/api/editor/studio/capabilities/", { signal });
+}
+
+export function searchStudioCatalog(filters: URLSearchParams) {
+  return requestJson<{ items: StudioCatalogItem[]; next_offset: number | null }>(
+    `/api/editor/studio/catalog/?${filters}`,
+  );
+}
+
+export function loadStudioStats(signal?: AbortSignal) {
+  return requestJson<StudioStats>("/api/editor/studio/admin/stats/", { signal });
+}
+
+function prefix(editorId: string) {
+  return `/api/editor/studio/problems/${editorId.split("/").map(encodeURIComponent).join("/")}/`;
+}
+
+function write<T>(url: string, body: object, method = "POST") {
+  return requestJson<T>(url, {
+    method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+}
+
+export function loadStudioDraft(editorId: string, signal?: AbortSignal) {
+  return requestJson<StudioDraftState>(`${prefix(editorId)}draft/`, { signal });
+}
+
+export function saveStudioDraft(editorId: string, state: StudioDraftState, changes: StudioChanges) {
+  return write<StudioDraft>(`${prefix(editorId)}draft/`, {
+    ...changes,
+    parent_revision: state.draft?.parent_revision ?? state.approved_revision,
+    expected_version: state.draft?.version ?? null,
+  }, "PATCH");
+}
+
+export function loadStudioHistory(editorId: string, signal?: AbortSignal) {
+  return requestJson<{ items: StudioRevision[] }>(`${prefix(editorId)}revisions/`, { signal });
+}
+
+export function commitStudioDraft(editorId: string, version: string, reason: string) {
+  return write<{ revision: number }>(`${prefix(editorId)}revisions/`, { expected_version: version, reason });
+}
+
+export function submitStudioRevision(editorId: string, revision: number) {
+  return write<{ revision: number; status: "submitted" }>(`${prefix(editorId)}revisions/${revision}/submit/`, {});
+}
+
+export function rebaseStudioRevision(editorId: string, revision: number, approvedRevision: number) {
+  return write<StudioDraft>(`${prefix(editorId)}revisions/${revision}/rebase/`, { expected_approved: approvedRevision });
+}
+
+export function loadStudioQueue(signal?: AbortSignal) {
+  return requestJson<{ items: StudioSubmission[] }>("/api/editor/studio/review-queue/", { signal });
+}
+
+export function compareStudioRevision(editorId: string, revision: number) {
+  return requestJson<StudioComparison>(`${prefix(editorId)}revisions/${revision}/comparison/`);
+}
+
+export function loadStudioPreviews(editorId: string, revision: number, approved: number) {
+  return requestJson<{ approved: StudentProblemContent; candidate: StudentProblemContent }>(
+    `${prefix(editorId)}revisions/${revision}/preview/?approved=${approved}`,
+  );
+}
+
+export function decideStudioRevision(
+  editorId: string, revision: number, decision: "approve" | "reject", reason: string, approved: number,
+) {
+  return write<{ status: "approved" | "rejected" }>(`${prefix(editorId)}revisions/${revision}/decision/`, {
+    decision, reason, expected_approved: approved,
+  });
+}
+
+export function searchStudioUsers(term: string) {
+  return requestJson<{ items: { id: number; username: string }[] }>(
+    `/api/editor/studio/assignment-users/?q=${encodeURIComponent(term)}`,
+  );
+}
+
+export function loadStudioAssignments(editorId: string) {
+  return requestJson<{ items: StudioGrant[] }>(`${prefix(editorId)}assignments/`);
+}
+
+export function grantStudioAssignment(editorId: string, userId: number, role: StudioRole) {
+  return write<{ id: number }>(`${prefix(editorId)}assignments/`, { user_id: userId, role });
+}
+
+export function revokeStudioAssignment(editorId: string, assignmentId: number) {
+  return requestJson<void>(`${prefix(editorId)}assignments/${assignmentId}/`, { method: "DELETE" });
+}

@@ -43,6 +43,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--review-build", help="Include a manifest for this Cloudflare build ID.")
         parser.add_argument("--cache-dir", type=Path, help="Reuse unchanged public problem exports.")
+        parser.add_argument("--problem-pk", action="append", type=int, help="Limit export to specific public database IDs.")
         parser.add_argument(
             "--output",
             type=Path,
@@ -70,6 +71,8 @@ class Command(BaseCommand):
             .filter(public_condition())
             .order_by("problem_id", "id")
         )
+        if options["problem_pk"] is not None:
+            base_qs = base_qs.filter(pk__in=options["problem_pk"])
         languages = sorted(set(base_qs.values_list("language", flat=True)))
         if not languages:
             languages = ["ko"]

@@ -13,7 +13,7 @@
   {% endfor %}
 </head>
 <body>
-  <div id="root" data-editor-mode="konva" data-local-editor="{{ local_editor|yesno:'true,false' }}" data-problem-bank="{{ problem_bank_enabled|yesno:'true,false' }}" data-student-app-version="{{ student_app_version }}"{% if local_editor_login %} data-local-login-csrf="{{ csrf_token }}"{% endif %}></div>
+  <div id="root" data-editor-mode="konva" data-local-editor="{{ local_editor|yesno:'true,false' }}" data-problem-bank="{{ problem_bank_enabled|yesno:'true,false' }}" data-student-app-version="{{ student_app_version }}"{% if studio_enabled %} data-studio-workflow="true"{% endif %}{% if local_editor_login %} data-local-login-csrf="{{ csrf_token }}"{% endif %}></div>
   <script type="module" src="{% static 'editor_next/konva_assets/editor-konva.js' %}?v={{ editor_asset_version }}"></script>
 </body>
 </html>
