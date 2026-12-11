@@ -45,6 +45,27 @@ export type StudioUnit = { unit: string; label: string };
 export type StudioStats = {
   problems: number; revisions: number; drafts: number; submitted: number; approvals: number; rejected: number;
   deltas: number; revision_bytes: number; draft_bytes: number; approved_bytes: number;
+  total_bytes?: number; db_warning_threshold_mb?: number; storage_warning?: boolean;
+};
+export type StudioSettings = {
+  max_revisions_per_problem: number;
+  snapshot_interval: number;
+  rejected_retention_days: number;
+  autosave_interval_seconds: number;
+  edit_lease_seconds: number;
+  allow_self_approval: boolean;
+  db_warning_threshold_mb: number;
+  updated_by: string | null;
+  updated_at: string;
+};
+export type StudioSettingsPatch = Partial<Omit<StudioSettings, "updated_by" | "updated_at">>;
+export type StudioCapabilities = {
+  can_review: boolean;
+  can_decide: boolean;
+  assets_enabled: boolean;
+  autosave_interval_seconds?: number;
+  edit_lease_seconds?: number;
+  allow_self_approval?: boolean;
 };
 export type StudioReleaseRecord = {
   build_id: string; manifest_version: string; restores_build_id: string; problem_count: number; review_problem_count: number;
@@ -60,7 +81,7 @@ export type StudioTranslation = {
 export type StudioLease = { username: string; expires_at: string; mine: boolean };
 
 export function loadStudioCapabilities(signal?: AbortSignal) {
-  return requestJson<{ can_review: boolean; can_decide: boolean; assets_enabled: boolean }>("/api/editor/studio/capabilities/", { signal });
+  return requestJson<StudioCapabilities>("/api/editor/studio/capabilities/", { signal });
 }
 
 export function searchStudioCatalog(filters: URLSearchParams) {
@@ -77,6 +98,14 @@ export function loadStudioUnits(subject: string, grade: number, language: string
 
 export function loadStudioStats(signal?: AbortSignal) {
   return requestJson<StudioStats>("/api/editor/studio/admin/stats/", { signal });
+}
+
+export function loadStudioSettings(signal?: AbortSignal) {
+  return requestJson<StudioSettings>("/api/editor/studio/admin/settings/", { signal });
+}
+
+export function saveStudioSettings(patch: StudioSettingsPatch) {
+  return write<StudioSettings>("/api/editor/studio/admin/settings/", patch, "PATCH");
 }
 
 export function loadStudioReleaseHistory(offset = 0) {

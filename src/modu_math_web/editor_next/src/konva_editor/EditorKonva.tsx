@@ -63,6 +63,7 @@ import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioProblemGroupsPanel } from "./StudioProblemGroupsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioStoragePanel } from "./StudioStoragePanel";
+import { StudioSettingsPanel } from "./StudioSettingsPanel";
 import { StudioReleaseHistoryPanel } from "./StudioReleaseHistoryPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
 import { StudioEditLock, useStudioLease } from "./StudioEditLock";
@@ -2132,9 +2133,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   };
   useEffect(() => {
     if (studioEditingVersion === null) return;
-    const timer = window.setInterval(() => void studioAutosaveRef.current(), 30_000);
+    const autosaveMs = Math.max(10, studioCapabilities?.autosave_interval_seconds ?? 30) * 1000;
+    const timer = window.setInterval(() => void studioAutosaveRef.current(), autosaveMs);
     return () => window.clearInterval(timer);
-  }, [studioEditingVersion]);
+  }, [studioEditingVersion, studioCapabilities?.autosave_interval_seconds]);
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
@@ -2716,6 +2718,14 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 <StudioAssignmentsPanel />
                 <StudioProblemGroupsPanel />
                 <StudioStoragePanel />
+                <StudioSettingsPanel
+                  onSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
+                    ...prev,
+                    autosave_interval_seconds: updated.autosave_interval_seconds,
+                    edit_lease_seconds: updated.edit_lease_seconds,
+                    allow_self_approval: updated.allow_self_approval,
+                  } : prev))}
+                />
                 <StudioReleaseHistoryPanel />
               </>}
               {studioPreview && canManageReviews && <StudioReviewQueue />}

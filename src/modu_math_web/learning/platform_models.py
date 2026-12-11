@@ -210,6 +210,41 @@ class StudioReleaseRecord(models.Model):
         ordering = ("-prepared_at", "-pk")
 
 
+class StudioSettings(models.Model):
+    max_revisions_per_problem = models.PositiveSmallIntegerField(
+        default=10, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
+    snapshot_interval = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(50)]
+    )
+    rejected_retention_days = models.PositiveSmallIntegerField(
+        default=90, validators=[MinValueValidator(1), MaxValueValidator(3650)]
+    )
+    autosave_interval_seconds = models.PositiveSmallIntegerField(
+        default=30, validators=[MinValueValidator(10), MaxValueValidator(600)]
+    )
+    edit_lease_seconds = models.PositiveSmallIntegerField(
+        default=90, validators=[MinValueValidator(30), MaxValueValidator(1800)]
+    )
+    allow_self_approval = models.BooleanField(default=True)
+    db_warning_threshold_mb = models.PositiveIntegerField(
+        default=500, validators=[MinValueValidator(1), MaxValueValidator(100000)]
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def current(cls):
+        obj, _ = cls.objects.select_related("updated_by").get_or_create(pk=1)
+        return obj
+
+
 class ProblemSet(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="problem_sets"

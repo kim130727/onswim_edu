@@ -20,7 +20,7 @@ from psycopg import Error as PostgresError
 
 from modu_math_web.learning.models import (
     ProblemPublication, StudioEditLease, StudioProblemAssignment, StudioProblemGroup, StudioReleaseRecord, StudioScopeAssignment,
-    StudioTranslationLink,
+    StudioSettings, StudioTranslationLink,
 )
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
@@ -77,7 +77,17 @@ class PreviewQuery(serializers.Serializer):
 
 
 class RetentionQuery(serializers.Serializer):
-    keep_recent = serializers.IntegerField(min_value=1, max_value=1000, default=10)
+    keep_recent = serializers.IntegerField(min_value=1, max_value=1000, required=False)
+
+
+class StudioSettingsUpdate(serializers.Serializer):
+    max_revisions_per_problem = serializers.IntegerField(min_value=1, max_value=100, required=False)
+    snapshot_interval = serializers.IntegerField(min_value=1, max_value=50, required=False)
+    rejected_retention_days = serializers.IntegerField(min_value=1, max_value=3650, required=False)
+    autosave_interval_seconds = serializers.IntegerField(min_value=10, max_value=600, required=False)
+    edit_lease_seconds = serializers.IntegerField(min_value=30, max_value=1800, required=False)
+    allow_self_approval = serializers.BooleanField(required=False)
+    db_warning_threshold_mb = serializers.IntegerField(min_value=1, max_value=100000, required=False)
 
 
 class AssetUpload(serializers.Serializer):
@@ -394,7 +404,8 @@ def studio_revisions(request, editor_id):
     if request.method == "POST":
         _can_write_draft(request, publication)
         values = _values(DraftCommit, request.data)
-        revision = _run(store.commit, editor_id, author, **values)
+        cfg = StudioSettings.current()
+        revision = _run(store.commit, editor_id, author, checkpoint_interval=cfg.snapshot_interval, **values)
         return Response({"revision": revision}, status=201)
     page = _values(Page, request.query_params)
     items = _run(store.revision_history, editor_id, author=author, reviewer=reviewer, **page)
@@ -501,7 +512,9 @@ def studio_decision(request, editor_id, revision):
     if values["decision"] == "approve":
         if "expected_approved" not in values:
             raise ValidationError({"expected_approved": "Confirm the revision shown in the review comparison."})
-        _, artifacts = _run(store.revision_for_user, editor_id, revision, author=reviewer, reviewer=True)
+        item, artifacts = _run(store.revision_for_user, editor_id, revision, author=reviewer, reviewer=True)
+        if not StudioSettings.current().allow_self_approval and item["author"] == reviewer:
+            raise PermissionDenied("Direct approval of your own revision is disabled by Studio policy.")
         _run(validate, artifacts)
         _run(
             store.approve, editor_id, revision, reviewer=reviewer,
@@ -549,7 +562,15 @@ def studio_capabilities(request):
     _store()
     admin = is_admin(request.user)
     reviewer = _can_review(request.user)
-    return Response({"can_review": reviewer, "can_decide": admin, "assets_enabled": bool(settings.STUDIO_ASSET_ROOT)})
+    cfg = StudioSettings.current()
+    return Response({
+        "can_review": reviewer,
+        "can_decide": admin,
+        "assets_enabled": bool(settings.STUDIO_ASSET_ROOT),
+        "autosave_interval_seconds": cfg.autosave_interval_seconds,
+        "edit_lease_seconds": cfg.edit_lease_seconds,
+        "allow_self_approval": cfg.allow_self_approval,
+    })
 
 
 def _catalog_rows(user, filters):
@@ -615,12 +636,54 @@ def studio_catalog(request):
     ], "next_offset": offset + limit if len(page) > limit else None})
 
 
+def _serialize_studio_settings(cfg):
+    return {
+        "max_revisions_per_problem": cfg.max_revisions_per_problem,
+        "snapshot_interval": cfg.snapshot_interval,
+        "rejected_retention_days": cfg.rejected_retention_days,
+        "autosave_interval_seconds": cfg.autosave_interval_seconds,
+        "edit_lease_seconds": cfg.edit_lease_seconds,
+        "allow_self_approval": cfg.allow_self_approval,
+        "db_warning_threshold_mb": cfg.db_warning_threshold_mb,
+        "updated_by": cfg.updated_by.get_username() if cfg.updated_by_id else None,
+        "updated_at": cfg.updated_at,
+    }
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_admin_settings(request):
+    _store()
+    _administrator(request)
+    if request.method == "PATCH":
+        values = _values(StudioSettingsUpdate, request.data)
+        with transaction.atomic():
+            cfg, _ = StudioSettings.objects.select_for_update().get_or_create(pk=1)
+            for field, value in values.items():
+                setattr(cfg, field, value)
+            if values:
+                cfg.updated_by = request.user
+                cfg.save()
+        cfg = StudioSettings.current()
+        return Response(_serialize_studio_settings(cfg))
+    return Response(_serialize_studio_settings(StudioSettings.current()))
+
+
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_admin_stats(request):
     store = _store()
     _administrator(request)
-    return Response(_run(store.storage_summary))
+    summary = _run(store.storage_summary)
+    cfg = StudioSettings.current()
+    total_bytes = int(summary.get("revision_bytes", 0)) + int(summary.get("approved_bytes", 0))
+    threshold_bytes = cfg.db_warning_threshold_mb * 1024 * 1024
+    return Response({
+        **summary,
+        "total_bytes": total_bytes,
+        "db_warning_threshold_mb": cfg.db_warning_threshold_mb,
+        "storage_warning": total_bytes >= threshold_bytes,
+    })
 
 
 @api_view(["GET"])
@@ -645,7 +708,12 @@ def studio_retention_preview(request, editor_id):
     _administrator(request)
     editor_id, _, _ = _source(request, editor_id)
     values = _values(RetentionQuery, request.query_params)
-    return Response({"editor_id": editor_id, "candidates": _run(store.preview_prune, editor_id, **values)})
+    keep_recent = values.get("keep_recent") or StudioSettings.current().max_revisions_per_problem
+    return Response({
+        "editor_id": editor_id,
+        "keep_recent": keep_recent,
+        "candidates": _run(store.preview_prune, editor_id, keep_recent=keep_recent),
+    })
 
 
 @api_view(["GET", "PUT", "DELETE"])
@@ -675,8 +743,9 @@ def studio_edit_lease(request, editor_id):
                 return Response(status=204)
             if active and not owned:
                 raise StudioConflict("The Studio edit lock is held by another session.")
+            lease_seconds = StudioSettings.current().edit_lease_seconds
             StudioEditLease.objects.update_or_create(publication=publication, defaults={
-                "user": request.user, "session": session, "expires_at": now + timedelta(seconds=90),
+                "user": request.user, "session": session, "expires_at": now + timedelta(seconds=lease_seconds),
             })
     current = StudioEditLease.objects.filter(
         publication=publication, expires_at__gt=timezone.now(),

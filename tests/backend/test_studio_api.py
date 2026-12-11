@@ -173,7 +173,12 @@ def test_admin_can_assign_one_problem_to_multiple_editors_and_a_scoped_reviewer(
     reviewer_grant = admin.post(assignments, {"user_id": peer_id, "role": "reviewer"}, format="json")
     assert reviewer_grant.status_code == 200
     assert peer.get("/api/editor/studio/capabilities/").data == {
-        "can_review": True, "can_decide": False, "assets_enabled": False,
+        "can_review": True,
+        "can_decide": False,
+        "assets_enabled": False,
+        "autosave_interval_seconds": 30,
+        "edit_lease_seconds": 90,
+        "allow_self_approval": True,
     }
     assert admin.delete(assignments + f"{editor_grant.data['id']}/").status_code == 204
     assert peer.get(BASE_URL + "draft/").status_code == 404
@@ -563,3 +568,101 @@ def test_edit_lease_renews_for_one_tab_expires_and_can_be_released_by_admin(stud
     assert peer.put(path, {"session": second}, format="json").status_code == 200
     assert admin.delete(path, {"force": True}, format="json").status_code == 204
     assert owner.get(path, HTTP_X_STUDIO_EDIT_SESSION=first).data["lease"] is None
+
+
+@pytest.mark.django_db
+def test_studio_admin_settings_crud_validation_and_runtime_wiring(studio):
+    _, artifacts, approved, _, owner, _, admin = studio
+    url = "/api/editor/studio/admin/settings/"
+
+    assert owner.get(url).status_code == 403
+    assert owner.patch(url, {"max_revisions_per_problem": 15}, format="json").status_code == 403
+
+    initial = admin.get(url)
+    assert initial.status_code == 200
+    assert initial.data["max_revisions_per_problem"] == 10
+    assert initial.data["snapshot_interval"] == 5
+    assert initial.data["rejected_retention_days"] == 90
+    assert initial.data["autosave_interval_seconds"] == 30
+    assert initial.data["edit_lease_seconds"] == 90
+    assert initial.data["allow_self_approval"] is True
+    assert initial.data["db_warning_threshold_mb"] == 500
+
+    assert admin.patch(url, {"autosave_interval_seconds": 5}, format="json").status_code == 400
+    assert admin.patch(url, {"snapshot_interval": 0}, format="json").status_code == 400
+
+    updated = admin.patch(url, {
+        "max_revisions_per_problem": 7,
+        "snapshot_interval": 1,
+        "rejected_retention_days": 60,
+        "autosave_interval_seconds": 45,
+        "edit_lease_seconds": 180,
+        "allow_self_approval": False,
+        "db_warning_threshold_mb": 1,
+    }, format="json")
+    assert updated.status_code == 200
+    assert updated.data["updated_by"] == "studio-admin"
+    assert updated.data["max_revisions_per_problem"] == 7
+    assert updated.data["allow_self_approval"] is False
+
+    caps = owner.get("/api/editor/studio/capabilities/")
+    assert caps.status_code == 200
+    assert caps.data["autosave_interval_seconds"] == 45
+    assert caps.data["edit_lease_seconds"] == 180
+    assert caps.data["allow_self_approval"] is False
+
+    stats = admin.get("/api/editor/studio/admin/stats/")
+    assert stats.status_code == 200
+    assert stats.data["db_warning_threshold_mb"] == 1
+    assert isinstance(stats.data["storage_warning"], bool)
+
+    retention = admin.get(BASE_URL + "retention-preview/")
+    assert retention.status_code == 200
+    assert retention.data["keep_recent"] == 7
+
+    before = timezone.now()
+    lease_session = str(uuid4())
+    lease_resp = owner.put(BASE_URL + "edit-lease/", {"session": lease_session}, format="json")
+    assert lease_resp.status_code == 200
+    lease = StudioEditLease.objects.get()
+    remaining = (lease.expires_at - before).total_seconds()
+    assert 150 <= remaining <= 200
+    assert owner.delete(BASE_URL + "edit-lease/", {"session": lease_session}, format="json").status_code == 204
+
+    # snapshot_interval=1 forces checkpoint snapshot (depth == 0) on commit
+    slot = artifacts["layout"]["slots"][0]
+    draft = admin.patch(
+        BASE_URL + "draft/",
+        {"parent_revision": approved, "expected_version": None,
+         "patches": [{"op": "update", "target": slot["id"], "value": {"x": slot["content"]["x"] + 3}}]},
+        format="json",
+    )
+    assert draft.status_code == 200
+    commit = admin.post(
+        BASE_URL + "revisions/",
+        {"expected_version": draft.data["version"], "reason": "Checkpoint policy test"},
+        format="json",
+    )
+    assert commit.status_code == 201
+    revision = commit.data["revision"]
+    assert admin.post(f"{BASE_URL}revisions/{revision}/submit/", format="json").status_code == 200
+
+    # allow_self_approval=False blocks the same admin from approving their own revision
+    blocked = admin.post(
+        f"{BASE_URL}revisions/{revision}/decision/",
+        {"decision": "approve", "expected_approved": approved, "reason": "Self approve"},
+        format="json",
+    )
+    assert blocked.status_code == 403
+
+    # Another admin can still approve
+    second_admin_user = User.objects.create_user("studio-admin-2", is_staff=True)
+    second_admin = APIClient()
+    second_admin.force_authenticate(second_admin_user)
+    approved_resp = second_admin.post(
+        f"{BASE_URL}revisions/{revision}/decision/",
+        {"decision": "approve", "expected_approved": approved, "reason": "Peer admin approve"},
+        format="json",
+    )
+    assert approved_resp.status_code == 200
+    assert approved_resp.data["status"] == "approved"

@@ -143,7 +143,9 @@ class StudioRevisionStore:
                 }
         return None
 
-    def commit(self, editor_id, author, *, expected_version, reason):
+    def commit(
+        self, editor_id, author, *, expected_version, reason, checkpoint_interval=_CHECKPOINT_INTERVAL
+    ):
         if not reason.strip():
             raise ValueError("A commit requires a reason")
         with self._connection(write=True, problem_keys=[editor_id]) as db:
@@ -161,7 +163,7 @@ class StudioRevisionStore:
             raw = draft["payload"]
             delta = encode(patch)
             depth = parent["depth"] + 1
-            if depth >= _CHECKPOINT_INTERVAL or len(delta.encode()) >= len(raw.encode()):
+            if depth >= max(1, int(checkpoint_interval)) or len(delta.encode()) >= len(raw.encode()):
                 payload, depth = raw, 0
             else:
                 payload = delta
