@@ -60,11 +60,7 @@ import { isStudioPreview, StudioWorkspaceNav, type StudioWorkspace } from "./Stu
 import { StudioRevisionPanel } from "./StudioRevisionPanel";
 import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
-import { StudioProblemGroupsPanel } from "./StudioProblemGroupsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
-import { StudioStoragePanel } from "./StudioStoragePanel";
-import { StudioSettingsPanel } from "./StudioSettingsPanel";
-import { StudioReleaseHistoryPanel } from "./StudioReleaseHistoryPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
 import { StudioEditLock, useStudioLease } from "./StudioEditLock";
 import { loadStudioCapabilities, saveStudioDraft, type StudioChanges, type StudioDraft } from "../api/studioApi";
@@ -107,6 +103,7 @@ const MathUiGalleryModal = lazy(() =>
 const EditorPlaygroundModal = lazy(() =>
   import("./editor_ux/EditorPlaygroundModal").then((m) => ({ default: m.EditorPlaygroundModal })),
 );
+const StudioAdminPanels = lazy(() => import("./StudioAdminPanels"));
 
 const initialProblem = sampleProblem as ProblemJson;
 type SidePanelTab = "properties" | "answers" | "flow" | "json" | "review";
@@ -2714,20 +2711,18 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setReviewAdminOpen(false)}
             >
-              {studioPreview && studioCapabilities?.can_decide && <>
-                <StudioAssignmentsPanel />
-                <StudioProblemGroupsPanel />
-                <StudioStoragePanel />
-                <StudioSettingsPanel
-                  onSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
-                    ...prev,
-                    autosave_interval_seconds: updated.autosave_interval_seconds,
-                    edit_lease_seconds: updated.edit_lease_seconds,
-                    allow_self_approval: updated.allow_self_approval,
-                  } : prev))}
-                />
-                <StudioReleaseHistoryPanel />
-              </>}
+              {studioPreview && studioCapabilities?.can_decide && (
+                <Suspense fallback={<p role="status">Studio 관리 도구를 불러오는 중입니다.</p>}>
+                  <StudioAdminPanels
+                    onSettingsSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
+                      ...prev,
+                      autosave_interval_seconds: updated.autosave_interval_seconds,
+                      edit_lease_seconds: updated.edit_lease_seconds,
+                      allow_self_approval: updated.allow_self_approval,
+                    } : prev))}
+                  />
+                </Suspense>
+              )}
               {studioPreview && canManageReviews && <StudioReviewQueue />}
             </ReviewAdminWorkspace>
           ) : studentPreviewOpen ? (

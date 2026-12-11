@@ -245,6 +245,28 @@ class StudioSettings(models.Model):
         return obj
 
 
+class StudioAuditLog(models.Model):
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    action = models.CharField(max_length=64)
+    editor_id = models.CharField(max_length=255, blank=True, default="")
+    revision = models.PositiveBigIntegerField(null=True, blank=True)
+    detail = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        indexes = [
+            models.Index(fields=("-created_at",), name="studio_audit_recent_idx"),
+            models.Index(fields=("action", "-created_at"), name="studio_audit_action_idx"),
+        ]
+
+
 class ProblemSet(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="problem_sets"

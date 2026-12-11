@@ -404,6 +404,42 @@ class StudioRevisionStore:
                 )
             ]
 
+    def editor_activity(self):
+        with self._connection(write=False) as db:
+            rev_rows = db.execute(
+                f"""SELECT r.author,
+                           COUNT(*) AS commits,
+                           SUM(CASE WHEN s.revision_id IS NOT NULL AND a.revision_id IS NULL AND x.revision_id IS NULL THEN 1 ELSE 0 END) AS submitted,
+                           SUM(CASE WHEN a.revision_id IS NOT NULL THEN 1 ELSE 0 END) AS approved,
+                           SUM(CASE WHEN x.revision_id IS NOT NULL THEN 1 ELSE 0 END) AS rejected
+                    FROM studio_revisions r {_REVIEW_JOINS}
+                    WHERE r.parent_id IS NOT NULL
+                    GROUP BY r.author"""
+            ).fetchall()
+            draft_rows = db.execute(
+                "SELECT author, COUNT(*) AS drafts FROM studio_drafts GROUP BY author"
+            ).fetchall()
+        by_author = {}
+        for row in rev_rows:
+            by_author[row["author"]] = {
+                "author": row["author"],
+                "commits": int(row["commits"] or 0),
+                "submitted": int(row["submitted"] or 0),
+                "approved": int(row["approved"] or 0),
+                "rejected": int(row["rejected"] or 0),
+                "drafts": 0,
+            }
+        for row in draft_rows:
+            entry = by_author.setdefault(
+                row["author"],
+                {"author": row["author"], "commits": 0, "submitted": 0, "approved": 0, "rejected": 0, "drafts": 0},
+            )
+            entry["drafts"] = int(row["drafts"] or 0)
+        return sorted(
+            by_author.values(),
+            key=lambda item: (-item["commits"], -item["drafts"], item["author"]),
+        )
+
     @staticmethod
     def _draft(db, editor_id, author):
         return db.execute(

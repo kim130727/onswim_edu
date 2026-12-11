@@ -11,6 +11,8 @@ urlpatterns = [
     path("studio/unit-options/", studio_views.studio_unit_options),
     path("studio/admin/stats/", studio_views.studio_admin_stats),
     path("studio/admin/settings/", studio_views.studio_admin_settings),
+    path("studio/admin/editors/", studio_views.studio_admin_editors),
+    path("studio/admin/audit-logs/", studio_views.studio_admin_audit_logs),
     path("studio/admin/releases/", studio_views.studio_release_history),
     path("studio/assignment-users/", studio_views.studio_assignment_users),
     path("studio/admin/scope-assignments/", studio_views.studio_scope_assignments),

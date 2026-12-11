@@ -19,8 +19,8 @@ from rest_framework.response import Response
 from psycopg import Error as PostgresError
 
 from modu_math_web.learning.models import (
-    ProblemPublication, StudioEditLease, StudioProblemAssignment, StudioProblemGroup, StudioReleaseRecord, StudioScopeAssignment,
-    StudioSettings, StudioTranslationLink,
+    ProblemPublication, StudioAuditLog, StudioEditLease, StudioProblemAssignment, StudioProblemGroup, StudioReleaseRecord,
+    StudioScopeAssignment, StudioSettings, StudioTranslationLink,
 )
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
@@ -191,6 +191,16 @@ def _store():
 
 def _author(request):
     return f"user:{request.user.pk}"
+
+
+def _audit(user, action, *, editor_id="", revision=None, detail=None):
+    StudioAuditLog.objects.create(
+        actor=user if getattr(user, "is_authenticated", False) else None,
+        action=action,
+        editor_id=editor_id or "",
+        revision=revision,
+        detail=detail or {},
+    )
 
 
 def _scope_grants(user, role=None):
@@ -406,6 +416,7 @@ def studio_revisions(request, editor_id):
         values = _values(DraftCommit, request.data)
         cfg = StudioSettings.current()
         revision = _run(store.commit, editor_id, author, checkpoint_interval=cfg.snapshot_interval, **values)
+        _audit(request.user, "revision.commit", editor_id=editor_id, revision=revision, detail={"reason": values["reason"]})
         return Response({"revision": revision}, status=201)
     page = _values(Page, request.query_params)
     items = _run(store.revision_history, editor_id, author=author, reviewer=reviewer, **page)
@@ -468,6 +479,7 @@ def studio_submit(request, editor_id, revision):
         raise PermissionDenied("You can only submit your own Studio revision.")
     _run(validate, artifacts)
     _run(store.submit_for_review, editor_id, revision, author=author)
+    _audit(request.user, "revision.submit", editor_id=editor_id, revision=revision)
     return Response({"revision": revision, "status": "submitted"})
 
 
@@ -524,6 +536,7 @@ def studio_decision(request, editor_id, revision):
     else:
         _run(store.reject, editor_id, revision, reviewer=reviewer, reason=values["reason"])
         status = "rejected"
+    _audit(request.user, f"revision.{status}", editor_id=editor_id, revision=revision, detail={"reason": values["reason"]})
     return Response({"revision": revision, "status": status})
 
 
@@ -664,9 +677,94 @@ def studio_admin_settings(request):
             if values:
                 cfg.updated_by = request.user
                 cfg.save()
+                _audit(request.user, "settings.update", detail={"fields": sorted(values.keys())})
         cfg = StudioSettings.current()
         return Response(_serialize_studio_settings(cfg))
     return Response(_serialize_studio_settings(StudioSettings.current()))
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_admin_editors(request):
+    store = _store()
+    _administrator(request)
+    activity = _run(store.editor_activity)
+    user_ids = set()
+    for row in activity:
+        author = row["author"]
+        if author.startswith("user:") and author[5:].isdigit():
+            user_ids.add(int(author[5:]))
+
+    direct_counts = {}
+    for uid in StudioProblemAssignment.objects.filter(active=True).values_list("user_id", flat=True):
+        direct_counts[uid] = direct_counts.get(uid, 0) + 1
+        user_ids.add(uid)
+
+    scope_counts = {}
+    for uid in StudioScopeAssignment.objects.filter(active=True).values_list("user_id", flat=True):
+        scope_counts[uid] = scope_counts.get(uid, 0) + 1
+        user_ids.add(uid)
+
+    users = get_user_model().objects.filter(pk__in=user_ids).only("id", "username", "is_staff", "is_superuser")
+    usernames = {u.pk: u.get_username() for u in users}
+    activity_by_author = {row["author"]: row for row in activity}
+    items = []
+    seen = set()
+    for uid in sorted(user_ids):
+        key = f"user:{uid}"
+        seen.add(key)
+        row = activity_by_author.get(key, {})
+        items.append({
+            "author": key,
+            "username": usernames.get(uid, key),
+            "assigned_problems": direct_counts.get(uid, 0),
+            "assigned_scopes": scope_counts.get(uid, 0),
+            "drafts": row.get("drafts", 0),
+            "commits": row.get("commits", 0),
+            "submitted": row.get("submitted", 0),
+            "approved": row.get("approved", 0),
+            "rejected": row.get("rejected", 0),
+        })
+    for row in activity:
+        if row["author"] not in seen:
+            items.append({
+                "author": row["author"],
+                "username": row["author"],
+                "assigned_problems": 0,
+                "assigned_scopes": 0,
+                **{k: row[k] for k in ("drafts", "commits", "submitted", "approved", "rejected")},
+            })
+    items.sort(key=lambda item: (-item["commits"], -item["drafts"], -item["assigned_problems"], item["username"]))
+    return Response({"total_editors": len(items), "items": items})
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_admin_audit_logs(request):
+    _store()
+    _administrator(request)
+    page = _values(Page, request.query_params)
+    offset, limit = page["offset"], page["limit"]
+    qs = StudioAuditLog.objects.select_related("actor")
+    action = (request.query_params.get("action") or "").strip()
+    if action:
+        qs = qs.filter(action=action)
+    rows = list(qs[offset:offset + limit + 1])
+    return Response({
+        "items": [
+            {
+                "id": row.pk,
+                "actor": row.actor.get_username() if row.actor_id else None,
+                "action": row.action,
+                "editor_id": row.editor_id,
+                "revision": row.revision,
+                "detail": row.detail,
+                "created_at": row.created_at,
+            }
+            for row in rows[:limit]
+        ],
+        "next_offset": offset + limit if len(rows) > limit else None,
+    })
 
 
 @api_view(["GET"])
@@ -739,7 +837,10 @@ def studio_edit_lease(request, editor_id):
                 if active and not (owned or values["force"]):
                     raise StudioConflict("The Studio edit lock is held by another session.")
                 if lease:
+                    held_by = lease.user.get_username() if values["force"] else None
                     lease.delete()
+                    if values["force"]:
+                        _audit(request.user, "lease.force_release", editor_id=editor_id, detail={"held_by": held_by})
                 return Response(status=204)
             if active and not owned:
                 raise StudioConflict("The Studio edit lock is held by another session.")
@@ -846,6 +947,10 @@ def studio_assignments(request, editor_id):
         assignment, _ = StudioProblemAssignment.objects.update_or_create(
             publication=publication, user=user, role=values["role"],
             defaults={"active": True, "updated_by": request.user},
+        )
+        _audit(
+            request.user, "assignment.grant", editor_id=editor_id,
+            detail={"user": user.get_username(), "role": assignment.role},
         )
         return Response({"id": assignment.pk, "user_id": user.pk, "role": assignment.role})
     return Response({"items": list(publication.studio_assignments.filter(active=True).order_by(

@@ -59,6 +59,26 @@ export type StudioSettings = {
   updated_at: string;
 };
 export type StudioSettingsPatch = Partial<Omit<StudioSettings, "updated_by" | "updated_at">>;
+export type StudioEditorActivity = {
+  author: string;
+  username: string;
+  assigned_problems: number;
+  assigned_scopes: number;
+  drafts: number;
+  commits: number;
+  submitted: number;
+  approved: number;
+  rejected: number;
+};
+export type StudioAuditEntry = {
+  id: number;
+  actor: string | null;
+  action: string;
+  editor_id: string;
+  revision: number | null;
+  detail: Record<string, unknown>;
+  created_at: string;
+};
 export type StudioCapabilities = {
   can_review: boolean;
   can_decide: boolean;
@@ -106,6 +126,19 @@ export function loadStudioSettings(signal?: AbortSignal) {
 
 export function saveStudioSettings(patch: StudioSettingsPatch) {
   return write<StudioSettings>("/api/editor/studio/admin/settings/", patch, "PATCH");
+}
+
+export function loadStudioEditors(signal?: AbortSignal) {
+  return requestJson<{ total_editors: number; items: StudioEditorActivity[] }>("/api/editor/studio/admin/editors/", { signal });
+}
+
+export function loadStudioAuditLogs(offset = 0, action = "", signal?: AbortSignal) {
+  const params = new URLSearchParams({ offset: String(offset), limit: "20" });
+  if (action) params.set("action", action);
+  return requestJson<{ items: StudioAuditEntry[]; next_offset: number | null }>(
+    `/api/editor/studio/admin/audit-logs/?${params}`,
+    { signal },
+  );
 }
 
 export function loadStudioReleaseHistory(offset = 0) {

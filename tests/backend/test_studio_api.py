@@ -666,3 +666,52 @@ def test_studio_admin_settings_crud_validation_and_runtime_wiring(studio):
     )
     assert approved_resp.status_code == 200
     assert approved_resp.data["status"] == "approved"
+
+
+@pytest.mark.django_db
+def test_studio_admin_editors_and_audit_logs_require_admin_and_track_activity(studio):
+    _, artifacts, approved, _, owner, peer, admin = studio
+    editors_url = "/api/editor/studio/admin/editors/"
+    audit_url = "/api/editor/studio/admin/audit-logs/"
+
+    assert owner.get(editors_url).status_code == 403
+    assert owner.get(audit_url).status_code == 403
+
+    peer_id = User.objects.get(username="studio-peer").pk
+    assert admin.post(
+        BASE_URL + "assignments/", {"user_id": peer_id, "role": "editor"}, format="json",
+    ).status_code == 200
+
+    # Peer creates a draft, owner commits + submits + admin approves
+    peer_version = _save(peer, approved, artifacts)
+    assert peer_version
+    owner_version = _save(owner, approved, artifacts)
+    url, revision = _commit(owner, owner_version)
+    assert owner.post(url + "submit/", format="json").status_code == 200
+    assert admin.post(
+        url + "decision/",
+        {"decision": "approve", "expected_approved": approved, "reason": "Audit verified"},
+        format="json",
+    ).status_code == 200
+
+    editors_resp = admin.get(editors_url)
+    assert editors_resp.status_code == 200
+    by_user = {item["username"]: item for item in editors_resp.data["items"]}
+    assert by_user["studio-owner"]["commits"] == 1
+    assert by_user["studio-owner"]["approved"] == 1
+    assert by_user["studio-peer"]["assigned_problems"] == 1
+    assert by_user["studio-peer"]["drafts"] == 1
+
+    logs_resp = admin.get(audit_url)
+    assert logs_resp.status_code == 200
+    actions = [entry["action"] for entry in logs_resp.data["items"]]
+    assert "assignment.grant" in actions
+    assert "revision.commit" in actions
+    assert "revision.submit" in actions
+    assert "revision.approved" in actions
+
+    filtered = admin.get(audit_url + "?action=revision.approved")
+    assert filtered.status_code == 200
+    assert len(filtered.data["items"]) == 1
+    assert filtered.data["items"][0]["actor"] == "studio-admin"
+    assert filtered.data["items"][0]["revision"] == revision

@@ -86,3 +86,37 @@
   min-height: 48px;
   padding: 0 16px;
 }
+
+.studio-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.studio-panel-header label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.studio-table-wrap {
+  overflow-x: auto;
+}
+
+.studio-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.studio-admin-table th,
+.studio-admin-table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--mm-color-border, #e2e8f0);
+  white-space: nowrap;
+}
