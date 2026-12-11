@@ -37,6 +37,12 @@ export type StudioStats = {
   problems: number; revisions: number; drafts: number; submitted: number; approvals: number; rejected: number;
   deltas: number; revision_bytes: number; draft_bytes: number; approved_bytes: number;
 };
+export type StudioTranslation = {
+  source_editor_id: string; source_language: string; translation_language: string;
+  current_source_revision: number | null; current_translation_revision: number | null;
+  reviewed_source_revision: number | null; reviewed_translation_revision: number | null;
+  needs_review: boolean; can_review?: boolean;
+};
 
 export function loadStudioCapabilities(signal?: AbortSignal) {
   return requestJson<{ can_review: boolean; can_decide: boolean }>("/api/editor/studio/capabilities/", { signal });
@@ -128,4 +134,18 @@ export function grantStudioAssignment(editorId: string, userId: number, role: St
 
 export function revokeStudioAssignment(editorId: string, assignmentId: number) {
   return requestJson<void>(`${prefix(editorId)}assignments/${assignmentId}/`, { method: "DELETE" });
+}
+
+export function loadStudioTranslation(editorId: string, signal?: AbortSignal) {
+  return requestJson<StudioTranslation | null>(`${prefix(editorId)}translation/`, { signal });
+}
+
+export function linkStudioTranslation(editorId: string, sourceEditorId: string) {
+  return write<StudioTranslation>(`${prefix(editorId)}translation/`, { source_editor_id: sourceEditorId }, "PUT");
+}
+
+export function reviewStudioTranslation(editorId: string, sourceRevision: number, translationRevision: number) {
+  return write<StudioTranslation>(`${prefix(editorId)}translation/`, {
+    source_revision: sourceRevision, translation_revision: translationRevision,
+  });
 }

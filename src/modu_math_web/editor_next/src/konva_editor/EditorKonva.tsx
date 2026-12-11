@@ -62,6 +62,7 @@ import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioStoragePanel } from "./StudioStoragePanel";
+import { StudioTranslationPanel } from "./StudioTranslationPanel";
 import { loadStudioCapabilities, type StudioChanges, type StudioDraft } from "../api/studioApi";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
@@ -2130,6 +2131,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         )}
         {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_decide
           && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}
+        {studioPreview && activeSidePanel === "review" && studioCapabilities
+          && selectedProblemId !== initialProblem.id && <StudioTranslationPanel
+            key={`translation:${selectedProblemId}`} editorId={selectedProblemId} admin={studioCapabilities.can_decide}
+          />}
         {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_review
           && !studioCapabilities.can_decide && <StudioReviewQueue />}
         {activeSidePanel === "review" && (

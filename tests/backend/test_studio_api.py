@@ -235,3 +235,34 @@ def test_rebase_only_combines_independent_fields_and_creates_an_unapproved_draft
         assert owner.get(BASE_URL + "draft/").data["draft"] is None
     assert store.get_approved(EDITOR_ID)[0] == theirs
     assert owner.get(our_url + "comparison/").data["revision"] == ours
+
+
+@pytest.mark.django_db
+def test_translation_stays_independent_and_needs_review_after_source_approval(studio):
+    store, artifacts, approved, _, owner, _, admin = studio
+    translated_id = "uk/translated.dsl.py"
+    translated_revision = store.seed_approved(translated_id, artifacts, actor="import", reason="Translation")
+    translation = Problem.objects.create(problem_id="translated", language="uk")
+    ProblemPublication.objects.create(
+        problem=translation, source_path=translated_id, owner=User.objects.get(username="studio-owner"),
+    )
+    path = f"/api/editor/studio/problems/{translated_id}/translation/"
+    assert owner.put(path, {"source_editor_id": EDITOR_ID}, format="json").status_code == 403
+    linked = admin.put(path, {"source_editor_id": EDITOR_ID}, format="json")
+    assert linked.status_code == 200 and linked.data["needs_review"] is True
+    assert linked.data["source_language"] == "ko" and linked.data["translation_language"] == "uk"
+    reviews = {"source_revision": approved, "translation_revision": translated_revision}
+    assert owner.post(path, reviews, format="json").status_code == 403
+    assert admin.post(path, reviews, format="json").data["needs_review"] is False
+
+    url, revision = _commit(owner, _save(owner, approved, artifacts))
+    assert owner.post(url + "submit/", format="json").status_code == 200
+    assert admin.post(url + "decision/", {
+        "decision": "approve", "expected_approved": approved, "reason": "Verify",
+    }, format="json").status_code == 200
+    state = owner.get(path).data
+    assert state["needs_review"] is True
+    assert state["current_source_revision"] == revision
+    assert state["current_translation_revision"] == translated_revision
+    assert admin.post(path, reviews, format="json").status_code == 409
+    assert store.get_approved(translated_id)[0] == translated_revision
