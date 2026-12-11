@@ -1,16 +1,19 @@
 import json
 from base64 import b64decode
+from datetime import timedelta
 from pathlib import Path
 from sqlite3 import connect
+from uuid import uuid4
 
 import pytest
 from django.contrib.auth.models import Group, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from modu_math_web.learning.models import Problem, ProblemPublication
+from modu_math_web.learning.models import Problem, ProblemPublication, StudioEditLease
 from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
 
 PREFIX = Path(__file__).resolve().parents[1] / "fixtures/problems/ko/P3_1_01_00040_15621"
@@ -314,3 +317,35 @@ def test_studio_deduplicates_assets_and_exports_only_explicit_student_attachment
     assert [file.name for file in files] == [assets["student.png"]["sha256"]]
     assert files[0].read_bytes() == png
     assert store.get_approved(EDITOR_ID)[0] == revision
+
+
+@pytest.mark.django_db
+def test_edit_lease_renews_for_one_tab_expires_and_can_be_released_by_admin(studio):
+    _, artifacts, approved, _, owner, peer, admin = studio
+    peer_id = User.objects.get(username="studio-peer").pk
+    assert admin.post(
+        BASE_URL + "assignments/", {"user_id": peer_id, "role": "editor"}, format="json",
+    ).status_code == 200
+    path = BASE_URL + "edit-lease/"
+    first, second = str(uuid4()), str(uuid4())
+    got = owner.put(path, {"session": first}, format="json")
+    assert got.status_code == 200 and got.data["lease"]["mine"] is True
+    assert owner.put(path, {"session": second}, format="json").status_code == 409
+    assert peer.put(path, {"session": second}, format="json").status_code == 409
+    assert peer.patch(
+        BASE_URL + "draft/", {"parent_revision": approved, "expected_version": None}, format="json",
+    ).status_code == 409
+    assert owner.get(path, HTTP_X_STUDIO_EDIT_SESSION=first).data["lease"]["mine"] is True
+    slot = artifacts["layout"]["slots"][0]
+    assert owner.patch(
+        BASE_URL + "draft/",
+        {"parent_revision": approved, "expected_version": None,
+         "patches": [{"op": "update", "target": slot["id"], "value": {"x": slot["content"]["x"] + 2}}]},
+        format="json", HTTP_X_STUDIO_EDIT_SESSION=first,
+    ).status_code == 200
+    assert peer.delete(path, {"session": second, "force": True}, format="json").status_code == 403
+
+    StudioEditLease.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+    assert peer.put(path, {"session": second}, format="json").status_code == 200
+    assert admin.delete(path, {"force": True}, format="json").status_code == 204
+    assert owner.get(path, HTTP_X_STUDIO_EDIT_SESSION=first).data["lease"] is None

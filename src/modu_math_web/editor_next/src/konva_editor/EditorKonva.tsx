@@ -63,7 +63,7 @@ import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioStoragePanel } from "./StudioStoragePanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
-import { StudioEditLock } from "./StudioEditLock";
+import { StudioEditLock, useStudioLease } from "./StudioEditLock";
 import { loadStudioCapabilities, saveStudioDraft, type StudioChanges, type StudioDraft } from "../api/studioApi";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
 import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
@@ -2049,6 +2049,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const studioPreview = isStudioPreview();
   const [studioCapabilities, setStudioCapabilities] = useState<Awaited<ReturnType<typeof loadStudioCapabilities>> | null>(null);
+  const studioLease = useStudioLease(studioPreview && studioCapabilities && studioEditingVersion !== null ? selectedProblemId : null);
   useEffect(() => {
     if (!studioPreview) return;
     const controller = new AbortController();
@@ -2183,7 +2184,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             key={`translation:${selectedProblemId}`} editorId={selectedProblemId} admin={studioCapabilities.can_decide}
           />}
         {studioPreview && activeSidePanel === "review" && studioEditingVersion !== null && studioCapabilities
-          && <StudioEditLock key={`lease:${selectedProblemId}`} editorId={selectedProblemId} admin={studioCapabilities.can_decide} />}
+          && <StudioEditLock lock={studioLease} admin={studioCapabilities.can_decide} />}
         {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_review
           && !studioCapabilities.can_decide && <StudioReviewQueue />}
         {activeSidePanel === "review" && (

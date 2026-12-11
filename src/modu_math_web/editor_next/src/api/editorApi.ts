@@ -233,13 +233,7 @@ export class EditorRequestError extends Error {
 let studioDraftProblem: string | null = null;
 let studioSession: string | null = null;
 export function studioEditSession() {
-  if (studioSession) return studioSession;
-  try {
-    studioSession = window.sessionStorage.getItem("onswim.studio.session") || crypto.randomUUID();
-    window.sessionStorage.setItem("onswim.studio.session", studioSession);
-  } catch {
-    studioSession = crypto.randomUUID();
-  }
+  studioSession ??= crypto.randomUUID();
   return studioSession;
 }
 export function setStudioDraftProblem(problemId: string | null) {
