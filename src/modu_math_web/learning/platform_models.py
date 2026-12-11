@@ -146,6 +146,14 @@ class StudioTranslationLink(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class StudioEditLease(models.Model):
+    publication = models.OneToOneField(ProblemPublication, on_delete=models.CASCADE, related_name="studio_edit_lease")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    session = models.UUIDField()
+    expires_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class ProblemSet(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="problem_sets"

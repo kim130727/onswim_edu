@@ -1,5 +1,6 @@
 """Authenticated entry points for the opt-in local Studio workflow."""
 
+from datetime import timedelta
 from pathlib import Path
 from sqlite3 import DatabaseError, OperationalError
 
@@ -10,13 +11,14 @@ from django.db.models import CharField, Q, Value
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce
 from django.http import FileResponse
+from django.utils import timezone
 from rest_framework import parsers, serializers
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from psycopg import Error as PostgresError
 
-from modu_math_web.learning.models import ProblemPublication, StudioProblemAssignment, StudioTranslationLink
+from modu_math_web.learning.models import ProblemPublication, StudioEditLease, StudioProblemAssignment, StudioTranslationLink
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.problem_bank.editor_core import (
@@ -115,6 +117,11 @@ class TranslationReviewed(serializers.Serializer):
     translation_revision = serializers.IntegerField(min_value=1)
 
 
+class LeaseSession(serializers.Serializer):
+    session = serializers.UUIDField(required=False)
+    force = serializers.BooleanField(default=False)
+
+
 def _store():
     path = settings.STUDIO_DB_PATH
     postgres = settings.STUDIO_POSTGRES_URL
@@ -184,6 +191,15 @@ def _bundle(artifacts):
     return {key: artifacts[key] for key in ("semantic", "solvable", "layout", "renderer", "assets") if key in artifacts}
 
 
+def _can_write_draft(request, publication):
+    lease = StudioEditLease.objects.filter(publication=publication, expires_at__gt=timezone.now()).first()
+    if lease and (
+        lease.user_id != request.user.pk
+        or str(lease.session) != request.headers.get("X-Studio-Edit-Session", "")
+    ):
+        raise StudioConflict("Another editor or tab temporarily holds the Studio edit lock.")
+
+
 def _draft_response(store, editor_id, author):
     revision, approved = _run(store.get_approved, editor_id)
     draft = _run(store.get_draft, editor_id, author)
@@ -196,9 +212,10 @@ def _draft_response(store, editor_id, author):
 @permission_classes([IsTeacherOrAdmin])
 def studio_draft(request, editor_id):
     store = _store()
-    editor_id, _, _ = _source(request, editor_id)
+    editor_id, publication, _ = _source(request, editor_id)
     author = _author(request)
     if request.method == "PATCH":
+        _can_write_draft(request, publication)
         values = _values(DraftPatch, request.data)
         draft = _run(store.get_draft, editor_id, author)
         expected = values["expected_version"]
@@ -257,7 +274,8 @@ def _assets():
 def studio_attach_asset(request, editor_id):
     store = _store()
     assets = _assets()
-    editor_id, _, _ = _source(request, editor_id)
+    editor_id, publication, _ = _source(request, editor_id)
+    _can_write_draft(request, publication)
     author = _author(request)
     values = _values(AssetUpload, request.data)
     draft = _run(store.get_draft, editor_id, author)
@@ -294,9 +312,10 @@ def studio_revision_asset(request, editor_id, revision, name):
 @permission_classes([IsTeacherOrAdmin])
 def studio_revisions(request, editor_id):
     store = _store()
-    editor_id, _, reviewer = _source(request, editor_id, edit=request.method == "POST")
+    editor_id, publication, reviewer = _source(request, editor_id, edit=request.method == "POST")
     author = _author(request)
     if request.method == "POST":
+        _can_write_draft(request, publication)
         values = _values(DraftCommit, request.data)
         revision = _run(store.commit, editor_id, author, **values)
         return Response({"revision": revision}, status=201)
@@ -368,7 +387,8 @@ def studio_submit(request, editor_id, revision):
 @permission_classes([IsTeacherOrAdmin])
 def studio_rebase(request, editor_id, revision):
     store = _store()
-    editor_id, _, _ = _source(request, editor_id)
+    editor_id, publication, _ = _source(request, editor_id)
+    _can_write_draft(request, publication)
     author = _author(request)
     expected = _values(RebaseDraft, request.data)["expected_approved"]
     item, authored = _run(store.revision_for_user, editor_id, revision, author=author)
@@ -501,6 +521,48 @@ def studio_retention_preview(request, editor_id):
     editor_id, _, _ = _source(request, editor_id)
     values = _values(RetentionQuery, request.query_params)
     return Response({"editor_id": editor_id, "candidates": _run(store.preview_prune, editor_id, **values)})
+
+
+@api_view(["GET", "PUT", "DELETE"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_edit_lease(request, editor_id):
+    _store()
+    _, publication, _ = _source(request, editor_id)
+    session = None
+    if request.method != "GET":
+        values = _values(LeaseSession, request.data)
+        session = values.get("session")
+        if request.method == "DELETE" and values["force"]:
+            _administrator(request)
+        elif not session:
+            raise ValidationError({"session": "An editor session identifier is required."})
+        with transaction.atomic():
+            ProblemPublication.objects.select_for_update().only("pk").get(pk=publication.pk)
+            lease = StudioEditLease.objects.filter(publication=publication).first()
+            now = timezone.now()
+            active = lease and lease.expires_at > now
+            owned = active and lease.user_id == request.user.pk and lease.session == session
+            if request.method == "DELETE":
+                if active and not (owned or values["force"]):
+                    raise StudioConflict("The Studio edit lock is held by another session.")
+                if lease:
+                    lease.delete()
+                return Response(status=204)
+            if active and not owned:
+                raise StudioConflict("The Studio edit lock is held by another session.")
+            StudioEditLease.objects.update_or_create(publication=publication, defaults={
+                "user": request.user, "session": session, "expires_at": now + timedelta(seconds=90),
+            })
+    current = StudioEditLease.objects.filter(
+        publication=publication, expires_at__gt=timezone.now(),
+    ).select_related("user").first()
+    return Response({"lease": None if not current else {
+        "username": current.user.get_username(),
+        "expires_at": current.expires_at,
+        "mine": current.user_id == request.user.pk and str(current.session) == (
+            str(session) if session else request.headers.get("X-Studio-Edit-Session")
+        ),
+    }})
 
 
 def _translation_state(store, link):

@@ -1,4 +1,4 @@
-import { requestJson, type ProblemDetailResponse, type TutorRendererStep } from "./editorApi";
+import { requestJson, studioEditSession, type ProblemDetailResponse, type TutorRendererStep } from "./editorApi";
 import type { AnswerReviewSettings } from "../konva_editor/answerReview";
 import type { StudentProblemContent } from "@modu/student-renderer";
 
@@ -45,6 +45,7 @@ export type StudioTranslation = {
   reviewed_source_revision: number | null; reviewed_translation_revision: number | null;
   needs_review: boolean; can_review?: boolean;
 };
+export type StudioLease = { username: string; expires_at: string; mine: boolean };
 
 export function loadStudioCapabilities(signal?: AbortSignal) {
   return requestJson<{ can_review: boolean; can_decide: boolean; assets_enabled: boolean }>("/api/editor/studio/capabilities/", { signal });
@@ -155,4 +156,16 @@ export function reviewStudioTranslation(editorId: string, sourceRevision: number
   return write<StudioTranslation>(`${prefix(editorId)}translation/`, {
     source_revision: sourceRevision, translation_revision: translationRevision,
   });
+}
+
+export function loadStudioLease(editorId: string, signal?: AbortSignal) {
+  return requestJson<{ lease: StudioLease | null }>(`${prefix(editorId)}edit-lease/`, { signal });
+}
+
+export function acquireStudioLease(editorId: string) {
+  return write<{ lease: StudioLease | null }>(`${prefix(editorId)}edit-lease/`, { session: studioEditSession() }, "PUT");
+}
+
+export function releaseStudioLease(editorId: string, force = false) {
+  return write<void>(`${prefix(editorId)}edit-lease/`, { session: studioEditSession(), force }, "DELETE");
 }

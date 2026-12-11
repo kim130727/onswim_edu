@@ -12,6 +12,7 @@ urlpatterns = [
     path("studio/assignment-users/", studio_views.studio_assignment_users),
     path("studio/review-queue/", studio_views.studio_review_queue),
     path("studio/problems/<path:editor_id>/draft/", studio_views.studio_draft),
+    path("studio/problems/<path:editor_id>/edit-lease/", studio_views.studio_edit_lease),
     path("studio/problems/<path:editor_id>/retention-preview/", studio_views.studio_retention_preview),
     path("studio/problems/<path:editor_id>/draft-preview/", studio_views.studio_draft_preview),
     path("studio/problems/<path:editor_id>/draft-assets/", studio_views.studio_attach_asset),

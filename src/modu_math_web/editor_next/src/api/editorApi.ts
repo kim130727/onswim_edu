@@ -231,6 +231,17 @@ export class EditorRequestError extends Error {
 }
 
 let studioDraftProblem: string | null = null;
+let studioSession: string | null = null;
+export function studioEditSession() {
+  if (studioSession) return studioSession;
+  try {
+    studioSession = window.sessionStorage.getItem("onswim.studio.session") || crypto.randomUUID();
+    window.sessionStorage.setItem("onswim.studio.session", studioSession);
+  } catch {
+    studioSession = crypto.randomUUID();
+  }
+  return studioSession;
+}
 export function setStudioDraftProblem(problemId: string | null) {
   studioDraftProblem = problemId;
 }
@@ -274,6 +285,7 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
     headers: {
       Accept: "application/json",
       ...(useEditorSession ? editorAuthHeaders() : {}),
+      ...(url.startsWith("/api/editor/studio/problems/") ? { "X-Studio-Edit-Session": studioEditSession() } : {}),
       ...csrfHeaders(method),
       ...init?.headers,
     },
