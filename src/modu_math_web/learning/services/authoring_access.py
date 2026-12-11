@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.db import connection, transaction
+from django.db.models import Q
 
 from ..models import Problem, ProblemPublication
 from .problem_access import is_admin
@@ -65,6 +66,12 @@ def filter_authoring_rows(user, rows):
         if key.endswith("/problem.dsl.py"):
             allowed.add(key.removesuffix("/problem.dsl.py"))
     return [row for row in rows if row["problem_id"] in allowed]
+
+
+def linked_review_bank_sources(user):
+    return ProblemPublication.objects.filter(
+        Q(owner=user) | Q(studio_assignments__user=user, studio_assignments__active=True),
+    ).exclude(source_path__isnull=True).exclude(source_path="").values_list("source_path", flat=True).distinct()
 
 
 @transaction.atomic

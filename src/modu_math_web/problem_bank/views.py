@@ -280,10 +280,19 @@ def editor_list(request):
     if not editor_enabled(request):
         return reply({"error": "Problem bank API is disabled"}, 404)
     try:
+        user = getattr(request, "user", None)
+        allowed = None
+        if getattr(user, "review_teacher_identity", None):
+            from modu_math_web.learning.services.authoring_access import linked_review_bank_sources
+
+            allowed = set(linked_review_bank_sources(user))
+            allowed.update(path.removesuffix("/problem.dsl.py") for path in list(allowed))
         problems = []
         equivalents = defaultdict(dict)
         for row in repository().editor_catalog():
             editor_id = row["editor_id"]
+            if allowed is not None and editor_id not in allowed:
+                continue
             language, canonical = _language_problem_metadata(editor_id)
             if canonical and language:
                 equivalents[canonical][language] = editor_id
@@ -351,6 +360,8 @@ def editor_detail(repo, current, paths):
 def editor_create(request):
     if not editor_enabled(request):
         return reply({"error": "Problem bank API is disabled"}, 404)
+    if getattr(getattr(request, "user", None), "review_teacher_identity", None):
+        return reply({"error": "Create and edit drafts through an authorized Studio workspace."}, 403)
     try:
         data = from_request(request)
         raw_id = str(data.get("problem_id") or "").strip().strip("/")
@@ -389,8 +400,17 @@ def editor(request, problem_id, operation="detail"):
     if not editor_enabled(request):
         return reply({"error": "Problem bank API is disabled"}, 404)
     try:
-        repo = repository()
         editor_id, paths = _safe_resolve_paths(problem_id)
+        user = getattr(request, "user", None)
+        if getattr(user, "review_teacher_identity", None):
+            from modu_math_web.learning.services.authoring_access import linked_review_bank_sources
+
+            variants = [editor_id] if editor_id.endswith(".dsl.py") else [editor_id, f"{editor_id}/problem.dsl.py"]
+            if not linked_review_bank_sources(user).filter(source_path__in=variants).exists():
+                return reply({"error": "Problem not found."}, 404)
+            if request.method != "GET" and operation != "student-preview":
+                return reply({"error": "Submit edits for approval through the Studio workflow."}, 403)
+        repo = repository()
         current = repo.get(editor_id)
 
         def publish_if_changed(saved):

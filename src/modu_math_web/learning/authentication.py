@@ -21,6 +21,8 @@ class EditorTokenAuthentication(TokenAuthentication):
             raise AuthenticationFailed("User inactive or deleted.")
         identity = getattr(token.user, "review_teacher_identity", None)
         if identity:
+            if token.user.is_staff or token.user.is_superuser:
+                raise AuthenticationFailed("Invalid linked review teacher role.")
             if token.created + REVIEW_TEACHER_TOKEN_LIFETIME <= timezone.now():
                 raise AuthenticationFailed("Review teacher session expired.")
             try:
