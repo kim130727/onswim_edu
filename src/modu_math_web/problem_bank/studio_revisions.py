@@ -319,6 +319,10 @@ class StudioRevisionStore:
             ).fetchone()["snapshot"]
             return revision, self._checked_payload(item, snapshot)
 
+    def approved_revisions(self, editor_ids):
+        with self._connection() as db:
+            return {editor_id: self._approved_id(db, editor_id) for editor_id in editor_ids}
+
     def release_approvals(self, *, editor_ids=(), pinned=None):
         """Read a release's approved snapshots from one consistent SQLite view."""
         result = []

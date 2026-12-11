@@ -132,7 +132,9 @@ try {
   await changes.getByRole("button", { name: "저장된 초안 이어서 편집" }).click();
   await author.getByRole("button", { name: "Studio 초안 닫기", exact: true }).waitFor();
   await author.locator(".editor-desktop-save").click();
-  await author.getByText("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.").first().waitFor();
+  await author.locator(".studio-draft-notice").getByText(
+    "Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.", { exact: true },
+  ).waitFor();
   await author.getByRole("button", { name: /풀어보기$/ }).first().click();
   await author.getByText("저장된 Studio 초안 문제", { exact: true }).waitFor();
   await author.getByRole("button", { name: "편집으로 돌아가기", exact: true }).click();

@@ -509,4 +509,5 @@ from .platform_models import (  # noqa: E402,F401
     ProblemSetItem,
     StudentProfile,
     StudioProblemAssignment,
+    StudioTranslationLink,
 )

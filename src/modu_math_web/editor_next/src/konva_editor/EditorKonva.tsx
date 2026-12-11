@@ -183,6 +183,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
+  const [studioNotice, setStudioNotice] = useState("");
   useEffect(() => () => setStudioDraftProblem(null), []);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
@@ -2030,7 +2031,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const saveAndBuildCurrentProblemUnified = useCallback(async () => {
     if (studioEditingVersion !== null) {
-      setMessage("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.");
+      setStudioNotice("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.");
       setInspectorOpen(true);
       setActiveSidePanel("review");
       setCompactPanel("properties");
@@ -2060,6 +2061,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     const detail = studioDetail(draft);
     setStudioDraftProblem(selectedProblemId);
     setStudioEditingVersion(draft.version);
+    setStudioNotice("");
     setProblem(problemDetailToCanonicalProblem(detail), "Studio 초안을 열었습니다.", draft.artifacts);
   };
   const closeStudioDraft = async () => {
@@ -2082,6 +2084,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setDraftReview(value => value === changes.answer_review ? null : value);
     setDraftTutorFlow(value => value === changes.tutor_flow ? null : value);
     setStudioEditingVersion(draft.version);
+    setStudioNotice("");
     setSaveStatus("saved");
   };
   const editorPanel = (<>
@@ -2276,6 +2279,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             <StudioWorkspaceNav active={studioWorkspace} canManage={canManageReviews} onSelect={selectStudioWorkspace} />
           )}
           {studioEditingVersion !== null && <div className="editor-layout-controls">
+            <span className="studio-draft-notice" role="status">{studioNotice || "Studio 초안 편집 중"}</span>
             <button type="button" onClick={() => void closeStudioDraft()}>Studio 초안 닫기</button>
           </div>}
           {!reviewAdminOpen && (

@@ -137,6 +137,15 @@ class StudioProblemAssignment(models.Model):
         indexes = [models.Index(fields=("user", "role", "active"), name="studio_user_role_active_idx")]
 
 
+class StudioTranslationLink(models.Model):
+    source = models.ForeignKey(ProblemPublication, on_delete=models.CASCADE, related_name="studio_translations")
+    translation = models.OneToOneField(ProblemPublication, on_delete=models.CASCADE, related_name="studio_translation")
+    source_revision = models.PositiveBigIntegerField(null=True, blank=True)
+    translation_revision = models.PositiveBigIntegerField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class ProblemSet(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="problem_sets"
