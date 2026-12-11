@@ -308,20 +308,6 @@ export function ReactStudentPreview({
 
   async function handleWorkflowAction(action: ReviewWorkflowAction) {
     if (reviewBusy) return;
-    const prevSummary = reviewSummary ?? undefined;
-    const optimisticStatus =
-      action === "mark_fixed"
-        ? "fixed_pending_deploy"
-        : action === "approve"
-          ? "approved"
-          : "open";
-    onReviewChange?.({
-      fail: prevSummary?.fail ?? 0,
-      improve: prevSummary?.improve ?? 0,
-      pass: prevSummary?.pass ?? 0,
-      pending: prevSummary?.pending ?? 0,
-      workflow_status: optimisticStatus,
-    });
     setReviewBusy(true);
     setReviewStatus("");
     setReviewError("");
@@ -343,7 +329,6 @@ export function ReactStudentPreview({
       );
       onReviewChange?.(result.summary);
     } catch (reason) {
-      if (prevSummary) onReviewChange?.(prevSummary);
       if (reason instanceof EditorRequestError) {
         if (reason.status === 401) {
           setReviewError("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요.");
