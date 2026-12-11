@@ -5,10 +5,9 @@ import logging
 from django.conf import settings
 from django.db import DatabaseError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from rest_framework.authentication import TokenAuthentication
-from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import AuthenticationFailed
 
+from .authentication import EditorTokenAuthentication
 from .platform_permissions import is_manager
 
 logger = logging.getLogger(__name__)
@@ -63,7 +62,7 @@ class EditorAccessMiddleware:
             and request.headers.get("Authorization")
         ):
             try:
-                credentials = TokenAuthentication().authenticate(request)
+                credentials = EditorTokenAuthentication().authenticate(request)
                 if credentials:
                     request.user = credentials[0]
                     if not is_manager(request.user):
@@ -78,7 +77,7 @@ class EditorAccessMiddleware:
                 user = request.user
             else:
                 try:
-                    credentials = TokenAuthentication().authenticate(request)
+                    credentials = EditorTokenAuthentication().authenticate(request)
                     if credentials:
                         user = credentials[0]
                 except AuthenticationFailed:
@@ -98,13 +97,10 @@ class EditorAccessMiddleware:
                         max_age=3600,
                     )
                     if key:
-                        token = (
-                            Token.objects.select_related("user")
-                            .filter(key=key, user__is_active=True)
-                            .first()
-                        )
-                        if token:
-                            user = token.user
+                        try:
+                            user, _ = EditorTokenAuthentication().authenticate_credentials(key)
+                        except AuthenticationFailed:
+                            pass
 
             if user is None:
                 if request.path == "/editor-konva/":

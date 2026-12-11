@@ -40,8 +40,8 @@ export default function TeacherApp() {
     }).catch(err => { if (active) { storeToken(""); setError(err.message); } }).finally(() => { if (active) setRestoring(false); });
     return () => { active = false; window.removeEventListener("modu-session-expired", expired); };
   }, [editorLogin]);
-  async function login(username: string, password: string) {
-    const signedIn = await api.signIn(username, password);
+  async function login(username: string, password: string, reviewer: boolean) {
+    const signedIn = await api.signIn(username, password, reviewer);
     if (editorLogin) {
       window.location.reload();
       return;
@@ -56,23 +56,27 @@ export default function TeacherApp() {
   return user ? <Workspace user={user} logout={logout} /> : <Login login={login} initialError={error} editorLogin={editorLogin} />;
 }
 
-function Login({ login, initialError, editorLogin }: { login: (username: string, password: string) => Promise<void>; initialError: string; editorLogin: boolean }) {
+function Login({ login, initialError, editorLogin }: { login: (username: string, password: string, reviewer: boolean) => Promise<void>; initialError: string; editorLogin: boolean }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
+  const [reviewer, setReviewer] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError("");
-    try { await login(username.trim(), password); } catch (err) { setError(err instanceof Error ? err.message : "로그인하지 못했습니다."); } finally { setBusy(false); }
+    try { await login(username.trim(), password, reviewer); } catch (err) { setError(err instanceof Error ? err.message : "로그인하지 못했습니다."); } finally { setBusy(false); }
   }
   return <main className={editorLogin ? "login-shell editor-login-shell" : "login-shell"}>
     {!editorLogin && <div className="login-story"><div className="brand"><span className="brand-mark">m<span>²</span></span><strong>온쉼에듀</strong></div><p className="eyebrow">FOR EVERY LEARNING MOMENT</p><h1>문제에서 배움으로,<br />배움에서 성장으로.</h1><p>좋은 문제를 고르고, 학생에게 전하고,<br />한 명 한 명의 배움을 함께 살펴보세요.</p><div className="math-motif" aria-hidden="true"><span>+</span><span>∑</span><span>÷</span><span>×</span></div></div>}
     <section className="login-card">
       {editorLogin ? <h1>온쉼에듀 문제 편집기</h1> : <><p className="eyebrow">TEACHER WORKSPACE</p><h2>선생님, 반갑습니다.</h2></>}
       <p className="muted">{editorLogin ? "편집 권한이 있는 계정으로 로그인하세요." : "교사 또는 관리자 계정으로 로그인하세요."}</p>
+      <button type="button" disabled={busy} aria-pressed={reviewer} onClick={() => {
+        setReviewer(!reviewer); setUsername(""); setPassword(""); setError("");
+      }}>{reviewer ? "기존 교사·관리자 계정 사용" : "검토앱 계정으로 로그인"}</button>
       <form onSubmit={submit}>
-        <AuthField label="아이디" required disabled={busy} autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />
+        <AuthField label={reviewer ? "검토앱 이메일" : "아이디"} type={reviewer ? "email" : "text"} required disabled={busy} autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />
         <AuthField label="비밀번호" type="password" required disabled={busy} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary wide" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>

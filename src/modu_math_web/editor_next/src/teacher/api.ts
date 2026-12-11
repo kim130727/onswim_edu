@@ -36,8 +36,10 @@ export class TeacherApi {
   post<T>(path: string, body: unknown = {}): Promise<T> { return this.request(path, { method: "POST", body: JSON.stringify(body) }); }
   patch<T>(path: string, body: unknown): Promise<T> { return this.request(path, { method: "PATCH", body: JSON.stringify(body) }); }
 
-  async signIn(username: string, password: string): Promise<User> {
-    const { token, user } = await this.post<{ token: string; user: User }>("/api/v1/auth/login/", { username, password });
+  async signIn(username: string, password: string, reviewer = false): Promise<User> {
+    const { token, user } = await (reviewer
+      ? this.post<{ token: string; user: User }>("/api/v1/auth/reviewer-login/", { email: username, password })
+      : this.post<{ token: string; user: User }>("/api/v1/auth/login/", { username, password }));
     if (user.role === "student") throw new Error("교사 또는 관리자 계정으로 로그인해 주세요.");
     storeToken(token);
     try { await this.post("/api/v1/auth/editor-session/"); }

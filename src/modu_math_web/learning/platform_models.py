@@ -267,6 +267,11 @@ class StudioAuditLog(models.Model):
         ]
 
 
+class ReviewTeacherIdentity(models.Model):
+    reviewer_id = models.UUIDField(primary_key=True, editable=False)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="review_teacher_identity")
+
+
 class ProblemSet(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="problem_sets"

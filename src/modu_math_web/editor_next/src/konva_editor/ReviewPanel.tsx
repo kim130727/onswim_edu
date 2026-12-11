@@ -398,6 +398,7 @@ export function ReviewAdminWorkspace({ onChange, onClose, children }: {
 function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reviewer, setReviewer] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -406,7 +407,7 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
     setBusy(true);
     setError("");
     try {
-      await authApi.signIn(String(data.get("username") ?? "").trim(), String(data.get("password") ?? ""));
+      await authApi.signIn(String(data.get("username") ?? "").trim(), String(data.get("password") ?? ""), reviewer);
       onSuccess();
     } catch (reason) {
       setError(reason instanceof ApiError && [400, 401].includes(reason.status)
@@ -419,8 +420,11 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
   return <>
     <h3>검토 기록 로그인</h3>
     <p>교사 또는 관리자 계정으로 로그인해 주세요. 관리자는 검토자도 초대할 수 있습니다.</p>
-    <form onSubmit={submit}>
-      <label>아이디 또는 이메일<input name="username" autoComplete="username" required /></label>
+    <button type="button" aria-pressed={reviewer} disabled={busy} onClick={() => { setReviewer(!reviewer); setError(""); }}>
+      {reviewer ? "기존 교사·관리자 계정 사용" : "검토앱 계정으로 로그인"}
+    </button>
+    <form key={String(reviewer)} onSubmit={submit}>
+      <label>{reviewer ? "검토앱 이메일" : "아이디 또는 이메일"}<input type={reviewer ? "email" : "text"} name="username" autoComplete="username" required /></label>
       <label>비밀번호<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p role="alert">{error}</p>}
       <button className="editor-review-primary" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>

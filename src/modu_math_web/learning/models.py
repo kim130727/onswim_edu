@@ -516,6 +516,7 @@ from .platform_models import (  # noqa: E402,F401
     ProblemPublication,
     ProblemSet,
     ProblemSetItem,
+    ReviewTeacherIdentity,
     StudentProfile,
     StudioAuditLog,
     StudioEditLease,

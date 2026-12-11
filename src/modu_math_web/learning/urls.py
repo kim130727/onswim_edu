@@ -1,5 +1,6 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+from .review_teacher_views import ReviewTeacherLoginView
 
 from .views import (
     AttemptViewSet,
@@ -59,6 +60,7 @@ urlpatterns = [
     ),
     path("auth/register/", RegisterView.as_view(), name="register"),
     path("auth/login/", LoginView.as_view(), name="login"),
+    path("auth/reviewer-login/", ReviewTeacherLoginView.as_view(), name="reviewer-login"),
     path(
         "diagnostics/summary/",
         DiagnosticSummaryView.as_view(),

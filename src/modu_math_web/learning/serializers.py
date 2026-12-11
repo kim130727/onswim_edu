@@ -64,7 +64,7 @@ class LoginSerializer(serializers.Serializer):
             password=password,
         )
         if user is None and "@" in identifier:
-            matched = User.objects.filter(email__iexact=identifier, is_active=True).order_by("id")
+            matched = get_user_model().objects.filter(email__iexact=identifier, is_active=True).order_by("id")
             for candidate in matched:
                 authed = authenticate(
                     request=self.context.get("request"),
@@ -80,6 +80,11 @@ class LoginSerializer(serializers.Serializer):
             )
         attrs["user"] = user
         return attrs
+
+
+class ReviewTeacherLoginSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(max_length=512, write_only=True, trim_whitespace=False)
 
 
 class ProblemListSerializer(serializers.ModelSerializer):

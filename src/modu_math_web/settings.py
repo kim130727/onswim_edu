@@ -147,7 +147,7 @@ USE_TZ = True
 TIME_ZONE = "Asia/Seoul"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "modu_math_web.learning.authentication.EditorTokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
