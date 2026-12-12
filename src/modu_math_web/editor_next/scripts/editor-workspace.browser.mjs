@@ -21,31 +21,42 @@ try {
   assert.ok((await page.locator(".editor-toolbox").boundingBox()).height <= 92, "Header and tools occupy only two compact rows on desktop");
   assert.equal(await page.locator(".konva-question-preview").count(), 0, "An empty prompt reserves no canvas space");
   assert.ok((await button("문제 탐색").boundingBox()).width > 50, "Dock labels fit horizontally");
-  for (const name of ["새파일", "저장", "저장하고 화면 반영", "문제 편집", "정답 검수", "글자", "수식", "이미지", "표", "캐릭터", "도형 추가"]) {
+  await page.screenshot({ path: resolve(output, "library.png") });
+  for (const name of ["새파일", "저장하고 화면 반영", "문제 편집", "정답 검수"]) {
     assert.ok(await button(name).isVisible(), name);
   }
-  await button("도형 추가").click();
-  const presets = await page.locator(".shape-palette-item").count();
-  assert.equal(presets, 42, "Every existing shape preset stays available");
-  await page.keyboard.press("Escape");
-  assert.equal(await page.locator(".shape-palette").count(), 0);
-  assert.equal(await button("도형 추가").evaluate(element => element === document.activeElement), true);
-  await button("수학 교구").click();
-  for (const name of ["진분수", "대분수", "모눈종이", "천 모형", "백 모형", "십 모형", "일 모형"]) assert.ok(await button(name).isVisible(), name);
-  await button("정답 및 파일").click();
+  await button("도형 더보기").click();
+  const presets = await page.locator(".insert-grid [data-preset]").count();
+  assert.equal(presets, 42);
+  await button("기타 도형 접기").click();
+  for (const name of ["글자·자료", "수와 연산", "도형과 작도", "측정", "규칙·함수", "자료와 가능성"]) await button(name).click();
+  assert.equal(await page.locator(".insert-grid button").count(), 29);
+  const search = page.getByRole("searchbox", { name: "도형 및 교구 검색" });
+  await search.fill("수모형");
+  assert.equal(await page.locator(".insert-grid button").count(), 4);
+  await search.fill("분수");
+  assert.equal(await page.locator(".insert-grid button").count(), 3);
+  await search.fill("");
+  for (const name of ["글자", "수식", "이미지", "표", "캐릭터", "진분수", "대분수", "모눈종이", "천 모형", "백 모형", "십 모형", "일 모형"]) assert.ok(await button(name).isVisible(), name);
   for (const name of ["선택 요소를 정답칸으로", "JSON 새로고침", "화면 다시 생성"]) assert.ok(await button(name).isVisible(), name);
   assert.ok(await button("선택 삭제").isDisabled());
-  await button("기본 요소").click();
+  await search.fill("글자");
   await button("글자").click();
+  await page.locator(".konva-property-panel .editor-style-panel").waitFor();
+  await page.getByRole("tab", { name: "추가", exact: true }).click();
+  assert.equal(await search.inputValue(), "글자");
+  await search.fill("");
+  await page.getByRole("region", { name: "최근 사용" }).getByRole("button", { name: "글자" }).waitFor();
+  await page.getByRole("tab", { name: "속성", exact: true }).click();
   assert.ok(await button("선택 삭제").isEnabled());
   await page.getByRole("status").filter({ hasText: "저장하지 않은 변경" }).first().waitFor();
-  await page.getByRole("tab", { name: "요소 설정", exact: true }).click();
+  await page.getByRole("tab", { name: "속성", exact: true }).click();
   await page.getByLabel("내용", { exact: true }).fill("직관적인 문제 편집");
   await page.getByRole("tab", { name: "JSON", exact: true }).click();
   if (await button("JSON 편집").isVisible()) await button("JSON 편집").click();
   assert.ok((await page.locator(".konva-json-panel textarea").inputValue()).includes("직관적인 문제 편집"));
   await page.getByRole("tab", { name: "힌트 편집", exact: true }).click();
-  await page.getByRole("tab", { name: "요소 설정", exact: true }).click();
+  await page.getByRole("tab", { name: "속성", exact: true }).click();
   await page.screenshot({ path: resolve(output, "desktop.png"), fullPage: true });
   await page.getByRole("tab", { name: "정답", exact: true }).click();
   await page.getByText("정답 만들기", { exact: true }).waitFor();
@@ -76,6 +87,7 @@ try {
   await page.screenshot({ path: resolve(output, "choice-authoring.png"), fullPage: true });
   for (const width of [1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
+    if (!await button("정답 저장하고 화면 반영").isVisible()) await button("도구").click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Answer writing fits at ${width}px`);
     assert.ok(await button("정답 저장하고 화면 반영").isVisible());
   }
@@ -100,7 +112,7 @@ try {
   assert.equal(blank.interaction.role, "answer");
   assert.equal(blank.interaction.answer_key_index, 0);
   assert.ok(blank.interaction.answer_ref);
-  await page.getByRole("tab", { name: "요소 설정", exact: true }).click();
+  await page.getByRole("tab", { name: "속성", exact: true }).click();
   await page.getByRole("combobox", { name: "정답", exact: true }).waitFor();
   const bindingLabels = await page.getByRole("combobox", { name: "정답", exact: true }).locator("option").allTextContents();
   assert.ok(bindingLabels.some(text => text.includes("12 cm")), `Answer bindings reflect unsaved values immediately: ${JSON.stringify(bindingLabels)}`);
@@ -127,6 +139,7 @@ try {
   await button("문제 편집").click();
   for (const width of [1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
+    if (!await button("정답 저장하고 화면 반영").isVisible()) await button("도구").click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}px`);
     assert.ok(await button("저장하고 화면 반영").isVisible());
     await page.screenshot({ path: resolve(output, `${width}.png`), fullPage: true });
@@ -145,7 +158,7 @@ try {
     ...["같습니다", "다릅니다", "알 수 없습니다", "없습니다"].map((text, index) => ({ id: `choice-${index}`, type: "text", x: 20, y: 460 + index * 30, width: 200, fontSize: 18, text, semanticRole: "choice", semanticRoleSource: "inferred", sourceRegionId: "region.choices" })),
   ];
   await page.locator(".konva-json-panel textarea").fill(JSON.stringify(layoutFixture));
-  await page.getByRole("tab", { name: "요소 설정", exact: true }).click();
+  await page.getByRole("tab", { name: "속성", exact: true }).click();
   const canvas = page.locator(".konva-canvas-viewport");
   const assertCanvasFits = async () => {
     await page.waitForFunction(() => {
@@ -175,7 +188,7 @@ try {
   assert.ok((await page.locator(".konva-answer-prompt-preview").boundingBox()).height < 100, "Choices use a compact horizontal row");
   const dockedWidth = (await canvas.boundingBox()).width;
   await button("문제 탐색").click();
-  await button("속성 패널").click();
+  await button("도구 패널").click();
   await assertCanvasFits();
   assert.ok((await canvas.boundingBox()).width > dockedWidth + 400, "Closing both docks expands the canvas");
   await page.getByTitle("실제 크기", { exact: true }).click();
@@ -186,9 +199,23 @@ try {
   await assertCanvasFits();
   await page.screenshot({ path: resolve(output, "canvas-expanded.png"), fullPage: true });
   await button("문제 탐색").click();
-  await button("속성 패널").click();
+  await button("도구 패널").click();
   await assertCanvasFits();
   await page.screenshot({ path: resolve(output, "canvas-layout.png"), fullPage: true });
+  await page.getByRole("tab", { name: "추가", exact: true }).click();
+  await search.fill("원");
+  await button("원").click();
+  await page.getByText("다음 원 스타일", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("사각형·원·삼각형 바로 삽입").check();
+  await button("원").click();
+  await page.getByText("선택한 요소 1개", { exact: true }).waitFor();
+  await page.locator(".editor-style-color-btn").nth(3).click();
+  await page.getByRole("tab", { name: "추가", exact: true }).click();
+  await page.getByLabel("사각형·원·삼각형 바로 삽입").uncheck();
+  await button("원").click();
+  await page.getByText("다음 원 스타일", { exact: true }).waitFor();
+  assert.equal(await page.locator(".editor-style-color-btn").nth(3).getAttribute("aria-pressed"), "false");
   assert.deepEqual(errors, []);
   console.log(`Editor workspace passed: ${presets} shape presets, all tool groups, editing, JSON, hints, review, responsive layout. Screenshots: ${output}`);
 } finally {

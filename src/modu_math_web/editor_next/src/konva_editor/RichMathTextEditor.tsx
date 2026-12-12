@@ -298,6 +298,7 @@ export function RichMathTextEditor({
               return (
                 <textarea
                   key={`txt-${idx}`}
+                  aria-label={isOnlyText ? label : `${label ?? "글자"} ${idx + 1}`}
                   ref={(el) => {
                     textRefs.current[idx] = el;
                   }}

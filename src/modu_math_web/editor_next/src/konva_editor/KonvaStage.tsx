@@ -79,7 +79,6 @@ interface KonvaStageProps {
   showAnswerCanvas?: boolean;
   editorPanel?: ReactNode;
   reviewPanel?: ReactNode;
-  stylePanel?: ReactNode;
   showFloatingDock?: boolean;
   onSelectShapes: (ids: string[]) => void;
   onChangeShapes: (shapes: EditorShape[]) => void;
@@ -136,7 +135,6 @@ export function KonvaStage({
   showAnswerCanvas = true,
   editorPanel,
   reviewPanel,
-  stylePanel,
   showFloatingDock = true,
   onSelectShapes,
   onChangeShapes,
@@ -203,7 +201,6 @@ export function KonvaStage({
   const [drawingPreview, setDrawingPreview] = useState<EditorShape | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [touchMultiSelect, setTouchMultiSelect] = useState(false);
-  const [touchStyleOpen, setTouchStyleOpen] = useState(false);
   const [hoveredShapeId, setHoveredShapeId] = useState<string | null>(null);
   const [isolatedGroupId, setIsolatedGroupId] = useState<string | null>(null);
   const [localToolMode, setLocalToolMode] = useState<EditorToolMode>("select");
@@ -1117,8 +1114,6 @@ export function KonvaStage({
         </div>
         {!answerReviewMode && (
           <div className="editor-touch-actions">
-            {stylePanel && <button type="button" aria-pressed={touchStyleOpen}
-              onClick={() => setTouchStyleOpen(value => !value)}>스타일</button>}
             <button type="button" aria-pressed={touchMultiSelect} onClick={() => setTouchMultiSelect(value => !value)}>
               다중 선택
             </button>
@@ -1731,7 +1726,6 @@ export function KonvaStage({
         </EditorOverlayLayer>
       </Stage>
       </div>
-      {stylePanel && <div className="editor-touch-style" data-open={touchStyleOpen}>{stylePanel}</div>}
       {!answerReviewMode && (onStartDrawPreset || onToolModeChange) ? (
         <FloatingToolbar
           toolMode={isPanMode ? "pan" : toolMode}

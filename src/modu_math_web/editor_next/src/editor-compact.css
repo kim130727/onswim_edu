@@ -4,7 +4,6 @@
   display: none;
 }
 
-.editor-touch-style { display: contents; }
 
 @media (max-width: 1100px), (pointer: coarse) and (max-width: 1366px), (max-height: 500px) and (max-width: 1500px) {
   .math-problem-editor.konva-editor {
@@ -274,7 +273,6 @@
     color: var(--mm-color-text-primary);
   }
 
-  .konva-editor .editor-touch-style[data-open="false"] { display: none; }
 
   .konva-editor .editor-touch-actions button[aria-pressed="true"] {
     background: var(--mm-color-primary-soft);
@@ -290,12 +288,6 @@
     max-width: calc(100% - 24px);
     box-sizing: border-box;
     white-space: normal;
-  }
-
-  .konva-editor .editor-style-panel:not(.is-collapsed) {
-    max-height: calc(100% - 16px);
-    box-sizing: border-box;
-    overflow-y: auto;
   }
 
   .konva-editor .editor-context-help { display: none; }

@@ -36,6 +36,7 @@ import { createDefaultTableShape, resizeTableProportionally, tableTotalHeight, t
 import { KONVA_PREVIEW_FONT_FAMILY } from "./fonts";
 import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
+import { InsertPanel } from "./InsertPanel";
 import { KonvaToolbar, type CompactEditorPanel, type ShapePreset } from "./KonvaToolbar";
 import { KidAvatarMakerModal } from "./avatar/KidAvatarMakerModal";
 import { encodeAvatarUri, isAvatarUri, parseAvatarUri, type AvatarConfig } from "./avatar/avatarParts";
@@ -106,7 +107,7 @@ const EditorPlaygroundModal = lazy(() =>
 const StudioAdminPanels = lazy(() => import("./StudioAdminPanels"));
 
 const initialProblem = sampleProblem as ProblemJson;
-type SidePanelTab = "properties" | "answers" | "flow" | "json" | "review";
+type SidePanelTab = "insert" | "properties" | "answers" | "flow" | "json" | "review";
 type CachedProblemRequest = { expiresAt: number; promise: Promise<ProblemDetailResponse> };
 
 export type EditorAccountProps = {
@@ -196,7 +197,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [divisionModalOpen, setDivisionModalOpen] = useState(false);
   const [numberCardsModalOpen, setNumberCardsModalOpen] = useState(false);
   const explorer = usePanelWidth({ storageKey: "modu_math_explorer_width_v1", minimum: 180, maximum: 560, initial: 240, wide: 380, direction: 1 });
-  const inspector = usePanelWidth({ storageKey: "modu_math_inspector_width_v1", minimum: 240, maximum: 640, initial: 390, wide: 520, direction: -1 });
+  const inspector = usePanelWidth({ storageKey: "modu_math_inspector_width_v1", minimum: 240, maximum: 640, initial: 320, wide: 520, direction: -1 });
   const [editorTheme, setEditorTheme] = useState<"light" | "dark">(() => {
     try {
       return window.localStorage.getItem("modu_math_editor_theme_v1") === "dark" ? "dark" : "light";
@@ -227,7 +228,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [reviewSavedError, setReviewSavedError] = useState("");
   const [reviewHistoryReloadVersion, setReviewHistoryReloadVersion] = useState(0);
   const [canManageReviews, setCanManageReviews] = useState(false);
-  const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("properties");
+  const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("insert");
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [compactPanel, setCompactPanel] = useState<CompactEditorPanel | null>(null);
@@ -257,6 +258,17 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     const selected = new Set(selectedShapeIds);
     return document.shapes.filter((shape) => selected.has(shape.id));
   }, [document.shapes, selectedShapeIds]);
+  // Only selection changes should switch tabs. Editing a field or reopening the library must keep focus.
+  const selectionKey = JSON.stringify(selectedShapeIds);
+  const hasSelection = selectedShapeIds.length > 0;
+  useEffect(() => {
+    if (drawingPreset) setSelectedShapeIds(ids => ids.length ? [] : ids);
+    setActiveSidePanel(tab => {
+      if (tab !== "insert" && tab !== "properties") return tab;
+      return drawingPreset || hasSelection ? "properties" : "insert";
+    });
+  }, [selectionKey, drawingPreset, hasSelection]);
+
   const selectedAnswerSlotShapeIds = useMemo(() => {
     const selected = new Set(selectedShapeIds);
     return document.shapes.filter((shape) => selected.has(shape.id) && isAnswerSlotShape(shape)).map((shape) => shape.id);
@@ -1338,13 +1350,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     ? selectionCaps
     : { color: true, fill: true, dash: true, size: true, opacity: true };
   const stylePanelTargetLabel = hasEditableSelectionStyle
-    ? `선택한 도형 ${selectedShapes.length}개`
-    : "다음 도형 스타일";
+    ? `선택한 요소 ${selectedShapes.length}개`
+    : drawingPreset ? `다음 ${shapePresetLabel(drawingPreset)} 스타일` : "다음 도형 스타일";
 
   const handleStylePanelChange = useCallback(
     (patch: Partial<ShapeStyleState>) => {
-      setNextShapeStyle((cur) => ({ ...cur, ...patch }));
-      if (!hasEditableSelectionStyle) return;
+      if (!hasEditableSelectionStyle) {
+        setNextShapeStyle(cur => ({ ...cur, ...patch }));
+        return;
+      }
       const updated = selectedShapes.map((shape) => applyStylePatch(shape, patch));
       updateShapes(updated);
     },
@@ -2146,9 +2160,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
     <div className={`konva-side-panel${activeSidePanel === "answers" ? " answer-authoring-dock" : ""}`}>
       <div className="konva-side-tabs" role="tablist" aria-label="Editor side panels">
+        <SidePanelButton active={activeSidePanel === "insert"} label="추가"
+          onClick={() => setActiveSidePanel("insert")} icon="insert" />
         <SidePanelButton
           active={activeSidePanel === "properties"}
-          label="요소 설정"
+          label="속성"
           onClick={() => setActiveSidePanel("properties")}
           icon="properties"
         />
@@ -2174,6 +2190,45 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onClick={() => setActiveSidePanel("review")} icon="review" />
       </div>
       <div className="konva-side-content">
+        <InsertPanel hidden={activeSidePanel !== "insert"}
+          onPick={() => {
+            setDrawingPreset(null);
+            setToolMode("select");
+            setCompactPanel(null);
+          }}
+          onDraw={handleStartDrawPreset}
+          onInsertShape={insertShape}
+          onOpenAvatarMaker={() => {
+            const selectedTargets = avatarReplacementTargets.filter((target) => target.shapes.some((shape) => selectedShapeIds.includes(shape.id)));
+            setAvatarTargetId(selectedTargets.length === 1 ? selectedTargets[0].id : "");
+            setAvatarModalOpen(true);
+          }}
+          onOpenIconPicker={() => {
+            const selectedIcons = document.shapes.filter(
+              (shape) => selectedShapeIds.includes(shape.id) && shape.type === "image" && isIconUri(shape.src),
+            );
+            setEditingIconId(selectedIcons.length === 1 ? selectedIcons[0].id : "");
+            setIconModalOpen(true);
+          }}
+          onAddMath={addMath}
+          onAddVerticalArithmetic={() => setVerticalArithModalOpen(true)}
+          onAddMultiplication={() => setMultiplicationModalOpen(true)}
+          onAddDivision={() => setDivisionModalOpen(true)}
+          onAddNumberCards={() => setNumberCardsModalOpen(true)}
+          onAddProperFraction={addProperFraction}
+          onAddMixedFraction={addMixedFraction}
+          onAddText={addText}
+          onAddImage={addImage}
+          onAddTable={addTable}
+          onAddGraphPaper={addGraphPaper}
+          onAddNumberLine={addNumberLine}
+          onAddFractionBar={addFractionBar}
+          onAddBaseTenThousand={() => addBaseTenModel("thousand")}
+          onAddBaseTenHundred={() => addBaseTenModel("hundred")}
+          onAddBaseTenTen={() => addBaseTenModel("ten")}
+          onAddBaseTenOne={() => addBaseTenModel("one")}
+          onAddInteractiveWidget={addInteractiveWidget}
+        />
         {studioPreview && activeSidePanel === "review" && selectedProblemId !== initialProblem.id && (
           <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId} hosted={hostedStudio}
             editingVersion={studioEditingVersion} assetsEnabled={Boolean(studioCapabilities?.assets_enabled)}
@@ -2250,6 +2305,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           canvasChoiceCandidates={canvasChoiceCandidates} /> : null}
         {activeSidePanel === "properties" ? (
           <PropertyPanel
+            stylePanel={(!selectedShapes.length || hasEditableSelectionStyle) && !selectedShapes.some(shape => shape.locked) && (
+              <StylePanel state={stylePanelState} caps={stylePanelCaps}
+                targetLabel={stylePanelTargetLabel} collapsed={stylePanelCollapsed}
+                onToggleCollapsed={handleToggleStylePanel} onChange={handleStylePanelChange} />
+            )}
             syncPanel={!linkedStudio && <PlacementSyncPanel key={selectedProblemId} problemId={selectedProblemId} shapes={document.shapes} selectedIds={selectedShapeIds} onSave={buildCurrentProblem} />}
             shape={selectedShape}
             selectedShapes={selectedShapes}
@@ -2380,7 +2440,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onRetry={saveRetry.current && selectedProblemId !== initialProblem.id ? () => void retrySave() : undefined} />
         }
         inspectorControl={
-          <div className="editor-layout-controls" aria-label="속성 패널, 테마 및 계정">
+          <div className="editor-layout-controls" aria-label="도구 패널, 테마 및 계정">
             <button
               type="button"
               className="editor-theme-toggle"
@@ -2411,7 +2471,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => {
                 setCompactPanel(null);
                 setInspectorOpen(value => !value);
-              }}>속성 패널</button>
+              }}>도구 패널</button>
             {account?.authenticated && account.onLogout && (
               <div className="editor-account-controls" data-testid="editor-account-controls">
                 {account.username && (
@@ -2502,37 +2562,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             setStudentPreviewOpen(true);
           }
         }}
-        onInsertShape={insertShape}
-        onOpenAvatarMaker={() => {
-          const selectedTargets = avatarReplacementTargets.filter((target) => target.shapes.some((shape) => selectedShapeIds.includes(shape.id)));
-          setAvatarTargetId(selectedTargets.length === 1 ? selectedTargets[0].id : "");
-          setAvatarModalOpen(true);
-        }}
-        onOpenIconPicker={() => {
-          const selectedIcons = document.shapes.filter(
-            (shape) => selectedShapeIds.includes(shape.id) && shape.type === "image" && isIconUri(shape.src),
-          );
-          setEditingIconId(selectedIcons.length === 1 ? selectedIcons[0].id : "");
-          setIconModalOpen(true);
-        }}
-        onAddMath={addMath}
-        onAddVerticalArithmetic={() => setVerticalArithModalOpen(true)}
-        onAddMultiplication={() => setMultiplicationModalOpen(true)}
-        onAddDivision={() => setDivisionModalOpen(true)}
-        onAddNumberCards={() => setNumberCardsModalOpen(true)}
-        onAddProperFraction={addProperFraction}
-        onAddMixedFraction={addMixedFraction}
-        onAddText={addText}
-        onAddImage={addImage}
-        onAddTable={addTable}
-        onAddGraphPaper={addGraphPaper}
-        onAddNumberLine={addNumberLine}
-        onAddFractionBar={addFractionBar}
-        onAddBaseTenThousand={() => addBaseTenModel("thousand")}
-        onAddBaseTenHundred={() => addBaseTenModel("hundred")}
-        onAddBaseTenTen={() => addBaseTenModel("ten")}
-        onAddBaseTenOne={() => addBaseTenModel("one")}
-        onAddInteractiveWidget={addInteractiveWidget}
         onMarkSelectedAsAnswerSlot={markSelectedAsAnswerSlot}
         onDeleteSelected={deleteSelected}
         onRefreshJson={refreshJson}
@@ -2556,7 +2585,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           setDrawingPreset(null);
           setToolMode(mode);
         }}
-        onStartDrawPreset={handleStartDrawPreset}
         onSnapConfigChange={(patch) => setSnapConfig((prev) => ({ ...prev, ...patch }))}
         onShowGridChange={setShowGrid}
       />
@@ -2828,18 +2856,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             showAnswerCanvas={activeReview.show_canvas !== false}
             editorPanel={inspectorOpen || compactPanel === "properties" ? editorPanel : undefined}
             showFloatingDock={false}
-            stylePanel={
-              answerReviewMode ? null : (
-                <StylePanel
-                  state={stylePanelState}
-                  caps={stylePanelCaps}
-                  targetLabel={stylePanelTargetLabel}
-                  collapsed={stylePanelCollapsed}
-                  onToggleCollapsed={handleToggleStylePanel}
-                  onChange={handleStylePanelChange}
-                />
-              )
-            }
             reviewPanel={<AnswerReviewPanel settings={activeReview}
               answerPrompt={document.shapes.filter((shape) => shape.type === "text" && shape.semanticRole === "answer_prompt").map((shape) => shape.type === "text" ? shape.text : "").join("\n")}
               onEditAnswerPrompt={() => {
@@ -2858,7 +2874,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onEditLayout={() => { setCompactPanel(null); setAnswerReviewMode(false); setActiveSidePanel("properties"); }}
               onHighlightAnswer={setHighlightedAnswerIndex}
               canvasChoiceCandidates={canvasChoiceCandidates} />}
-            onSelectShapes={setSelectedShapeIds}
+            onSelectShapes={ids => {
+              setSelectedShapeIds(ids);
+              if (ids.length && activeSidePanel === "insert") setActiveSidePanel("properties");
+            }}
             onChangeShapes={updateShapes}
             onConvertShapesToAnswer={(ids) => setAnswerSlotState(ids, true)}
             onRestoreShapesFromAnswer={(ids) => setAnswerSlotState(ids, false)}
@@ -2943,6 +2962,7 @@ function SidePanelButton({
 }
 
 function SidePanelIcon({ icon }: { icon: SidePanelTab }) {
+  if (icon === "insert") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>;
   if (icon === "review") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4" /></svg>;
   if (icon === "answers") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></svg>;
   if (icon === "properties") {
@@ -3221,7 +3241,8 @@ function isDragDrawPreset(preset: ShapePreset): boolean {
 
 function shapePresetLabel(preset: ShapePreset): string {
   const labels: Partial<Record<ShapePreset, string>> = {
-    line: "선",
+    rect: "사각형", circle: "원", triangle: "삼각형",
+    line: "선분",
     arrow: "선 화살표",
     doubleArrow: "선 화살표: 양방향",
     elbow: "연결선: 꺾임",

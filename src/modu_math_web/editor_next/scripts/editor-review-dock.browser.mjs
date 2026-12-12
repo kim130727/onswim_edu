@@ -52,7 +52,7 @@ try {
   assert.equal((await dock.boundingBox()).width, initialWidth, "Double-click restores the default width");
   await separator.focus();
   for (let step = 0; step < 9; step++) await page.keyboard.press("ArrowRight");
-  await page.setViewportSize({ width: 768, height: 840 });
+  await page.setViewportSize({ width: 1200, height: 840 });
   const [narrow, label] = await Promise.all([dock.boundingBox(), reviewTab.locator("span").boundingBox()]);
   assert.ok(narrow.width < initialWidth, "Arrow keys narrow the inspector");
   assert.ok(label.x >= narrow.x && label.x + label.width <= narrow.x + narrow.width, "The tab text fits at narrow widths");
@@ -78,6 +78,7 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 840 });
+    if (width < 1100 && !await dock.isVisible()) await button("도구").click();
     for (const theme of ["light", "dark"]) {
       await page.locator(".konva-editor").evaluate((root, value) => { root.dataset.theme = value; }, theme);
       const { formBottom, textareaBottom, headingTop, recordTop, scrollWidth, clientWidth, duration, frameMatches } =

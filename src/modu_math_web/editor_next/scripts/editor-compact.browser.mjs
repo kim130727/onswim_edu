@@ -72,9 +72,10 @@ try {
   await page.setViewportSize({ width: 390, height: 700 });
   const stylePanel = page.locator(".editor-style-panel");
   assert.equal(await stylePanel.isVisible(), false);
-  await button("스타일").tap();
+  await button("도구").tap();
+  await inspector.getByRole("tab", { name: "속성" }).tap();
   await stylePanel.waitFor();
-  await button("스타일").tap();
+  await button("도구").tap();
   await stylePanel.waitFor({ state: "hidden" });
   await button("더보기").tap();
   await page.locator("#editor-workspace-actions").waitFor();
@@ -82,23 +83,25 @@ try {
   await page.locator("#editor-workspace-actions").waitFor({ state: "hidden" });
   await bar.getByRole("button", { name: "문제 탐색" }).tap();
   await explorer.waitFor();
-  await bar.getByRole("button", { name: "속성" }).tap();
+  await bar.getByRole("button", { name: "도구" }).tap();
   await inspector.waitFor();
   assert.equal(await explorer.isVisible(), false);
-  for (const name of ["요소 설정", "정답", "힌트 편집", "JSON", "검토 기록"]) {
+  for (const name of ["속성", "정답", "힌트 편집", "JSON", "검토 기록"]) {
     await inspector.getByRole("tab", { name, exact: true }).tap();
   }
   await page.keyboard.press("Escape");
   await inspector.waitFor({ state: "hidden" });
 
   await button("도구").tap();
-  await button("도형 추가").tap();
-  assert.equal(await page.locator(".shape-palette-item").count(), 42);
-  await button("수학 교구").tap();
+  await inspector.getByRole("tab", { name: "추가" }).tap();
+  await button("도형 더보기").tap();
+  assert.equal(await page.locator(".insert-grid [data-preset]").count(), 42);
+  await button("기타 도형 접기").tap();
+  await button("도형과 작도").tap();
   await button("모눈종이").waitFor();
-  await button("정답 및 파일").tap();
+  await button("편집").tap();
   await button("JSON 새로고침").waitFor();
-  await button("기본 요소").tap();
+  await button("도구").tap();
   await button("사각형").tap();
   await page.locator(".editor-insert-row").waitFor({ state: "hidden" });
   await canvas.waitFor();

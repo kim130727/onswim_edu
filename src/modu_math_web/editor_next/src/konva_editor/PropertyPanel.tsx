@@ -45,6 +45,7 @@ interface PropertyPanelProps {
   onGroup?: () => void;
   onUngroup?: () => void;
   onReorderLayer?: (action: LayerOrderAction) => void;
+  stylePanel?: ReactNode;
   syncPanel?: ReactNode;
 }
 
@@ -75,6 +76,7 @@ export function PropertyPanel({
   onGroup,
   onUngroup,
   onReorderLayer,
+  stylePanel,
   syncPanel,
 }: PropertyPanelProps) {
   if (!shape) {
@@ -83,6 +85,7 @@ export function PropertyPanel({
         <section className="konva-property-panel">
           <PropertyPanelTitle saveStatus={saveStatus} />
           <div className="konva-field-grid">
+            {stylePanel}
             {syncPanel && <div className="konva-field-wide">{syncPanel}</div>}
             <ReadOnlyField label="선택한 요소" value={`${selectedShapes.length}개`} />
             <NumberField label="크기 (%)" value={100} onChange={(scale) => onScaleSelection?.(scale)} />
@@ -141,6 +144,7 @@ export function PropertyPanel({
       <section className="konva-property-panel">
         <PropertyPanelTitle saveStatus={saveStatus} />
         <div className="konva-field-grid">
+          {stylePanel}
           {syncPanel && <div className="konva-field-wide">{syncPanel}</div>}
           {canvas && onCanvasChange && (
             <details className="konva-property-details konva-accordion-group konva-field-wide" open>
@@ -184,6 +188,7 @@ export function PropertyPanel({
     <section className={`konva-property-panel${shape.locked ? " is-locked" : ""}`}>
       <PropertyPanelTitle saveStatus={saveStatus} />
       <div className="konva-field-grid">
+        {stylePanel}
         <div className="inspector-lock-bar konva-field-wide">
           <span
             className={`inspector-lock-badge ${shape.locked ? "locked" : "unlocked"}`}
@@ -505,7 +510,7 @@ export function PropertyPanel({
           <summary>세부 스타일 (직접 입력)</summary>
           <div className="konva-property-detail-grid">
             <p className="konva-answer-hint konva-field-wide">
-              색·채우기·선 모양·크기는 캔버스 오른쪽 위 스타일 패널에서 바꿀 수 있습니다.
+              색상 코드나 선 두께를 직접 입력할 수 있습니다.
             </p>
             {"fill" in shape ? <TextField label="채우기 색" value={shape.fill ?? ""} onChange={(fill) => onChange({ fill } as Partial<EditorShape>)} /> : null}
             {"stroke" in shape ? (

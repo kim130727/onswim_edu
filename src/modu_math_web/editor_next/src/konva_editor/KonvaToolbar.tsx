@@ -52,7 +52,7 @@ export type ShapePreset =
   | "calloutOval"
   | "calloutCloud";
 
-type ToolName =
+export type ToolName =
   | "newFile"
   | "shapes"
   | "avatar"
@@ -106,27 +106,6 @@ interface KonvaToolbarProps {
   onAnswerReviewModeChange: (enabled: boolean) => void;
   onStudentPreviewModeChange: (enabled: boolean) => void;
   onReviewAdminModeChange?: (enabled: boolean) => void;
-  onInsertShape: (preset: ShapePreset) => void;
-  onOpenAvatarMaker: () => void;
-  onOpenIconPicker: () => void;
-  onAddMath: () => void;
-  onAddVerticalArithmetic: () => void;
-  onAddMultiplication: () => void;
-  onAddDivision: () => void;
-  onAddNumberCards: () => void;
-  onAddProperFraction: () => void;
-  onAddMixedFraction: () => void;
-  onAddText: () => void;
-  onAddImage: () => void;
-  onAddTable: () => void;
-  onAddGraphPaper: () => void;
-  onAddNumberLine: () => void;
-  onAddFractionBar: () => void;
-  onAddBaseTenThousand: () => void;
-  onAddBaseTenHundred: () => void;
-  onAddBaseTenTen: () => void;
-  onAddBaseTenOne: () => void;
-  onAddInteractiveWidget: (kind: "protractor_2d" | "graph_2d" | "voxel_3d" | "solid_3d") => void;
   onMarkSelectedAsAnswerSlot: () => void;
   onDeleteSelected: () => void;
   onRefreshJson: () => void;
@@ -147,7 +126,6 @@ interface KonvaToolbarProps {
   snapConfig?: SmartSnapConfig;
   showGrid?: boolean;
   onToolModeChange?: (mode: EditorToolMode) => void;
-  onStartDrawPreset?: (preset: ShapePreset) => void;
   onSnapConfigChange?: (patch: Partial<SmartSnapConfig>) => void;
   onShowGridChange?: (next: boolean) => void;
 }
@@ -159,96 +137,6 @@ interface IconButtonProps {
   primary?: boolean;
   onClick?: () => void;
 }
-
-interface ShapePaletteSection {
-  title: string;
-  items: Array<{ preset: ShapePreset; label: string }>;
-}
-
-const SHAPE_SECTIONS: ShapePaletteSection[] = [
-  {
-    title: "선",
-    items: [
-      { preset: "line", label: "선" },
-      { preset: "arrow", label: "선 화살표" },
-      { preset: "doubleArrow", label: "선 화살표: 양방향" },
-      { preset: "elbow", label: "연결선: 꺾임" },
-      { preset: "elbowArrow", label: "연결선: 꺾인 화살표" },
-      { preset: "elbowDoubleArrow", label: "연결선: 꺾인 양쪽 화살표" },
-      { preset: "curvedConnector", label: "연결선: 구부러짐" },
-      { preset: "curvedArrow", label: "연결선: 구부러진 화살표" },
-      { preset: "curvedDoubleArrow", label: "연결선: 구부러진 양쪽 화살표" },
-      { preset: "curve", label: "곡선" },
-      { preset: "freeformShape", label: "자유형: 도형" },
-      { preset: "freeformScribble", label: "자유형: 자유 곡선" },
-    ],
-  },
-  {
-    title: "사각형",
-    items: [
-      { preset: "rect", label: "사각형" },
-      { preset: "roundRect", label: "둥근 사각형" },
-    ],
-  },
-  {
-    title: "기본 도형",
-    items: [
-      { preset: "point", label: "점" },
-      { preset: "circle", label: "원" },
-      { preset: "triangle", label: "삼각형" },
-      { preset: "rightTriangle", label: "직각 삼각형" },
-      { preset: "diamond", label: "마름모" },
-      { preset: "pentagon", label: "오각형" },
-      { preset: "hexagon", label: "육각형" },
-      { preset: "plus", label: "십자" },
-    ],
-  },
-  {
-    title: "블록 화살표",
-    items: [
-      { preset: "rightArrow", label: "오른쪽 화살표" },
-      { preset: "leftArrow", label: "왼쪽 화살표" },
-      { preset: "upArrow", label: "위쪽 화살표" },
-      { preset: "downArrow", label: "아래쪽 화살표" },
-      { preset: "leftRightArrow", label: "좌우 화살표" },
-    ],
-  },
-  {
-    title: "수식 도형",
-    items: [
-      { preset: "mathPlus", label: "더하기" },
-      { preset: "mathMinus", label: "빼기" },
-      { preset: "mathMultiply", label: "곱하기" },
-      { preset: "mathDivide", label: "나누기" },
-    ],
-  },
-  {
-    title: "순서도",
-    items: [
-      { preset: "flowProcess", label: "프로세스" },
-      { preset: "flowDecision", label: "판단" },
-      { preset: "flowDocument", label: "문서" },
-      { preset: "flowDatabase", label: "데이터" },
-    ],
-  },
-  {
-    title: "별 및 현수막",
-    items: [
-      { preset: "star", label: "별" },
-      { preset: "burst", label: "폭발형" },
-      { preset: "ribbon", label: "리본" },
-    ],
-  },
-  {
-    title: "설명선",
-    items: [
-      { preset: "calloutRect", label: "사각 설명선" },
-      { preset: "calloutRound", label: "둥근 설명선" },
-      { preset: "calloutOval", label: "타원 설명선" },
-      { preset: "calloutCloud", label: "구름 설명선" },
-    ],
-  },
-];
 
 function IconButton({ label, icon, disabled, primary, onClick }: IconButtonProps) {
   return (
@@ -266,7 +154,7 @@ function IconButton({ label, icon, disabled, primary, onClick }: IconButtonProps
   );
 }
 
-function ToolbarIcon({ name }: { name: ToolName }) {
+export function ToolbarIcon({ name }: { name: ToolName }) {
   switch (name) {
     case "newFile":
       return (
@@ -531,54 +419,10 @@ function ToolbarIcon({ name }: { name: ToolName }) {
 }
 
 export function KonvaToolbar(props: KonvaToolbarProps) {
-  const [toolGroup, setToolGroup] = useState<"basic" | "math" | "manage">("basic");
-  const [isShapeMenuOpen, setShapeMenuOpen] = useState(false);
-  const [isBaseTenMenuOpen, setBaseTenMenuOpen] = useState(false);
   const [topPopover, setTopPopover] = useState<"snap" | "shortcuts" | null>(null);
-  const shapeMenuRef = useRef<HTMLDivElement | null>(null);
-  const baseTenMenuRef = useRef<HTMLDivElement | null>(null);
   const topPopoverRef = useRef<HTMLDivElement | null>(null);
   const activeToolKey = props.drawingPreset ?? props.toolMode ?? "select";
 
-  useEffect(() => {
-    if (!isShapeMenuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (shapeMenuRef.current?.contains(event.target as Node)) return;
-      setShapeMenuOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setShapeMenuOpen(false);
-        shapeMenuRef.current?.querySelector("button")?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isShapeMenuOpen]);
-
-  useEffect(() => {
-    if (!isBaseTenMenuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (baseTenMenuRef.current?.contains(event.target as Node)) return;
-      setBaseTenMenuOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setBaseTenMenuOpen(false);
-        baseTenMenuRef.current?.querySelector("button")?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isBaseTenMenuOpen]);
 
   useEffect(() => {
     if (!topPopover) return;
@@ -606,10 +450,10 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           onClick={() => props.onCompactPanelChange(props.compactPanel === "explorer" ? null : "explorer")}>문제 탐색</button>}
         {!props.studentPreviewMode && !props.reviewAdminMode && <>
           <button type="button" aria-expanded={props.compactPanel === "tools"} aria-controls="editor-insert-tools"
-            onClick={() => props.onCompactPanelChange(props.compactPanel === "tools" ? null : "tools")}>도구</button>
+            onClick={() => props.onCompactPanelChange(props.compactPanel === "tools" ? null : "tools")}>편집</button>
           <button type="button" aria-expanded={props.compactPanel === "properties"}
             onClick={() => props.onCompactPanelChange(props.compactPanel === "properties" ? null : "properties")}>
-            {props.answerReviewMode ? "검수" : "속성"}
+            {props.answerReviewMode ? "검수" : "도구"}
           </button>
         </>}
         <ProgressButton type="button" className="icon-button primary" aria-label={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}
@@ -755,19 +599,12 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       <div className="editor-insert-row" id="editor-insert-tools" onClick={(event) => {
         const tool = (event.target as Element).closest("button");
         if (props.compactPanel === "tools" && tool
-          && !tool.closest(".editor-tool-groups, .editor-insert-utils")
-          && !tool.classList.contains("shape-menu-trigger")) {
+          && !tool.closest(".editor-insert-utils")) {
           props.onCompactPanelChange(null);
         }
       }}>
-      <div className="editor-tool-groups" role="group" aria-label="도구 분류">
-        {([{ id: "basic", label: "기본 요소" }, { id: "math", label: "수학 교구" }, { id: "manage", label: "정답 및 파일" }] as const).map(group => (
-          <button type="button" key={group.id} aria-pressed={toolGroup === group.id} aria-controls="editor-tool-content" onClick={() => { setToolGroup(group.id); setShapeMenuOpen(false); setBaseTenMenuOpen(false); }}>{group.label}</button>
-        ))}
-      </div>
-      <div className="editor-tool-content" id="editor-tool-content" role="group" aria-label={toolGroup === "basic" ? "기본 요소 도구" : toolGroup === "math" ? "수학 교구 도구" : "정답 및 파일 도구"}>
-      {toolGroup === "basic" ? <>
-      {props.onToolModeChange && props.onStartDrawPreset ? (
+      <div className="editor-tool-content" role="group" aria-label="편집 및 파일 도구">
+      {props.onToolModeChange ? (
         <div className="editor-vector-tools" role="group" aria-label="선택 및 그리기 도구">
           <button
             type="button"
@@ -790,132 +627,8 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             <span>이동</span>
           </button>
           <span className="editor-toolbar-sep" aria-hidden="true" />
-          {(
-            [
-              { preset: "line", label: "선분", title: "선분 그리기 (L)" },
-              { preset: "arrow", label: "화살표", title: "화살표 그리기 (A)" },
-              { preset: "rect", label: "사각형", title: "사각형 그리기 (R)" },
-              { preset: "circle", label: "원", title: "원 그리기 (O)" },
-              { preset: "triangle", label: "삼각형", title: "삼각형 그리기 (P)" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.preset}
-              type="button"
-              className={`icon-button${activeToolKey === item.preset ? " is-active" : ""}`}
-              title={item.title}
-              aria-pressed={activeToolKey === item.preset}
-              onClick={() => props.onStartDrawPreset?.(item.preset)}
-            >
-              <DockIcon kind={item.preset} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-          <span className="editor-toolbar-sep" aria-hidden="true" />
         </div>
       ) : null}
-      <div className="shape-menu-wrap" ref={shapeMenuRef}>
-        <button
-          type="button"
-          className={isShapeMenuOpen ? "icon-button shape-menu-trigger active" : "icon-button shape-menu-trigger"}
-          title="도형 추가"
-          aria-label="도형 추가"
-          aria-expanded={isShapeMenuOpen}
-          onClick={() => setShapeMenuOpen((open) => !open)}
-        >
-          <ToolbarIcon name="shapes" />
-          <span>도형 ▾</span>
-        </button>
-        {isShapeMenuOpen ? (
-          <div className="shape-palette" role="menu" aria-label="Insert shape">
-            {SHAPE_SECTIONS.map((section) => (
-              <div className="shape-palette-section" key={section.title}>
-                <div className="shape-palette-title">{section.title}</div>
-                <div className="shape-palette-grid">
-                  {section.items.map((item) => (
-                    <button
-                      type="button"
-                      className="shape-palette-item"
-                      key={item.preset}
-                      title={item.label}
-                      aria-label={item.label}
-                      onClick={() => {
-                        props.onInsertShape(item.preset);
-                        setShapeMenuOpen(false);
-                      }}
-                    >
-                      <ShapePresetIcon preset={item.preset} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <IconButton label="글자" icon="text" onClick={props.onAddText} />
-      <IconButton label="수식" icon="math" onClick={props.onAddMath} />
-      <IconButton label="이미지" icon="image" onClick={props.onAddImage} />
-      <IconButton label="표" icon="table" onClick={props.onAddTable} />
-      <IconButton label="캐릭터" icon="avatar" onClick={props.onOpenAvatarMaker} />
-      <IconButton label="아이콘" icon="mathIcon" onClick={props.onOpenIconPicker} />
-      </> : null}
-      {toolGroup === "math" ? <>
-      <IconButton label="덧셈·뺄셈" icon="verticalArithmetic" onClick={props.onAddVerticalArithmetic} />
-      <IconButton label="곱셈" icon="multiplication" onClick={props.onAddMultiplication} />
-      <IconButton label="나눗셈" icon="division" onClick={props.onAddDivision} />
-      <IconButton label="수 카드" icon="numberCards" onClick={props.onAddNumberCards} />
-      <IconButton label="진분수" icon="properFraction" onClick={props.onAddProperFraction} />
-      <IconButton label="대분수" icon="mixedFraction" onClick={props.onAddMixedFraction} />
-      <IconButton label="수직선" icon="numberLine" onClick={props.onAddNumberLine} />
-      <IconButton label="분수 막대" icon="fractionBar" onClick={props.onAddFractionBar} />
-      <IconButton label="모눈종이" icon="graphPaper" onClick={props.onAddGraphPaper} />
-      <div className="shape-menu-wrap" ref={baseTenMenuRef}>
-        <button
-          type="button"
-          className={isBaseTenMenuOpen ? "icon-button shape-menu-trigger active" : "icon-button shape-menu-trigger"}
-          title="수 모형 추가"
-          aria-label="수 모형 추가"
-          aria-expanded={isBaseTenMenuOpen}
-          onClick={() => setBaseTenMenuOpen((open) => !open)}
-        >
-          <ToolbarIcon name="baseTen1000" />
-          <span>수 모형 ▾</span>
-        </button>
-        {isBaseTenMenuOpen ? (
-          <div className="shape-palette baseten-palette" role="menu" aria-label="수 모형 선택">
-            {(
-              [
-                { label: "천 모형", badge: "1000", icon: "baseTen1000", onClick: props.onAddBaseTenThousand },
-                { label: "백 모형", badge: "100", icon: "baseTen100", onClick: props.onAddBaseTenHundred },
-                { label: "십 모형", badge: "10", icon: "baseTen10", onClick: props.onAddBaseTenTen },
-                { label: "일 모형", badge: "1", icon: "baseTen1", onClick: props.onAddBaseTenOne },
-              ] as const
-            ).map((item) => (
-              <button
-                type="button"
-                role="menuitem"
-                key={item.label}
-                className="baseten-palette-item"
-                onClick={() => {
-                  item.onClick();
-                  setBaseTenMenuOpen(false);
-                }}
-              >
-                <ToolbarIcon name={item.icon} />
-                <span className="baseten-palette-label">{item.label}</span>
-                <span className="baseten-palette-badge">{item.badge}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <IconButton label="각도기" icon="widgetProtractor" onClick={() => props.onAddInteractiveWidget("protractor_2d")} />
-      <IconButton label="그래프" icon="widgetGraph" onClick={() => props.onAddInteractiveWidget("graph_2d")} />
-      <IconButton label="쌓기나무" icon="widgetVoxel" onClick={() => props.onAddInteractiveWidget("voxel_3d")} />
-      <IconButton label="입체도형" icon="widgetSolid" onClick={() => props.onAddInteractiveWidget("solid_3d")} />
-      </> : null}
-      {toolGroup === "manage" ? <>
       <IconButton label="정답 빈칸 추가" icon="answerSlot" onClick={props.onAddAnswerBlank} />
       <IconButton
         label="선택 요소를 정답칸으로"
@@ -925,7 +638,6 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       />
       <IconButton label="JSON 새로고침" icon="refresh" onClick={props.onRefreshJson} />
       {!props.studioDraftOnly && <IconButton label="화면 다시 생성" icon="build" onClick={props.onBuild} disabled={props.busy} />}
-      </> : null}
       </div>
       <IconButton label="선택 삭제" icon="delete" onClick={props.onDeleteSelected} disabled={!props.hasSelection} />
       {props.snapConfig && props.onSnapConfigChange && props.onShowGridChange ? (
@@ -970,155 +682,4 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
       )}
     </div>
   );
-}
-
-function ShapePresetIcon({ preset }: { preset: ShapePreset }) {
-  const d = shapePreviewPath(preset);
-  if (preset === "line") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d="M4 18 28 6" />
-      </svg>
-    );
-  }
-  if (preset === "arrow") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d="M4 18 24 6M24 6h-7M24 6l-2 7" />
-      </svg>
-    );
-  }
-  if (preset === "doubleArrow") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d="M6 18 26 6M6 18h7M6 18l2-7M26 6h-7M26 6l-2 7" />
-      </svg>
-    );
-  }
-  if (preset === "elbow") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d="M6 6v10h20" />
-      </svg>
-    );
-  }
-  if (preset === "elbowArrow" || preset === "elbowDoubleArrow") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d={preset === "elbowArrow" ? "M6 6v10h20M26 16l-6-4M26 16l-6 4" : "M6 6v10h20M6 6l4 6M6 6l-4 6M26 16l-6-4M26 16l-6 4"} />
-      </svg>
-    );
-  }
-  if (preset === "curvedConnector" || preset === "curvedArrow" || preset === "curvedDoubleArrow" || preset === "curve") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d="M5 18 C10 4, 22 4, 27 18" />
-        {preset === "curvedArrow" || preset === "curvedDoubleArrow" ? <path d="M27 18l-7-1M27 18l-3-6" /> : null}
-        {preset === "curvedDoubleArrow" ? <path d="M5 18l7 1M5 18l3-6" /> : null}
-      </svg>
-    );
-  }
-  if (preset === "freeformShape" || preset === "freeformScribble") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d={preset === "freeformShape" ? "M6 18 L12 7 L20 9 L26 18 Z" : "M5 16 C9 5, 13 20, 18 9 S25 13, 27 7"} />
-      </svg>
-    );
-  }
-  if (preset === "arc" || preset === "semicircle" || preset === "quarterArc") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <path d={preset === "quarterArc" ? "M9 18 A10 10 0 0 1 21 6" : "M5 17 A12 10 0 0 1 27 17"} />
-      </svg>
-    );
-  }
-  if (preset === "rect") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <rect x="5" y="6" width="22" height="12" />
-      </svg>
-    );
-  }
-  if (preset === "roundRect") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <rect x="5" y="6" width="22" height="12" rx="4" />
-      </svg>
-    );
-  }
-  if (preset === "point") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <circle cx="16" cy="12" r="4" fill="currentColor" stroke="none" />
-      </svg>
-    );
-  }
-  if (preset === "circle" || preset === "calloutOval") {
-    return (
-      <svg viewBox="0 0 32 24" aria-hidden="true">
-        <ellipse cx="16" cy="12" rx="10" ry="7" />
-        {preset === "calloutOval" ? <path d="M13 18 9 22l1-6" /> : null}
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 100 80" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
-function shapePreviewPath(preset: ShapePreset): string {
-  switch (preset) {
-    case "triangle":
-      return "M50 12 L88 68 L12 68 Z";
-    case "rightTriangle":
-      return "M16 14 L84 68 L16 68 Z";
-    case "diamond":
-    case "flowDecision":
-      return "M50 8 L92 40 L50 72 L8 40 Z";
-    case "pentagon":
-      return "M50 8 L90 34 L74 72 L26 72 L10 34 Z";
-    case "hexagon":
-      return "M28 10 L72 10 L94 40 L72 70 L28 70 L6 40 Z";
-    case "plus":
-    case "mathPlus":
-      return "M38 10 L62 10 L62 30 L84 30 L84 52 L62 52 L62 72 L38 72 L38 52 L16 52 L16 30 L38 30 Z";
-    case "rightArrow":
-      return "M8 28 L58 28 L58 12 L92 40 L58 68 L58 52 L8 52 Z";
-    case "leftArrow":
-      return "M92 28 L42 28 L42 12 L8 40 L42 68 L42 52 L92 52 Z";
-    case "upArrow":
-      return "M38 72 L38 30 L22 30 L50 8 L78 30 L62 30 L62 72 Z";
-    case "downArrow":
-      return "M38 8 L62 8 L62 50 L78 50 L50 72 L22 50 L38 50 Z";
-    case "leftRightArrow":
-      return "M8 40 L28 18 L28 30 L72 30 L72 18 L92 40 L72 62 L72 50 L28 50 L28 62 Z";
-    case "mathMinus":
-      return "M18 34 L82 34 L82 50 L18 50 Z";
-    case "mathMultiply":
-      return "M30 14 L50 34 L70 14 L86 30 L66 50 L86 70 L70 76 L50 56 L30 76 L14 60 L34 40 L14 30 Z";
-    case "mathDivide":
-      return "M18 34 L82 34 L82 48 L18 48 Z M44 12 A6 6 0 1 0 56 12 A6 6 0 1 0 44 12 M44 68 A6 6 0 1 0 56 68 A6 6 0 1 0 44 68";
-    case "flowProcess":
-      return "M10 16 L90 16 L90 64 L10 64 Z";
-    case "flowDocument":
-      return "M10 12 L90 12 L90 58 C70 72 30 48 10 64 Z";
-    case "flowDatabase":
-      return "M16 22 C16 8 84 8 84 22 L84 58 C84 72 16 72 16 58 Z M16 22 C16 36 84 36 84 22";
-    case "star":
-      return "M50 8 L60 30 L84 30 L65 46 L72 70 L50 56 L28 70 L35 46 L16 30 L40 30 Z";
-    case "burst":
-      return "M50 8 L58 26 L76 14 L72 34 L94 36 L76 48 L88 66 L66 62 L58 76 L50 58 L38 76 L34 58 L12 66 L24 48 L6 36 L28 34 L24 14 L42 26 Z";
-    case "ribbon":
-      return "M12 18 L88 18 L78 40 L88 62 L12 62 L22 40 Z";
-    case "calloutRect":
-      return "M8 12 L92 12 L92 56 L62 56 L48 72 L52 56 L8 56 Z";
-    case "calloutRound":
-      return "M18 12 L82 12 Q92 12 92 22 L92 50 Q92 60 82 60 L62 60 L48 72 L52 60 L18 60 Q8 60 8 50 L8 22 Q8 12 18 12 Z";
-    case "calloutCloud":
-      return "M28 58 C10 58 8 42 22 36 C18 20 40 14 50 26 C62 12 84 20 80 38 C94 42 88 60 70 58 L54 58 L42 72 L44 58 Z";
-    default:
-      return "M10 16 L90 16 L90 64 L10 64 Z";
-  }
 }
