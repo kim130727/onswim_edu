@@ -1,4 +1,5 @@
 // Lucian UX/UI Prompt #026 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#026
+import { handleRadius, handleHitWidth } from "./editor_ux/touchHandles";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
@@ -518,30 +519,85 @@ export function KonvaStage({
   const stageHeight = Math.max(viewport.height, crop.height * scale + canvasGutter);
   const offsetX = (stageWidth - crop.width * scale) / 2 - crop.x * scale + panOffset.x;
   const offsetY = (stageHeight - crop.height * scale) / 2 - crop.y * scale + panOffset.y;
-  // React wheel handlers are passive. Suppress browser zoom only over this workspace.
+  const cancelConstruction = () => {
+    panStartRef.current = null;
+    setWaitingForEnd(false);
+    setHandleDraft(null);
+    setTransformHud(null);
+    drawStartRef.current = null;
+    drawPointsRef.current = [];
+    selectionStartRef.current = null;
+    setDrawingPreview(null);
+    setSelectionRect(null);
+    setSnapGuides([]);
+    setSnapMarkers([]);
+  };
+  const pinch = useRef<{ worldX: number; worldY: number; distance: number; scale: number } | null>(null);
+  // Wheel and pinch both anchor a document point under the cursor or finger midpoint.
   useEffect(() => {
     const surface = surfaceRef.current;
-    if (!surface || answerReviewMode) return;
+    if (!surface || answerReviewMode) {
+      pinch.current = null;
+      return;
+    }
+    const position = (clientX: number, clientY: number) => {
+      const rect = surface.getBoundingClientRect();
+      return {
+        x: clientX - rect.left - surface.clientLeft + surface.scrollLeft,
+        y: clientY - rect.top - surface.clientTop + surface.scrollTop,
+      };
+    };
+    const place = (cursor: CanvasPoint, worldX: number, worldY: number, nextScale: number) => {
+      const baseX = Math.max(viewport.width - crop.width * nextScale, canvasGutter) / 2 - crop.x * nextScale;
+      const baseY = Math.max(viewport.height - crop.height * nextScale, canvasGutter) / 2 - crop.y * nextScale;
+      setZoom(nextScale);
+      setPanOffset({
+        x: roundStageNumber(cursor.x - worldX * nextScale - baseX),
+        y: roundStageNumber(cursor.y - worldY * nextScale - baseY),
+      });
+    };
     const zoomAtPointer = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      const rect = surface.getBoundingClientRect();
-      const cursorX = event.clientX - rect.left - surface.clientLeft + surface.scrollLeft;
-      const cursorY = event.clientY - rect.top - surface.clientTop + surface.scrollTop;
-      const worldX = (cursorX - offsetX) / scale;
-      const worldY = (cursorY - offsetY) / scale;
+      const cursor = position(event.clientX, event.clientY);
       const factor = Math.exp(-clamp(event.deltaY * (event.deltaMode ? 16 : 1), -120, 120) * 0.002);
-      const nextScale = clamp(Math.round(scale * factor * 100) / 100, 0.2, 5);
-      const baseOffsetX = (Math.max(viewport.width, crop.width * nextScale + canvasGutter) - crop.width * nextScale) / 2 - crop.x * nextScale;
-      const baseOffsetY = (Math.max(viewport.height, crop.height * nextScale + canvasGutter) - crop.height * nextScale) / 2 - crop.y * nextScale;
-      setZoom(nextScale);
-      setPanOffset({
-        x: roundStageNumber(cursorX - worldX * nextScale - baseOffsetX),
-        y: roundStageNumber(cursorY - worldY * nextScale - baseOffsetY),
-      });
+      place(cursor, (cursor.x - offsetX) / scale, (cursor.y - offsetY) / scale,
+        clamp(Math.round(scale * factor * 100) / 100, 0.2, 5));
     };
+    const gesture = (event: TouchEvent) => {
+      if (!pinch.current && event.touches.length < 2) return;
+      if (event.cancelable) event.preventDefault();
+      if (event.type === "touchend" || event.type === "touchcancel") {
+        if (!event.touches.length) pinch.current = null;
+        return;
+      }
+      // Block Konva's one-finger drag until both fingers have lifted.
+      event.stopPropagation();
+      if (event.touches.length !== 2) return;
+      const [a, b] = [event.touches[0], event.touches[1]];
+      const center = position((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+      const distance = Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+      if (!pinch.current || event.type === "touchstart") {
+        pinch.current = { worldX: (center.x - offsetX) / scale, worldY: (center.y - offsetY) / scale, distance, scale };
+        cancelConstruction();
+        const drag = dragStartRef.current;
+        if (drag) {
+          dragStartRef.current = null;
+          drag.positions.forEach((pos, id) => shapeRefs.current[id]?.position(pos));
+          shapeRefs.current[drag.activeId]?.stopDrag();
+        }
+        return;
+      }
+      const start = pinch.current;
+      place(center, start.worldX, start.worldY, clamp(start.scale * distance / start.distance, 0.1, 5));
+    };
+    const events = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
     surface.addEventListener("wheel", zoomAtPointer, { passive: false });
-    return () => surface.removeEventListener("wheel", zoomAtPointer);
+    events.forEach(type => surface.addEventListener(type, gesture, { capture: true, passive: false }));
+    return () => {
+      surface.removeEventListener("wheel", zoomAtPointer);
+      events.forEach(type => surface.removeEventListener(type, gesture, true));
+    };
   }, [answerReviewMode, crop, viewport, offsetX, offsetY, scale]);
 
   const spatialIndex = useMemo(() => {
@@ -1345,7 +1401,7 @@ export function KonvaStage({
           setContextMenu({ x: event.evt.clientX, y: event.evt.clientY, shapeId: null });
         }}
         onPointerDown={(event) => {
-          if (answerReviewMode || !event.evt.isPrimary) return;
+          if (answerReviewMode || pinch.current || !event.evt.isPrimary) return;
           if (event.evt.button === 1 || (event.evt.button === 0 && isPanMode)) {
             event.evt.preventDefault();
             panStartRef.current = {
@@ -1379,7 +1435,7 @@ export function KonvaStage({
           setSelectionRect({ x: rawPoint.x, y: rawPoint.y, width: 0, height: 0 });
         }}
         onPointerMove={(event) => {
-          if (answerReviewMode || !event.evt.isPrimary) return;
+          if (answerReviewMode || pinch.current || !event.evt.isPrimary) return;
           if (panStartRef.current) {
             const dx = event.evt.clientX - panStartRef.current.clientX;
             const dy = event.evt.clientY - panStartRef.current.clientY;
@@ -1419,7 +1475,7 @@ export function KonvaStage({
           setSelectionRect(normalizeRect(start.x, start.y, point.x - start.x, point.y - start.y));
         }}
         onPointerUp={(event) => {
-          if (answerReviewMode || !event.evt.isPrimary) return;
+          if (answerReviewMode || pinch.current || !event.evt.isPrimary) return;
           if (panStartRef.current) {
             panStartRef.current = null;
             return;
@@ -1488,19 +1544,7 @@ export function KonvaStage({
           const expandedHits = expandSelectionWithGroups(editorGroups, hits, isolatedGroupId);
           onSelectShapes(start.additive ? Array.from(new Set([...selectedShapeIds, ...expandedHits])) : expandedHits);
         }}
-        onPointerCancel={() => {
-          panStartRef.current = null;
-          setWaitingForEnd(false);
-          setHandleDraft(null);
-          setTransformHud(null);
-          drawStartRef.current = null;
-          drawPointsRef.current = [];
-          selectionStartRef.current = null;
-          setDrawingPreview(null);
-          setSelectionRect(null);
-          setSnapGuides([]);
-          setSnapMarkers([]);
-        }}
+        onPointerCancel={cancelConstruction}
       >
         {/* Layer 1: Problem Content Graphics (pure authored problem content only) */}
         <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
@@ -2683,10 +2727,10 @@ function LineEndpointHandles({
       <Circle
         x={start.x}
         y={start.y}
-        radius={6 / scale}
+        radius={handleRadius / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
+        strokeWidth={2 / scale} hitStrokeWidth={handleHitWidth / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2700,10 +2744,10 @@ function LineEndpointHandles({
       <Circle
         x={end.x}
         y={end.y}
-        radius={6 / scale}
+        radius={handleRadius / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
+        strokeWidth={2 / scale} hitStrokeWidth={handleHitWidth / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2741,10 +2785,10 @@ function ConnectorHandles({
       <Circle
         x={start.x}
         y={start.y}
-        radius={6 / scale}
+        radius={handleRadius / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
+        strokeWidth={2 / scale} hitStrokeWidth={handleHitWidth / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2758,10 +2802,10 @@ function ConnectorHandles({
       <Circle
         x={end.x}
         y={end.y}
-        radius={6 / scale}
+        radius={handleRadius / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
+        strokeWidth={2 / scale} hitStrokeWidth={handleHitWidth / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2776,10 +2820,10 @@ function ConnectorHandles({
         <Circle
           x={control.x}
           y={control.y}
-          radius={6 / scale}
+          radius={handleRadius / scale}
           fill="#facc15"
           stroke="#2F6FED"
-          strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
+          strokeWidth={2 / scale} hitStrokeWidth={handleHitWidth / scale}
           draggable
           onMouseDown={(event) => {
             event.cancelBubble = true;

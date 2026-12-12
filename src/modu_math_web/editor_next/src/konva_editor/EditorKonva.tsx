@@ -234,6 +234,19 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("insert");
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const savedPanels = useRef({ explorer: true, inspector: true });
+  const canvasFocused = !explorerOpen && !inspectorOpen;
+  const toggleCanvasFocus = () => {
+    setCompactPanel(null);
+    if (canvasFocused) {
+      setExplorerOpen(savedPanels.current.explorer);
+      setInspectorOpen(savedPanels.current.inspector);
+    } else {
+      savedPanels.current = { explorer: explorerOpen, inspector: inspectorOpen };
+      setExplorerOpen(false);
+      setInspectorOpen(false);
+    }
+  };
   const [compactPanel, setCompactPanel] = useState<CompactEditorPanel | null>(null);
   useEffect(() => {
     if (!compactPanel) return;
@@ -2480,6 +2493,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 setCompactPanel(null);
                 setInspectorOpen(value => !value);
               }}>도구 패널</button>
+            {!answerReviewMode && !studentPreviewOpen && !reviewAdminOpen && (
+              <button type="button" className="editor-desktop-inspector" aria-pressed={canvasFocused}
+                onClick={toggleCanvasFocus}>{canvasFocused ? "패널 복원" : "캔버스 집중"}</button>
+            )}
             {account?.authenticated && account.onLogout && (
               <div className="editor-account-controls" data-testid="editor-account-controls">
                 {account.username && (

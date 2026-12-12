@@ -1,3 +1,4 @@
+import { handleRadius, handleHitWidth, anchorSize } from "./touchHandles";
 import { memo, useMemo } from "react";
 import { Circle, Group, Layer, Line, Rect, RegularPolygon, Text, Transformer } from "react-konva";
 import type Konva from "konva";
@@ -317,8 +318,8 @@ export const EditorOverlayLayer = memo(function EditorOverlayLayer({
         anchorFill="#ffffff"
         anchorStroke="#2F6FED"
         anchorStrokeWidth={1.6}
-        anchorSize={10}
-        anchorCornerRadius={5}
+        anchorSize={anchorSize}
+        anchorCornerRadius={anchorSize / 2}
         rotateAnchorOffset={28}
         rotateAnchorCursor="grab"
         boundBoxFunc={(oldBox, newBox) => {
@@ -389,7 +390,7 @@ function PolygonVertexHandles({
   onRemoveVertex?: (shape: PathShape, index: number) => void;
 }) {
   const worldVerts = useMemo(() => localToWorldVertices(shape, localVertices), [shape, localVertices]);
-  const r = 5.2 / scale;
+  const r = handleRadius / scale;
   const midR = 3.8 / scale;
   const sw = 1.8 / scale;
   const minVerts = closed ? 3 : 2;
@@ -433,7 +434,7 @@ function PolygonVertexHandles({
           x={pt.x}
           y={pt.y}
           radius={r}
-          hitStrokeWidth={14 / scale}
+          hitStrokeWidth={handleHitWidth / scale}
           fill="#ffffff"
           stroke="#2F6FED"
           strokeWidth={sw}

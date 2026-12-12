@@ -1,3 +1,4 @@
+import { handleRadius, handleHitWidth } from "./touchHandles";
 import { useMemo, useRef, useState } from "react";
 import { Circle, Group, Line } from "react-konva";
 import { transformLocalPoint } from "./shapeBoundsUtil";
@@ -92,8 +93,8 @@ export function DirectHandles({ shape, scale, onAdjust }: Props) {
       change({ x: pos.x + delta.x, y: pos.y + delta.y }, commit);
       if (commit) start.current = null;
     };
-    return <Circle key={index} x={point.x} y={point.y} draggable radius={6 / scale}
-      stroke="white" strokeWidth={2 / scale} fill={color} hitStrokeWidth={16 / scale}
+    return <Circle key={index} x={point.x} y={point.y} draggable radius={handleRadius / scale}
+      stroke="white" strokeWidth={2 / scale} fill={color} hitStrokeWidth={handleHitWidth / scale}
       shadowBlur={3 / scale} shadowOpacity={0.25}
       onPointerDown={e => {
         e.cancelBubble = true;

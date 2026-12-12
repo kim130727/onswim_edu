@@ -87,7 +87,7 @@ try {
   await page.screenshot({ path: resolve(output, "choice-authoring.png"), fullPage: true });
   for (const width of [1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    if (!await button("정답 저장하고 화면 반영").isVisible()) await button("도구").click();
+    assert.ok(await page.locator(".konva-side-panel").isVisible(), `Docked editor tools at ${width}px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Answer writing fits at ${width}px`);
     assert.ok(await button("정답 저장하고 화면 반영").isVisible());
   }
@@ -139,7 +139,7 @@ try {
   await button("문제 편집").click();
   for (const width of [1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
-    if (!await button("정답 저장하고 화면 반영").isVisible()) await button("도구").click();
+    assert.ok(await page.locator(".konva-side-panel").isVisible(), `Docked editor tools at ${width}px`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No page overflow at ${width}px`);
     assert.ok(await button("저장하고 화면 반영").isVisible());
     await page.screenshot({ path: resolve(output, `${width}.png`), fullPage: true });
