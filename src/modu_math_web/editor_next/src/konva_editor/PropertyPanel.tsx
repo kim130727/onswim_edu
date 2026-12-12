@@ -1,4 +1,5 @@
 import type { AnswerInteractionType, AnswerKeyboard, AnswerRole, AnswerValueType, EditorShape, InputInteraction, InputStyle } from "../types/editorShape";
+import { aidNames, readVisualAid, type VisualAid } from "@modu/student-renderer";
 import type { ReactNode } from "react";
 import { scalePathData } from "../utils/pathData";
 import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";
@@ -45,6 +46,7 @@ interface PropertyPanelProps {
   onGroup?: () => void;
   onUngroup?: () => void;
   onReorderLayer?: (action: LayerOrderAction) => void;
+  onEditAid?: (aid: VisualAid, id: string) => void;
   stylePanel?: ReactNode;
   syncPanel?: ReactNode;
 }
@@ -76,6 +78,7 @@ export function PropertyPanel({
   onGroup,
   onUngroup,
   onReorderLayer,
+  onEditAid,
   stylePanel,
   syncPanel,
 }: PropertyPanelProps) {
@@ -184,6 +187,7 @@ export function PropertyPanel({
     );
   }
 
+  const aid = shape.type === "image" ? readVisualAid(shape.src) : null;
   return (
     <section className={`konva-property-panel${shape.locked ? " is-locked" : ""}`}>
       <PropertyPanelTitle saveStatus={saveStatus} />
@@ -207,6 +211,8 @@ export function PropertyPanel({
           </button>
         </div>
         {syncPanel && <div className="konva-field-wide">{syncPanel}</div>}
+        {aid && onEditAid && <button type="button" className="aid-edit" disabled={shape.locked}
+          onClick={() => onEditAid(aid, shape.id)}>{aidNames[aid.kind]} 수정</button>}
         {isAnswerSlotShape(shape) ? (
           <details className="konva-property-details konva-accordion-group konva-field-wide" open>
             <summary>정답 입력칸 (Answer slot)</summary>
@@ -506,7 +512,7 @@ export function PropertyPanel({
             ) : null}
           </div>
         </details>
-        <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-style`} open={shape.type === "math" || shape.type === "image" ? true : undefined}>
+        {!aid && <details className="konva-property-details konva-accordion-group konva-field-wide" key={`${shape.id}-style`} open={shape.type === "math" || shape.type === "image" ? true : undefined}>
           <summary>세부 스타일 (직접 입력)</summary>
           <div className="konva-property-detail-grid">
             <p className="konva-answer-hint konva-field-wide">
@@ -545,7 +551,7 @@ export function PropertyPanel({
             ) : null}
             {shape.type === "image" ? <TextAreaField label="이미지 주소" value={shape.src} onChange={(src) => onChange({ src } as Partial<EditorShape>)} /> : null}
           </div>
-        </details>
+        </details>}
       </div>
     </section>
   );

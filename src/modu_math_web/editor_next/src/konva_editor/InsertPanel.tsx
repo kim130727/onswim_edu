@@ -1,10 +1,19 @@
 import { useState, type ReactNode } from "react";
 import { ToolbarIcon, type ToolName, type ShapePreset } from "./KonvaToolbar";
+import { aidDefaults, aidNames, type VisualAid } from "@modu/student-renderer";
 import "./insert-panel.css";
+
+const aidCards = {
+  decimal: ["수와 연산", "소수 막대 소수판 10칸 100칸", <path d="M2 6h20v12H2zM7 6v12m5-12v12m5-12v12M4 8v8m5-8v8"/>],
+  ruler: ["측정", "길이 눈금 cm 센티미터", <path d="M1 6h22v12H1zM5 6v6m3-6v3m4-3v6m4-6v3m3-3v6"/>],
+  clock: ["측정", "시간 시각 아날로그", <><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3"/></>],
+  bars: ["자료와 가능성", "통계 막대 차트", <path d="M2 2v20h20M6 20v-8h3v8m3 0V5h3v15m3 0v-9h3v9"/>],
+} as const;
 
 interface InsertPanelProps {
   hidden: boolean;
   onPick: () => void;
+  onAid: (aid: VisualAid) => void;
   onDraw: (preset: ShapePreset) => void;
   onInsertShape: (preset: ShapePreset) => void;
   onOpenAvatarMaker: () => void;
@@ -332,6 +341,12 @@ export function InsertPanel(props: InsertPanelProps) {
   add("측정", "각도기", "widgetProtractor", () => props.onAddInteractiveWidget("protractor_2d"));
   add("규칙·함수", "그래프", "widgetGraph", () => props.onAddInteractiveWidget("graph_2d"), "좌표");
   add("자료와 가능성", "표", "table", props.onAddTable, "자료 표 표 만들기");
+
+  for (const aid of aidDefaults) {
+    const [group, keywords, icon] = aidCards[aid.kind];
+    tools.push({ id: aid.kind, label: aidNames[aid.kind], group, keywords,
+      preview: <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>, run: () => props.onAid(aid) });
+  }
 
   function pick(item: Item) {
     const next = [item.id, ...recent.filter(id => id !== item.id)].slice(0, 3);

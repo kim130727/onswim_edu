@@ -30,7 +30,7 @@ try {
   assert.equal(presets, 42);
   await button("기타 도형 접기").click();
   for (const name of ["글자·자료", "수와 연산", "도형과 작도", "측정", "규칙·함수", "자료와 가능성"]) await button(name).click();
-  assert.equal(await page.locator(".insert-grid button").count(), 29);
+  assert.equal(await page.locator(".insert-grid button").count(), 33);
   const search = page.getByRole("searchbox", { name: "도형 및 교구 검색" });
   await search.fill("수모형");
   assert.equal(await page.locator(".insert-grid button").count(), 4);

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ONS_MATH_TOKENS } from "@modu/student-renderer";
+import { VisualAidDialog } from "./VisualAidDialog";
+import { ONS_MATH_TOKENS, visualAidImage, type VisualAid } from "@modu/student-renderer";
 import { ProblemList, problemLanguages, type ProblemLanguage } from "../components/ProblemList";
 import {
   applyLayoutPatches,
@@ -195,6 +196,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
   const [multiplicationModalOpen, setMultiplicationModalOpen] = useState(false);
   const [divisionModalOpen, setDivisionModalOpen] = useState(false);
+  const [aidDialog, setAidDialog] = useState<{ initial: VisualAid; target?: string } | null>(null);
   const [numberCardsModalOpen, setNumberCardsModalOpen] = useState(false);
   const explorer = usePanelWidth({ storageKey: "modu_math_explorer_width_v1", minimum: 180, maximum: 560, initial: 240, wide: 380, direction: 1 });
   const inspector = usePanelWidth({ storageKey: "modu_math_inspector_width_v1", minimum: 240, maximum: 640, initial: 320, wide: 520, direction: -1 });
@@ -2196,6 +2198,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             setToolMode("select");
             setCompactPanel(null);
           }}
+          onAid={initial => setAidDialog({ initial })}
           onDraw={handleStartDrawPreset}
           onInsertShape={insertShape}
           onOpenAvatarMaker={() => {
@@ -2305,6 +2308,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           canvasChoiceCandidates={canvasChoiceCandidates} /> : null}
         {activeSidePanel === "properties" ? (
           <PropertyPanel
+            onEditAid={(initial, target) => setAidDialog({ initial, target })}
             stylePanel={(!selectedShapes.length || hasEditableSelectionStyle) && !selectedShapes.some(shape => shape.locked) && (
               <StylePanel state={stylePanelState} caps={stylePanelCaps}
                 targetLabel={stylePanelTargetLabel} collapsed={stylePanelCollapsed}
@@ -2588,6 +2592,29 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         onSnapConfigChange={(patch) => setSnapConfig((prev) => ({ ...prev, ...patch }))}
         onShowGridChange={setShowGrid}
       />
+      {aidDialog && <VisualAidDialog initial={aidDialog.initial} editing={!!aidDialog.target}
+        onClose={() => setAidDialog(null)}
+        onApply={aid => {
+          const { width, height, src } = visualAidImage(aid);
+          const scale = Math.min(1, (document.canvas.width - 20) / width, (document.canvas.height - 20) / height);
+          const box = fitInsertBox(width * scale, height * scale, 1, 1);
+          if (!aidDialog.target) {
+            addShape({ id: nextId(aid.kind), type: "image", ...box, src, preserveAspectRatio: "xMidYMid meet" });
+          } else if (selectedShape?.type === "image" && selectedShape.id === aidDialog.target && !selectedShape.locked) {
+            const before = visualAidImage(aidDialog.initial);
+            if (before.width === width && before.height === height) {
+              patchSelectedShape({ src });
+            } else {
+              const ratio = Math.min(selectedShape.width / before.width, selectedShape.height / before.height,
+                (document.canvas.width - 20) / width, (document.canvas.height - 20) / height);
+              const w = width * ratio, h = height * ratio;
+              patchSelectedShape({ src, width: w, height: h,
+                x: clampNumber(selectedShape.x + (selectedShape.width - w) / 2, 0, document.canvas.width - w),
+                y: clampNumber(selectedShape.y + (selectedShape.height - h) / 2, 0, document.canvas.height - h) });
+            }
+          }
+          setAidDialog(null);
+        }} />}
       <VerticalArithmeticModal
         open={verticalArithModalOpen}
         onClose={() => setVerticalArithModalOpen(false)}

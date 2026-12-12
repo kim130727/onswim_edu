@@ -2,6 +2,7 @@ import "./tokens.css";
 import "./AssessmentForm.css";
 export * from "./types";
 export * from "./mathTokens";
+export * from "./visualAids";
 export * from "./strings";
 export * from "./presentation";
 export * from "./slots";

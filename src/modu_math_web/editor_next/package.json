@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "test:editor-aids": "node scripts/editor-aids.browser.mjs",
     "test:editor-browser": "node scripts/editor-workspace.browser.mjs",
     "test:editor-compact": "node scripts/editor-compact.browser.mjs",
     "test:editor-review-dock": "node scripts/editor-review-dock.browser.mjs",
