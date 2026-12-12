@@ -136,9 +136,9 @@ class EditorAccessMiddleware:
             return None
         from modu_math_web.problem_bank.views import editor_enabled
 
-        if not settings.DEBUG and editor_enabled(request) and (
-            request.path.startswith("/api/editor/problem-bank/editor/")
-            or request.path.endswith("/publication/")
+        bank_route = request.path.startswith("/api/editor/problem-bank/editor/")
+        if not settings.DEBUG and (bank_route or request.path.endswith("/publication/")) and editor_enabled(
+            request, allow_review_teacher=bank_route,
         ):
             return None
         from modu_math_web.editor.services.problems import resolve_problem_paths

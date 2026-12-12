@@ -21,8 +21,10 @@ from modu_math_web.editor.services.problems import (
     validate_problem_id,
 )
 from modu_math_web.editor.views import _canvas_presentation
+from modu_math_web.learning.services.authoring_access import linked_review_bank_sources
 from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.learning.services.review_store import ReviewStoreUnavailable
+from modu_math_web.learning.services.review_teacher_auth import reviewable_problem_keys
 
 from . import components, reviews
 from .editor_core import (
@@ -56,13 +58,14 @@ def enabled(request):
     )
 
 
-def editor_enabled(request):
+def editor_enabled(request, *, allow_review_teacher=False):
     if settings.DEBUG:
         return enabled(request)
+    user = getattr(request, "user", None)
     return bool(
         settings.PROBLEM_BANK_WEB_EDITOR
         and os.environ.get("PROBLEM_BANK_DATABASE_URL")
-        and is_admin(getattr(request, "user", None))
+        and (is_admin(user) or (allow_review_teacher and getattr(user, "review_teacher_identity", None)))
     )
 
 
@@ -277,21 +280,24 @@ def mcp_rpc(request):
 
 @require_GET
 def editor_list(request):
-    if not editor_enabled(request):
+    if not editor_enabled(request, allow_review_teacher=True):
         return reply({"error": "Problem bank API is disabled"}, 404)
     try:
         user = getattr(request, "user", None)
-        allowed = None
-        if getattr(user, "review_teacher_identity", None):
-            from modu_math_web.learning.services.authoring_access import linked_review_bank_sources
-
-            allowed = set(linked_review_bank_sources(user))
-            allowed.update(path.removesuffix("/problem.dsl.py") for path in list(allowed))
+        identity = getattr(user, "review_teacher_identity", None)
+        if identity:
+            sources = set(linked_review_bank_sources(user))
+            allowed_sources = sources | {path.removesuffix("/problem.dsl.py") for path in sources}
+            allowed_review_keys = reviewable_problem_keys(identity.reviewer_id)
         problems = []
         equivalents = defaultdict(dict)
         for row in repository().editor_catalog():
             editor_id = row["editor_id"]
-            if allowed is not None and editor_id not in allowed:
+            if (
+                identity
+                and editor_id not in allowed_sources
+                and (row["problem_id"], row["language"]) not in allowed_review_keys
+            ):
                 continue
             language, canonical = _language_problem_metadata(editor_id)
             if canonical and language:
@@ -397,21 +403,28 @@ def editor_create(request):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def editor(request, problem_id, operation="detail"):
-    if not editor_enabled(request):
+    if not editor_enabled(request, allow_review_teacher=True):
         return reply({"error": "Problem bank API is disabled"}, 404)
     try:
         editor_id, paths = _safe_resolve_paths(problem_id)
         user = getattr(request, "user", None)
-        if getattr(user, "review_teacher_identity", None):
-            from modu_math_web.learning.services.authoring_access import linked_review_bank_sources
-
-            variants = [editor_id] if editor_id.endswith(".dsl.py") else [editor_id, f"{editor_id}/problem.dsl.py"]
-            if not linked_review_bank_sources(user).filter(source_path__in=variants).exists():
-                return reply({"error": "Problem not found."}, 404)
-            if request.method != "GET" and operation != "student-preview":
-                return reply({"error": "Submit edits for approval through the Studio workflow."}, 403)
+        identity = getattr(user, "review_teacher_identity", None)
+        if identity and request.method != "GET" and operation != "student-preview":
+            return reply({"error": "Submit edits for approval through the Studio workflow."}, 403)
         repo = repository()
-        current = repo.get(editor_id)
+        try:
+            current = repo.get(editor_id)
+        except FileNotFoundError:
+            if identity:
+                return reply({"error": "Problem not found."}, 404)
+            raise
+        if identity:
+            variants = [editor_id] if editor_id.endswith(".dsl.py") else [editor_id, f"{editor_id}/problem.dsl.py"]
+            studio_access = linked_review_bank_sources(user).filter(source_path__in=variants).exists()
+            if not studio_access and (current["problem_id"], current["language"]) not in reviewable_problem_keys(
+                identity.reviewer_id,
+            ):
+                return reply({"error": "Problem not found."}, 404)
 
         def publish_if_changed(saved):
             if saved["revision"] != current["revision"] and os.environ.get("PROBLEM_BANK_DATABASE_URL"):

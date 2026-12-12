@@ -74,7 +74,7 @@ class PostgresRepository:
                         return cached[1]
                 cur.execute(
                     """
-                    SELECT p.editor_id, p.source_path,
+                    SELECT p.editor_id, p.source_path, p.problem_id, p.language,
                         EXISTS (SELECT 1 FROM problem_bank.problem_files f
                                 WHERE f.editor_id = p.editor_id AND f.path LIKE '%.dsl.py') AS has_dsl,
                         EXISTS (SELECT 1 FROM problem_bank.assets a

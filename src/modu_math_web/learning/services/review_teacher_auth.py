@@ -13,7 +13,7 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
 from ..models import ReviewTeacherIdentity
-from .review_store import review_store
+from .review_store import LATEST_BUILD, review_store
 
 
 class ReviewLoginRejected(Exception):
@@ -68,6 +68,27 @@ def active_reviewer(reviewer_id, *, fresh=False):
             profile = db.fetchone() or False
         cache.set(key, profile, timeout=60)
     return profile
+
+
+def reviewable_problem_keys(reviewer_id):
+    with review_store() as db:
+        db.execute(
+            f"""
+            select item.problem_key, item.language
+            from public.review_build_items item
+            join public.review_reviewers reviewer on reviewer.id = %s and reviewer.active
+            where item.build_id = ({LATEST_BUILD})
+              and (reviewer.can_review_all or exists (
+                  select 1 from public.review_assignments assignment
+                  where assignment.reviewer_id = reviewer.id
+                    and assignment.problem_key = item.problem_key
+                    and assignment.language = item.language
+                    and assignment.version = item.version
+              ))
+            """,
+            (reviewer_id,),
+        )
+        return {(row["problem_key"], row["language"]) for row in db.fetchall()}
 
 
 def linked_teacher(reviewer_id, email, display_name):

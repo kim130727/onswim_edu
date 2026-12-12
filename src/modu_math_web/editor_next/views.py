@@ -119,7 +119,7 @@ def editor_konva(request: HttpRequest):
             "student_app_version": student_app_asset_version(),
             "local_editor": settings.DEBUG,
             "local_editor_login": local_editor_login_enabled(request),
-            "problem_bank_enabled": editor_enabled(request),
+            "problem_bank_enabled": editor_enabled(request, allow_review_teacher=True),
             "studio_enabled": settings.DEBUG and bool(settings.STUDIO_DB_PATH or settings.STUDIO_POSTGRES_URL),
         },
     )

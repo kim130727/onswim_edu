@@ -101,7 +101,7 @@ class Repository:
             rows = [
                 dict(row)
                 for row in db.execute("""
-                SELECT p.editor_id, p.source_path,
+                SELECT p.editor_id, p.source_path, p.problem_id, p.language,
                     EXISTS (SELECT 1 FROM problem_files f
                             WHERE f.editor_id=p.editor_id AND f.path LIKE '%.dsl.py') AS has_dsl,
                     EXISTS (SELECT 1 FROM assets a WHERE a.editor_id=p.editor_id

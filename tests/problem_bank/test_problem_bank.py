@@ -25,7 +25,7 @@ def test_postgres_editor_queues_publication_only_when_revision_changes(monkeypat
     repo.get.return_value = {"revision": 1}
     repo.checkout_revision.side_effect = lambda editor_id, revision: {"revision": revision}
     monkeypatch.setenv("PROBLEM_BANK_DATABASE_URL", "postgresql://fixture")
-    monkeypatch.setattr(views, "editor_enabled", lambda request: True)
+    monkeypatch.setattr(views, "editor_enabled", lambda request, **kwargs: True)
     monkeypatch.setattr(views, "repository", lambda: repo)
     monkeypatch.setattr(views, "_safe_resolve_paths", lambda problem_id: (problem_id, None))
     monkeypatch.setattr(views, "editor_detail", lambda repo, saved, paths: saved)
