@@ -1,5 +1,6 @@
 // Lucian UX/UI Prompt #355 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#355
 // Lucian UX/UI Prompt #072 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#072
+import { useUi } from "../editorLanguage";
 export type SaveStatus = "saved" | "saving" | "unsaved" | "building" | "built" | "error";
 
 const labels: Record<SaveStatus, string> = {
@@ -17,16 +18,17 @@ export function EditorSaveFeedback({ status, buildFailed, detail, onRetry }: {
   detail: string;
   onRetry?: () => void;
 }) {
+  const ui = useUi();
   if (status === "error") {
     return (
       <div className="ux u072 editor-save-error">
         <div className="u072-a">
           <span className="u072-ic" aria-hidden="true">!</span>
           <div>
-            <strong role="alert">{buildFailed ? "저장됨 · 화면 반영 실패" : labels.error}</strong>
-            {detail && <details><summary>자세히</summary><p>{detail}</p></details>}
+            <strong role="alert">{ui(buildFailed ? "저장됨 · 화면 반영 실패" : labels.error)}</strong>
+            {detail && <details><summary>{ui("자세히")}</summary><p>{detail}</p></details>}
           </div>
-          {onRetry && <button type="button" onClick={onRetry}>다시 시도</button>}
+          {onRetry && <button type="button" onClick={onRetry}>{ui("다시 시도")}</button>}
         </div>
       </div>
     );
@@ -42,7 +44,7 @@ export function EditorSaveFeedback({ status, buildFailed, detail, onRetry }: {
         <path className="u355-ok" d="M9.3 12l2.2 2.1 4-4.2" />
         <path className="u355-sy" d="M15.5 10.5a3.4 3.4 0 1 1-1-2.4M15.5 6.8v1.8h-1.8" />
       </svg>
-      {labels[status]}
+      {ui(labels[status])}
     </span>
   );
 }

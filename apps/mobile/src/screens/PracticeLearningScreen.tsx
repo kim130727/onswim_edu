@@ -36,6 +36,7 @@ export interface PracticeSessionContext {
 }
 
 export interface PracticeLearningScreenProps {
+  problemLanguage?: StudentLocale;
   api: StudentApiClient;
   locale: StudentLocale;
   initialContext: PracticeSessionContext;
@@ -50,6 +51,7 @@ type ProblemLoad =
 export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   api,
   locale,
+  problemLanguage = locale,
   initialContext,
   onBack,
   review = false,
@@ -162,7 +164,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
           const prevDone = goalDone;
           const cat = await api.getProblemCatalog({
             scope: initialContext.scope,
-            language: locale,
+            language: problemLanguage,
             classroom: initialContext.classroomId,
           });
           const nextDone = cat.goal?.completed_ids?.length ?? prevDone;
@@ -201,7 +203,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
     try {
       const res = await api.getProblems({
         scope: initialContext.scope,
-        language: locale,
+        language: problemLanguage,
         classroom: initialContext.classroomId,
         grade: initialContext.grade,
         category: initialContext.category,

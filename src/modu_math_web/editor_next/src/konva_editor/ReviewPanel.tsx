@@ -1,3 +1,4 @@
+import { useUi } from "../editorLanguage";
 import { ProgressButton } from "@modu/student-renderer";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorRequestError } from "../api/editorApi";
@@ -45,6 +46,7 @@ function AuthenticatedScreenshotImg({
   alt: string;
   className?: string;
 }) {
+  const ui = useUi();
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -77,8 +79,8 @@ function AuthenticatedScreenshotImg({
     };
   }, [src]);
 
-  if (failed) return <span className="editor-review-shot-fallback">이미지 로드 실패</span>;
-  if (!blobUrl) return <span className="editor-review-shot-fallback">불러오는 중…</span>;
+  if (failed) return <span className="editor-review-shot-fallback">{ui("이미지 로드 실패")}</span>;
+  if (!blobUrl) return <span className="editor-review-shot-fallback">{ui("불러오는 중…")}</span>;
   return <img src={blobUrl} alt={alt} className={className} />;
 }
 
@@ -102,6 +104,7 @@ export function ReviewWorkflowControls({
   busy: boolean;
   onAction: (action: ReviewWorkflowAction) => void;
 }) {
+  const ui = useUi();
   const hint =
     status === "fixed_pending_deploy"
       ? "파란불 상태입니다. 검토자가 확인 후 합격을 저장하면 자동으로 최종 확정됩니다."
@@ -110,21 +113,17 @@ export function ReviewWorkflowControls({
         : "수정 후 파란불(재검토 요청)을 켜거나, 완료된 문항을 최종 확정할 수 있습니다.";
 
   return (
-    <div className="editor-workflow-bar" role="group" aria-label="문항 진행 상태">
+    <div className="editor-workflow-bar" role="group" aria-label={ui("문항 진행 상태")}>
       <div className="editor-workflow-head">
-        <span className="editor-workflow-label">진행 상태</span>
+        <span className="editor-workflow-label">{ui("진행 상태")}</span>
         {status === "fixed_pending_deploy" ? (
           <span className="editor-workflow-badge is-blue">
-            <i className="editor-workflow-dot is-blue" aria-hidden="true" />
-            수정완료 · 재검토 대기
-          </span>
+            <i className="editor-workflow-dot is-blue" aria-hidden="true" />{ui("수정완료 · 재검토 대기")}</span>
         ) : status === "approved" ? (
           <span className="editor-workflow-badge is-approved">
-            <i className="editor-workflow-dot is-approved" aria-hidden="true" />
-            최종 확정
-          </span>
+            <i className="editor-workflow-dot is-approved" aria-hidden="true" />{ui("최종 확정")}</span>
         ) : (
-          <span className="editor-workflow-badge is-open">검토 진행중</span>
+          <span className="editor-workflow-badge is-open">{ui("검토 진행중")}</span>
         )}
       </div>
       <p className="editor-workflow-hint">{hint}</p>
@@ -137,9 +136,7 @@ export function ReviewWorkflowControls({
             title="문항을 수정한 뒤 파란불로 표시해 검토자에게 최우선 재검토를 요청합니다."
             onClick={() => onAction("mark_fixed")}
           >
-            <i className="editor-workflow-dot is-blue" aria-hidden="true" />
-            수정완료 (파란불)
-          </button>
+            <i className="editor-workflow-dot is-blue" aria-hidden="true" />{ui("수정완료 (파란불)")}</button>
         )}
         {isAdmin && status !== "approved" && (
           <button
@@ -149,9 +146,7 @@ export function ReviewWorkflowControls({
             title="추가 검토 없이 문항을 최종 확정(검토 마감) 상태로 완료 처리합니다."
             onClick={() => onAction("approve")}
           >
-            <i className="editor-workflow-dot is-approved" aria-hidden="true" />
-            최종 확정
-          </button>
+            <i className="editor-workflow-dot is-approved" aria-hidden="true" />{ui("최종 확정")}</button>
         )}
         {status === "fixed_pending_deploy" && (
           <button
@@ -160,9 +155,7 @@ export function ReviewWorkflowControls({
             disabled={busy}
             title="파란불을 해제하고 기본 신호등 상태로 되돌립니다."
             onClick={() => onAction("reopen")}
-          >
-            상태 되돌리기
-          </button>
+          >{ui("상태 되돌리기")}</button>
         )}
         {status === "approved" && (
           <>
@@ -172,18 +165,14 @@ export function ReviewWorkflowControls({
               disabled={busy}
               title="최종 확정을 해제하고 현재 버전 검토를 초기화해 미진행(회색) 상태로 되돌립니다."
               onClick={() => onAction("reopen_unreviewed")}
-            >
-              미진행으로 변경
-            </button>
+            >{ui("미진행으로 변경")}</button>
             <button
               type="button"
               className="editor-workflow-btn is-reset"
               disabled={busy}
               title="최종 확정을 해제하고 개선 필요(노란색) 상태로 전환해 재검토를 진행합니다."
               onClick={() => onAction("reopen_improve")}
-            >
-              개선 필요로 변경
-            </button>
+            >{ui("개선 필요로 변경")}</button>
           </>
         )}
       </div>
@@ -267,6 +256,7 @@ export function ProblemReviewModal({
   onChange: () => void;
   onClose: () => void;
 }) {
+  const ui = useUi();
   const [signedIn, setSignedIn] = useState(() => Boolean(sessionToken()));
   const requireSignIn = useCallback(() => { storeToken(""); setSignedIn(false); }, []);
 
@@ -279,14 +269,14 @@ export function ProblemReviewModal({
   }, [onClose]);
 
   return (
-    <div className="review-modal-backdrop" role="dialog" aria-modal="true" aria-label="문항 검토 내용" onClick={onClose}>
+    <div className="review-modal-backdrop" role="dialog" aria-modal="true" aria-label={ui("문항 검토 내용")} onClick={onClose}>
       <div className="review-modal-dialog" onClick={(event) => event.stopPropagation()}>
         <header className="review-modal-header">
           <div className="review-modal-title-group">
-            <h3>{problemLabel || "문항 검토 내용"}</h3>
+            <h3>{problemLabel || ui("문항 검토 내용")}</h3>
             <ReviewTrafficLight summary={summary} />
           </div>
-          <button type="button" className="review-modal-close" aria-label="닫기" onClick={onClose}>×</button>
+          <button type="button" className="review-modal-close" aria-label={ui("닫기")} onClick={onClose}>×</button>
         </header>
         <div className="review-modal-body">
           {!signedIn ? (
@@ -347,20 +337,21 @@ export function ReviewPanel({
   onOpenAdminWorkspace?: () => void;
   onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
+  const ui = useUi();
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
-  return <section className="editor-review-panel" role="tabpanel" aria-label="검토 기록">
+  return <section className="editor-review-panel" role="tabpanel" aria-label={ui("검토 기록")}>
     {(!needsSignIn && (summary || (isAdmin && onOpenAdminWorkspace))) && (
       <div className="editor-review-actions editor-review-overview">
         <ReviewTrafficLight summary={summary} />
         {isAdmin && onOpenAdminWorkspace && (
-          <button type="button" onClick={onOpenAdminWorkspace}>검토 관리 ↗</button>
+          <button type="button" onClick={onOpenAdminWorkspace}>{ui("검토 관리 ↗")}</button>
         )}
       </div>
     )}
     {needsSignIn ? <ReviewSignIn onSuccess={() => { setNeedsSignIn(false); onChange(); }} />
       : problemId ? <ReviewHistoryPanel key={problemId} problemId={problemId} isAdmin={isAdmin} refreshVersion={refreshVersion} hasUnsavedChanges={hasUnsavedChanges} verdict={verdict} onVerdictChange={onVerdictChange} reviewNote={reviewNote} onReviewNoteChange={onReviewNoteChange} parentSaving={parentSaving} parentStatus={parentStatus} parentError={parentError} onUnifiedSave={onUnifiedSave} onSaveAndBuild={onSaveAndBuild} onChange={onChange} onUnauthorized={requireSignIn} onPreviewViewport={onPreviewViewport} />
-        : <p>문제 탐색에서 문항을 열어 주세요.</p>}
+        : <p>{ui("문제 탐색에서 문항을 열어 주세요.")}</p>}
   </section>;
 }
 
@@ -368,17 +359,18 @@ export function ReviewAdminWorkspace({ onChange, onClose, children }: {
   onChange: () => void; onClose: () => void;
   children?: React.ReactNode;
 }) {
+  const ui = useUi();
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const requireSignIn = useCallback(() => { storeToken(""); setNeedsSignIn(true); }, []);
   return (
-    <section className="review-admin-workspace" aria-label="검토 관리">
+    <section className="review-admin-workspace" aria-label={ui("검토 관리")}>
       <header className="review-admin-header">
         <div>
-          <h2>검토 관리</h2>
-          <p>검토자를 초대·등록하고 전체 또는 선택한 문항을 배정해 검토를 요청합니다.</p>
+          <h2>{ui("검토 관리")}</h2>
+          <p>{ui("검토자를 초대·등록하고 전체 또는 선택한 문항을 배정해 검토를 요청합니다.")}</p>
         </div>
         <div className="review-admin-header-actions">
-          <button type="button" onClick={onClose}>편집으로 돌아가기</button>
+          <button type="button" onClick={onClose}>{ui("편집으로 돌아가기")}</button>
         </div>
       </header>
       <div className="review-admin-body">
@@ -396,6 +388,7 @@ export function ReviewAdminWorkspace({ onChange, onClose, children }: {
 }
 
 function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
+  const ui = useUi();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reviewer, setReviewer] = useState(false);
@@ -411,23 +404,23 @@ function ReviewSignIn({ onSuccess }: { onSuccess: () => void }) {
       onSuccess();
     } catch (reason) {
       setError(reason instanceof ApiError && [400, 401].includes(reason.status)
-        ? "아이디와 비밀번호를 확인해 주세요." : reason instanceof Error ? reason.message : "로그인하지 못했습니다.");
+        ? ui("아이디와 비밀번호를 확인해 주세요.") : reason instanceof Error ? reason.message : ui("로그인하지 못했습니다."));
     } finally {
       setBusy(false);
     }
   }
 
   return <>
-    <h3>검토 기록 로그인</h3>
+    <h3>{ui("검토 기록 로그인")}</h3>
     <p>교사 또는 관리자 계정으로 로그인해 주세요. 관리자는 검토자도 초대할 수 있습니다.</p>
     <button type="button" aria-pressed={reviewer} disabled={busy} onClick={() => { setReviewer(!reviewer); setError(""); }}>
-      {reviewer ? "기존 교사·관리자 계정 사용" : "검토앱 계정으로 로그인"}
+      {reviewer ? ui("기존 교사·관리자 계정 사용") : ui("검토앱 계정으로 로그인")}
     </button>
     <form key={String(reviewer)} onSubmit={submit}>
-      <label>{reviewer ? "검토앱 이메일" : "아이디 또는 이메일"}<input type={reviewer ? "email" : "text"} name="username" autoComplete="username" required /></label>
-      <label>비밀번호<input name="password" type="password" autoComplete="current-password" required /></label>
+      <label>{reviewer ? ui("검토앱 이메일") : ui("아이디 또는 이메일")}<input type={reviewer ? "email" : "text"} name="username" autoComplete="username" required /></label>
+      <label>{ui("비밀번호")}<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p role="alert">{error}</p>}
-      <button className="editor-review-primary" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>
+      <button className="editor-review-primary" disabled={busy}>{busy ? ui("로그인 중…") : ui("로그인")}</button>
     </form>
   </>;
 }
@@ -467,6 +460,7 @@ function ReviewHistoryPanel({
   onUnauthorized: () => void;
   onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
+  const ui = useUi();
   const [data, setData] = useState<ReviewHistory>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -524,7 +518,7 @@ function ReviewHistoryPanel({
         : { action, version: data?.published?.version ?? "" } as const;
       await editReview(problemId, { review_id: recordId, ...operation });
       if (action === "note") setNotes((previous) => ({ ...previous, [recordId]: "" }));
-      setStatus(action === "note" ? "수정 메모를 저장했습니다." : "재검토를 요청했습니다.");
+      setStatus(action === "note" ? ui("수정 메모를 저장했습니다.") : ui("재검토를 요청했습니다."));
       setReload((value) => value + 1);
       onChange();
       return true;
@@ -547,7 +541,7 @@ function ReviewHistoryPanel({
       await editReview(problemId, { review_id: recordId, action: "edit_note", note: trimmed });
       setEditingRecordId(null);
       setEditingRecordNote("");
-      setStatus("검토의견을 보강·수정했습니다.");
+      setStatus(ui("검토의견을 보강·수정했습니다."));
       setReload((value) => value + 1);
       onChange();
       return true;
@@ -573,12 +567,12 @@ function ReviewHistoryPanel({
           : action === "approve"
             ? deletedCount > 0
               ? `문항을 최종 확정(검토 마감)했고, 첨부 스크린샷 ${deletedCount}장을 자동 삭제했습니다.`
-              : "문항을 최종 확정(검토 마감)했습니다."
+              : ui("문항을 최종 확정(검토 마감)했습니다.")
             : action === "reopen_unreviewed"
               ? "최종 확정을 해제하고 미진행(회색) 상태로 변경했습니다."
               : action === "reopen_improve"
                 ? "최종 확정을 해제하고 개선 필요(노란색) 상태로 변경했습니다."
-                : "검토 진행중 상태로 되돌렸습니다.",
+                : ui("검토 진행중 상태로 되돌렸습니다."),
       );
       setReload((value) => value + 1);
       onChange(result.summary);
@@ -637,14 +631,14 @@ function ReviewHistoryPanel({
       if (hasUnsavedChanges && onSaveAndBuild) {
         savedAndBuilt = await onSaveAndBuild();
         if (!savedAndBuilt) {
-          setError("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다.");
+          setError(ui("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다."));
           return;
         }
       }
       const result = await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
       setVerdict(null);
       setReviewNote("");
-      setStatus(savedAndBuilt ? "저장·화면 반영 및 검토 저장 완료" : "검토 저장 완료");
+      setStatus(savedAndBuilt ? ui("저장·화면 반영 및 검토 저장 완료") : ui("검토 저장 완료"));
       setReload((value) => value + 1);
       onChange(result.summary);
     } catch (reason) {
@@ -659,18 +653,18 @@ function ReviewHistoryPanel({
 
   return <>
     <header className="editor-review-heading">
-      <h3>문항 검토 이력</h3>
+      <h3>{ui("문항 검토 이력")}</h3>
       <div className="editor-review-actions">
         {!data?.read_only && <button type="button" disabled={busy || exportingId !== null || !data?.records?.length} onClick={() => void runAiExport()}>
-          {exportingId === "all" ? "내보내는 중…" : "AI 수정용 내보내기"}
+          {exportingId === "all" ? ui("내보내는 중…") : ui("AI 수정용 내보내기")}
         </button>}
-        <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button>
+        <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>{ui("새로고침")}</button>
       </div>
     </header>
     {aiExport && (
       <div className="editor-review-ai-export">
         <div className="editor-review-ai-export-head">
-          <strong>AI 수정 컨텍스트 저장됨</strong>
+          <strong>{ui("AI 수정 컨텍스트 저장됨")}</strong>
           <button
             type="button"
             onClick={() => {
@@ -679,14 +673,12 @@ function ReviewHistoryPanel({
                 () => setError("클립보드 복사에 실패했습니다. 아래 텍스트를 직접 복사해 주세요."),
               );
             }}
-          >
-            프롬프트 다시 복사
-          </button>
+          >{ui("프롬프트 다시 복사")}</button>
         </div>
-        <small>저장 폴더: <code>{aiExport.export_dir}</code></small>
+        <small>{ui("저장 폴더: ")}<code>{aiExport.export_dir}</code></small>
         {aiExport.warnings.length > 0 && <small className="editor-review-ai-warn">{aiExport.warnings.join(" · ")}</small>}
         <details>
-          <summary>복사된 AI 프롬프트 보기</summary>
+          <summary>{ui("복사된 AI 프롬프트 보기")}</summary>
           <pre className="editor-review-ai-prompt">{aiExport.prompt}</pre>
         </details>
       </div>
@@ -707,14 +699,14 @@ function ReviewHistoryPanel({
           setError("");
         }} />
         <label className="editor-review-verdict-note">
-          <span>검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}</span>
+          <span>{ui("검토 메모 ")}{verdict && verdict !== "pass" ? ui("(필수)") : ""}</span>
           <textarea
             rows={3}
             maxLength={4000}
             value={reviewNote}
             required={Boolean(verdict && verdict !== "pass")}
             readOnly={busy}
-            placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
+            placeholder={ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
             onChange={(event) => {
               setReviewNote(event.target.value);
               setStatus("");
@@ -723,36 +715,34 @@ function ReviewHistoryPanel({
           />
         </label>
         <ProgressButton type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges) || busy}
-            busy={busy} done={displayStatus.includes("검토 저장 완료") && !displayError} busyLabel="저장 중…" doneLabel="검토 저장 완료">저장하고 화면 반영</ProgressButton>
+            busy={busy} done={displayStatus.includes(ui("검토 저장 완료")) && !displayError} busyLabel={ui("저장 중…")} doneLabel={ui("검토 저장 완료")}>{ui("저장하고 화면 반영")}</ProgressButton>
       </form>
     )}
     {displayError && <p role="alert">{displayError}</p>}
     {displayStatus && <p role="status">{displayStatus}</p>}
-    {!displayError && !data && <p role="status">검토 기록 불러오는 중…</p>}
-    {data && <section className="editor-review-history" aria-label="저장된 검토 기록">
-      <h4>{data.read_only ? "내 검토 기록" : "저장된 검토 기록"} <span>{data.records.length}건</span></h4>
+    {!displayError && !data && <p role="status">{ui("검토 기록 불러오는 중…")}</p>}
+    {data && <section className="editor-review-history" aria-label={ui("저장된 검토 기록")}>
+      <h4>{data.read_only ? ui("내 검토 기록") : ui("저장된 검토 기록")} <span>{data.records.length}{ui("건")}</span></h4>
       <p className="editor-review-build">
-        {data.published ? `테스트 빌드 ${data.published.build_id}` : "테스트 배포에 포함되지 않은 문항입니다."}
-        {data.published && !data.read_only && (data.ready ? " · 저장된 문항과 일치" : " · 저장된 문항과 배포 버전이 다름")}
+        {data.published ? `테스트 빌드 ${data.published.build_id}` : ui("테스트 배포에 포함되지 않은 문항입니다.")}
+        {data.published && !data.read_only && (data.ready ? ui(" · 저장된 문항과 일치") : ui(" · 저장된 문항과 배포 버전이 다름"))}
       </p>
-      {!data.records.length && <p className="editor-review-empty">등록된 검토 기록이 없습니다.</p>}
+      {!data.records.length && <p className="editor-review-empty">{ui("등록된 검토 기록이 없습니다.")}</p>}
       {data.records.map((record) => {
         const existing = data.records.find((row) => row.original_review_id === record.id && row.version === data.published?.version);
         return <article key={record.id} className="editor-review-record">
           <header>
-            <strong className="editor-review-verdict-badge" data-verdict={record.verdict ?? undefined}>{record.verdict ? verdictLabels[record.verdict] : "재검토 대기"}</strong>
+            <strong className="editor-review-verdict-badge" data-verdict={record.verdict ?? undefined}>{record.verdict ? ui(verdictLabels[record.verdict]) : ui("재검토 대기")}</strong>
             <span>{record.display_name}{record.original_review_id ? ` · 재검토 #${record.original_review_id}` : ""}</span>
           </header>
           <div className="editor-review-record-meta">
             <small>#{record.id} · <code title={record.version}>{record.version.slice(0, 12)}</code>
-              {record.version === data.published?.version ? " · 현재 테스트 버전" : " · 이전 테스트 버전"}</small>
+              {record.version === data.published?.version ? ui(" · 현재 테스트 버전") : ui(" · 이전 테스트 버전")}</small>
             {record.submitted_at && <small><time dateTime={record.submitted_at}>{dateFormat.format(new Date(record.submitted_at))}</time> · {record.tested_build_id}</small>}
           </div>
           {editingRecordId === record.id ? (
             <div className="editor-review-edit-note">
-              <label>
-                검토의견 보강 · 수정
-                <textarea
+              <label>{ui("검토의견 보강 · 수정")}<textarea
                   rows={4}
                   maxLength={4000}
                   value={editingRecordNote}
@@ -766,11 +756,9 @@ function ReviewHistoryPanel({
                   className="editor-review-primary"
                   disabled={busy || !editingRecordNote.trim()}
                   task={() => saveEditedReviewNote(record.id)}
-                  busyLabel="저장 중…"
-                  doneLabel="검토의견 저장 완료"
-                >
-                  검토의견 저장
-                </ProgressButton>
+                  busyLabel={ui("저장 중…")}
+                  doneLabel={ui("검토의견 저장 완료")}
+                >{ui("검토의견 저장")}</ProgressButton>
                 <button
                   type="button"
                   disabled={busy}
@@ -778,9 +766,7 @@ function ReviewHistoryPanel({
                     setEditingRecordId(null);
                     setEditingRecordNote("");
                   }}
-                >
-                  취소
-                </button>
+                >{ui("취소")}</button>
               </div>
             </div>
           ) : (
@@ -794,7 +780,7 @@ function ReviewHistoryPanel({
                     type="button"
                     className="editor-review-shot-thumb"
                     onClick={() => setLightboxShot(shot)}
-                    title="클릭하여 크게 보기"
+                    title={ui("클릭하여 크게 보기")}
                   >
                     <AuthenticatedScreenshotImg
                       src={shot.image_url}
@@ -810,10 +796,8 @@ function ReviewHistoryPanel({
                         type="button"
                         className="editor-review-viewport-jump"
                         onClick={() => onPreviewViewport(layoutToPreviewViewport(shot.layout_type))}
-                        title="학생 미리보기를 이 화면 크기로 엽니다"
-                      >
-                        이 크기로 보기
-                      </button>
+                        title={ui("학생 미리보기를 이 화면 크기로 엽니다")}
+                      >{ui("이 크기로 보기")}</button>
                     )}
                   </div>
                 </div>
@@ -830,16 +814,14 @@ function ReviewHistoryPanel({
                     setEditingRecordId(record.id);
                     setEditingRecordNote(record.note ?? "");
                   }}
-                >
-                  의견 보강/수정
-                </button>
+                >{ui("의견 보강/수정")}</button>
               )}
               <button
                 type="button"
                 disabled={busy || exportingId !== null}
                 onClick={() => void runAiExport(record.id)}
               >
-                {exportingId === record.id ? "내보내는 중…" : "이 의견 AI 수정용 내보내기"}
+                {exportingId === record.id ? ui("내보내는 중…") : ui("이 의견 AI 수정용 내보내기")}
               </button>
             </div>
           )}
@@ -847,15 +829,15 @@ function ReviewHistoryPanel({
             <small>{note.editor_name} · {dateFormat.format(new Date(note.created_at))}</small>
             <p className="editor-review-note">{note.note}</p>
           </div>)}
-          {record.submitted_at && !data.read_only && <details><summary>수정 메모와 재검토</summary>
-            <label>수정 메모<textarea rows={3} maxLength={4000} value={notes[record.id] ?? ""}
+          {record.submitted_at && !data.read_only && <details><summary>{ui("수정 메모와 재검토")}</summary>
+            <label>{ui("수정 메모")}<textarea rows={3} maxLength={4000} value={notes[record.id] ?? ""}
               onChange={(event) => setNotes((previous) => ({ ...previous, [record.id]: event.target.value }))} /></label>
             <div className="editor-review-actions">
               <ProgressButton type="button" disabled={busy || !notes[record.id]?.trim()} task={() => save(record.id, "note")}
-                busyLabel="저장 중…" doneLabel="메모 저장 완료">메모 저장</ProgressButton>
+                busyLabel={ui("저장 중…")} doneLabel={ui("메모 저장 완료")}>{ui("메모 저장")}</ProgressButton>
               {record.verdict !== "pass" && <button type="button"
                 disabled={busy || Boolean(existing) || !data.ready || data.published?.version === record.version}
-                onClick={() => void save(record.id, "retest")}>{existing ? `재검토 #${existing.id}` : "재검토 요청"}</button>}
+                onClick={() => void save(record.id, "retest")}>{existing ? `재검토 #${existing.id}` : ui("재검토 요청")}</button>}
             </div>
           </details>}
         </article>;
@@ -866,13 +848,13 @@ function ReviewHistoryPanel({
         className="review-modal-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label="검토 스크린샷 크게 보기"
+        aria-label={ui("검토 스크린샷 크게 보기")}
         onClick={() => setLightboxShot(null)}
       >
         <div className="editor-review-shot-lightbox" onClick={(event) => event.stopPropagation()}>
           <div className="editor-review-shot-lightbox-head">
             <span className={`editor-review-layout-badge is-${lightboxShot.layout_type}`}>
-              {LAYOUT_BADGE_LABELS[lightboxShot.layout_type]} · 문제영역 {lightboxShot.container_width}px · 화면 {lightboxShot.viewport_width}×{lightboxShot.viewport_height} (DPR {lightboxShot.device_pixel_ratio})
+              {LAYOUT_BADGE_LABELS[lightboxShot.layout_type]}{ui(" · 문제영역 ")}{lightboxShot.container_width}{ui("px · 화면 ")}{lightboxShot.viewport_width}×{lightboxShot.viewport_height} (DPR {lightboxShot.device_pixel_ratio})
             </span>
             <div className="editor-review-actions">
               {onPreviewViewport && (
@@ -882,11 +864,9 @@ function ReviewHistoryPanel({
                     onPreviewViewport(layoutToPreviewViewport(lightboxShot.layout_type));
                     setLightboxShot(null);
                   }}
-                >
-                  이 화면 크기로 미리보기
-                </button>
+                >{ui("이 화면 크기로 미리보기")}</button>
               )}
-              <button type="button" onClick={() => setLightboxShot(null)}>닫기</button>
+              <button type="button" onClick={() => setLightboxShot(null)}>{ui("닫기")}</button>
             </div>
           </div>
           <div className="editor-review-shot-lightbox-body">
@@ -951,6 +931,7 @@ function parseBulkReviewers(raw: string): Array<{ name: string; email: string }>
 }
 
 function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUnauthorized: () => void }) {
+  const ui = useUi();
   const [data, setData] = useState<ReviewAdminData>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -975,7 +956,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
 
   const groups = new Map<string, NonNullable<typeof data>["items"]>();
   for (const item of data?.items ?? []) {
-    const key = `${item.language.toUpperCase()} · ${item.grade ? `${item.grade}학년` : "학년 미지정"} · ${item.category || "단원 미지정"}`;
+    const key = `${item.language.toUpperCase()} · ${item.grade ? `${item.grade}학년` : ui("학년 미지정")} · ${item.category || ui("단원 미지정")}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   const groupItems = group === ALL_GROUPS ? (data?.items ?? []) : (groups.get(group) ?? []);
@@ -1006,7 +987,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
           setBulkText("");
         } else {
           await saveReviewAdmin({ action, email, name, can_review_all: inviteAllAccess });
-          setStatus("검토자로 등록했습니다.");
+          setStatus(ui("검토자로 등록했습니다."));
           setEmail(""); setName("");
         }
       } else {
@@ -1019,7 +1000,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
           const result = await saveReviewAdmin({ action, reviewer_id: reviewerId, batch, build_id: buildId, items: chunk });
           totalCreated += typeof result.created === "number" ? result.created : 0;
         }
-        setStatus(totalCreated ? `${totalCreated}문항을 배정했습니다.` : "선택한 문항이 이미 배정되어 있습니다.");
+        setStatus(totalCreated ? `${totalCreated}문항을 배정했습니다.` : ui("선택한 문항이 이미 배정되어 있습니다."));
         setSelected(new Set());
         onChange();
       }
@@ -1082,7 +1063,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
       ["검토자", "상태", "배정", "완료", "남음", "오늘 완료", "재검토 대기", "불량", "개선 필요", "합격", "평균 소요시간(초)"],
       data.reviewers.map((p) => [
         p.display_name,
-        p.active ? "활성" : "비활성",
+        p.active ? ui("활성") : ui("비활성"),
         p.assigned,
         p.completed,
         p.assigned - p.completed,
@@ -1129,23 +1110,21 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
         {error && <p className="review-admin-error" role="alert">{error}</p>}
       </div>
 
-      {!data && !error && <p className="review-admin-loading" role="status">검토 관리 정보 불러오는 중…</p>}
+      {!data && !error && <p className="review-admin-loading" role="status">{ui("검토 관리 정보 불러오는 중…")}</p>}
 
       {data && (
         <>
           <aside className="review-admin-sidebar">
             <section className="review-admin-card">
               <div className="review-admin-card-head">
-                <h3>검토자 등록</h3>
+                <h3>{ui("검토자 등록")}</h3>
                 <button type="button" className="review-admin-link-btn" onClick={() => setBulkMode((v) => !v)}>
-                  {bulkMode ? "1명씩 입력" : "여러 명 일괄 등록"}
+                  {bulkMode ? ui("1명씩 입력") : ui("여러 명 일괄 등록")}
                 </button>
               </div>
               <form className="review-admin-form" onSubmit={(event) => { event.preventDefault(); void submit("invite"); }}>
                 {bulkMode ? (
-                  <label>
-                    이름, 이메일 (한 줄에 1명)
-                    <textarea
+                  <label>{ui("이름, 이메일 (한 줄에 1명)")}<textarea
                       rows={4}
                       value={bulkText}
                       placeholder={"홍길동, hong@example.com\n김철수, kim@example.com"}
@@ -1155,8 +1134,8 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                   </label>
                 ) : (
                   <>
-                    <label>이름<input value={name} required maxLength={120} placeholder="예: 김선생" onChange={(event) => setName(event.target.value)} /></label>
-                    <label>이메일<input value={email} required type="email" placeholder="reviewer@example.com" onChange={(event) => setEmail(event.target.value)} /></label>
+                    <label>{ui("이름")}<input value={name} required maxLength={120} placeholder={ui("예: 김선생")} onChange={(event) => setName(event.target.value)} /></label>
+                    <label>{ui("이메일")}<input value={email} required type="email" placeholder="reviewer@example.com" onChange={(event) => setEmail(event.target.value)} /></label>
                   </>
                 )}
                 <label className="review-admin-checkbox-label">
@@ -1168,37 +1147,35 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                   <span>전체 문항 자동 검토 권한 부여 (문항 추가·수정 시 자동 반영)</span>
                 </label>
                 <p className="review-admin-hint">Supabase Users에 생성된 검토자 계정의 이메일을 입력해 등록합니다.</p>
-                <button className="editor-review-primary" disabled={busy}>{bulkMode ? "일괄 등록" : "검토자 등록"}</button>
+                <button className="editor-review-primary" disabled={busy}>{bulkMode ? ui("일괄 등록") : ui("검토자 등록")}</button>
               </form>
             </section>
 
             <section className="review-admin-card">
               <div className="review-admin-card-head">
-                <h3>수정 완료 · 일괄 재검토</h3>
+                <h3>{ui("수정 완료 · 일괄 재검토")}</h3>
               </div>
-              <p className="review-admin-hint">
-                수정 완료(재배포 대기) <strong>{data.fixed_pending_count ?? 0}문항</strong> · 최종 확정 <strong>{data.approved_count ?? 0}문항</strong>
+              <p className="review-admin-hint">{ui("수정 완료(재배포 대기) ")}<strong>{data.fixed_pending_count ?? 0}{ui("문항")}</strong>{ui(" · 최종 확정 ")}<strong>{data.approved_count ?? 0}{ui("문항")}</strong>
               </p>
               <button
                 type="button"
                 className="editor-review-primary"
                 disabled={busy || !(data.fixed_pending_count ?? 0)}
                 onClick={() => void handleBulkRetest()}
-              >
-                수정 완료 문항 일괄 재검토 요청 ({data.fixed_pending_count ?? 0})
+              >{ui("수정 완료 문항 일괄 재검토 요청 (")}{data.fixed_pending_count ?? 0})
               </button>
             </section>
 
             <section className="review-admin-card">
               <div className="review-admin-card-head">
-                <h3>검토자 활동 리포트 ({data.reviewers.length}명)</h3>
-                <button type="button" disabled={busy} onClick={() => { setError(""); void refresh().catch(handleError); }}>새로고침</button>
+                <h3>{ui("검토자 활동 리포트 (")}{data.reviewers.length}{ui("명)")}</h3>
+                <button type="button" disabled={busy} onClick={() => { setError(""); void refresh().catch(handleError); }}>{ui("새로고침")}</button>
               </div>
               <div className="review-admin-csv-actions">
-                <button type="button" disabled={!data.reviewers.length} onClick={handleExportSummaryCsv}>검토자 요약 CSV</button>
-                <button type="button" disabled={!data.activity?.length} onClick={handleExportActivityCsv}>상세 활동 CSV ({data.activity?.length ?? 0})</button>
+                <button type="button" disabled={!data.reviewers.length} onClick={handleExportSummaryCsv}>{ui("검토자 요약 CSV")}</button>
+                <button type="button" disabled={!data.activity?.length} onClick={handleExportActivityCsv}>{ui("상세 활동 CSV (")}{data.activity?.length ?? 0})</button>
               </div>
-              {!data.reviewers.length && <p className="review-admin-empty">등록된 검토자가 없습니다.</p>}
+              {!data.reviewers.length && <p className="review-admin-empty">{ui("등록된 검토자가 없습니다.")}</p>}
               <div className="review-admin-reviewer-list">
                 {data.reviewers.map((person) => {
                   const isPicked = reviewerId === person.id;
@@ -1216,14 +1193,14 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                       >
                         <span className="review-admin-reviewer-head">
                           <ReviewerAvatar reviewer={person} />
-                          <strong>{person.display_name}{person.active ? "" : " (비활성)"}</strong>
-                          {hasAllAccess && <span className="review-admin-access-badge">전체 문항 권한</span>}
+                          <strong>{person.display_name}{person.active ? "" : ui(" (비활성)")}</strong>
+                          {hasAllAccess && <span className="review-admin-access-badge">{ui("전체 문항 권한")}</span>}
                         </span>
                         <span>
                           {hasAllAccess ? `완료 ${person.completed} (오늘 ${person.today_completed ?? 0})` : `배정 ${person.assigned} · 완료 ${person.completed} (오늘 ${person.today_completed ?? 0}) · 남음 ${person.assigned - person.completed}`}
                           {person.pending ? ` · 재검토 ${person.pending}` : ""}
                         </span>
-                        <span>불량 {person.fail_count ?? 0} · 개선 {person.improve_count ?? 0} · 합격 {person.pass_count ?? 0} · 평균 {formatDurationSeconds(person.avg_seconds)}</span>
+                        <span>{ui("불량 ")}{person.fail_count ?? 0}{ui(" · 개선 ")}{person.improve_count ?? 0}{ui(" · 합격 ")}{person.pass_count ?? 0}{ui(" · 평균 ")}{formatDurationSeconds(person.avg_seconds)}</span>
                       </button>
                       {person.active && (
                         <div className="review-admin-reviewer-footer">
@@ -1233,7 +1210,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                             disabled={busy}
                             onClick={() => void handleToggleAllAccess(person.id, person.display_name, !hasAllAccess)}
                           >
-                            {hasAllAccess ? "전체 권한 해제" : "전체 문항 권한 부여"}
+                            {hasAllAccess ? ui("전체 권한 해제") : ui("전체 문항 권한 부여")}
                           </button>
                         </div>
                       )}
@@ -1258,41 +1235,37 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
           <section className="review-admin-main review-admin-card">
             <form className="review-admin-assign-form" onSubmit={(event) => { event.preventDefault(); void submit("assign"); }}>
               <div className="review-admin-card-head">
-                <h3>문항 선택 및 검토 요청</h3>
-                <span className="review-admin-count-badge">선택 {selected.size} / 전체 {data.items.length}문항</span>
+                <h3>{ui("문항 선택 및 검토 요청")}</h3>
+                <span className="review-admin-count-badge">{ui("선택 ")}{selected.size}{ui(" / 전체 ")}{data.items.length}{ui("문항")}</span>
               </div>
 
               <div className="review-admin-assign-bar">
-                <label>
-                  검토자
-                  <select required value={reviewerId} onChange={(event) => setReviewerId(event.target.value)}>
-                    <option value="">검토자 선택</option>
+                <label>{ui("검토자")}<select required value={reviewerId} onChange={(event) => setReviewerId(event.target.value)}>
+                    <option value="">{ui("검토자 선택")}</option>
                     {data.reviewers.filter((person) => person.active).map((person) => (
                       <option key={person.id} value={person.id}>{person.display_name}</option>
                     ))}
                   </select>
                 </label>
-                <label>
-                  배정 이름
-                  <input required maxLength={120} value={batch} placeholder="예: 1차 전체 검토" onChange={(event) => setBatch(event.target.value)} />
+                <label>{ui("배정 이름")}<input required maxLength={120} value={batch} placeholder={ui("예: 1차 전체 검토")} onChange={(event) => setBatch(event.target.value)} />
                 </label>
                 <button className="editor-review-primary review-admin-submit-btn" disabled={busy || !selected.size}>
-                  {selected.size > 0 ? `${selected.size}문항 검토 요청` : "문항을 선택하세요"}
+                  {selected.size > 0 ? `${selected.size}문항 검토 요청` : ui("문항을 선택하세요")}
                 </button>
               </div>
 
               <div className="review-admin-filter-bar">
-                <select aria-label="단원 필터" value={group} onChange={(event) => setGroup(event.target.value)}>
-                  <option value={ALL_GROUPS}>전체 단원 ({data.items.length}문항)</option>
+                <select aria-label={ui("단원 필터")} value={group} onChange={(event) => setGroup(event.target.value)}>
+                  <option value={ALL_GROUPS}>{ui("전체 단원 (")}{data.items.length}{ui("문항)")}</option>
                   {[...groups.keys()].map((key) => (
                     <option key={key} value={key}>{key} ({groups.get(key)?.length ?? 0})</option>
                   ))}
                 </select>
                 <input
                   type="search"
-                  aria-label="문항 검색"
+                  aria-label={ui("문항 검색")}
                   value={search}
-                  placeholder="문항 제목 또는 ID 검색…"
+                  placeholder={ui("문항 제목 또는 ID 검색…")}
                   onChange={(event) => setSearch(event.target.value)}
                 />
                 <div className="review-admin-select-btns">
@@ -1305,16 +1278,16 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                       return next;
                     })}
                   >
-                    {allVisibleSelected ? "현재 목록 모두 선택됨" : `현재 목록 전체 선택 (${visibleItems.length})`}
+                    {allVisibleSelected ? ui("현재 목록 모두 선택됨") : `현재 목록 전체 선택 (${visibleItems.length})`}
                   </button>
-                  <button type="button" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 해제</button>
+                  <button type="button" disabled={!selected.size} onClick={() => setSelected(new Set())}>{ui("선택 해제")}</button>
                 </div>
               </div>
 
               {!data.items.length ? (
-                <p className="review-admin-empty">등록된 테스트 배포에 문항이 없습니다.</p>
+                <p className="review-admin-empty">{ui("등록된 테스트 배포에 문항이 없습니다.")}</p>
               ) : !visibleItems.length ? (
-                <p className="review-admin-empty">검색 조건에 맞는 문항이 없습니다.</p>
+                <p className="review-admin-empty">{ui("검색 조건에 맞는 문항이 없습니다.")}</p>
               ) : (
                 <div className="review-admin-table-wrap">
                   <table className="review-admin-table">
@@ -1323,7 +1296,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                         <th style={{ width: 38 }}>
                           <input
                             type="checkbox"
-                            aria-label="현재 목록 전체 선택"
+                            aria-label={ui("현재 목록 전체 선택")}
                             checked={allVisibleSelected}
                             onChange={(event) => {
                               setSelected((prev) => {
@@ -1337,9 +1310,9 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                             }}
                           />
                         </th>
-                        <th>단원</th>
-                        <th>문항 제목</th>
-                        <th>문제 ID</th>
+                        <th>{ui("단원")}</th>
+                        <th>{ui("문항 제목")}</th>
+                        <th>{ui("문제 ID")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1369,7 +1342,7 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
                               />
                             </td>
                             <td className="review-admin-cell-unit">
-                              {item.language.toUpperCase()} · {item.grade ? `${item.grade}학년` : "-"} · {item.category || "미지정"}
+                              {item.language.toUpperCase()} · {item.grade ? `${item.grade}학년` : "-"} · {item.category || ui("미지정")}
                             </td>
                             <td className="review-admin-cell-title">{item.title}</td>
                             <td className="review-admin-cell-key"><code>{item.problem_key ?? `#${item.static_id}`}</code></td>

@@ -1,3 +1,4 @@
+import { language as editorLanguage, useUi } from "../editorLanguage";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createShapeFromDrag, defaultConnectorControlFromDelta, roundCanvasNumber } from "./drawShape";
 import { VisualAidDialog } from "./VisualAidDialog";
@@ -125,6 +126,7 @@ export type EditorAccountProps = {
 };
 
 export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) {
+  const ui = useUi();
   const [baseProblemJson, setBaseProblemJson] = useState<ProblemJson>(initialProblem);
   const [document, setDocument] = useState<EditorShapeDocument>(() => problemJsonToEditorDocument(initialProblem));
   const builtDocumentRef = useRef<EditorShapeDocument | null>(null);
@@ -295,7 +297,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       const saved = answerOptionsFromArtifacts(previewArtifacts.solvable, previewArtifacts.semantic);
       if (!draftReview || draftReview.mode === "choice" || draftReview.mode === "grouped_choice") return saved;
       return draftReview.answers.map((answer, index) => ({ index, value: answer.value, ref: answer.ref, unit: answer.unit,
-        label: `답 ${index + 1}: ${answer.value || "미입력"}${answer.unit ? ` ${answer.unit}` : ""}` }));
+        label: `답 ${index + 1}: ${answer.value || ui("미입력")}${answer.unit ? ` ${answer.unit}` : ""}` }));
     },
     [draftReview, previewArtifacts.semantic, previewArtifacts.solvable],
   );
@@ -405,7 +407,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     async (problemId: string) => {
       if (saveStatus === "saving" || saveStatus === "building") return;
       if ((draftReview || studioEditingVersion) && saveStatus === "unsaved"
-        && !window.confirm("저장하지 않은 수정 내용이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?")) return;
+        && !window.confirm(ui("저장하지 않은 수정 내용이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?"))) return;
       if (problemId === selectedProblemId && openingProblemId === null) return;
       const requestSequence = ++problemRequestSequenceRef.current;
       setBuildFailed(false);
@@ -460,7 +462,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       if (sequence !== problemRequestSequenceRef.current) return;
       const firstProblem = problems[0];
       if (firstProblem) void openProblem(firstProblem.problem_id);
-      else setMessage("SQLite 시험 DB에 열 수 있는 저장 문항이 없습니다.");
+      else setMessage(ui("SQLite 시험 DB에 열 수 있는 저장 문항이 없습니다."));
     }).catch((error: unknown) => {
       if (sequence === problemRequestSequenceRef.current) {
         setMessage(`SQLite 문항 목록을 불러오지 못했습니다. ${String(error)}`);
@@ -481,7 +483,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const submitNewProblem = useCallback(async () => {
     const problemId = normalizeNewProblemId(newFileNameInput);
     if (!problemId) {
-      setNewFileError("새 문제 이름을 입력해 주세요.");
+      setNewFileError(ui("새 문제 이름을 입력해 주세요."));
       return;
     }
 
@@ -1040,9 +1042,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   );
 
   const addTable = useCallback(() => {
-    const rows = promptInteger("행 수 (Rows)", 3, 1, 20);
+    const rows = promptInteger(ui("행 수 (Rows)"), 3, 1, 20);
     if (rows === null) return;
-    const cols = promptInteger("열 수 (Columns)", 3, 1, 20);
+    const cols = promptInteger(ui("열 수 (Columns)"), 3, 1, 20);
     if (cols === null) return;
 
     const desiredCellWidth = 100;
@@ -1106,9 +1108,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   }, [addShapes, fitInsertBox, nextId]);
 
   const addNumberLine = useCallback(() => {
-    const maxWhole = promptInteger("수직선 끝 자연수 (예: 2)", 2, 1, 10);
+    const maxWhole = promptInteger(ui("수직선 끝 자연수 (예: 2)"), 2, 1, 10);
     if (maxWhole === null) return;
-    const subdivisions = promptInteger("자연수 1칸 등분 수 (예: 7)", 7, 1, 20);
+    const subdivisions = promptInteger(ui("자연수 1칸 등분 수 (예: 7)"), 7, 1, 20);
     if (subdivisions === null) return;
     const totalTicks = maxWhole * subdivisions;
     const highlightTicks = promptInteger(`색칠할 눈금 수 (0 ~ ${totalTicks})`, Math.min(totalTicks, subdivisions + 2), 0, totalTicks);
@@ -1182,7 +1184,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   }, [addShapes, fitInsertBox, nextId]);
 
   const addFractionBar = useCallback(() => {
-    const parts = promptInteger("등분 수 (분모, 예: 4)", 4, 2, 20);
+    const parts = promptInteger(ui("등분 수 (분모, 예: 4)"), 4, 2, 20);
     if (parts === null) return;
     const shaded = promptInteger(`색칠 칸 수 (0 ~ ${parts})`, Math.min(parts, 1), 0, parts);
     if (shaded === null) return;
@@ -1322,7 +1324,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const handleUngroupSelected = useCallback(() => {
     if (!hasGroupedSelection(editorGroups, selectedShapeIds)) return;
     setEditorGroups((prev) => ungroupShapeIds(prev, selectedShapeIds));
-    setMessage("그룹을 해제했습니다.");
+    setMessage(ui("그룹을 해제했습니다."));
   }, [editorGroups, selectedShapeIds]);
 
   const handleToggleLockSelected = useCallback(() => {
@@ -1371,7 +1373,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     : { color: true, fill: true, dash: true, size: true, opacity: true };
   const stylePanelTargetLabel = hasEditableSelectionStyle
     ? `선택한 요소 ${selectedShapes.length}개`
-    : drawingPreset ? `다음 ${shapePresetLabel(drawingPreset)} 스타일` : "다음 도형 스타일";
+    : drawingPreset ? `다음 ${shapePresetLabel(drawingPreset)} 스타일` : ui("다음 도형 스타일");
 
   const handleStylePanelChange = useCallback(
     (patch: Partial<ShapeStyleState>) => {
@@ -1464,7 +1466,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         problemLoadCacheRef.current.delete(selectedProblemId);
         setProblem(
           problemDetailToCanonicalProblem(detail),
-          targetRevision === 1 ? "원본 버전(v1)으로 되돌렸습니다." : `저장 버전 v${targetRevision}(으)로 전환했습니다.`,
+          targetRevision === 1 ? ui("원본 버전(v1)으로 되돌렸습니다.") : `저장 버전 v${targetRevision}(으)로 전환했습니다.`,
           {
             semantic: detail.semantic,
             solvable: detail.solvable,
@@ -1494,7 +1496,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       setDocument(previous);
       setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, new Set(previous.shapes.map((s) => s.id))));
       setSaveStatus("unsaved");
-      setMessage("이전 편집 상태로 되돌렸습니다.");
+      setMessage(ui("이전 편집 상태로 되돌렸습니다."));
       return;
     }
     if (prevSavedRevision != null) {
@@ -1512,7 +1514,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       setDocument(next);
       setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, new Set(next.shapes.map((s) => s.id))));
       setSaveStatus("unsaved");
-      setMessage("되돌린 편집을 다시 실행했습니다.");
+      setMessage(ui("되돌린 편집을 다시 실행했습니다."));
       return;
     }
     if (nextSavedRevision != null) {
@@ -1713,7 +1715,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       }
       if (reviewToSave) {
         const response = await saveAnswerReview(selectedProblemId, reviewToSave);
-        savedParts.push("정답 검수");
+        savedParts.push(ui("정답 검수"));
         const synced = response.sync_results?.filter((result) => result.status === "success").length ?? 0;
         const failed = response.sync_results?.filter((result) => result.status !== "success").length ?? 0;
         if (synced) savedParts.push(`번역 ${synced}개 정답`);
@@ -1739,13 +1741,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       saveRetry.current = null;
       setBuildFailed(false);
       if (selectedProblemId === initialProblem.id) {
-        setMessage("실제 문제를 열어 힌트를 저장해 주세요.");
+        setMessage(ui("실제 문제를 열어 힌트를 저장해 주세요."));
         setSaveStatus("error");
-        throw new Error("실제 문제를 열어 힌트를 저장해 주세요.");
+        throw new Error(ui("실제 문제를 열어 힌트를 저장해 주세요."));
       }
 
       setSaveStatus("saving");
-      setMessage("힌트를 저장하고 학생용 데이터를 빌드합니다…");
+      setMessage(ui("힌트를 저장하고 학생용 데이터를 빌드합니다…"));
       try {
         const nextProblem = editorDocumentToProblemJson(document, baseProblemJson);
         const patches = problemJsonToLayoutPatches(baseProblemJson, nextProblem);
@@ -1756,7 +1758,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         const response = await saveTutorFlow(selectedProblemId, tutorFlow, { format: false, build: true });
         if (!response.built) {
           setBuildFailed(true);
-          throw new Error("힌트는 저장됐지만 빌드에 실패했습니다.");
+          throw new Error(ui("힌트는 저장됐지만 빌드에 실패했습니다."));
         }
         setPreviewArtifacts((current) => ({
           semantic: response.artifacts.semantic ?? current.semantic,
@@ -1767,7 +1769,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         setDraftTutorFlow(response.tutor_flow);
         setActiveTutorFrameIndex(0);
         setSaveStatus("saved");
-        setMessage("힌트 저장과 빌드를 완료했습니다.");
+        setMessage(ui("힌트 저장과 빌드를 완료했습니다."));
       } catch (error) {
         setSaveStatus("error");
         setMessage(`Could not save tutor flow for ${selectedProblemId}: ${String(error)}`);
@@ -1826,7 +1828,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setMessage(`Building ${selectedProblemId}...`);
     try {
       const response = await buildProblem(selectedProblemId);
-      if (!response.ok) throw new Error(response.stderr || "Build에 실패했습니다. 저장된 내용과 오류를 확인하세요.");
+      if (!response.ok) throw new Error(response.stderr || ui("Build에 실패했습니다. 저장된 내용과 오류를 확인하세요."));
       const detail = [response.stdout, response.stderr].filter(Boolean).join("\n").trim();
       const builtArtifacts = {
         semantic: (response.artifacts.semantic as Record<string, unknown> | null | undefined) ?? null,
@@ -2001,7 +2003,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         savedProblem = await buildCurrentProblem(options?.reviewOverride, Boolean(options?.openPreview));
         if (!savedProblem) {
           if (hasPendingVerdict) {
-            setReviewSavedError("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다.");
+            setReviewSavedError(ui("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다."));
             setReviewSavedNotice("");
           }
           return false;
@@ -2020,7 +2022,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           });
           setDraftReviewVerdict(null);
           setDraftReviewNote("");
-          const statusText = savedProblem ? "저장하고 화면 반영 완료 (검토 저장 포함)" : "검토 저장 완료";
+          const statusText = savedProblem ? ui("저장하고 화면 반영 완료 (검토 저장 포함)") : ui("검토 저장 완료");
           setReviewSavedNotice(statusText);
           setMessage(statusText);
           setReviewHistoryReloadVersion((value) => value + 1);
@@ -2028,7 +2030,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         } catch (reason) {
           const errText =
             reason instanceof EditorRequestError && reason.status === 401
-              ? "먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요."
+              ? ui("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요.")
               : reason instanceof EditorRequestError
                 ? reason.message.replace(/^HTTP \d+: /, "")
                 : String(reason);
@@ -2060,8 +2062,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     if (linkedStudio && studioEditingVersion !== null) return studioAutosaveRef.current(true);
     if (linkedStudio || studioEditingVersion !== null) {
       setStudioNotice(linkedStudio
-        ? "검토 기록에서 초안 편집을 시작해 주세요."
-        : "Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.");
+        ? ui("검토 기록에서 초안 편집을 시작해 주세요.")
+        : ui("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요."));
       setInspectorOpen(true);
       setActiveSidePanel("review");
       setCompactPanel("properties");
@@ -2088,20 +2090,20 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     problem_id: selectedProblemId, base_dir: "", dsl: "", svg: null, ...draft.artifacts,
   });
   const resumeStudioDraft = (draft: StudioDraft) => {
-    if (needsPreviewBuild && !window.confirm("저장하지 않은 변경을 버리고 저장된 Studio 초안을 열까요?")) return;
+    if (needsPreviewBuild && !window.confirm(ui("저장하지 않은 변경을 버리고 저장된 Studio 초안을 열까요?"))) return;
     const detail = studioDetail(draft);
     setStudioDraftProblem(selectedProblemId);
     studioDraftRef.current = draft;
     studioAutosaveFailed.current = false;
     setStudioEditingVersion(draft.version);
     setStudioNotice("");
-    setProblem(problemDetailToCanonicalProblem(detail), "Studio 초안을 열었습니다.", draft.artifacts);
+    setProblem(problemDetailToCanonicalProblem(detail), ui("Studio 초안을 열었습니다."), draft.artifacts);
   };
   const closeStudioDraft = async () => {
-    if (needsPreviewBuild && !window.confirm("저장하지 않은 Studio 변경을 버리고 편집 원본을 열까요?")) return;
+    if (needsPreviewBuild && !window.confirm(ui("저장하지 않은 Studio 변경을 버리고 편집 원본을 열까요?"))) return;
     try {
       const detail = await loadProblem(selectedProblemId);
-      setProblem(problemDetailToCanonicalProblem(detail), "편집 원본으로 돌아왔습니다.", detail);
+      setProblem(problemDetailToCanonicalProblem(detail), ui("편집 원본으로 돌아왔습니다."), detail);
       setStudioDraftProblem(null);
       studioDraftRef.current = null;
       setStudioEditingVersion(null);
@@ -2140,7 +2142,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       }, changes);
       if (studioDraftRef.current?.version === draft.version) {
         markStudioDraftSaved(saved, changes);
-        setStudioNotice(manual ? "Studio 초안을 저장했습니다." : "Studio 초안이 자동 저장됐습니다.");
+        setStudioNotice(manual ? ui("Studio 초안을 저장했습니다.") : ui("Studio 초안이 자동 저장됐습니다."));
       }
       return true;
     } catch (error) {
@@ -2167,36 +2169,36 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   };
   const saveTutorSettings = async (flow: TutorRendererStep[]) => {
     if (studioEditingVersion !== null) {
-      if (!await studioAutosaveRef.current(true, { tutor_flow: flow })) throw new Error("Studio 초안을 저장하지 못했습니다.");
+      if (!await studioAutosaveRef.current(true, { tutor_flow: flow })) throw new Error(ui("Studio 초안을 저장하지 못했습니다."));
     } else if (linkedStudio) {
       await saveAndBuildCurrentProblemUnified();
-      throw new Error("검토 기록에서 초안 편집을 시작해 주세요.");
+      throw new Error(ui("검토 기록에서 초안 편집을 시작해 주세요."));
     } else {
       await saveCurrentTutorFlow(flow);
     }
   };
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
-      {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
+      {...inspector.handle} aria-label={ui("오른쪽 패널 너비 조절")} data-testid="inspector-resizer" />
     <div className={`konva-side-panel${activeSidePanel === "answers" ? " answer-authoring-dock" : ""}`}>
       <div className="konva-side-tabs" role="tablist" aria-label="Editor side panels">
-        <SidePanelButton active={activeSidePanel === "insert"} label="추가"
+        <SidePanelButton active={activeSidePanel === "insert"} label={ui("추가")}
           onClick={() => setActiveSidePanel("insert")} icon="insert" />
         <SidePanelButton
           active={activeSidePanel === "properties"}
-          label="속성"
+          label={ui("속성")}
           onClick={() => setActiveSidePanel("properties")}
           icon="properties"
         />
         <SidePanelButton
           active={activeSidePanel === "answers"}
-          label="정답"
+          label={ui("정답")}
           onClick={() => setActiveSidePanel("answers")}
           icon="answers"
         />
         <SidePanelButton
           active={activeSidePanel === "flow"}
-          label="힌트 편집"
+          label={ui("힌트 편집")}
           onClick={() => setActiveSidePanel("flow")}
           icon="flow"
         />
@@ -2206,7 +2208,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onClick={() => setActiveSidePanel("json")}
           icon="json"
         />
-        <SidePanelButton active={activeSidePanel === "review"} label="검토 기록"
+        <SidePanelButton active={activeSidePanel === "review"} label={ui("검토 기록")}
           onClick={() => setActiveSidePanel("review")} icon="review" />
       </div>
       <div className="konva-side-content">
@@ -2321,7 +2323,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onChange={changeAnswerSettings}
           onSave={saveAnswerSettings}
           busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
-          feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 변경" : ""}
+          feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? ui("저장하지 않은 변경") : ""}
           onSelect={ids => { setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
           onEditLayout={() => setActiveSidePanel("properties")}
           onHighlightAnswer={setHighlightedAnswerIndex}
@@ -2381,9 +2383,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const trialWithoutProblem = trialMode() && selectedProblemId === initialProblem.id;
   const canRetryBuildOnly = saveStatus === "error" && buildFailed && saveRetry.current !== null;
-  let previewLabel = "앱처럼 풀어보기";
+  let previewLabel = ui("앱처럼 풀어보기");
   if (!studentPreviewOpen && needsPreviewBuild) {
-    previewLabel = saveStatus === "saved" || canRetryBuildOnly ? "화면 반영하고 풀어보기" : "저장하고 풀어보기";
+    previewLabel = saveStatus === "saved" || canRetryBuildOnly ? ui("화면 반영하고 풀어보기") : ui("저장하고 풀어보기");
   }
   const retrySave = async () => {
     const retry = saveRetry.current;
@@ -2425,29 +2427,29 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         compactPanel={compactPanel}
         onCompactPanelChange={setCompactPanel}
         workspaceHeader={<>
-          <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>{studioPreview ? "온쉼에듀 Studio" : "문제 스튜디오"}</strong></div>
+          <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>{studioPreview ? ui("온쉼에듀 Studio") : ui("문제 스튜디오")}</strong></div>
           {studioPreview && (
             <StudioWorkspaceNav active={studioWorkspace} canManage={canManageReviews} onSelect={selectStudioWorkspace} />
           )}
           {studioEditingVersion !== null && <div className="editor-layout-controls">
-            <span className="studio-draft-notice" role="status">{studioNotice || "Studio 초안 편집 중"}</span>
-            <button type="button" onClick={() => void closeStudioDraft()}>Studio 초안 닫기</button>
+            <span className="studio-draft-notice" role="status">{studioNotice || ui("Studio 초안 편집 중")}</span>
+            <button type="button" onClick={() => void closeStudioDraft()}>{ui("Studio 초안 닫기")}</button>
           </div>}
           {linkedStudio && studioEditingVersion === null && selectedProblemId !== initialProblem.id && (
             <div className="editor-layout-controls">
-              <button type="button" onClick={() => void saveAndBuildCurrentProblemUnified()}>초안 편집</button>
+              <button type="button" onClick={() => void saveAndBuildCurrentProblemUnified()}>{ui("초안 편집")}</button>
             </div>
           )}
           {!reviewAdminOpen && (
-            <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
-              <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
+            <div className="editor-layout-controls editor-explorer-control" aria-label={ui("작업 영역 배치")}>
+              <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>{ui("문제 탐색")}</button>
             </div>
           )}
-          <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? "문제를 여는 중…" : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
+          <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? ui("문제를 여는 중…") : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
           {selectedProblemId !== initialProblem.id && (
             <ReviewTrafficLight
               summary={reviewSummaries?.[selectedProblemId]}
-              prefix="현재 문항"
+              prefix={ui("현재 문항")}
               onClick={() => {
                 setReviewAdminOpen(false);
                 setStudentPreviewOpen(false);
@@ -2464,19 +2466,18 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onRetry={saveRetry.current && selectedProblemId !== initialProblem.id ? () => void retrySave() : undefined} />
         }
         inspectorControl={
-          <div className="editor-layout-controls" aria-label="도구 패널, 테마 및 계정">
+          <div className="editor-layout-controls" aria-label={ui("도구 패널, 테마 및 계정")}>
+            <editorLanguage.Switch />
             <button
               type="button"
               className="editor-theme-toggle"
-              title="Modern Math 그래픽 및 교구 비교 갤러리"
+              title={ui("Modern Math 그래픽 및 교구 비교 갤러리")}
               onClick={() => setGalleryModalOpen(true)}
-            >
-              UI 갤러리
-            </button>
+            >{ui("UI 갤러리")}</button>
             <button
               type="button"
               className="editor-theme-toggle"
-              title="벡터 편집 및 Smart Snap 테스트 샌드박스"
+              title={ui("벡터 편집 및 Smart Snap 테스트 샌드박스")}
               onClick={() => setPlaygroundModalOpen(true)}
             >
               Playground
@@ -2486,19 +2487,19 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               className="editor-theme-toggle"
               data-testid="editor-theme-toggle"
               aria-pressed={editorTheme === "dark"}
-              title={editorTheme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환"}
+              title={editorTheme === "dark" ? ui("라이트 모드로 전환") : ui("다크 모드로 전환")}
               onClick={toggleEditorTheme}
             >
-              {editorTheme === "dark" ? "☀ 라이트" : "🌙 다크"}
+              {editorTheme === "dark" ? ui("☀ 라이트") : ui("🌙 다크")}
             </button>
             <button type="button" className="editor-desktop-inspector" aria-pressed={inspectorOpen}
               disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => {
                 setCompactPanel(null);
                 setInspectorOpen(value => !value);
-              }}>도구 패널</button>
+              }}>{ui("도구 패널")}</button>
             {!answerReviewMode && !studentPreviewOpen && !reviewAdminOpen && (
               <button type="button" className="editor-desktop-inspector" aria-pressed={canvasFocused}
-                onClick={toggleCanvasFocus}>{canvasFocused ? "패널 복원" : "캔버스 집중"}</button>
+                onClick={toggleCanvasFocus}>{canvasFocused ? ui("패널 복원") : ui("캔버스 집중")}</button>
             )}
             {account?.authenticated && account.onLogout && (
               <div className="editor-account-controls" data-testid="editor-account-controls">
@@ -2518,14 +2519,14 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                   onClick={() => {
                     if (
                       saveStatus === "unsaved" &&
-                      !window.confirm("저장하지 않은 변경 사항이 있습니다. 로그아웃할까요?")
+                      !window.confirm(ui("저장하지 않은 변경 사항이 있습니다. 로그아웃할까요?"))
                     ) {
                       return;
                     }
                     void account.onLogout?.();
                   }}
                 >
-                  {account.busy ? "로그아웃 중…" : "로그아웃"}
+                  {account.busy ? ui("로그아웃 중…") : ui("로그아웃")}
                 </button>
               </div>
             )}
@@ -2535,12 +2536,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 className="editor-relogin-button"
                 data-testid="editor-local-relogin-button"
                 disabled={Boolean(account.busy)}
-                title="로컬 자동 로그인을 다시 실행합니다"
+                title={ui("로컬 자동 로그인을 다시 실행합니다")}
                 onClick={() => {
                   void account.onLocalRelogin?.();
                 }}
               >
-                {account.busy ? "로그인 중…" : "다시 로그인"}
+                {account.busy ? ui("로그인 중…") : ui("다시 로그인")}
               </button>
             )}
           </div>
@@ -2694,9 +2695,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               void submitNewProblem();
             }}
           >
-            <strong id="new-file-dialog-title" style={{ fontSize: 16 }}>새 문제 만들기</strong>
+            <strong id="new-file-dialog-title" style={{ fontSize: 16 }}>{ui("새 문제 만들기")}</strong>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
-              <span>새 문제 이름 또는 경로</span>
+              <span>{ui("새 문제 이름 또는 경로")}</span>
               <input
                 type="text"
                 autoFocus
@@ -2720,15 +2721,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 type="button"
                 onClick={() => setNewFileModalOpen(false)}
                 style={{ padding: "6px 14px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer" }}
-              >
-                취소
-              </button>
+              >{ui("취소")}</button>
               <button
                 type="submit"
                 style={{ padding: "6px 14px", borderRadius: 8, border: "1px solid #4f46e5", background: "#4f46e5", color: "#ffffff", fontWeight: 600, cursor: "pointer" }}
-              >
-                만들기
-              </button>
+              >{ui("만들기")}</button>
             </div>
           </form>
         </div>
@@ -2778,7 +2775,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen && !reviewAdminOpen ? " reviewing-answers" : ""}${studentPreviewOpen || reviewAdminOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
         style={{ "--explorer-width": `${explorer.width}px`, "--inspector-width": `${inspector.width}px` } as React.CSSProperties}
       >
-        {compactPanel && <button type="button" className="editor-compact-backdrop" aria-label="패널 닫기"
+        {compactPanel && <button type="button" className="editor-compact-backdrop" aria-label={ui("패널 닫기")}
           tabIndex={-1} onClick={() => setCompactPanel(null)} />}
         <ProblemList
           key={problemListVersion}
@@ -2803,7 +2800,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         <div
           className={`explorer-resizer${explorer.dragging ? " active" : ""}`}
           {...explorer.handle}
-          aria-label="문제 탐색 패널 너비 조절"
+          aria-label={ui("문제 탐색 패널 너비 조절")}
           data-testid="explorer-resizer"
         />
         <div className="konva-main-panel">
@@ -2813,7 +2810,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onClose={() => setReviewAdminOpen(false)}
             >
               {studioPreview && !hostedStudio && studioCapabilities?.can_decide && (
-                <Suspense fallback={<p role="status">Studio 관리 도구를 불러오는 중입니다.</p>}>
+                <Suspense fallback={<p role="status">{ui("Studio 관리 도구를 불러오는 중입니다.")}</p>}>
                   <StudioAdminPanels
                     onSettingsSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
                       ...prev,
@@ -2920,7 +2917,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onChange={changeAnswerSettings}
               onSave={saveAnswerSettings}
               busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
-              feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 수정" : saveStatus === "built" ? "저장 및 Build 완료" : ""}
+              feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? ui("저장하지 않은 수정") : saveStatus === "built" ? ui("저장 및 Build 완료") : ""}
               onSelect={(ids) => { setCompactPanel(null); setAnswerReviewMode(false); setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
               onEditLayout={() => { setCompactPanel(null); setAnswerReviewMode(false); setActiveSidePanel("properties"); }}
               onHighlightAnswer={setHighlightedAnswerIndex}
@@ -2968,18 +2965,18 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         </div>
       </div>
       {galleryModalOpen ? (
-        <Suspense fallback={<div className="editor-modal-loading">Math UI Gallery 로딩 중…</div>}>
+        <Suspense fallback={<div className="editor-modal-loading">{ui("Math UI Gallery 로딩 중…")}</div>}>
           <MathUiGalleryModal open={galleryModalOpen} onClose={() => setGalleryModalOpen(false)} />
         </Suspense>
       ) : null}
       {playgroundModalOpen ? (
-        <Suspense fallback={<div className="editor-modal-loading">Editor Playground 로딩 중…</div>}>
+        <Suspense fallback={<div className="editor-modal-loading">{ui("Editor Playground 로딩 중…")}</div>}>
           <EditorPlaygroundModal open={playgroundModalOpen} onClose={() => setPlaygroundModalOpen(false)} />
         </Suspense>
       ) : null}
       <footer className="editor-workspace-footer">
-        <span className="editor-context-help">{studentPreviewOpen ? "학생 앱과 동일한 화면에서 문제를 풀어볼 수 있습니다 · 왼쪽 목록에서 다른 문제로 바로 전환할 수 있습니다." : drawingPreset === "circle" ? "중심을 찍고 원 위의 한 점을 선택하세요 · 드래그도 가능 · Esc 취소" : drawingPreset === "point" ? "점을 놓을 위치를 선택하세요 · Esc 취소" : drawingPreset === "triangle" ? "꼭짓점 세 곳을 찍거나 드래그하세요 · Esc 취소" : drawingPreset && ["line", "arrow", "rect"].includes(drawingPreset) ? "두 점을 차례로 찍거나 드래그하세요 · Esc 취소" : drawingPreset ? "캔버스를 드래그해 도형을 그리세요 · Esc 취소" : answerReviewMode ? "학생에게 보이는 정답 화면을 확인하고 검수하세요." : "요소 클릭 → 오른쪽에서 설정 · 글자 두 번 클릭 → 바로 편집 · Shift + 클릭 → 여러 요소 선택"}</span>
-        <details className="editor-activity"><summary>작업 메시지</summary><p role="status">{message}</p></details>
+        <span className="editor-context-help">{studentPreviewOpen ? ui("학생 앱과 동일한 화면에서 문제를 풀어볼 수 있습니다 · 왼쪽 목록에서 다른 문제로 바로 전환할 수 있습니다.") : drawingPreset === "circle" ? ui("중심을 찍고 원 위의 한 점을 선택하세요 · 드래그도 가능 · Esc 취소") : drawingPreset === "point" ? ui("점을 놓을 위치를 선택하세요 · Esc 취소") : drawingPreset === "triangle" ? ui("꼭짓점 세 곳을 찍거나 드래그하세요 · Esc 취소") : drawingPreset && ["line", "arrow", "rect"].includes(drawingPreset) ? ui("두 점을 차례로 찍거나 드래그하세요 · Esc 취소") : drawingPreset ? ui("캔버스를 드래그해 도형을 그리세요 · Esc 취소") : answerReviewMode ? ui("학생에게 보이는 정답 화면을 확인하고 검수하세요.") : ui("요소 클릭 → 오른쪽에서 설정 · 글자 두 번 클릭 → 바로 편집 · Shift + 클릭 → 여러 요소 선택")}</span>
+        <details className="editor-activity"><summary>{ui("작업 메시지")}</summary><p role="status">{message}</p></details>
         <span>{selectedShapeIds.length ? `${selectedShapeIds.length}개 선택` : `요소 ${document.shapes.length}개`}</span>
       </footer>
     </div>

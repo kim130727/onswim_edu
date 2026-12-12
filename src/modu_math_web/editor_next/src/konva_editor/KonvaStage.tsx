@@ -116,6 +116,8 @@ interface KonvaStageProps {
   onTutorOverlayMove?: (overlayIndex: number, x: number, y: number) => void;
 }
 
+import { useUi } from "../editorLanguage";
+
 export function KonvaStage({
   width,
   height,
@@ -626,6 +628,7 @@ export function KonvaStage({
   const selectedAdjustablePath = selected?.type === "path" && adjustableShapePoint(selected) ? selected : null;
   const selectedTable = selected?.type === "table" ? selected : null;
   const aid = useMemo(() => single?.type === "image" ? readVisualAid(single.src) : null, [single]);
+  const ui = useUi();
   const hint = drawingPreset === "circle" ? (waitingForEnd ? "원 위의 점을 찍으세요" : "중심을 찍거나 드래그하세요")
     : drawingPreset === "point" ? "점을 놓을 위치를 찍으세요"
     : drawingPreset === "triangle" ? (waitingForEnd ? (drawPointsRef.current.length === 2 ? "세 번째 꼭짓점을 찍으세요" : "두 번째 꼭짓점을 찍으세요") : "세 꼭짓점을 찍거나 드래그하세요")
@@ -1183,7 +1186,7 @@ export function KonvaStage({
           }) : null}
       </div> : null}
       <div className="review-canvas-toolbar">
-        <strong className="canvas-action-hint">{hint}</strong>
+        <strong className="canvas-action-hint">{ui(hint)}</strong>
         {isMobileWidthWarning ? (
           <span
             className="mobile-width-warning-badge"
@@ -1217,8 +1220,8 @@ export function KonvaStage({
             자동 행 전환 묶기 ({autoFlowSuggestion.length}블록)
           </button>
         ) : null}
-        <label className="review-fit-toggle"><input type="checkbox" checked={fitContent} onChange={(event) => fitView(event.target.checked)} />내용에 맞춰 보기</label>
-        <label className="review-mobile-guide-toggle"><input type="checkbox" checked={showMobileGuide} onChange={(event) => setShowMobileGuide(event.target.checked)} />모바일 가로 가이드 (720px)</label>
+        <label className="review-fit-toggle"><input type="checkbox" checked={fitContent} onChange={(event) => fitView(event.target.checked)} />{ui("내용에 맞춰 보기")}</label>
+        <label className="review-mobile-guide-toggle"><input type="checkbox" checked={showMobileGuide} onChange={(event) => setShowMobileGuide(event.target.checked)} />{ui("모바일 가로 가이드")} (720px)</label>
         {!answerReviewMode && selectedCanvasShapes.length >= 1 ? (
           <div className="flow-block-actions" role="group" aria-label="반응형 블록">
             <button
@@ -1246,7 +1249,7 @@ export function KonvaStage({
           <span aria-live="polite">{Math.round(scale * 100)}%</span>
           <button type="button" aria-label="캔버스 확대" disabled={scale >= 5} onClick={() => setZoom(Math.min(5, scale + 0.25))}>+</button>
           <button type="button" title="실제 크기" onClick={() => { setZoom(1); setPanOffset({ x: 0, y: 0 }); }}>1:1</button>
-          <button type="button" title="화면에 맞추기" aria-pressed={zoom === null && panOffset.x === 0 && panOffset.y === 0} onClick={() => fitView(fitContent)}>맞춤</button>
+          <button type="button" title="화면에 맞추기" aria-pressed={zoom === null && panOffset.x === 0 && panOffset.y === 0} onClick={() => fitView(fitContent)}>{ui("맞춤")}</button>
         </div>
         {!answerReviewMode && (
           <div className="editor-touch-actions">

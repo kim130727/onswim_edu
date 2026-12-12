@@ -1,4 +1,5 @@
-import { AuthField, ProgressButton, RocketBackToTop } from "@modu/student-renderer";
+import { language, useUi } from "../reviewLanguage";
+import { LanguageComparison, LanguageSelect, unitTitle, type StudentLocale, AuthField, ProgressButton, RocketBackToTop } from "@modu/student-renderer";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeProblemContent, type StudentProblemContent } from "@modu/student-renderer";
@@ -344,6 +345,7 @@ function hasAuthCallbackToken(): boolean {
 }
 
 export default function TestReviewWorkspace() {
+  const ui = useUi();
   const url = import.meta.env.VITE_REVIEW_SUPABASE_URL?.trim();
   const key = import.meta.env.VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY?.trim();
   const client = useMemo(() => url && key ? createClient(url, key, {
@@ -364,10 +366,10 @@ export default function TestReviewWorkspace() {
   }, [client]);
 
   return <div className="student-app-shell" data-mm-surface="student">
-    <header className="student-topbar"><span className="student-brand">온쉼에듀 문항 검토</span></header>
+    <header className="student-topbar"><span className="student-brand">{ui("온쉼에듀 문항 검토")}</span><language.Switch /></header>
     <main className="student-main test-review">
-      {!client ? <p role="alert">검토용 Supabase 연결 설정이 필요합니다.</p>
-        : session === undefined ? <p role="status">로그인 상태 확인 중…</p>
+      {!client ? <p role="alert">{ui("검토용 Supabase 연결 설정이 필요합니다.")}</p>
+        : session === undefined ? <p role="status">{ui("로그인 상태 확인 중…")}</p>
         : !session || settingPassword ? <ReviewLogin client={client} settingPassword={Boolean(session && settingPassword)}
           onPasswordSet={() => { history.replaceState(null, "", location.pathname); setSettingPassword(false); }} />
         : <ReviewAssignments key={session.user.id} client={client} userId={session.user.id} />}
@@ -378,6 +380,7 @@ export default function TestReviewWorkspace() {
 function ReviewLogin({ client, settingPassword, onPasswordSet }: {
   client: SupabaseClient; settingPassword: boolean; onPasswordSet: () => void;
 }) {
+  const ui = useUi();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState("");
@@ -389,18 +392,18 @@ function ReviewLogin({ client, settingPassword, onPasswordSet }: {
     try {
       if (settingPassword) {
         const { error } = await client.auth.updateUser({ password });
-        if (error) throw new Error("비밀번호를 저장하지 못했습니다. 8자 이상인지 확인해 주세요.");
+        if (error) throw new Error(ui("비밀번호를 저장하지 못했습니다. 8자 이상인지 확인해 주세요."));
         onPasswordSet();
       } else if (reset) {
-        if (!email) throw new Error("이메일을 입력해 주세요.");
+        if (!email) throw new Error(ui("이메일을 입력해 주세요."));
         const redirectTo = new URL(location.pathname, location.origin);
         redirectTo.searchParams.set("reviewInvite", "1");
         const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo.href });
-        if (error) throw new Error("비밀번호 재설정 메일 요청에 실패했습니다.");
-        setStatus("비밀번호 재설정 메일을 확인해 주세요.");
+        if (error) throw new Error(ui("비밀번호 재설정 메일 요청에 실패했습니다."));
+        setStatus(ui("비밀번호 재설정 메일을 확인해 주세요."));
       } else {
         const { error } = await client.auth.signInWithPassword({ email, password });
-        if (error) throw new Error("로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.");
+        if (error) throw new Error(ui("로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요."));
         if (new URLSearchParams(location.search).has("reviewInvite")) {
           history.replaceState(null, "", location.pathname);
         }
@@ -413,18 +416,19 @@ function ReviewLogin({ client, settingPassword, onPasswordSet }: {
   }
 
   return <form className="test-review-card test-review-login" onSubmit={(event) => { event.preventDefault(); void authenticate(); }}>
-    <h1>{settingPassword ? "검토 계정 비밀번호 설정" : "검토자 로그인"}</h1>
-    {!settingPassword && <AuthField label="이메일" type="email" autoComplete="username" value={email}
+    <h1>{settingPassword ? ui("검토 계정 비밀번호 설정") : ui("검토자 로그인")}</h1>
+    {!settingPassword && <AuthField label={ui("이메일")} type="email" autoComplete="username" value={email}
       onChange={(event) => setEmail(event.target.value)} disabled={busy} required />}
-    <AuthField label="비밀번호" type="password" autoComplete={settingPassword ? "new-password" : "current-password"}
+    <AuthField label={ui("비밀번호")} type="password" autoComplete={settingPassword ? "new-password" : "current-password"}
       minLength={settingPassword ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required />
-    <button className="student-btn primary" disabled={busy}>{settingPassword ? "비밀번호 저장" : "로그인"}</button>
-    {!settingPassword && <button type="button" className="student-btn" disabled={busy} onClick={() => void authenticate(true)}>비밀번호 재설정 메일 받기</button>}
+    <button className="student-btn primary" disabled={busy}>{settingPassword ? ui("비밀번호 저장") : ui("로그인")}</button>
+    {!settingPassword && <button type="button" className="student-btn" disabled={busy} onClick={() => void authenticate(true)}>{ui("비밀번호 재설정 메일 받기")}</button>}
     {status && <p role="status">{status}</p>}
   </form>;
 }
 
 function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClose: () => void }) {
+  const ui = useUi();
   const [nextPassword, setNextPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [status, setStatus] = useState("");
@@ -436,25 +440,25 @@ function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClo
     setError("");
     setStatus("");
     if (nextPassword.length < 8) {
-      setError("새 비밀번호는 8자 이상으로 입력해 주세요.");
+      setError(ui("새 비밀번호는 8자 이상으로 입력해 주세요."));
       return;
     }
     if (nextPassword !== confirmPassword) {
-      setError("비밀번호 확인이 일치하지 않습니다.");
+      setError(ui("비밀번호 확인이 일치하지 않습니다."));
       return;
     }
     setBusy(true);
     try {
       const { error: updateError } = await client.auth.updateUser({ password: nextPassword });
       if (updateError) {
-        setError("비밀번호를 변경하지 못했습니다. 다시 시도해 주세요.");
+        setError(ui("비밀번호를 변경하지 못했습니다. 다시 시도해 주세요."));
         return;
       }
       setNextPassword("");
       setConfirmPassword("");
-      setStatus("비밀번호가 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용해 주세요.");
+      setStatus(ui("비밀번호가 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용해 주세요."));
     } catch {
-      setError("비밀번호를 변경하지 못했습니다. 다시 시도해 주세요.");
+      setError(ui("비밀번호를 변경하지 못했습니다. 다시 시도해 주세요."));
     } finally {
       setBusy(false);
     }
@@ -462,10 +466,8 @@ function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClo
 
   return (
     <form className="test-review-card test-review-login" onSubmit={(event) => { void handleSubmit(event); }}>
-      <h2>비밀번호 변경</h2>
-      <label>
-        새 비밀번호 (8자 이상)
-        <input
+      <h2>{ui("비밀번호 변경")}</h2>
+      <label>{ui("새 비밀번호 (8자 이상)")}<input
           type="password"
           autoComplete="new-password"
           minLength={8}
@@ -474,9 +476,7 @@ function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClo
           required
         />
       </label>
-      <label>
-        새 비밀번호 확인
-        <input
+      <label>{ui("새 비밀번호 확인")}<input
           type="password"
           autoComplete="new-password"
           minLength={8}
@@ -488,8 +488,8 @@ function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClo
       {error && <p role="alert">{error}</p>}
       {status && <p role="status">{status}</p>}
       <div className="test-review-actions">
-        <button type="submit" className="student-btn primary" disabled={busy}>비밀번호 저장</button>
-        <button type="button" className="student-btn" disabled={busy} onClick={onClose}>닫기</button>
+        <button type="submit" className="student-btn primary" disabled={busy}>{ui("비밀번호 저장")}</button>
+        <button type="button" className="student-btn" disabled={busy} onClick={onClose}>{ui("닫기")}</button>
       </div>
     </form>
   );
@@ -567,6 +567,7 @@ function buildReviewRows(data: WorkspaceData | undefined): ReviewRow[] {
 }
 
 function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId: string }) {
+  const ui = useUi();
   const [data, setData] = useState<WorkspaceData>();
   const [error, setError] = useState("");
   const [openError, setOpenError] = useState("");
@@ -595,7 +596,15 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
   }, [client, userId]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const rows = useMemo(() => buildReviewRows(data), [data]);
+  const locale = language.useLocale();
+  const [filterLanguage, setFilterLanguage] = useState<StudentLocale | "all">("all");
+  const allRows = useMemo(() => buildReviewRows(data), [data]);
+  const rows = useMemo(() => allRows.filter(row => filterLanguage === "all" || row.language === filterLanguage), [allRows, filterLanguage]);
+  function counterpart(row: Assignment | ReviewRow) {
+    const other = row.language === "ko" ? "uk" : "ko";
+    return allRows.find(candidate => candidate.problem_key === row.problem_key &&
+      candidate.language === other && candidate.item?.version === candidate.version)?.item;
+  }
   const items = useMemo(() => new Map(data?.build.items.map((item) => [itemKey(item), item])), [data]);
   const currentAssignment = data?.assignments.find((assignment) => assignment.id === selectedId);
   const currentCollab = currentAssignment
@@ -665,8 +674,8 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       if (ensureError || !ensured) {
         setOpenError(
           ensureError?.message === "review_build_mismatch"
-            ? "최신 테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
-            : "문항을 열지 못했습니다. 다시 시도해 주세요.",
+            ? ui("최신 테스트 배포 등록을 확인한 뒤 다시 시도해 주세요.")
+            : ui("문항을 열지 못했습니다. 다시 시도해 주세요."),
         );
         return;
       }
@@ -683,7 +692,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       });
       setSelectedId(ensuredAssignment.id);
     } catch {
-      setOpenError("문항을 열지 못했습니다. 다시 시도해 주세요.");
+      setOpenError(ui("문항을 열지 못했습니다. 다시 시도해 주세요."));
     } finally {
       setOpeningKey(null);
     }
@@ -748,7 +757,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       draft_note: "",
       verdict: null,
     };
-    return <ReviewProblem key={`ro:${readOnlyRow.rowKey}`} client={client} userId={userId} assignment={syntheticAssignment}
+    return <ReviewProblem key={`ro:${readOnlyRow.rowKey}`} client={client} userId={userId} assignment={syntheticAssignment} counterpart={counterpart(readOnlyRow)}
       item={readOnlyRow.item} collab={readOnlyRow.collab} buildId={data.build.build_id} readOnly
       onBack={() => { setReadOnlyRow(null); void refresh(); }}
       onComplete={() => { setReadOnlyRow(null); }} />;
@@ -757,7 +766,7 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
   if (data && currentAssignment) {
     const item = items.get(itemKey(currentAssignment));
     const isApproved = currentCollab?.workflow_status === "approved";
-    return <ReviewProblem key={currentAssignment.id} client={client} userId={userId} assignment={currentAssignment} item={item}
+    return <ReviewProblem key={currentAssignment.id} client={client} userId={userId} assignment={currentAssignment} item={item} counterpart={counterpart(currentAssignment)}
       collab={currentCollab} buildId={data.build.build_id} readOnly={isApproved}
       onBack={() => { setSelectedId(undefined); void refresh(); }}
       onComplete={(verdict) => complete(currentAssignment, verdict)} />;
@@ -770,81 +779,75 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
     <div className="test-review-heading">
       <div>
         <div className="test-review-title-row">
-          <h1>{data?.canReviewAll ? "협업 검토" : "내 검토"}</h1>
-          {data?.canReviewAll && <span className="test-review-access-pill">전체 문항 권한</span>}
+          <h1>{data?.canReviewAll ? ui("협업 검토") : ui("내 검토")}</h1>
+          {data?.canReviewAll && <span className="test-review-access-pill">{ui("전체 문항 권한")}</span>}
         </div>
         {data && (
           <p>
-            {data.name} · 전체 {rows.length}문항 중 팀 진행 {reviewedByTeamCount}문항 · 내 완료 {counts.my_done}문항
-            {counts.blue > 0 ? ` · 수정 확인 대기 ${counts.blue}문항` : ""}
+            {data.name}{locale === "uk" ? ` · Усього ${rows.length} · Команда ${reviewedByTeamCount} · Мої ${counts.my_done} · Виправлено ${counts.blue}` : <>{ui(" · 전체 ")}{rows.length}{ui("문항 중 팀 진행 ")}{reviewedByTeamCount}{ui("문항 · 내 완료 ")}{counts.my_done}{ui("문항")}{counts.blue > 0 ? ` · 수정 확인 대기 ${counts.blue}문항` : ""}</>}
           </p>
         )}
       </div>
       <div className="test-review-actions">
         <button type="button" className="student-btn" onClick={() => setChangingPassword((open) => !open)}>
-          {changingPassword ? "비밀번호 변경 닫기" : "비밀번호 변경"}
+          {changingPassword ? ui("비밀번호 변경 닫기") : ui("비밀번호 변경")}
         </button>
         <button type="button" className="student-btn" onClick={() => void client.auth.signOut().then(({ error }) => {
-          if (error) setLogoutError("로그아웃하지 못했습니다. 다시 시도해 주세요.");
-        })}>로그아웃</button>
+          if (error) setLogoutError(ui("로그아웃하지 못했습니다. 다시 시도해 주세요."));
+        })}>{ui("로그아웃")}</button>
       </div>
     </div>
     {changingPassword && <ChangePasswordCard client={client} onClose={() => setChangingPassword(false)} />}
     {logoutError && <p role="alert">{logoutError}</p>}
     {openError && <p role="alert">{openError}</p>}
     {(error || data?.workflowLoaded === false) && <p role="alert">
-      {error || "수정 완료와 최종 확정 상태를 확인하지 못했습니다."}
-      {data && error ? " 마지막으로 불러온 문항을 표시합니다." : ""}
-      {" "}<button type="button" className="student-btn" onClick={() => void refresh()}>다시 불러오기</button>
+      {ui(error || "수정 완료와 최종 확정 상태를 확인하지 못했습니다.")}
+      {data && error ? ui(" 마지막으로 불러온 문항을 표시합니다.") : ""}
+      {" "}<button type="button" className="student-btn" onClick={() => void refresh()}>{ui("다시 불러오기")}</button>
     </p>}
-    {!data ? (!error && <p role="status">내 검토 불러오는 중…</p>) : <>
+    {!data ? (!error && <p role="status">{ui("내 검토 불러오는 중…")}</p>) : <>
         <div className="test-review-toolbar">
           <div className="test-review-toolbar-left">
+            <LanguageSelect all locale={locale} value={filterLanguage} onChange={setFilterLanguage} />
             {resumeRow && (
               <button
                 type="button"
                 className="student-btn primary"
                 disabled={openingKey !== null}
                 onClick={() => void openRow(resumeRow)}
-              >
-                이어서 검토
-              </button>
+              >{ui("이어서 검토")}</button>
             )}
-            <span className="test-review-priority-hint">
-              우선순위: 파랑(수정확인) → 회색(미진행) → 빨강·노랑·초록(추가검토)
-            </span>
+            <span className="test-review-priority-hint">{ui("우선순위: 파랑(수정확인) → 회색(미진행) → 빨강·노랑·초록(추가검토)")}</span>
           </div>
           {rows.length > 0 && (
-            <div className="test-review-filter-chips" role="group" aria-label="문항 상태 필터">
-              <button type="button" className={`test-review-chip${statusFilter === "all" ? " is-active" : ""}`} onClick={() => setStatusFilter("all")}>
-                전체 ({counts.all})
+            <div className="test-review-filter-chips" role="group" aria-label={ui("문항 상태 필터")}>
+              <button type="button" className={`test-review-chip${statusFilter === "all" ? " is-active" : ""}`} onClick={() => setStatusFilter("all")}>{ui("전체 (")}{counts.all})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "blue" ? " is-active" : ""}`} aria-pressed={statusFilter === "blue"} onClick={() => setStatusFilter("blue")}>
-                <i className="test-review-traffic-dot is-blue" aria-hidden="true" />수정 완료 ({workflowKnown ? counts.blue : "–"})
+                <i className="test-review-traffic-dot is-blue" aria-hidden="true" />{ui("수정 완료 (")}{workflowKnown ? counts.blue : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "none" ? " is-active" : ""}`} onClick={() => setStatusFilter("none")}>
-                <i className="test-review-traffic-dot is-none" aria-hidden="true" />미진행 ({counts.none})
+                <i className="test-review-traffic-dot is-none" aria-hidden="true" />{ui("미진행 (")}{counts.none})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "red" ? " is-active" : ""}`} onClick={() => setStatusFilter("red")}>
-                <i className="test-review-traffic-dot is-red" aria-hidden="true" />불량 ({counts.red})
+                <i className="test-review-traffic-dot is-red" aria-hidden="true" />{ui("불량 (")}{counts.red})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "yellow" ? " is-active" : ""}`} onClick={() => setStatusFilter("yellow")}>
-                <i className="test-review-traffic-dot is-yellow" aria-hidden="true" />개선 ({counts.yellow})
+                <i className="test-review-traffic-dot is-yellow" aria-hidden="true" />{ui("개선 (")}{counts.yellow})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "green" ? " is-active" : ""}`} onClick={() => setStatusFilter("green")}>
-                <i className="test-review-traffic-dot is-green" aria-hidden="true" />합격 ({counts.green})
+                <i className="test-review-traffic-dot is-green" aria-hidden="true" />{ui("합격 (")}{counts.green})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "approved" ? " is-active" : ""}`} aria-pressed={statusFilter === "approved"} onClick={() => setStatusFilter("approved")}>
-                <i className="test-review-traffic-dot is-approved" aria-hidden="true" />최종 확정 ({workflowKnown ? counts.approved : "–"})
+                <i className="test-review-traffic-dot is-approved" aria-hidden="true" />{ui("최종 확정 (")}{workflowKnown ? counts.approved : "–"})
               </button>
-              <button type="button" className={`test-review-chip${statusFilter === "my_done" ? " is-active" : ""}`} onClick={() => setStatusFilter("my_done")}>
-                내 완료 ({counts.my_done})
+              <button type="button" className={`test-review-chip${statusFilter === "my_done" ? " is-active" : ""}`} onClick={() => setStatusFilter("my_done")}>{ui("내 완료 (")}{counts.my_done})
               </button>
             </div>
           )}
         </div>
-        {!rows.length && <p>배정된 문항이 없습니다.</p>}
-        {rows.length > 0 && !filteredRows.length && <p>선택한 조건에 맞는 문항이 없습니다.</p>}
+        {!rows.length && <p>{ui("배정된 문항이 없습니다.")}</p>}
+        {rows.length > 0 && !filteredRows.length && <p>{ui("선택한 조건에 맞는 문항이 없습니다.")}</p>}
         {[...byBatch].map(([batch, batchRows]) => {
           const byGrade = new Map<string, Map<string, ReviewRow[]>>();
           for (const row of batchRows) {
@@ -866,10 +869,10 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
           return (
             <section key={batch} className="test-review-card test-review-batch">
               <div className="test-review-batch-head">
-                <h2>{batch}</h2>
+                <h2>{ui(batch)}</h2>
                 <div className="test-review-batch-pills">
-                  {batchBlue > 0 && <span className="test-review-priority-pill is-blue">수정 확인 {batchBlue}</span>}
-                  <span className="test-review-progress-pill">{batchApprovedOrReviewed} / {batchRows.length} 진행</span>
+                  {batchBlue > 0 && <span className="test-review-priority-pill is-blue">{ui("수정 확인 ")}{batchBlue}</span>}
+                  <span className="test-review-progress-pill">{batchApprovedOrReviewed} / {batchRows.length}{ui(" 진행")}</span>
                 </div>
               </div>
               <div className="test-review-tree">
@@ -888,11 +891,11 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                   return (
                     <details key={gradeKey || "__none__"} className="test-review-grade-node" open={openGradeByDefault}>
                       <summary className="test-review-grade-summary">
-                        <span className="test-review-node-title">{formatGradeLabel(gradeKey)}</span>
+                        <span className="test-review-node-title">{locale === "uk" ? ui(formatGradeLabel(gradeKey)).replace("학년", " клас") : formatGradeLabel(gradeKey)}</span>
                         <span className="test-review-node-meta">
-                          {gradeBlue > 0 && <span className="test-review-mini-badge is-blue">수정확인 {gradeBlue}</span>}
-                          {gradeGray > 0 && <span className="test-review-mini-badge is-gray">미진행 {gradeGray}</span>}
-                          <span>{sortedCats.length}단원 · {gradeRows.length - gradeGray}/{gradeRows.length}</span>
+                          {gradeBlue > 0 && <span className="test-review-mini-badge is-blue">{ui("수정확인 ")}{gradeBlue}</span>}
+                          {gradeGray > 0 && <span className="test-review-mini-badge is-gray">{ui("미진행 ")}{gradeGray}</span>}
+                          <span>{sortedCats.length}{ui("단원 · ")}{gradeRows.length - gradeGray}/{gradeRows.length}</span>
                         </span>
                       </summary>
                       <div className="test-review-cat-list">
@@ -905,10 +908,10 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                           return (
                             <details key={catKey || "__none__"} className="test-review-cat-node" open={openCatByDefault}>
                               <summary className="test-review-cat-summary">
-                                <span className="test-review-node-title">{formatCategoryLabel(catKey)}</span>
+                                <span className="test-review-node-title">{unitTitle(ui(formatCategoryLabel(catKey)), locale)}</span>
                                 <span className="test-review-node-meta">
-                                  {catBlue > 0 && <span className="test-review-mini-badge is-blue">수정확인 {catBlue}</span>}
-                                  {catGray > 0 && <span className="test-review-mini-badge is-gray">미진행 {catGray}</span>}
+                                  {catBlue > 0 && <span className="test-review-mini-badge is-blue">{ui("수정확인 ")}{catBlue}</span>}
+                                  {catGray > 0 && <span className="test-review-mini-badge is-gray">{ui("미진행 ")}{catGray}</span>}
                                   <span>{catRows.length - catGray}/{catRows.length}</span>
                                 </span>
                               </summary>
@@ -917,9 +920,9 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                   const { fail_count, improve_count, pass_count } = row.collab;
                                   const totalVotes = fail_count + improve_count + pass_count;
                                   const voteParts: string[] = [];
-                                  if (fail_count > 0) voteParts.push(`불량 ${fail_count}`);
-                                  if (improve_count > 0) voteParts.push(`개선 ${improve_count}`);
-                                  if (pass_count > 0) voteParts.push(`합격 ${pass_count}`);
+                                  if (fail_count > 0) voteParts.push(`${ui("불량")} ${fail_count}`);
+                                  if (improve_count > 0) voteParts.push(`${ui("개선 필요")} ${improve_count}`);
+                                  if (pass_count > 0) voteParts.push(`${ui("합격")} ${pass_count}`);
                                   const isOpening = openingKey === row.rowKey;
 
                                   return (
@@ -927,15 +930,17 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                       <div className="test-review-item-main">
                                         <span
                                           className={`test-review-traffic-dot is-${row.lightState}`}
-                                          aria-label={TRAFFIC_LABELS[row.lightState]}
-                                          title={TRAFFIC_LABELS[row.lightState]}
+                                          aria-label={ui(TRAFFIC_LABELS[row.lightState])}
+                                          title={ui(TRAFFIC_LABELS[row.lightState])}
                                         />
                                         <div className="test-review-item-text">
                                           <span className="test-review-item-title">{row.title}</span>
+                                          {row.language === "uk" && /[가-힣]/.test(row.title) &&
+                                            <small>{locale === "ko" ? "제목 번역 확인 필요" : "Перевірте переклад назви"}</small>}
                                           <small>
-                                            <code className="test-review-problem-key">{row.problem_key}</code> · {row.language.toUpperCase()} · {TRAFFIC_LABELS[row.lightState]}
+                                            <code className="test-review-problem-key">{row.problem_key}</code> · {row.language.toUpperCase()} · {ui(TRAFFIC_LABELS[row.lightState])}
                                             {totalVotes > 0 ? ` (${voteParts.join(" · ")})` : ""}
-                                            {row.myVerdict ? ` · 내 판정: ${verdicts[row.myVerdict]}` : row.assignment?.original_review_id ? " · 재검토 대기" : ""}
+                                            {row.myVerdict ? ` · ${locale === "ko" ? "내 판정" : "Моя оцінка"} · ${ui(verdicts[row.myVerdict])}` : row.assignment?.original_review_id ? ui(" · 재검토 대기") : ""}
                                           </small>
                                         </div>
                                       </div>
@@ -945,13 +950,13 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                           className={`student-btn${row.lightState === "blue" ? " primary" : ""}`}
                                           disabled={openingKey !== null}
                                           onClick={() => void openRow(row)}
-                                          aria-label={`${row.title} 열기`}
+                                          aria-label={`${row.title} ${ui("열기")}`}
                                         >
-                                          {isOpening ? "여는 중…" : row.lightState === "blue" ? "수정 확인" : "열기"}
+                                          {isOpening ? ui("여는 중…") : row.lightState === "blue" ? ui("수정 확인") : ui("열기")}
                                         </button>
                                       ) : row.lightState === "approved" ? (
                                         <span className="test-review-item-actions">
-                                          <span className="test-review-status-pill is-approved">확정됨</span>
+                                          <span className="test-review-status-pill is-approved">{ui("확정됨")}</span>
                                           {row.available && (
                                             <button
                                               type="button"
@@ -959,28 +964,24 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                               disabled={openingKey !== null}
                                               onClick={() => void openRow(row)}
                                               aria-label={`${row.title} 보기`}
-                                            >
-                                              보기
-                                            </button>
+                                            >{ui("보기")}</button>
                                           )}
                                         </span>
                                       ) : row.myVerdict ? (
                                         <span className="test-review-item-actions">
-                                          <span className="test-review-status-pill">완료</span>
+                                          <span className="test-review-status-pill">{ui("완료")}</span>
                                           {row.available && (
                                             <button
                                               type="button"
                                               className="student-btn"
                                               disabled={openingKey !== null}
                                               onClick={() => void openRow(row)}
-                                              aria-label={`${row.title} 수정`}
-                                            >
-                                              수정
-                                            </button>
+                                              aria-label={`${row.title} ${ui("수정")}`}
+                                            >{ui("수정")}</button>
                                           )}
                                         </span>
                                       ) : (
-                                        <span>배정 버전 확인 필요</span>
+                                        <span>{ui("배정 버전 확인 필요")}</span>
                                       )}
                                     </li>
                                   );
@@ -1041,10 +1042,12 @@ function clearLocalDraft(assignmentId: number): void {
   }
 }
 
-function ReviewProblem({ client, userId, assignment, item, collab, buildId, readOnly = false, onBack, onComplete }: {
-  client: SupabaseClient; userId: string; assignment: Assignment; item?: BuildItem; collab?: CollaborativeStatus; buildId: string;
+function ReviewProblem({ client, userId, assignment, item, counterpart, collab, buildId, readOnly = false, onBack, onComplete }: {
+  client: SupabaseClient; userId: string; assignment: Assignment; item?: BuildItem; counterpart?: BuildItem; collab?: CollaborativeStatus; buildId: string;
   readOnly?: boolean; onBack: () => void; onComplete: (verdict: Verdict) => void;
 }) {
+  const ui = useUi();
+  const locale = language.useLocale();
   const initialVerdict = assignment.draft_verdict ?? assignment.verdict;
   const restoredDraft = useMemo(() => {
     if (readOnly || assignment.id <= 0) return null;
@@ -1059,7 +1062,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
   const [dirty, setDirty] = useState(() => Boolean(restoredDraft));
   const [submitting, setSubmitting] = useState(false);
   const [draftSaving, setDraftSaving] = useState(false);
-  const [status, setStatus] = useState(() => restoredDraft ? "브라우저에 백업된 작성 내용을 불러왔습니다." : "");
+  const [status, setStatus] = useState(() => restoredDraft ? ui("브라우저에 백업된 작성 내용을 불러왔습니다.") : "");
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [showAnswerGuide, setShowAnswerGuide] = useState(true);
@@ -1080,6 +1083,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
   verdictRef.current = verdict;
   noteRef.current = note;
   const mounted = useRef(false);
+  const loaded = useRef<StudentProblemContent | undefined>(undefined);
   const api = useMemo(() => new StaticStudentApiClient({ key: assignment.problem_key, language: assignment.language,
     version: assignment.version, buildId, onLoad: (state) => {
       setProblemState(state);
@@ -1089,7 +1093,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
       const { data } = await client.auth.getSession();
       return data.session?.access_token ?? null;
     } : undefined,
-    onAnswerLoaded: ({ answer, content }) => setAnswerGuide(buildReviewAnswerGuide(answer, content)) }),
+    onAnswerLoaded: ({ answer, content }) => { loaded.current = content; setAnswerGuide(buildReviewAnswerGuide(answer, content)); } }),
     [assignment.problem_key, assignment.language, assignment.version, buildId, client]);
   const available = item?.version === assignment.version && problemState !== "mismatch";
   const isRevising = Boolean(assignment.verdict && !readOnly);
@@ -1125,7 +1129,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
     }
     const target = problemStageRef.current?.querySelector<HTMLElement>(".modu-student-problem-view");
     if (!target) {
-      setScreenshotError("문제 화면이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.");
+      setScreenshotError(ui("문제 화면이 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요."));
       return;
     }
     setCapturing(true);
@@ -1142,7 +1146,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
       }
     } catch (reason) {
       if (mounted.current) {
-        setScreenshotError(reason instanceof Error ? reason.message : "스크린샷을 저장하지 못했습니다.");
+        setScreenshotError(reason instanceof Error ? reason.message : ui("스크린샷을 저장하지 못했습니다."));
       }
     } finally {
       if (mounted.current) setCapturing(false);
@@ -1161,7 +1165,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
       }
     } catch (reason) {
       if (mounted.current) {
-        setScreenshotError(reason instanceof Error ? reason.message : "스크린샷을 삭제하지 못했습니다.");
+        setScreenshotError(reason instanceof Error ? reason.message : ui("스크린샷을 삭제하지 못했습니다."));
       }
     } finally {
       if (mounted.current) setDeletingScreenshotId(null);
@@ -1192,7 +1196,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
       if (submitting) return false;
       setSubmitting(true);
       setError("");
-      setStatus("저장 중…");
+      setStatus(ui("저장 중…"));
       if (inFlightSave.current) {
         await inFlightSave.current;
         if (!mounted.current || conflictRef.current) {
@@ -1204,7 +1208,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
       if (inFlightSave.current || submitting) return false;
       setDraftSaving(true);
       setError("");
-      setStatus("임시저장 중…");
+      setStatus(ui("임시저장 중…"));
     }
 
     const startSeq = editSeq.current;
@@ -1223,12 +1227,12 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
           setConflict(changed);
           setError(
             error.message === "review_already_approved"
-              ? "최종 확정된 문항이라 수정할 수 없습니다."
+              ? ui("최종 확정된 문항이라 수정할 수 없습니다.")
               : changed
-                ? "다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요."
+                ? ui("다른 기기에서 기록이 변경되었습니다. 현재 메모를 복사한 뒤 목록에서 다시 열어 주세요.")
                 : error.message === "review_build_mismatch"
-                  ? "테스트 배포 등록을 확인한 뒤 다시 시도해 주세요."
-                  : "저장을 확인하지 못했습니다. 다시 시도해 주세요.",
+                  ? ui("테스트 배포 등록을 확인한 뒤 다시 시도해 주세요.")
+                  : ui("저장을 확인하지 못했습니다. 다시 시도해 주세요."),
           );
           setStatus("");
           return false;
@@ -1238,10 +1242,10 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
           setDirty(false);
           clearLocalDraft(assignment.id);
         }
-        setStatus(submit ? (isBlueFixCheck && currentVerdict === "pass" ? "수정 확인 및 최종 확정 완료" : "검토 저장 완료") : "임시저장 완료");
+        setStatus(submit ? (isBlueFixCheck && currentVerdict === "pass" ? ui("수정 확인 및 최종 확정 완료") : ui("검토 저장 완료")) : ui("임시저장 완료"));
         return true;
       } catch {
-        if (mounted.current) { setError("저장을 확인하지 못했습니다. 다시 시도해 주세요."); setStatus(""); }
+        if (mounted.current) { setError(ui("저장을 확인하지 못했습니다. 다시 시도해 주세요.")); setStatus(""); }
         return false;
       } finally {
         inFlightSave.current = null;
@@ -1297,8 +1301,8 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         <div className="test-review-title-row">
           <span
             className={`test-review-traffic-dot is-${lightState}`}
-            aria-label={TRAFFIC_LABELS[lightState]}
-            title={TRAFFIC_LABELS[lightState]}
+            aria-label={ui(TRAFFIC_LABELS[lightState])}
+            title={ui(TRAFFIC_LABELS[lightState])}
           />
           <h1>{assignment.title}</h1>
         </div>
@@ -1306,13 +1310,13 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
           <button
             type="button"
             className="test-review-key-chip"
-            title="클릭하여 문항 파일명 복사"
+            title={ui("클릭하여 문항 파일명 복사")}
             onClick={() => void copyProblemKey()}
           >
             <code>{assignment.problem_key}</code>
-            <span>{copiedKey ? "복사됨" : "복사"}</span>
+            <span>{copiedKey ? ui("복사됨") : ui("복사")}</span>
           </button>
-          <span>{assignment.batch}{assignment.original_review_id ? " · 재검토" : ""} · {TRAFFIC_LABELS[lightState]}</span>
+          <span>{assignment.batch}{assignment.original_review_id ? ui(" · 재검토") : ""} · {ui(TRAFFIC_LABELS[lightState])}</span>
         </p>
       </div>
       <div className="test-review-actions">
@@ -1322,39 +1326,55 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
           aria-pressed={showAnswerGuide}
           onClick={() => setShowAnswerGuide((open) => !open)}
         >
-          {showAnswerGuide ? "정답 숨기기" : "정답 보기"}
+          {showAnswerGuide ? ui("정답 숨기기") : ui("정답 보기")}
         </button>
-        <button type="button" className="student-btn" disabled={submitting} onClick={() => void back()}>검토 목록</button>
+        <button type="button" className="student-btn" disabled={submitting} onClick={() => void back()}>{ui("검토 목록")}</button>
       </div>
     </div>
     {readOnly && (
-      <section className="test-review-card test-review-approved-banner" aria-label="최종 확정 읽기 전용 안내">
-        <strong>최종 확정 완료 (읽기 전용)</strong>
-        <p>최종 확정된 문항입니다. 문제와 기존 검토 기록을 확인할 수 있으며 수정은 할 수 없습니다.</p>
+      <section className="test-review-card test-review-approved-banner" aria-label={ui("최종 확정 읽기 전용 안내")}>
+        <strong>{ui("최종 확정 완료 (읽기 전용)")}</strong>
+        <p>{ui("최종 확정된 문항입니다. 문제와 기존 검토 기록을 확인할 수 있으며 수정은 할 수 없습니다.")}</p>
       </section>
     )}
     {isBlueFixCheck && (
-      <section className="test-review-card test-review-fix-banner" aria-label="수정 완료 확인 안내">
-        <strong>파란색 · 수정 완료 확인 대상</strong>
-        <p>에디터에서 수정이 완료된 문항입니다. 문제를 확인한 뒤 <strong>합격</strong>을 저장하면 문항이 <strong>최종 확정</strong>됩니다. 추가 수정이 필요하면 불량 또는 개선 필요로 저장해 주세요.</p>
-        {collab?.workflow_note && <small>수정 메모: {collab.workflow_note}</small>}
+      <section className="test-review-card test-review-fix-banner" aria-label={ui("수정 완료 확인 안내")}>
+        <strong>{ui("파란색 · 수정 완료 확인 대상")}</strong>
+        <p>{ui("에디터에서 수정이 완료된 문항입니다. 문제를 확인한 뒤 ")}<strong>{ui("합격")}</strong>{ui("을 저장하면 문항이 ")}<strong>{ui("최종 확정")}</strong>{ui("됩니다. 추가 수정이 필요하면 불량 또는 개선 필요로 저장해 주세요.")}</p>
+        {collab?.workflow_note && <small>{ui("수정 메모: ")}{collab.workflow_note}</small>}
       </section>
     )}
+    {counterpart && available && problemState === "loaded" && <LanguageComparison locale={locale}
+      comparisonKey={`review.${userId}.${assignment.problem_key}`}
+      load={async () => {
+        const otherApi = new StaticStudentApiClient({
+          key: counterpart.problem_key, language: counterpart.language, version: counterpart.version, buildId,
+          onLoad: () => {},
+          getAccessToken: import.meta.env.VITE_REVIEW_PROTECTED_DETAILS === "true"
+            ? async () => (await client.auth.getSession()).data.session?.access_token ?? null : undefined,
+        });
+        const current = loaded.current;
+        if (!current) throw new Error("Missing current item");
+        const other = await otherApi.getStudentProblem(counterpart.static_id);
+        return assignment.language === "ko" ? [{...current, revision: assignment.version}, other]
+          : [{...other, revision: counterpart.version}, current];
+      }} />}
+    {!counterpart && <small>{locale === "ko" ? "비교 가능한 번역 쌍 없음" : "Немає доступної пари для порівняння"}</small>}
     {item && item.version === assignment.version && (
       <div ref={problemStageRef} className="test-review-problem-stage">
         <PracticeLearningScreen api={api} review
-          locale={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
+          locale={locale} problemLanguage={assignment.language === "uk" ? "uk" : "ko"} onBack={() => void back()}
           initialContext={{ problemId: item.static_id, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
             classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 0 }} />
       </div>
     )}
-    {!available && <p role="alert">배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.</p>}
-    {problemState === "access" && <p role="alert">이 문항의 검토 권한을 확인하지 못했습니다. 로그인 상태와 문항 배정을 확인해 주세요.</p>}
+    {!available && <p role="alert">{ui("배정과 테스트 화면의 버전이 다릅니다. 목록을 새로 불러오거나 관리자에게 문의해 주세요.")}</p>}
+    {problemState === "access" && <p role="alert">{ui("이 문항의 검토 권한을 확인하지 못했습니다. 로그인 상태와 문항 배정을 확인해 주세요.")}</p>}
     {showAnswerGuide && answerGuide.entries.length > 0 && (
-      <section className="test-review-card test-review-answer-guide" aria-label="검토용 정답 가이드">
+      <section className="test-review-card test-review-answer-guide" aria-label={ui("검토용 정답 가이드")}>
         <div className="test-review-batch-head">
-          <h2>정답 가이드</h2>
-          {answerGuide.orderInsensitive && <span className="test-review-progress-pill">순서 무관</span>}
+          <h2>{ui("정답 가이드")}</h2>
+          {answerGuide.orderInsensitive && <span className="test-review-progress-pill">{ui("순서 무관")}</span>}
         </div>
         <ul className="test-review-answer-list">
           {answerGuide.entries.map((entry, idx) => (
@@ -1369,9 +1389,9 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         </ul>
       </section>
     )}
-    <RocketBackToTop label="맨 위로" />
-    <section className="test-review-card test-review-assessment" aria-label="문항 평가">
-      <h2>문항 평가 {verdict && `· ${verdicts[verdict]}`}{readOnly ? " (읽기 전용)" : isRevising ? " · 수정 모드" : ""}</h2>
+    <RocketBackToTop label={ui("맨 위로")} />
+    <section className="test-review-card test-review-assessment" aria-label={ui("문항 평가")}>
+      <h2>{ui("문항 평가 ")}{verdict && `· ${ui(verdicts[verdict])}`}{readOnly ? ui(" (읽기 전용)") : isRevising ? ui(" · 수정 모드") : ""}</h2>
       <form className="ux u295" onSubmit={(event) => {
         event.preventDefault();
         if (!readOnly && !advancePending && verdictRef.current) {
@@ -1381,17 +1401,17 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         }
       }}>
         <fieldset>
-          <legend>문항 판정</legend>
+          <legend>{ui("문항 판정")}</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
             <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict || advancePending} onChange={() => {
               updateDraft(value as Verdict, noteRef.current);
-            }} /><span className="test-review-dot" aria-hidden="true" />{label}
+            }} /><span className="test-review-dot" aria-hidden="true" />{ui(label)}
           </label>)}</div>
           <div className="test-review-screenshots">
             <div className="test-review-screenshots-head">
               <div>
-                <strong>화면 스크린샷 ({screenshots.length}/{MAX_REVIEW_SCREENSHOTS})</strong>
-                <small>{readOnly ? "최종 확정된 문항의 스크린샷은 자동 정리됩니다." : "문제지문·캔버스·답안 영역만 현재 기기 크기 정보와 함께 자동 저장됩니다."}</small>
+                <strong>{ui("화면 스크린샷 (")}{screenshots.length}/{MAX_REVIEW_SCREENSHOTS})</strong>
+                <small>{readOnly ? ui("최종 확정된 문항의 스크린샷은 자동 정리됩니다.") : ui("문제지문·캔버스·답안 영역만 현재 기기 크기 정보와 함께 자동 저장됩니다.")}</small>
               </div>
               {!readOnly && (
                 <button
@@ -1400,7 +1420,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
                   disabled={capturing || submitting || conflict || problemState !== "loaded" || screenshots.length >= MAX_REVIEW_SCREENSHOTS}
                   onClick={() => void handleCaptureScreenshot()}
                 >
-                  {capturing ? "캡처 중…" : "📷 현재 화면 캡처"}
+                  {capturing ? ui("캡처 중…") : ui("📷 현재 화면 캡처")}
                 </button>
               )}
             </div>
@@ -1418,7 +1438,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
                       {shot.previewUrl ? (
                         <img src={shot.previewUrl} alt={`${layoutTypeLabel(shot.layout_type)} 캡처`} />
                       ) : (
-                        <span className="test-review-screenshot-placeholder">이미지 불러오는 중</span>
+                        <span className="test-review-screenshot-placeholder">{ui("이미지 불러오는 중")}</span>
                       )}
                     </button>
                     <div className="test-review-screenshot-meta">
@@ -1432,7 +1452,7 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
                           disabled={deletingScreenshotId === shot.id || submitting || conflict}
                           onClick={() => void handleDeleteScreenshot(shot.id)}
                         >
-                          {deletingScreenshotId === shot.id ? "삭제 중" : "삭제"}
+                          {deletingScreenshotId === shot.id ? ui("삭제 중") : ui("삭제")}
                         </button>
                       )}
                     </div>
@@ -1441,9 +1461,9 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
               </ul>
             )}
           </div>
-          <label className="test-review-note">검토 메모 {!readOnly && verdict && verdict !== "pass" ? "(필수)" : ""}
+          <label className="test-review-note">{ui("검토 메모 ")}{!readOnly && verdict && verdict !== "pass" ? ui("(필수)") : ""}
             <textarea value={note} maxLength={4000} rows={4} readOnly={readOnly || submitting || conflict}
-              placeholder={readOnly ? "작성된 내 검토 메모가 없습니다." : "어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."}
+              placeholder={readOnly ? ui("작성된 내 검토 메모가 없습니다.") : ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
               onChange={(event) => { if (!readOnly) updateDraft(verdictRef.current, event.target.value); }} />
           </label>
         </fieldset>
@@ -1451,9 +1471,9 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         {error && <p role="alert">{error}</p>}
         {!readOnly && (
           <div className="test-review-actions">
-            <ProgressButton type="button" className="student-btn" busy={draftSaving} done={status === "임시저장 완료"} busyLabel="임시저장 중…" doneLabel="임시저장 완료" disabled={!dirty || submitting || conflict || advancePending} onClick={() => void runSave(false)}>임시저장</ProgressButton>
+            <ProgressButton type="button" className="student-btn" busy={draftSaving} done={status === "임시저장 완료"} busyLabel={ui("임시저장 중…")} doneLabel={ui("임시저장 완료")} disabled={!dirty || submitting || conflict || advancePending} onClick={() => void runSave(false)}>{ui("임시저장")}</ProgressButton>
             <ProgressButton className="student-btn primary" disabled={!canSubmit || submitting || conflict || advancePending}
-            busy={submitting} done={advancePending} busyLabel="저장 중…" doneLabel="검토 저장 완료">{isRevising ? "수정 저장" : isBlueFixCheck && verdict === "pass" ? "수정 확인 · 확정 저장" : "저장 후 다음"}</ProgressButton>
+            busy={submitting} done={advancePending} busyLabel={ui("저장 중…")} doneLabel={ui("검토 저장 완료")}>{isRevising ? ui("수정 저장") : isBlueFixCheck && verdict === "pass" ? ui("수정 확인 · 확정 저장") : ui("저장 후 다음")}</ProgressButton>
           </div>
         )}
       </form>
@@ -1463,17 +1483,17 @@ function ReviewProblem({ client, userId, assignment, item, collab, buildId, read
         className="test-review-lightbox"
         role="dialog"
         aria-modal="true"
-        aria-label="스크린샷 크게 보기"
+        aria-label={ui("스크린샷 크게 보기")}
         onClick={() => setLightboxShot(null)}
       >
         <div className="test-review-lightbox-dialog" onClick={(event) => event.stopPropagation()}>
           <div className="test-review-lightbox-head">
             <span className={`test-review-layout-badge is-${lightboxShot.layout_type}`}>
-              {layoutTypeLabel(lightboxShot.layout_type)} · 문제영역 {lightboxShot.container_width}px · 화면 {lightboxShot.viewport_width}×{lightboxShot.viewport_height}
+              {layoutTypeLabel(lightboxShot.layout_type)}{ui(" · 문제영역 ")}{lightboxShot.container_width}{ui("px · 화면 ")}{lightboxShot.viewport_width}×{lightboxShot.viewport_height}
             </span>
-            <button type="button" className="student-btn" onClick={() => setLightboxShot(null)}>닫기</button>
+            <button type="button" className="student-btn" onClick={() => setLightboxShot(null)}>{ui("닫기")}</button>
           </div>
-          <img src={lightboxShot.previewUrl} alt="첨부된 문제 화면 스크린샷" />
+          <img src={lightboxShot.previewUrl} alt={ui("첨부된 문제 화면 스크린샷")} />
         </div>
       </div>
     )}

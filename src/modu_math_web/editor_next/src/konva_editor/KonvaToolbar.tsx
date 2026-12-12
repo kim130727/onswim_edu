@@ -1,3 +1,4 @@
+import { useUi } from "../editorLanguage";
 import { ProgressButton } from "@modu/student-renderer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EditorToolMode } from "./editor_ux/FloatingToolbar";
@@ -419,6 +420,7 @@ export function ToolbarIcon({ name }: { name: ToolName }) {
 }
 
 export function KonvaToolbar(props: KonvaToolbarProps) {
+  const ui = useUi();
   const [topPopover, setTopPopover] = useState<"snap" | "shortcuts" | null>(null);
   const topPopoverRef = useRef<HTMLDivElement | null>(null);
   const activeToolKey = props.drawingPreset ?? props.toolMode ?? "select";
@@ -445,41 +447,39 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
 
   return (
     <div className="mvp-toolbar editor-toolbox">
-      <nav className="editor-compact-bar" aria-label="모바일 편집 도구">
+      <nav className="editor-compact-bar" aria-label={ui("모바일 편집 도구")}>
         {!props.reviewAdminMode && <button type="button" aria-expanded={props.compactPanel === "explorer"}
-          onClick={() => props.onCompactPanelChange(props.compactPanel === "explorer" ? null : "explorer")}>문제 탐색</button>}
+          onClick={() => props.onCompactPanelChange(props.compactPanel === "explorer" ? null : "explorer")}>{ui("문제 탐색")}</button>}
         {!props.studentPreviewMode && !props.reviewAdminMode && <>
           <button type="button" aria-expanded={props.compactPanel === "tools"} aria-controls="editor-insert-tools"
-            onClick={() => props.onCompactPanelChange(props.compactPanel === "tools" ? null : "tools")}>편집</button>
+            onClick={() => props.onCompactPanelChange(props.compactPanel === "tools" ? null : "tools")}>{ui("편집")}</button>
           <button type="button" aria-expanded={props.compactPanel === "properties"}
             onClick={() => props.onCompactPanelChange(props.compactPanel === "properties" ? null : "properties")}>
-            {props.answerReviewMode ? "검수" : "도구"}
+            {props.answerReviewMode ? ui("검수") : ui("도구")}
           </button>
         </>}
-        <ProgressButton type="button" className="icon-button primary" aria-label={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}
-          task={props.onSaveAndBuild} disabled={props.busy} busyLabel="저장 중…"
-          doneLabel={props.studioDraftOnly ? "초안 저장 완료" : "저장 및 화면 반영 완료"}>{props.studioDraftOnly ? "초안 저장" : "저장"}</ProgressButton>
+        <ProgressButton type="button" className="icon-button primary" aria-label={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}
+          task={props.onSaveAndBuild} disabled={props.busy} busyLabel={ui("저장 중…")}
+          doneLabel={props.studioDraftOnly ? ui("초안 저장 완료") : ui("저장 및 화면 반영 완료")}>{props.studioDraftOnly ? ui("초안 저장") : ui("저장")}</ProgressButton>
         <button type="button" aria-expanded={props.compactPanel === "more"} aria-controls="editor-workspace-actions"
-          onClick={() => props.onCompactPanelChange(props.compactPanel === "more" ? null : "more")}>더보기</button>
+          onClick={() => props.onCompactPanelChange(props.compactPanel === "more" ? null : "more")}>{ui("더보기")}</button>
       </nav>
       <header id="editor-workspace-actions" className="editor-action-row editor-workspace-header">
       {props.workspaceHeader}
-      {!props.studioDraftOnly && <button type="button" className="new-file-button" title="새파일" aria-label="새파일" onClick={props.onNewFile}>
+      {!props.studioDraftOnly && <button type="button" className="new-file-button" title={ui("새파일")} aria-label={ui("새파일")} onClick={props.onNewFile}>
         <ToolbarIcon name="newFile" />
-        <span>새파일</span>
+        <span>{ui("새파일")}</span>
       </button>}
       <a
         className="editor-teacher-link"
         href="/teacher/"
-        title="교사 학습관리로 이동"
+        title={ui("교사 학습관리로 이동")}
         data-testid="editor-teacher-link"
-      >
-        교사 학습관리
-      </a>
-      <div className="answer-review-toggle" role="group" aria-label="작업 모드">
+      >{ui("교사 학습관리")}</a>
+      <div className="answer-review-toggle" role="group" aria-label={ui("작업 모드")}>
         <button
           type="button"
-          title="도형·글자·정답 편집"
+          title={ui("도형·글자·정답 편집")}
           className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active" : ""}
           aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
           onClick={() => {
@@ -488,12 +488,10 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             props.onStudentPreviewModeChange(false);
             props.onAnswerReviewModeChange(false);
           }}
-        >
-          문제 편집
-        </button>
+        >{ui("문제 편집")}</button>
         <button
           type="button"
-          title="캔버스 정답 표시 및 채점·다국어 검수"
+          title={ui("캔버스 정답 표시 및 채점·다국어 검수")}
           className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active review" : ""}
           aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
           onClick={() => {
@@ -502,15 +500,13 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             props.onStudentPreviewModeChange(false);
             props.onAnswerReviewModeChange(true);
           }}
-        >
-          정답 검수
-        </button>
+        >{ui("정답 검수")}</button>
         <ProgressButton
           type="button"
-          title="실제 학생 앱 화면에서 풀어보기"
+          title={ui("실제 학생 앱 화면에서 풀어보기")}
           busy={props.studentPreviewSaving}
-          busyLabel="저장하고 화면 반영하는 중…"
-          doneLabel="화면 반영 완료"
+          busyLabel={ui("저장하고 화면 반영하는 중…")}
+          doneLabel={ui("화면 반영 완료")}
           className={props.studentPreviewMode && !props.reviewAdminMode ? "active preview" : ""}
           aria-pressed={props.studentPreviewMode && !props.reviewAdminMode}
           disabled={props.studentPreviewDisabled}
@@ -525,16 +521,14 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         {props.onReviewAdminModeChange && (
           <button
             type="button"
-            title="검토자 초대 및 문항 일괄 배정"
+            title={ui("검토자 초대 및 문항 일괄 배정")}
             className={props.reviewAdminMode ? "active review" : ""}
             aria-pressed={Boolean(props.reviewAdminMode)}
             onClick={() => {
               props.onCompactPanelChange(null);
               props.onReviewAdminModeChange?.(true);
             }}
-          >
-            검토 관리
-          </button>
+          >{ui("검토 관리")}</button>
         )}
       </div>
       <span className="toolbar-spacer" />
@@ -543,30 +537,26 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         <button
           type="button"
           className="editor-history-btn"
-          title="되돌리기 (Ctrl+Z · 이전 편집 또는 이전 저장 버전)"
+          title={ui("되돌리기 (Ctrl+Z · 이전 편집 또는 이전 저장 버전)")}
           disabled={props.busy || !props.canUndo}
           onClick={props.onUndo}
           style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }}
-        >
-          ↶ 되돌리기
-        </button>
+        >{ui("↶ 되돌리기")}</button>
       )}
       {props.onRedo && (
         <button
           type="button"
           className="editor-history-btn"
-          title="다시실행 (Ctrl+Y · 다음 편집 또는 다음 저장 버전)"
+          title={ui("다시실행 (Ctrl+Y · 다음 편집 또는 다음 저장 버전)")}
           disabled={props.busy || !props.canRedo}
           onClick={props.onRedo}
           style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }}
-        >
-          ↷ 다시실행
-        </button>
+        >{ui("↷ 다시실행")}</button>
       )}
       {props.revisions && props.revisions.length > 1 && props.currentRevision != null && props.onSelectRevision && (
         <select
-          aria-label="저장 버전 선택"
-          title="저장된 버전(원본 v1 + 최근 5개)으로 전환"
+          aria-label={ui("저장 버전 선택")}
+          title={ui("저장된 버전(원본 v1 + 최근 5개)으로 전환")}
           disabled={props.busy}
           value={props.currentRevision}
           onChange={(event) => props.onSelectRevision?.(Number(event.target.value))}
@@ -583,15 +573,15 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         >
           {props.revisions.map((rev) => (
             <option key={rev.revision} value={rev.revision}>
-              {rev.revision === 1 ? "v1 (원본)" : `v${rev.revision}`}
+              {rev.revision === 1 ? ui("v1 (원본)") : `v${rev.revision}`}
             </option>
           ))}
         </select>
       )}
-      <ProgressButton type="button" className="icon-button primary editor-desktop-save" title={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}
-        aria-label={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"} task={props.onSaveAndBuild} disabled={props.busy}
-        busyLabel="저장 중…" doneLabel={props.studioDraftOnly ? "초안 저장 완료" : "저장 및 화면 반영 완료"}>
-        <ToolbarIcon name="saveBuild" /><span>{props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}</span>
+      <ProgressButton type="button" className="icon-button primary editor-desktop-save" title={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}
+        aria-label={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")} task={props.onSaveAndBuild} disabled={props.busy}
+        busyLabel={ui("저장 중…")} doneLabel={props.studioDraftOnly ? ui("초안 저장 완료") : ui("저장 및 화면 반영 완료")}>
+        <ToolbarIcon name="saveBuild" /><span>{props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}</span>
       </ProgressButton>
       {props.inspectorControl}
       </header>
@@ -603,55 +593,55 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           props.onCompactPanelChange(null);
         }
       }}>
-      <div className="editor-tool-content" role="group" aria-label="편집 및 파일 도구">
+      <div className="editor-tool-content" role="group" aria-label={ui("편집 및 파일 도구")}>
       {props.onToolModeChange ? (
-        <div className="editor-vector-tools" role="group" aria-label="선택 및 그리기 도구">
+        <div className="editor-vector-tools" role="group" aria-label={ui("선택 및 그리기 도구")}>
           <button
             type="button"
             className={`icon-button${activeToolKey === "select" ? " is-active" : ""}`}
-            title="선택 도구 (V)"
+            title={ui("선택 도구 (V)")}
             aria-pressed={activeToolKey === "select"}
             onClick={() => props.onToolModeChange?.("select")}
           >
             <DockIcon kind="select" />
-            <span>선택</span>
+            <span>{ui("선택")}</span>
           </button>
           <button
             type="button"
             className={`icon-button${activeToolKey === "pan" ? " is-active" : ""}`}
-            title="화면 이동 (H 또는 Space 누르기)"
+            title={ui("화면 이동 (H 또는 Space 누르기)")}
             aria-pressed={activeToolKey === "pan"}
             onClick={() => props.onToolModeChange?.("pan")}
           >
             <DockIcon kind="pan" />
-            <span>이동</span>
+            <span>{ui("이동")}</span>
           </button>
           <span className="editor-toolbar-sep" aria-hidden="true" />
         </div>
       ) : null}
-      <IconButton label="정답 빈칸 추가" icon="answerSlot" onClick={props.onAddAnswerBlank} />
+      <IconButton label={ui("정답 빈칸 추가")} icon="answerSlot" onClick={props.onAddAnswerBlank} />
       <IconButton
-        label="선택 요소를 정답칸으로"
+        label={ui("선택 요소를 정답칸으로")}
         icon="answerSlot"
         onClick={props.onMarkSelectedAsAnswerSlot}
         disabled={!props.hasAnswerSlotCandidate}
       />
-      <IconButton label="JSON 새로고침" icon="refresh" onClick={props.onRefreshJson} />
-      {!props.studioDraftOnly && <IconButton label="화면 다시 생성" icon="build" onClick={props.onBuild} disabled={props.busy} />}
+      <IconButton label={ui("JSON 새로고침")} icon="refresh" onClick={props.onRefreshJson} />
+      {!props.studioDraftOnly && <IconButton label={ui("화면 다시 생성")} icon="build" onClick={props.onBuild} disabled={props.busy} />}
       </div>
-      <IconButton label="선택 삭제" icon="delete" onClick={props.onDeleteSelected} disabled={!props.hasSelection} />
+      <IconButton label={ui("선택 삭제")} icon="delete" onClick={props.onDeleteSelected} disabled={!props.hasSelection} />
       {props.snapConfig && props.onSnapConfigChange && props.onShowGridChange ? (
         <div className="editor-insert-utils" ref={topPopoverRef}>
           <div className="editor-floating-popover-wrap">
             <button
               type="button"
               className={`icon-button${props.snapConfig.enabled ? " is-active" : ""}`}
-              title="Smart Snap 및 그리드 설정 (Alt 키로 일시 해제)"
+              title={ui("Smart Snap 및 그리드 설정 (Alt 키로 일시 해제)")}
               aria-expanded={topPopover === "snap"}
               onClick={() => setTopPopover((cur) => (cur === "snap" ? null : "snap"))}
             >
               <DockIcon kind="snap" />
-              <span>{props.snapConfig.enabled ? "스냅 ON ▾" : "스냅 OFF ▾"}</span>
+              <span>{props.snapConfig.enabled ? ui("스냅 ON ▾") : ui("스냅 OFF ▾")}</span>
             </button>
             {topPopover === "snap" ? (
               <SnapSettingsMenu
@@ -667,12 +657,12 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             <button
               type="button"
               className={`icon-button${topPopover === "shortcuts" ? " is-active" : ""}`}
-              title="편집 단축키 안내"
-              aria-label="단축키 안내"
+              title={ui("편집 단축키 안내")}
+              aria-label={ui("단축키 안내")}
               aria-expanded={topPopover === "shortcuts"}
               onClick={() => setTopPopover((cur) => (cur === "shortcuts" ? null : "shortcuts"))}
             >
-              <span>단축키</span>
+              <span>{ui("단축키")}</span>
             </button>
             {topPopover === "shortcuts" ? <ShortcutsMenu placement="down" /> : null}
           </div>

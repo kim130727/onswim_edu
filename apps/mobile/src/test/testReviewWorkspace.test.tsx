@@ -7,6 +7,45 @@ vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks(); window.localStorage.clear(); });
 
+it("filters assignments independently of the screen language and keeps the exact review version", async () => {
+  vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
+  vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");
+  const items = ["ko", "uk"].map((language, index) => ({
+    language, problem_key: "paired", static_id: index + 1, version: language + "-v2",
+    title: language === "ko" ? "한국어 문항" : "Завдання", grade: "3", category: "곱셈",
+  }));
+  const assignments = items.map(item => ({ ...item, id: item.static_id, batch: "pilot", verdict: null,
+    opened_at: null, draft_version: 0, draft_note: "", draft_verdict: null }));
+  createClient.mockReturnValue({
+    auth: { onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
+      callback("INITIAL_SESSION", { user: { id: "reviewer" } });
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    } },
+    from: (table: string) => ({ select: () => table === "review_reviewers"
+      ? { eq: () => ({ maybeSingle: async () => ({ data: { display_name: "reviewer" }, error: null }) }) }
+      : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
+    rpc: vi.fn(async () => ({ data: [], error: null })),
+  });
+  const fetch = vi.fn(async (url: string) => {
+    if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "b", items });
+    const item = items[1];
+    return Response.json({ id: 2, problem_id: "paired", language: "uk", prompt: "Обчисліть вираз.",
+      _review_version: item.version, _review_build_id: "b" });
+  });
+  vi.stubGlobal("fetch", fetch);
+  render(<TestReviewWorkspace />);
+  fireEvent.change(await screen.findByLabelText("문항 언어"), { target: { value: "uk" } });
+  expect(screen.queryByText("한국어 문항")).toBeNull();
+  fireEvent.change(screen.getByLabelText("화면 언어"), { target: { value: "uk" } });
+  expect(screen.getByLabelText("Мова завдань")).toHaveValue("uk");
+  fireEvent.click(screen.getByRole("button", { name: "Продовжити перевірку" }));
+  expect(await screen.findByText("Обчисліть вираз.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Порівняти з оригіналом" })).toBeTruthy();
+  expect(fetch.mock.calls.some(([url]) => url.includes("/1.json"))).toBe(false);
+  fireEvent.change(screen.getByLabelText("Мова інтерфейсу"), { target: { value: "ko" } });
+  expect(screen.getByText("Обчисліть вираз.")).toBeTruthy();
+});
+
 it("resumes a saved note and only advances after the versioned submission succeeds", async () => {
   vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
   vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");

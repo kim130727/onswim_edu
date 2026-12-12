@@ -1,3 +1,4 @@
+import { language, useUi } from "./editorLanguage";
 import { EditorKonva } from "./konva_editor/EditorKonva";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,6 +13,7 @@ import { TeacherApi } from "./teacher/api";
 import type { User } from "./teacher/types";
 
 export default function App() {
+  const ui = useUi();
   const rootEl = document.getElementById("root");
   const local = rootEl?.dataset.localEditor === "true";
   const localLoginCsrf = rootEl?.dataset.localLoginCsrf ?? "";
@@ -43,7 +45,7 @@ export default function App() {
       .get<User>("/api/v1/auth/me/")
       .then(async (me) => {
         if (!local) {
-          if (me.role === "student") throw new Error("교사 또는 관리자 계정이 필요합니다.");
+          if (me.role === "student") throw new Error(ui("교사 또는 관리자 계정이 필요합니다."));
           await api.post("/api/v1/auth/editor-session/");
         }
         if (active) {
@@ -57,7 +59,7 @@ export default function App() {
           storeToken("");
           setUser(null);
         } else {
-          setError(err instanceof Error ? err.message : "권한을 확인하지 못했습니다.");
+          setError(err instanceof Error ? err.message : ui("권한을 확인하지 못했습니다."));
         }
       });
     return () => {
@@ -113,9 +115,10 @@ export default function App() {
     </div>
   ) : (
     <main style={{ padding: 40 }}>
-      <h1>온쉼에듀 문제 편집기</h1>
-      <p>{error || "교사 권한을 확인하고 있습니다…"}</p>
-      <a href="/teacher/">교사 관리 화면으로 이동 →</a>
+      <language.Switch />
+      <h1>{ui("온쉼에듀 문제 편집기")}</h1>
+      <p>{ui(error || "교사 권한을 확인하고 있습니다…")}</p>
+      <a href="/teacher/">{ui("교사 관리 화면으로 이동 →")}</a>
     </main>
   );
 }

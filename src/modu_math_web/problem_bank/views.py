@@ -290,7 +290,7 @@ def editor_list(request):
             allowed_sources = sources | {path.removesuffix("/problem.dsl.py") for path in sources}
             allowed_review_keys = reviewable_problem_keys(identity.reviewer_id)
         problems = []
-        equivalents = defaultdict(dict)
+        equivalents = defaultdict(lambda: defaultdict(list))
         for row in repository().editor_catalog():
             editor_id = row["editor_id"]
             if (
@@ -300,8 +300,11 @@ def editor_list(request):
             ):
                 continue
             language, canonical = _language_problem_metadata(editor_id)
+            # The translated file can be flat while the source is nested by unit.
+            # Group only the visible rows and never guess among duplicate IDs.
+            canonical = row["problem_id"] or canonical
             if canonical and language:
-                equivalents[canonical][language] = editor_id
+                equivalents[canonical][language].append(editor_id)
             problems.append({
                 "problem_id": editor_id,
                 "root": "problems",
@@ -311,7 +314,10 @@ def editor_list(request):
                 **{key: bool(row[key]) for key in row.keys() if key.startswith("has_")},
             })
         for problem in problems:
-            problem["equivalent_problem_ids"] = equivalents[problem["canonical_problem_id"]]
+            candidates = equivalents[problem["canonical_problem_id"]]
+            problem["equivalent_problem_ids"] = {
+                lang: ids[0] for lang, ids in candidates.items() if len(ids) == 1
+            } if len(candidates[problem["language"]]) == 1 else {}
         return reply({"problems": problems})
     except Exception as exc:
         return failure(exc)

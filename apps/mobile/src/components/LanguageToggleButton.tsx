@@ -17,7 +17,7 @@ export const LanguageToggleButton: React.FC<LanguageToggleButtonProps> = ({ loca
       title={`${translateStudent(locale, "languageKorean")} / ${translateStudent(locale, "languageUkrainian")}`}
       onClick={() => onChange(nextLocale)}
     >
-      {locale === "ko" ? "🇰🇷 KO" : "🇺🇦 UK"}
+      {locale === "ko" ? "화면 · KO" : "Мова · UK"}
     </button>
   );
 };

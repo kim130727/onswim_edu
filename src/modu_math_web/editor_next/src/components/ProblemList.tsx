@@ -1,5 +1,7 @@
+import { LanguageComparison } from "@modu/student-renderer";
+import { language as screenLanguage, useUi } from "../editorLanguage";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { listProblems, trialMode, type ProblemSummary } from "../api/editorApi";
+import { loadStudentPreview, listProblems, trialMode, type ProblemSummary } from "../api/editorApi";
 import { loadReviewSummary, type ReviewSummary } from "../api/reviewApi";
 import { ReviewTrafficLight } from "../konva_editor/ReviewPanel";
 
@@ -41,6 +43,7 @@ function matchesReviewFilter(review: ReviewSummary | undefined, reviewFilter: st
 
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
   reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview, studioCatalog }: ProblemListProps) {
+  const ui = useUi();
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -157,6 +160,8 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
     });
   };
 
+  const locale = screenLanguage.useLocale();
+  const equivalents = selectedProblem?.equivalent_problem_ids;
   const switchLanguage = (nextLanguage: ProblemLanguage) => {
     if (nextLanguage === language) return;
     const equivalentProblemId = selectedProblem?.equivalent_problem_ids?.[nextLanguage];
@@ -166,13 +171,14 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
 
   return (
     <aside className="problem-list-panel">
-      <div className="panel-title">문제 탐색</div>
+      <div className="panel-title">{ui("문제 탐색")}</div>
       {studioCatalog}
-      <div className="problem-language-toggle" role="tablist" aria-label="Problem language">
+      <div className="problem-language-block">
+      <div className="problem-language-toggle" role="tablist" aria-label={locale === "ko" ? "문항 언어" : "Мова завдань"}>
         {problemLanguages.map((option) => {
           const equivalentProblemId = selectedProblem?.equivalent_problem_ids?.[option];
           const isActive = option === language;
-          const disabled = !isActive && selectedProblem?.language != null && !equivalentProblemId;
+          const missing = !isActive && selectedProblem?.language != null && !equivalentProblemId;
           return (
             <button
               key={option}
@@ -180,8 +186,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
               role="tab"
               aria-selected={isActive}
               className={isActive ? "active" : ""}
-              disabled={disabled}
-              title={disabled ? "이 언어에 같은 문제가 없습니다." : languageLabel(option)}
+              title={missing ? ui("이 언어에 같은 문제가 없습니다.") : languageLabel(option)}
               onClick={() => switchLanguage(option)}
             >
               {languageLabel(option)}
@@ -189,32 +194,36 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           );
         })}
       </div>
+      {equivalents?.ko && equivalents.uk
+        ? <LanguageComparison key={selectedProblemId} locale={locale} comparisonKey={`editor.${equivalents.ko}`}
+            load={() => Promise.all([loadStudentPreview(equivalents.ko), loadStudentPreview(equivalents.uk)])} />
+        : selectedProblem && <small>{locale === "ko" ? "비교 가능한 번역 쌍 없음" : "Немає доступної пари для порівняння"}</small>}
+      </div>
       <div className="problem-search-wrap">
         <input
           className="problem-search-input"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="파일명 또는 폴더 검색"
-          aria-label="파일명 또는 폴더 검색"
+          placeholder={ui("파일명 또는 폴더 검색")}
+          aria-label={ui("파일명 또는 폴더 검색")}
         />
         <div className="problem-count">
-          {filteredProblems.length} / {languageProblems.length}개
-        </div>
+          {filteredProblems.length} / {languageProblems.length}{ui("개")}</div>
       </div>
       {reviews && (
-        <div className="review-filter-chips" role="group" aria-label="검토 신호등 필터">
-          <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>전체 <span className="review-filter-count">{reviewCounts.all}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />불량 <span className="review-filter-count">{reviewCounts.fail}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />개선 <span className="review-filter-count">{reviewCounts.improve}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "fixed" ? " is-active" : ""}`} onClick={() => setReviewFilter("fixed")}><i className="review-filter-dot is-blue" />수정완료 <span className="review-filter-count">{reviewCounts.fixed}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />합격 <span className="review-filter-count">{reviewCounts.pass}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "approved" ? " is-active" : ""}`} onClick={() => setReviewFilter("approved")}><i className="review-filter-dot is-approved" />확정 <span className="review-filter-count">{reviewCounts.approved}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>미검토 <span className="review-filter-count">{reviewCounts.unreviewed}</span></button>
+        <div className="review-filter-chips" role="group" aria-label={ui("검토 신호등 필터")}>
+          <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>{ui("전체 ")}<span className="review-filter-count">{reviewCounts.all}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />{ui("불량 ")}<span className="review-filter-count">{reviewCounts.fail}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />{ui("개선 ")}<span className="review-filter-count">{reviewCounts.improve}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "fixed" ? " is-active" : ""}`} onClick={() => setReviewFilter("fixed")}><i className="review-filter-dot is-blue" />{ui("수정완료 ")}<span className="review-filter-count">{reviewCounts.fixed}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />{ui("합격 ")}<span className="review-filter-count">{reviewCounts.pass}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "approved" ? " is-active" : ""}`} onClick={() => setReviewFilter("approved")}><i className="review-filter-dot is-approved" />{ui("확정 ")}<span className="review-filter-count">{reviewCounts.approved}</span></button>
+          <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>{ui("미검토 ")}<span className="review-filter-count">{reviewCounts.unreviewed}</span></button>
         </div>
       )}
-      {reviewError && <small role="status">검토 현황을 불러오지 못했습니다.</small>}
-      {loading ? <div className="problem-list-status">문제를 불러오는 중…</div> : null}
+      {reviewError && <small role="status">{ui("검토 현황을 불러오지 못했습니다.")}</small>}
+      {loading ? <div className="problem-list-status">{ui("문제를 불러오는 중…")}</div> : null}
       {error ? <div className="problem-list-error">{error}</div> : null}
       <div className="problem-scroll tree-scroll" aria-label="Problem tree">
         {filteredProblems.length ? (
@@ -230,7 +239,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
             onOpenProblemReview={onOpenProblemReview}
           />
         ) : (
-          <div className="problem-empty">검색 결과가 없습니다.</div>
+          <div className="problem-empty">{ui("검색 결과가 없습니다.")}</div>
         )}
       </div>
     </aside>
@@ -258,6 +267,7 @@ function ProblemTree({
   reviews?: Record<string, ReviewSummary>;
   onOpenProblemReview?: (problemId: string) => void;
 }) {
+  const ui = useUi();
   const folders = Array.from(node.folders.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const files = [...node.problems].sort((a, b) => problemFileName(a).localeCompare(problemFileName(b), "ko"));
 
@@ -303,10 +313,10 @@ function ProblemTree({
                   : summary.pass > 0
                     ? "green"
                     : "none";
-        const wfLabel = wf === "approved" ? " · 최종 확정" : wf === "fixed_pending_deploy" ? " · 수정 완료(재배포 대기)" : "";
+        const wfLabel = wf === "approved" ? ui(" · 최종 확정") : wf === "fixed_pending_deploy" ? ui(" · 수정 완료(재배포 대기)") : "";
         const lightTitle = summary
           ? `검토 투표: 불량 ${summary.fail} · 개선 ${summary.improve} · 합격 ${summary.pass}${wfLabel}`
-          : "미검토";
+          : ui("미검토");
         const hasVotes = Boolean(summary && (summary.fail + summary.improve + summary.pass > 0));
         return (
           <li className="problem-tree-item" key={problem.problem_id}>

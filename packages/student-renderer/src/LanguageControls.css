@@ -1,0 +1,19 @@
+.mm-language-select, .mm-compare header {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between;
+}
+.mm-language-select { font: inherit; font-weight: 600; }
+.mm-language-select select, .mm-compare-button {
+  min-height: 48px; max-width: 100%; padding: 8px 12px; font: inherit;
+  color: inherit; background: transparent; border: 1px solid var(--mm-color-primary);
+  border-radius: 12px; cursor: pointer;
+}
+.mm-language-select option { background: Canvas; color: CanvasText; }
+.mm-compare {
+  width: min(96vw, 1560px); max-width: 96vw; max-height: 94dvh; border: 0;
+  border-radius: 16px; padding: 16px; background: var(--mm-color-surface, Canvas);
+  color: var(--mm-color-text-primary, CanvasText); box-sizing: border-box; overflow: auto;
+}
+.mm-compare::backdrop { background: rgb(0 0 0 / 48%); }
+.mm-comparison-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.mm-comparison-columns section { min-width: 0; container-type: inline-size; }
+.mm-comparison-columns h2 { font-size: 1.125rem; color: var(--mm-color-primary); }

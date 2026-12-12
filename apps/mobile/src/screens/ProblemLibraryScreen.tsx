@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { translateStudent, type StudentLocale } from "@modu/student-renderer";
+import { unitTitle, translateStudent, type StudentLocale } from "@modu/student-renderer";
 import { GradeCards } from "../components/GradeLightbox";
 import { UnitLearningRoute } from "../components/UnitLearningRoute";
 import { PracticeGoalCard } from "../components/PracticeGoalCard";
@@ -24,6 +24,7 @@ function gradeFilter(grade: string | null) {
 }
 
 export interface ProblemLibraryScreenProps {
+  problemLanguage?: StudentLocale;
   api: StudentApiClient;
   locale: StudentLocale;
   active: boolean;
@@ -33,6 +34,7 @@ export interface ProblemLibraryScreenProps {
 export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   api,
   locale,
+  problemLanguage = locale,
   active,
   onOpenProblem,
 }) => {
@@ -44,7 +46,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [problems, setProblems] = useState<ProblemListItem[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   const catalogRequest = useRef<symbol | null>(null);
   const lastRevisionRef = useRef<string | null | undefined>(undefined);
   const previouslyActive = useRef(active);
@@ -70,13 +72,13 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     async (targetGrade: number | string | null, targetCategory: string | null) => {
       const request = ++problemRequest.current;
       setLoading(true);
-      setError("");
+      setError(false);
       try {
         const items = new Map<number, ProblemListItem>();
         for (let page = 1; ; page += 1) {
           const res = await api.getProblems({
             scope,
-            language: locale,
+            language: problemLanguage,
             classroom: classroomId,
             grade: targetGrade,
             category: targetCategory,
@@ -90,13 +92,13 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         setProblems([...items.values()]);
       } catch {
         if (request === problemRequest.current) {
-          setError(translateStudent(locale, "problemListLoadFailed"));
+          setError(true);
         }
       } finally {
         if (request === problemRequest.current) setLoading(false);
       }
     },
-    [api, scope, locale, classroomId],
+    [api, scope, classroomId, problemLanguage],
   );
 
   const loadCatalog = useCallback(
@@ -106,18 +108,18 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
       catalogRequest.current = request;
       if (!silent) {
         setLoading(true);
-        setError("");
+        setError(false);
       }
       try {
         const res = await api.getProblemCatalog({
           scope,
-          language: locale,
+          language: problemLanguage,
           classroom: classroomId,
         });
         if (catalogRequest.current === request) setCatalog(res);
       } catch {
         if (!silent && catalogRequest.current === request) {
-          setError(translateStudent(locale, "problemListLoadFailed"));
+          setError(true);
         }
       } finally {
         if (catalogRequest.current === request) {
@@ -126,7 +128,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         }
       }
     },
-    [api, scope, locale, classroomId],
+    [api, scope, classroomId, problemLanguage],
   );
 
   useEffect(() => {
@@ -197,11 +199,11 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   const categoryLabel = (key: string, grade = selectedGrade) => {
     const unit = /^unit:([12]):(\d+):(.*)$/.exec(key);
-    if (!unit) return key.replace(/^unit:other:/, "") || translateStudent(locale, "otherCategory");
+    if (!unit) return unitTitle(key.replace(/^unit:other:/, ""), locale) || translateStudent(locale, "otherCategory");
     const [, semester, number, topic] = unit;
     return locale === "ko"
       ? gradeLabel(grade) + " " + semester + "학기 · " + number + "단원 · " + topic
-      : gradeLabel(grade) + " · " + semester + " семестр · " + number + " · " + topic;
+      : gradeLabel(grade) + " · " + semester + " семестр · " + number + " · " + unitTitle(topic, locale);
   };
 
   const apiGrade = gradeFilter(selectedGrade);
@@ -230,7 +232,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     setSelectedCategory(null);
     setProblems(null);
     setLoading(false);
-    setError("");
+    setError(false);
   };
 
   const resetToGrades = () => {
@@ -239,7 +241,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     setSelectedGrade(null);
     setProblems(null);
     setLoading(false);
-    setError("");
+    setError(false);
   };
 
   const openCategory = (id: string) => {
@@ -340,7 +342,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
       {error && (
         <div className="student-alert error" role="alert">
-          {error}
+          {translateStudent(locale, "problemListLoadFailed")}
           <button type="button" className="student-btn small"
             onClick={() => void (showingUnit ? loadProblems(apiGrade, selectedCategory) : loadCatalog(false))}>
             {translateStudent(locale, "retry")}

@@ -4,6 +4,7 @@ export * from "./types";
 export * from "./mathTokens";
 export * from "./visualAids";
 export * from "./strings";
+export * from "./LanguageControls";
 export * from "./presentation";
 export * from "./slots";
 export * from "./RendererCanvas";

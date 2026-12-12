@@ -1,6 +1,6 @@
 import { RocketBackToTop } from "@modu/student-renderer";
 import React, { useEffect, useMemo, useState } from "react";
-import { translateStudent, type StudentLocale } from "@modu/student-renderer";
+import { LanguageSelect, translateStudent, type StudentLocale } from "@modu/student-renderer";
 import { LanguageToggleButton } from "./components/LanguageToggleButton";
 import { AuthScreen } from "./screens/AuthScreen";
 import { AssignmentsListScreen } from "./screens/AssignmentsListScreen";
@@ -32,6 +32,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
   }, []);
 
   const [locale, setLocale] = useState<StudentLocale>("ko");
+  const [problemLanguage, setProblemLanguage] = useState<StudentLocale>("ko");
   const [restoring, setRestoring] = useState(!isStandalonePreview && !staticMode);
   const [user, setUser] = useState<AuthUser | null>(staticMode ? STATIC_GUEST_USER : null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -41,12 +42,15 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
   const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
-    void getStorageItem(LOCALE_KEY).then((saved) => {
-      if (saved === "ko" || saved === "uk") {
-        setLocale(saved);
-      }
+    void Promise.all([getStorageItem(LOCALE_KEY), getStorageItem("student.problemLanguage")]).then(([saved, language]) => {
+      const initial = saved === "uk" ? "uk" : "ko";
+      setLocale(initial);
+      const selected = language === "uk" || language === "ko" ? language : initial;
+      setProblemLanguage(selected);
+      if (!language) void setStorageItem("student.problemLanguage", selected);
     });
   }, []);
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
 
   const handleLocaleChange = (next: StudentLocale) => {
     setLocale(next);
@@ -164,7 +168,12 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
           <main className="student-main">
             {activeTab === "public" && activeAssignmentId === null && (
               <div hidden={Boolean(practiceCtx)}>
-                <ProblemLibraryScreen api={api} locale={locale} active={!practiceCtx} onOpenProblem={setPracticeCtx} />
+                <LanguageSelect locale={locale} value={problemLanguage} onChange={language => {
+                  setProblemLanguage(language);
+                  void setStorageItem("student.problemLanguage", language);
+                }} />
+                <ProblemLibraryScreen key={problemLanguage} api={api} locale={locale} problemLanguage={problemLanguage}
+                  active={!practiceCtx} onOpenProblem={setPracticeCtx} />
               </div>
             )}
             {practiceCtx ? (
@@ -172,6 +181,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
                 api={api}
                 locale={locale}
                 initialContext={practiceCtx}
+                problemLanguage={problemLanguage}
                 onBack={() => setPracticeCtx(null)}
               />
             ) : activeAssignmentId !== null ? (

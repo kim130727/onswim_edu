@@ -3616,6 +3616,17 @@ input {
   .konva-editor .presentation-with-panel { grid-template-columns: minmax(0, 1fr) 260px; }
 }
 .editor-layout-controls { display: flex; align-items: center; flex-shrink: 0; gap: 4px; }
+.editor-layout-controls:has(.mm-language-select) { flex-wrap: wrap; max-width: 100%; }
+.editor-layout-controls .mm-language-select { font-size: 0.875rem; }
+.problem-language-block > :is(.mm-compare-button, small) {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 8px 16px 0;
+  box-sizing: border-box;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.problem-language-block > small { color: var(--mm-color-text-secondary); }
 .editor-layout-controls button { padding: 6px 9px; border: 1px solid #e2e7ef; border-radius: 6px; background: #fff; color: #64748b; font-size: 11px; cursor: pointer; }
 .editor-layout-controls button[aria-pressed="true"] { background: var(--mm-color-primary-soft); color: var(--mm-color-primary-hover); border-color: var(--mm-color-border-focus); }
 .editor-layout-controls button:disabled { opacity: .45; cursor: default; }

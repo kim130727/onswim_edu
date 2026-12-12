@@ -26,6 +26,7 @@ body,
 }
 
 .student-topbar {
+  flex-wrap: wrap;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -55,6 +56,7 @@ body,
 }
 
 .student-topbar-right {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--mm-p-space-2);

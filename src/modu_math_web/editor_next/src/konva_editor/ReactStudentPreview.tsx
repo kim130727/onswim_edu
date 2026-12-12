@@ -1,3 +1,4 @@
+import { language, useUi } from "../editorLanguage";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   buildGradingResult,
@@ -258,6 +259,7 @@ export function ReactStudentPreview({
   onReviewChange?: (updatedSummary?: ReviewSummary) => void;
   onClose: () => void;
 }) {
+  const ui = useUi();
   const [problem, setProblem] = useState<StudentProblemContent | null>(null);
   const [loadingProblem, setLoadingProblem] = useState(true);
   const [error, setError] = useState("");
@@ -320,18 +322,18 @@ export function ReactStudentPreview({
           : action === "approve"
             ? deletedCount > 0
               ? `문항을 최종 확정(검토 마감)했고, 첨부 스크린샷 ${deletedCount}장을 자동 삭제했습니다.`
-              : "문항을 최종 확정(검토 마감)했습니다."
+              : ui("문항을 최종 확정(검토 마감)했습니다.")
             : action === "reopen_unreviewed"
               ? "최종 확정을 해제하고 미진행(회색) 상태로 변경했습니다."
               : action === "reopen_improve"
                 ? "최종 확정을 해제하고 개선 필요(노란색) 상태로 변경했습니다."
-                : "검토 진행중 상태로 되돌렸습니다.",
+                : ui("검토 진행중 상태로 되돌렸습니다."),
       );
       onReviewChange?.(result.summary);
     } catch (reason) {
       if (reason instanceof EditorRequestError) {
         if (reason.status === 401) {
-          setReviewError("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요.");
+          setReviewError(ui("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요."));
         } else {
           setReviewError(reason.message.replace(/^HTTP \d+: /, ""));
         }
@@ -365,18 +367,18 @@ export function ReactStudentPreview({
       if (hasUnsavedChanges && onSaveAndBuild) {
         savedAndBuilt = await onSaveAndBuild();
         if (!savedAndBuilt) {
-          setReviewError("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다.");
+          setReviewError(ui("편집·정답 저장 및 화면 반영에 실패해 검토를 저장하지 못했습니다."));
           return;
         }
         setAttempt((value) => value + 1);
       }
       const result = await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
-      setReviewStatus(savedAndBuilt ? "저장·화면 반영 및 검토 저장 완료" : "검토 저장 완료");
+      setReviewStatus(savedAndBuilt ? ui("저장·화면 반영 및 검토 저장 완료") : ui("검토 저장 완료"));
       onReviewChange?.(result.summary);
     } catch (reason) {
       if (reason instanceof EditorRequestError) {
         if (reason.status === 401) {
-          setReviewError("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요.");
+          setReviewError(ui("먼저 상단 [검토 관리]에서 관리자·교사 계정으로 로그인해 주세요."));
         } else {
           setReviewError(reason.message.replace(/^HTTP \d+: /, ""));
         }
@@ -435,7 +437,7 @@ export function ReactStudentPreview({
 
   const answerGuide = useMemo(() => buildPreviewAnswerGuide(item, review), [item, review]);
 
-  const locale: StudentLocale = item?.language === "uk" ? "uk" : "ko";
+  const locale: StudentLocale = language.useLocale();
   const isLocked = submitting || grading?.correct === true;
   const canSubmit = Boolean(item && !isLocked && isAnswerComplete(answer, item.fields));
 
@@ -484,33 +486,29 @@ export function ReactStudentPreview({
     <section className="react-student-preview" aria-labelledby="student-preview-title">
       <header className="student-preview-header">
         <div className="student-preview-heading">
-          <strong id="student-preview-title">앱처럼 풀어보기</strong>
+          <strong id="student-preview-title">{ui("앱처럼 풀어보기")}</strong>
           <p>마지막으로 저장하고 화면 반영한 문제입니다. 풀이 기록은 저장하지 않습니다.</p>
         </div>
         <div className="student-preview-actions">
           <PreviewViewportTabs value={viewport} onChange={setViewport} panelId={panelId} />
           {viewport === "mobile" && (
-            <div className="student-preview-orientation" role="group" aria-label="모바일 화면 방향">
-              <button type="button" aria-pressed={orientation === "portrait"} onClick={() => setOrientation("portrait")}>세로</button>
-              <button type="button" aria-pressed={orientation === "landscape"} onClick={() => setOrientation("landscape")}>가로</button>
+            <div className="student-preview-orientation" role="group" aria-label={ui("모바일 화면 방향")}>
+              <button type="button" aria-pressed={orientation === "portrait"} onClick={() => setOrientation("portrait")}>{ui("세로")}</button>
+              <button type="button" aria-pressed={orientation === "landscape"} onClick={() => setOrientation("landscape")}>{ui("가로")}</button>
             </div>
           )}
-          {!error && <span className="student-preview-size" aria-label="현재 미리보기 크기">{frameSize}</span>}
+          {!error && <span className="student-preview-size" aria-label={ui("현재 미리보기 크기")}>{frameSize}</span>}
           {review && (
             <button
               type="button"
               aria-pressed={showAnswerGuide}
               onClick={() => setShowAnswerGuide((v) => !v)}
             >
-              {showAnswerGuide ? "정답 숨기기" : "정답 보기"}
+              {showAnswerGuide ? ui("정답 숨기기") : ui("정답 보기")}
             </button>
           )}
-          <button type="button" disabled={submitting} onClick={() => setAttempt((value) => value + 1)}>
-            새로고침
-          </button>
-          <button type="button" onClick={onClose}>
-            편집으로 돌아가기
-          </button>
+          <button type="button" disabled={submitting} onClick={() => setAttempt((value) => value + 1)}>{ui("새로고침")}</button>
+          <button type="button" onClick={onClose}>{ui("편집으로 돌아가기")}</button>
         </div>
       </header>
       <div className="student-preview-panel" id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${viewport}`}>
@@ -518,9 +516,7 @@ export function ReactStudentPreview({
           {error ? (
             <div className="student-preview-message" role="alert">
               <p>{error}</p>
-              <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-                다시 시도
-              </button>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)}>{ui("다시 시도")}</button>
             </div>
           ) : (
             <form
@@ -528,13 +524,11 @@ export function ReactStudentPreview({
               className={`student-preview-surface viewport-${viewport}${viewport === "mobile" ? ` is-${orientation}` : ""}`}
               data-mm-surface="student"
               data-theme={theme}
-              aria-label="학생 앱 문제풀이 화면"
+              aria-label={ui("학생 앱 문제풀이 화면")}
               onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}
             >
               {loadingProblem || !item ? (
-                <div className="student-preview-loading" role="status">
-                  저장된 문제를 불러오는 중…
-                </div>
+                <div className="student-preview-loading" role="status">{ui("저장된 문제를 불러오는 중…")}</div>
               ) : (
                 <>
                   <div className="student-preview-scroll" ref={previewScroll}>
@@ -584,25 +578,23 @@ export function ReactStudentPreview({
                             setAnswer(null);
                             setGrading(null);
                           }}
-                        >
-                          초기화
-                        </button>
+                        >{ui("초기화")}</button>
                       </div>
                     </div>
                   </div>
-                  <RocketBackToTop key={item.revision} scrollRef={previewScroll} label={locale === "uk" ? "На початок" : "맨 위로"} />
+                  <RocketBackToTop key={item.revision} scrollRef={previewScroll} label={locale === "uk" ? "На початок" : ui("맨 위로")} />
                 </>
               )}
             </form>
           )}
         </div>
-        <aside className="student-preview-right-rail" aria-label="정답 가이드 및 문항 평가">
+        <aside className="student-preview-right-rail" aria-label={ui("정답 가이드 및 문항 평가")}>
           {review && showAnswerGuide && (
-            <section className="student-preview-answer-guide" aria-label="검토용 정답 가이드">
+            <section className="student-preview-answer-guide" aria-label={ui("검토용 정답 가이드")}>
               <div className="student-preview-answer-guide-head">
-                <strong>정답 가이드</strong>
+                <strong>{ui("정답 가이드")}</strong>
                 {review.accept_any_order && (
-                  <span className="student-preview-answer-badge">순서 무관</span>
+                  <span className="student-preview-answer-badge">{ui("순서 무관")}</span>
                 )}
               </div>
               <p className="student-preview-answer-guide-hint">
@@ -617,7 +609,7 @@ export function ReactStudentPreview({
                         className="student-preview-answer-item"
                         disabled={isLocked || entry.fillToken === undefined}
                         onClick={() => applySingleEntry(entry)}
-                        title="클릭하여 이 답 입력"
+                        title={ui("클릭하여 이 답 입력")}
                       >
                         <span className="student-preview-answer-label">{entry.label}</span>
                         <span className="student-preview-answer-value">
@@ -629,7 +621,7 @@ export function ReactStudentPreview({
                   ))}
                 </ul>
               ) : (
-                <p className="student-preview-answer-empty">등록된 정답이 없습니다.</p>
+                <p className="student-preview-answer-empty">{ui("등록된 정답이 없습니다.")}</p>
               )}
               <div className="student-preview-answer-actions">
                 <button
@@ -637,16 +629,14 @@ export function ReactStudentPreview({
                   className="primary student-preview-fill-btn"
                   disabled={isLocked || !answerGuide.canFill}
                   onClick={() => changeAnswer(answerGuide.fillValue)}
-                >
-                  정답 채우기
-                </button>
+                >{ui("정답 채우기")}</button>
               </div>
             </section>
           )}
 
-          <section className="student-preview-review-box" aria-label="문항 평가">
+          <section className="student-preview-review-box" aria-label={ui("문항 평가")}>
             <div className="student-preview-answer-guide-head">
-              <strong>문항 평가 {verdict ? `· ${verdictLabels[verdict]}` : ""}</strong>
+              <strong>{ui("문항 평가 ")}{verdict ? `· ${verdictLabels[verdict]}` : ""}</strong>
               <ReviewTrafficLight summary={reviewSummary} compact />
             </div>
             <ReviewWorkflowControls
@@ -657,7 +647,7 @@ export function ReactStudentPreview({
             />
             <form className="student-preview-review-form ux u295" onSubmit={(event) => { void handleSaveReview(event); }}>
               <fieldset className="student-preview-verdict-fieldset">
-                <legend>문항 판정</legend>
+                <legend>{ui("문항 판정")}</legend>
                 <div className="student-preview-verdicts">
                   {(Object.entries(verdictLabels) as Array<[keyof typeof verdictLabels, string]>).map(([val, label]) => (
                     <label key={val} data-verdict={val} className={verdict === val ? "is-checked" : undefined}>
@@ -679,13 +669,13 @@ export function ReactStudentPreview({
                 </div>
               </fieldset>
               <label className="student-preview-review-note">
-                <span>검토 메모 {verdict && verdict !== "pass" ? "(필수)" : ""}</span>
+                <span>{ui("검토 메모 ")}{verdict && verdict !== "pass" ? ui("(필수)") : ""}</span>
                 <textarea
                   rows={4}
                   maxLength={4000}
                   value={reviewNote}
                   readOnly={reviewBusy}
-                  placeholder="어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요."
+                  placeholder={ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
                   onChange={(event) => {
                     setReviewNote(event.target.value);
                     setReviewStatus("");
@@ -700,8 +690,8 @@ export function ReactStudentPreview({
                   type="submit"
                   className="primary student-preview-fill-btn"
                   disabled={(!canSaveReview && !hasUnsavedChanges) || reviewBusy}
-            busy={reviewBusy} done={reviewStatus.includes("검토 저장 완료") && !reviewError}
-            busyLabel="저장 중…" doneLabel="검토 저장 완료">저장하고 화면 반영</ProgressButton>
+            busy={reviewBusy} done={reviewStatus.includes(ui("검토 저장 완료")) && !reviewError}
+            busyLabel={ui("저장 중…")} doneLabel={ui("검토 저장 완료")}>{ui("저장하고 화면 반영")}</ProgressButton>
               </div>
             </form>
           </section>

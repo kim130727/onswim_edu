@@ -157,6 +157,26 @@ def edit(repo, path):
     return key, artifacts, patches
 
 
+def test_language_pairs_use_visible_bank_identity_across_different_folders(monkeypatch):
+    from django.test import RequestFactory
+    from types import SimpleNamespace
+    from modu_math_web.problem_bank import views
+
+    def row(key):
+        return dict(editor_id=key, source_path="examples/problems/" + key,
+                    language=key.split("/")[0], problem_id="shared")
+
+    rows = [row("ko/unit/source.dsl.py"), row("uk/translated.dsl.py")]
+    monkeypatch.setattr(views, "editor_enabled", lambda *a, **kw: True)
+    monkeypatch.setattr(views, "repository", lambda: SimpleNamespace(editor_catalog=lambda: rows))
+    request = RequestFactory().get("/")
+    def pairs():
+        return json.loads(views.editor_list(request).content)["problems"][0]["equivalent_problem_ids"]
+    assert pairs() == {"ko": rows[0]["editor_id"], "uk": rows[1]["editor_id"]}
+    rows.append(row("uk/other.dsl.py"))
+    assert "uk" not in pairs()
+
+
 def test_trial_editor_list_excludes_problems_missing_from_sqlite(
     trial, settings, monkeypatch, tmp_path
 ):

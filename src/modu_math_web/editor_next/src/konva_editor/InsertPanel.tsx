@@ -1,3 +1,4 @@
+import { useUi } from "../editorLanguage";
 import { useState, type ReactNode } from "react";
 import { ToolbarIcon, type ToolName, type ShapePreset } from "./KonvaToolbar";
 import { aidDefaults, aidNames, type VisualAid } from "@modu/student-renderer";
@@ -304,6 +305,7 @@ function recentTools(): string[] {
 }
 
 export function InsertPanel(props: InsertPanelProps) {
+  const ui = useUi();
   const [recent, setRecent] = useState(recentTools);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(["기본 도형"]);
@@ -311,40 +313,40 @@ export function InsertPanel(props: InsertPanelProps) {
   const [direct, setDirect] = useState(false);
   const search = normalize(query);
   const tools: Item[] = SHAPE_SECTIONS.flatMap(section => section.items.map(({ preset, label }) => ({
-    id: preset, preset, label, group: "기본 도형", keywords: section.title,
+    id: preset, preset, label: ui(label), group: "기본 도형", keywords: section.title,
     preview: <ShapePresetIcon preset={preset} />,
     run: () => preset === "point" || (!direct && ["circle", "rect", "triangle"].includes(preset))
       ? props.onDraw(preset) : props.onInsertShape(preset),
   })));
   const add = (group: string, label: string, icon: ToolName, run: () => void, keywords = "") =>
     tools.push({ group, label, id: icon, run, keywords, preview: <ToolbarIcon name={icon} /> });
-  add("글자·자료", "글자", "text", props.onAddText, "텍스트");
-  add("글자·자료", "수식", "math", props.onAddMath, "계산식");
-  add("글자·자료", "이미지", "image", props.onAddImage, "사진 그림");
-  add("글자·자료", "캐릭터", "avatar", props.onOpenAvatarMaker, "아바타");
-  add("글자·자료", "아이콘", "mathIcon", props.onOpenIconPicker);
-  add("수와 연산", "덧셈·뺄셈", "verticalArithmetic", props.onAddVerticalArithmetic, "세로셈 더하기 빼기");
-  add("수와 연산", "곱셈", "multiplication", props.onAddMultiplication, "세로셈 곱하기");
-  add("수와 연산", "나눗셈", "division", props.onAddDivision, "세로셈 나누기");
-  add("수와 연산", "수 카드", "numberCards", props.onAddNumberCards, "숫자 카드");
-  add("수와 연산", "진분수", "properFraction", props.onAddProperFraction);
-  add("수와 연산", "대분수", "mixedFraction", props.onAddMixedFraction);
-  add("수와 연산", "수직선", "numberLine", props.onAddNumberLine);
-  add("수와 연산", "분수 막대", "fractionBar", props.onAddFractionBar);
-  add("수와 연산", "천 모형", "baseTen1000", props.onAddBaseTenThousand, "수 모형 1000");
-  add("수와 연산", "백 모형", "baseTen100", props.onAddBaseTenHundred, "수 모형 100");
-  add("수와 연산", "십 모형", "baseTen10", props.onAddBaseTenTen, "수 모형 10");
-  add("수와 연산", "일 모형", "baseTen1", props.onAddBaseTenOne, "수 모형 1");
-  add("도형과 작도", "모눈종이", "graphPaper", props.onAddGraphPaper, "격자");
-  add("도형과 작도", "쌓기나무", "widgetVoxel", () => props.onAddInteractiveWidget("voxel_3d"));
-  add("도형과 작도", "입체도형", "widgetSolid", () => props.onAddInteractiveWidget("solid_3d"));
-  add("측정", "각도기", "widgetProtractor", () => props.onAddInteractiveWidget("protractor_2d"));
-  add("규칙·함수", "그래프", "widgetGraph", () => props.onAddInteractiveWidget("graph_2d"), "좌표");
-  add("자료와 가능성", "표", "table", props.onAddTable, "자료 표 표 만들기");
+  add("글자·자료", ui("글자"), "text", props.onAddText, ui("텍스트"));
+  add("글자·자료", ui("수식"), "math", props.onAddMath, ui("계산식"));
+  add("글자·자료", ui("이미지"), "image", props.onAddImage, ui("사진 그림"));
+  add("글자·자료", ui("캐릭터"), "avatar", props.onOpenAvatarMaker, ui("아바타"));
+  add("글자·자료", ui("아이콘"), "mathIcon", props.onOpenIconPicker);
+  add("수와 연산", ui("덧셈·뺄셈"), "verticalArithmetic", props.onAddVerticalArithmetic, ui("세로셈 더하기 빼기"));
+  add("수와 연산", ui("곱셈"), "multiplication", props.onAddMultiplication, ui("세로셈 곱하기"));
+  add("수와 연산", ui("나눗셈"), "division", props.onAddDivision, ui("세로셈 나누기"));
+  add("수와 연산", ui("수 카드"), "numberCards", props.onAddNumberCards, ui("숫자 카드"));
+  add("수와 연산", ui("진분수"), "properFraction", props.onAddProperFraction);
+  add("수와 연산", ui("대분수"), "mixedFraction", props.onAddMixedFraction);
+  add("수와 연산", ui("수직선"), "numberLine", props.onAddNumberLine);
+  add("수와 연산", ui("분수 막대"), "fractionBar", props.onAddFractionBar);
+  add("수와 연산", ui("천 모형"), "baseTen1000", props.onAddBaseTenThousand, ui("수 모형 1000"));
+  add("수와 연산", ui("백 모형"), "baseTen100", props.onAddBaseTenHundred, ui("수 모형 100"));
+  add("수와 연산", ui("십 모형"), "baseTen10", props.onAddBaseTenTen, ui("수 모형 10"));
+  add("수와 연산", ui("일 모형"), "baseTen1", props.onAddBaseTenOne, ui("수 모형 1"));
+  add("도형과 작도", ui("모눈종이"), "graphPaper", props.onAddGraphPaper, ui("격자"));
+  add("도형과 작도", ui("쌓기나무"), "widgetVoxel", () => props.onAddInteractiveWidget("voxel_3d"));
+  add("도형과 작도", ui("입체도형"), "widgetSolid", () => props.onAddInteractiveWidget("solid_3d"));
+  add("측정", ui("각도기"), "widgetProtractor", () => props.onAddInteractiveWidget("protractor_2d"));
+  add("규칙·함수", ui("그래프"), "widgetGraph", () => props.onAddInteractiveWidget("graph_2d"), ui("좌표"));
+  add("자료와 가능성", ui("표"), "table", props.onAddTable, ui("자료 표 표 만들기"));
 
   for (const aid of aidDefaults) {
     const [group, keywords, icon] = aidCards[aid.kind];
-    tools.push({ id: aid.kind, label: aidNames[aid.kind], group, keywords,
+    tools.push({ id: aid.kind, label: ui(aidNames[aid.kind]), group, keywords,
       preview: <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>, run: () => props.onAid(aid) });
   }
 
@@ -364,38 +366,36 @@ export function InsertPanel(props: InsertPanelProps) {
       </button>)}
     </div>
   );
-  const matches = tools.filter(item => [item.group, item.label, item.keywords ?? ""].some(value => normalize(value).includes(search)));
+  const matches = tools.filter(item => [ui(item.group), item.label, item.keywords ?? ""].some(value => normalize(value).includes(search)));
   const shortcuts = recent.flatMap(id => tools.filter(item => item.id === id));
   return (
-    <section hidden={props.hidden} className="insert-library" aria-label="요소 추가">
+    <section hidden={props.hidden} className="insert-library" aria-label={ui("요소 추가")}>
       <div className="insert-search">
-        <input type="search" aria-label="도형 및 교구 검색" placeholder="도형 및 교구 검색" value={query}
+        <input type="search" aria-label={ui("도형 및 교구 검색")} placeholder={ui("도형 및 교구 검색")} value={query}
           onChange={event => setQuery(event.target.value)} />
       </div>
-      {!search && shortcuts.length > 0 && <section aria-label="최근 사용">
-        <h3>최근 사용</h3>{grid(shortcuts)}
+      {!search && shortcuts.length > 0 && <section aria-label={ui("최근 사용")}>
+        <h3>{ui("최근 사용")}</h3>{grid(shortcuts)}
       </section>}
-      {search && !matches.length && <p role="status">일치하는 도구가 없습니다.</p>}
+      {search && !matches.length && <p role="status">{ui("일치하는 도구가 없습니다.")}</p>}
       {groups.map(group => {
         const items = matches.filter(item => item.group === group);
         if (!items.length) return null;
         const open = !!search || expanded.includes(group);
         const shapes = group === "기본 도형";
-        return <section key={group} aria-label={group}>
-          {search ? <h3>{group}</h3> :
+        return <section key={group} aria-label={ui(group)}>
+          {search ? <h3>{ui(group)}</h3> :
             <button type="button" className="insert-heading" aria-expanded={open}
               onClick={() => setExpanded(open ? expanded.filter(name => name !== group) : [...expanded, group])}>
-              {group}<span aria-hidden="true">{open ? "−" : "+"}</span>
+              {ui(group)}<span aria-hidden="true">{open ? "−" : "+"}</span>
             </button>}
           {open && <>
             {shapes && <label className="insert-mode">
-              <input type="checkbox" checked={direct} onChange={event => setDirect(event.target.checked)} />
-              사각형·원·삼각형 바로 삽입
-            </label>}
+              <input type="checkbox" checked={direct} onChange={event => setDirect(event.target.checked)} />{ui("사각형·원·삼각형 바로 삽입")}</label>}
             {shapes && !search ? <>
               {grid(common.flatMap(id => items.filter(item => item.id === id)))}
               <button type="button" className="insert-more" aria-expanded={moreShapes}
-                onClick={() => setMoreShapes(!moreShapes)}>{moreShapes ? "기타 도형 접기" : "도형 더보기"}</button>
+                onClick={() => setMoreShapes(!moreShapes)}>{moreShapes ? ui("기타 도형 접기") : ui("도형 더보기")}</button>
               {moreShapes && grid(items.filter(item => !common.includes(item.id)))}
             </> : grid(items)}
           </>}
