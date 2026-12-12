@@ -1,5 +1,5 @@
 // Lucian UX/UI Prompt #015 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#015
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CanvasDigitInput } from "./CanvasDigitInput";
 import { InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
@@ -110,7 +110,15 @@ function parseSvgTransformToCss(raw: string, scale: number): string | undefined 
   return ops.length > 0 ? ops.join(" ") : undefined;
 }
 
-function CanvasTextBox({ element, scale }: { element: RendererElement; scale: number }) {
+function canvasTextWeight(weight: unknown) {
+  return String(weight ?? 400) === "400" ? "480" : String(weight);
+}
+
+function CanvasTextBox({ element, scale, onFit }: {
+  element: RendererElement;
+  scale: number;
+  onFit?: (element: RendererElement, fit: number) => void;
+}) {
   const textRef = useRef<HTMLSpanElement>(null);
   const [fit, setFit] = useState(1);
   const attributes = asRecord(element.attributes);
@@ -136,7 +144,9 @@ function CanvasTextBox({ element, scale }: { element: RendererElement; scale: nu
       const style = getComputedStyle(span);
       const measuredWidth = Math.max(span.scrollWidth, parseFloat(style.width) || 0);
       const measuredHeight = Math.max(span.scrollHeight, parseFloat(style.height) || 0);
-      setFit(Math.min(1, width / (measuredWidth || width), height / (measuredHeight || height)));
+      const nextFit = Math.min(1, width / (measuredWidth || width), height / (measuredHeight || height));
+      setFit(nextFit);
+      onFit?.(element, nextFit);
     };
     fitText();
     // A fallback font can be replaced after layout. Watch the text itself.
@@ -144,7 +154,7 @@ function CanvasTextBox({ element, scale }: { element: RendererElement; scale: nu
     const observer = new ResizeObserver(fitText);
     observer.observe(span);
     return () => observer.disconnect();
-  }, [fontFamily, fontSize, fontWeight, height, lineHeight, text, width, wrap]);
+  }, [element, onFit, fontFamily, fontSize, fontWeight, height, lineHeight, text, width, wrap]);
 
   const transform = parseSvgTransformToCss(String(attributes.transform ?? ""), scale);
   return (
@@ -172,7 +182,7 @@ function CanvasTextBox({ element, scale }: { element: RendererElement; scale: nu
           maxWidth: wrap ? width : undefined,
           color: String(attributes.fill ?? "#1e293b"),
           fontSize,
-          fontWeight: fontWeight === "400" ? "480" : fontWeight,
+          fontWeight: canvasTextWeight(fontWeight),
           fontFamily,
           fontVariantNumeric: "tabular-nums",
           letterSpacing: "-0.02em",
@@ -413,7 +423,18 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     return [...visible].sort((a, b) => elementRenderPriority(a) - elementRenderPriority(b));
   }, [renderer.elements]);
 
-  const nearbySlotFontSizes = useMemo(() => {
+  // Text boxes can shrink after the browser measures the actual font.
+  const [rowFits, setRowFits] = useState(() => new Map<RendererElement, number>());
+  const recordRowFit = useCallback((element: RendererElement, fit: number) => {
+    setRowFits(previous => {
+      if ((previous.get(element) ?? 1) === fit) return previous;
+      const next = new Map([...previous].filter(([key]) => visibleElements.includes(key)));
+      next.set(element, fit);
+      return next;
+    });
+  }, [visibleElements]);
+
+  const slotTypography = useMemo(() => {
     const labels = visibleElements.flatMap((element) => {
       if ((element.type !== "text" && element.type !== "text_box") ||
         element.interaction?.type === "input" || !element.text?.trim()) return [];
@@ -428,6 +449,10 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         y: box ? (box[1] + box[3]) / 2 : y,
         size,
         numeric: /^[+−-]?\d[\d ,.]*$/.test(element.text.trim()),
+        element,
+        family: sanitizeFontFamily(attributes["font-family"]),
+        weight: readNumber(canvasTextWeight(attributes["font-weight"])),
+        equationNumber: /^=?\s*[+−-]?\d[\d ,.]*$/.test(element.text.trim()),
       }];
     });
     return slots.map((slot) => {
@@ -436,15 +461,26 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       const midY = slot.rect.top + slot.rect.height / 2;
       let best = Infinity;
       let size: number | undefined;
+      let row: (typeof labels)[number] | undefined;
+      let rowDistance = Infinity;
+      const multiDigit = slot.maxLength > 1 && !slot.transform && slot.inputStyle.font_size_mode !== "fixed" &&
+        ["", "integer", "number", "digits"].includes(String(slot.inputStyle._value_type ?? ""));
       for (const label of labels) {
         const distance = Math.hypot(label.x - midX, (label.y - midY) * 1.5) * (label.numeric ? 1 : 2);
+        // A nearby operator can be smaller than the printed number in the same equation.
+        const dx = Math.abs(label.x - midX);
+        if (multiDigit && label.equationNumber && Math.abs(label.y - midY) <= label.size * 0.6 &&
+            dx <= label.size * 8 && dx < rowDistance) {
+          rowDistance = dx;
+          row = label;
+        }
         if (distance >= best) continue;
         best = distance;
         size = label.size;
       }
-      return size;
+      return { size: row ? row.size * (rowFits.get(row.element) ?? 1) : size, row };
     });
-  }, [visibleElements, slots]);
+  }, [visibleElements, slots, rowFits]);
 
   const displaySlotRects = useMemo(() => {
     const artwork = visibleElements.flatMap((element) => {
@@ -454,16 +490,19 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     });
     return slots.map((slot, index) => {
       const rect = slot.rect;
-      const nearbySize = nearbySlotFontSizes[index];
-      if (!isSingleDigitSlot(slot) || !nearbySize || slot.transform || slot.inputStyle.font_size_mode === "fixed") return rect;
+      const typography = slotTypography[index];
+      const nearbySize = typography?.size;
+      if (!nearbySize || (!isSingleDigitSlot(slot) && !typography.row) || slot.transform || slot.inputStyle.font_size_mode === "fixed") return rect;
 
       const fontSize = Math.min(nearbySize, readNumber(slot.inputStyle.max_font_size) ?? nearbySize);
-      const target = Math.ceil(fontSize * 1.16);
+      const target = Math.ceil(fontSize * (typography.row ? 1.4 : 1.16));
+      const offset = typography.row ? typography.row.y - (rect.top + rect.height / 2) : 0;
+      const shift = Math.abs(offset) <= fontSize * 0.12 ? offset : 0;
       const right = rect.left + rect.width;
       const bottom = rect.top + rect.height;
-      let growX = Math.max(0, Math.min((target - rect.width) / 2, rect.left - metrics.originX,
+      let growX = typography.row ? 0 : Math.max(0, Math.min((target - rect.width) / 2, rect.left - metrics.originX,
         metrics.originX + metrics.logicalWidth - right));
-      let growY = Math.max(0, Math.min((target - rect.height) / 2, rect.top - metrics.originY,
+      let growY = Math.max(0, Math.min((target - rect.height) / 2 + Math.abs(shift), rect.top - metrics.originY,
         metrics.originY + metrics.logicalHeight - bottom));
 
       // Adjacent blanks each get half the available gap. Printed content stays in place.
@@ -483,14 +522,16 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         reserve(box.left, box.top, box.left + box.width, box.top + box.height, 2);
       }
       for (const bounds of artwork) reserve(...bounds, 1);
+      const align = growY >= Math.abs(shift) ? shift : 0;
+      growY -= Math.abs(align);
       return {
         left: rect.left - growX,
-        top: rect.top - growY,
+        top: rect.top - growY + align,
         width: rect.width + 2 * growX,
         height: rect.height + 2 * growY,
       };
     });
-  }, [metrics, nearbySlotFontSizes, slots, visibleElements]);
+  }, [metrics, slotTypography, slots, visibleElements]);
 
   const textBoxElements = useMemo(
     () =>
@@ -1330,7 +1371,8 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           </svg>
 
           {textBoxElements.map((element, index) => (
-            <CanvasTextBox key={element.id ?? index} element={element} scale={metrics.scale} />
+            <CanvasTextBox key={element.id ?? index} element={element} scale={metrics.scale}
+              onFit={slotTypography.some(t => t?.row?.element === element) ? recordRowFit : undefined} />
           ))}
 
           {/* Interactive Manipulative Widgets (2D/3D) */}
@@ -1349,7 +1391,8 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             const label = translateStudent(locale, "answer", { number: index + 1 });
             const shownValue = fieldForSlot(slot)?.choices.find((choice) => choice.value === val)?.label ?? val;
             const rect = displaySlotRects[index];
-            const fontSize = computeSlotFontSize({ ...slot, rect }, metrics.scale, [...shownValue].length, nearbySlotFontSizes[index]);
+            const typography = slotTypography[index];
+            const fontSize = computeSlotFontSize({ ...slot, rect }, metrics.scale, [...shownValue].length, typography?.size, Boolean(typography?.row));
             const isDigit = isSingleDigitSlot(slot);
             const inset = slot.operatorOnly ? boundedInputPadding(slot) * metrics.scale : 0;
             const left = rect.left * metrics.scale + inset;
@@ -1397,7 +1440,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
             }
 
             const hAlign = kindForSlot(slot) === "text" ? String(slot.inputStyle.horizontal_align ?? "center") : "center";
-            const fontWeight = readNumber(slot.inputStyle.font_weight) ?? 700;
+            const fontWeight = typography?.row?.weight ?? readNumber(slot.inputStyle.font_weight) ?? 700;
             const position: React.CSSProperties = {
               position: "absolute",
               left,
@@ -1406,7 +1449,8 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
               height,
               fontSize,
               lineHeight: 1,
-              fontFamily: FONT_STACK,
+              fontFamily: typography?.row?.family ?? FONT_STACK,
+              letterSpacing: typography?.row ? "-0.02em" : undefined,
               transform: cssTransform,
               transformOrigin: "top left",
             };

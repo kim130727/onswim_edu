@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import equation15472 from "../../../../tests/fixtures/problems/ko/P3_1_01_00040_15472.renderer.json";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import {
@@ -15,6 +16,32 @@ import {
 } from "@modu/student-renderer";
 
 describe("shared student-renderer", () => {
+  it("matches both three-digit blanks to the printed result in 15472", () => {
+    const blanks = equation15472.elements.filter(element => element.interaction?.type === "input");
+    const item = normalizeProblemContent({
+      presentation: {
+        mode: "canvas_slots",
+        show_canvas: true,
+        canvas_bindings: Object.fromEntries(blanks.map((element, i) => [element.id, i])),
+      },
+      input_schema: { fields: blanks.map(({ id }) => ({ id, type: "number", max_length: 3 })) },
+      renderer_data: equation15472,
+    });
+    const { container } = render(
+      <StudentProblemView item={item} value={["334", "415"]} enabled locale="ko" onChange={() => undefined} />,
+    );
+    const result = container.querySelector<HTMLElement>('[data-canvas-text-box="slot.equation.text"]')!;
+    const scale = Number(result.style.transform.match(/scale\(([^)]+)\)/)?.[1]);
+    for (const index of [0, 1]) {
+      const input = screen.getByTestId(`renderer-input-slot-${index}`);
+      const box = input.parentElement!.style;
+      expect(parseFloat(box.fontSize)).toBeCloseTo(30 * scale);
+      expect(parseFloat(box.height)).toBeGreaterThanOrEqual(39 * scale);
+      expect(parseFloat(box.top) + parseFloat(box.height) / 2).toBeCloseTo((74.64 + 19.5) * scale);
+      expect(input.style.fontWeight).toBe(result.querySelector("span")!.style.fontWeight);
+    }
+  });
+
   it("opens a comparison circle on demand and keeps the authored choice ID", () => {
     const item = normalizeProblemContent({
       presentation: { mode: "choice" },
