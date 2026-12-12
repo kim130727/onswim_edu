@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import uuid4
@@ -98,6 +99,64 @@ def test_hosted_editor_uses_linked_review_scope_for_catalog_and_detail(settings,
     allowed.clear()
     assert api.get(catalog).json()["problems"] == []
     assert api.get(f"{catalog}{problem_id}/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_linked_reviewer_sees_collaborative_summary_and_only_own_history(settings, monkeypatch):
+    from modu_math_web.editor import review_views
+    from modu_math_web.learning.services.review_teacher_auth import linked_teacher
+
+    settings.DEBUG = False
+    subject = uuid4()
+    user = linked_teacher(subject, "reviewer@example.test", "Reviewer")
+    token = Token.objects.create(user=user)
+    monkeypatch.setattr(authentication, "active_reviewer", lambda reviewer_id: reviewer_id == subject)
+    granted, other = "ko/unit/granted.dsl.py", "ko/unit/other.dsl.py"
+    rows = {
+        editor_id: {"editor_id": editor_id, "problem_id": key, "language": "ko"}
+        for editor_id, key in ((granted, "granted"), (other, "other"))
+    }
+    bank = SimpleNamespace(editor_catalog=lambda: rows.values(), get=rows.__getitem__)
+    monkeypatch.setattr(review_views, "linked_review_bank", lambda request: bank)
+
+    class ReviewCursor:
+        def execute(self, sql, params=()):
+            if "join public.review_reviewers reviewer" in sql:
+                assert params == (subject,)
+                self.rows = [{"problem_key": "granted", "language": "ko"}]
+            elif "group by item.problem_key" in sql:
+                self.rows = [{"problem_key": key, "language": "ko", "pass": 2} for key in ("granted", "other")]
+            elif "select * from public.review_build_items" in sql:
+                self.rows = [{"version": "current"}]
+            elif "join public.review_reviewers r" in sql:
+                assert "a.reviewer_id = coalesce" in sql
+                assert params == (True, "granted", "ko", subject)
+                self.rows = [{"id": 1, "reviewer_id": subject, "editor_notes": []}]
+            else:
+                pytest.fail(f"Unexpected review query: {sql}")
+
+        def fetchall(self):
+            return self.rows
+
+        def fetchone(self):
+            return next(iter(self.rows), None)
+
+    monkeypatch.setattr(review_views, "review_store", lambda: nullcontext(ReviewCursor()))
+    monkeypatch.setattr(review_views, "fetch_workflow_states", lambda db: {})
+    monkeypatch.setattr(review_views, "fetch_workflow_state", lambda db, *identity: None)
+    monkeypatch.setattr(review_views, "fetch_review_screenshots", lambda db, ids: {})
+
+    api = APIClient()
+    api.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+    summary = api.get("/api/editor/reviews/summary/")
+    assert summary.status_code == 200 and not summary.data["admin"]
+    assert summary.data["items"] == {granted: {"pass": 2, "workflow_status": "open"}}
+    problem_url = f"/api/editor/reviews/problems/{granted}/"
+    detail = api.get(problem_url)
+    assert detail.status_code == 200 and detail.data["read_only"]
+    assert [row["reviewer_id"] for row in detail.data["records"]] == [subject]
+    assert api.get(f"/api/editor/reviews/problems/{other}/").status_code == 404
+    assert api.post(problem_url, {"action": "approve"}, format="json").status_code == 403
 
 
 @pytest.mark.django_db

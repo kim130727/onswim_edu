@@ -661,9 +661,9 @@ function ReviewHistoryPanel({
     <header className="editor-review-heading">
       <h3>문항 검토 이력</h3>
       <div className="editor-review-actions">
-        <button type="button" disabled={busy || exportingId !== null || !data?.records?.length} onClick={() => void runAiExport()}>
+        {!data?.read_only && <button type="button" disabled={busy || exportingId !== null || !data?.records?.length} onClick={() => void runAiExport()}>
           {exportingId === "all" ? "내보내는 중…" : "AI 수정용 내보내기"}
-        </button>
+        </button>}
         <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>새로고침</button>
       </div>
     </header>
@@ -691,7 +691,7 @@ function ReviewHistoryPanel({
         </details>
       </div>
     )}
-    {data && (
+    {data && !data.read_only && (
       <ReviewWorkflowControls
         status={wfStatus}
         isAdmin={isAdmin}
@@ -699,7 +699,7 @@ function ReviewHistoryPanel({
         onAction={(action) => void saveWorkflow(action)}
       />
     )}
-    {data && (
+    {data && !data.read_only && (
       <form className="editor-review-verdict-form ux u295" onSubmit={(event) => void saveVerdict(event)}>
         <ReviewVerdictPicker value={verdict} disabled={busy} onChange={(value) => {
           setVerdict(value);
@@ -730,8 +730,11 @@ function ReviewHistoryPanel({
     {displayStatus && <p role="status">{displayStatus}</p>}
     {!displayError && !data && <p role="status">검토 기록 불러오는 중…</p>}
     {data && <section className="editor-review-history" aria-label="저장된 검토 기록">
-      <h4>저장된 검토 기록 <span>{data.records.length}건</span></h4>
-      <p className="editor-review-build">{data.published ? `테스트 빌드 ${data.published.build_id} · ${data.ready ? "저장된 문항과 일치" : "저장된 문항과 배포 버전이 다름"}` : "테스트 배포에 포함되지 않은 문항입니다."}</p>
+      <h4>{data.read_only ? "내 검토 기록" : "저장된 검토 기록"} <span>{data.records.length}건</span></h4>
+      <p className="editor-review-build">
+        {data.published ? `테스트 빌드 ${data.published.build_id}` : "테스트 배포에 포함되지 않은 문항입니다."}
+        {data.published && !data.read_only && (data.ready ? " · 저장된 문항과 일치" : " · 저장된 문항과 배포 버전이 다름")}
+      </p>
       {!data.records.length && <p className="editor-review-empty">등록된 검토 기록이 없습니다.</p>}
       {data.records.map((record) => {
         const existing = data.records.find((row) => row.original_review_id === record.id && row.version === data.published?.version);
@@ -817,7 +820,7 @@ function ReviewHistoryPanel({
               ))}
             </div>
           )}
-          {record.submitted_at && (
+          {record.submitted_at && !data.read_only && (
             <div className="editor-review-record-tools">
               {(record.verdict === "improve" || record.verdict === "fail") && editingRecordId !== record.id && (
                 <button
@@ -844,7 +847,7 @@ function ReviewHistoryPanel({
             <small>{note.editor_name} · {dateFormat.format(new Date(note.created_at))}</small>
             <p className="editor-review-note">{note.note}</p>
           </div>)}
-          {record.submitted_at && <details><summary>수정 메모와 재검토</summary>
+          {record.submitted_at && !data.read_only && <details><summary>수정 메모와 재검토</summary>
             <label>수정 메모<textarea rows={3} maxLength={4000} value={notes[record.id] ?? ""}
               onChange={(event) => setNotes((previous) => ({ ...previous, [record.id]: event.target.value }))} /></label>
             <div className="editor-review-actions">

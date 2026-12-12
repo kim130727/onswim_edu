@@ -33,6 +33,7 @@ from modu_math_web.learning.services.authoring_access import source_publication
 from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.learning.services.review_content import review_content_version
 from modu_math_web.learning.services.review_store import LATEST_BUILD, ReviewStoreUnavailable, review_store
+from modu_math_web.learning.services.review_teacher_auth import reviewable_problem_keys
 
 from .services.problems import resolve_problem_paths, validate_problem_id
 
@@ -90,6 +91,14 @@ def author_problem(request, problem_id):
     if not is_admin(request.user) and publication.owner_id != request.user.pk:
         raise PermissionDenied()
     return publication.problem
+
+
+def linked_review_bank(request):
+    from modu_math_web.problem_bank.views import editor_enabled, repository
+
+    if editor_enabled(request, allow_review_teacher=True):
+        return repository()
+    return None
 
 
 def ensure_workflow_state_table(db):
@@ -296,13 +305,23 @@ def ensure_can_review_all_column(db, *, create_missing=True):
 @permission_classes([IsTeacherOrAdmin])
 @with_review_store
 def review_summary(request, *, db):
+    identity = getattr(request.user, "review_teacher_identity", None)
+    admin = is_admin(request.user)
     publications = ProblemPublication.objects.exclude(source_path="").select_related("problem")
-    if not is_admin(request.user):
+    if not admin:
         publications = publications.filter(owner=request.user)
     sources = {(pub.problem.problem_id, pub.problem.language): pub.source_path for pub in publications}
+    if identity:
+        bank = linked_review_bank(request)
+        if bank is not None:
+            allowed = reviewable_problem_keys(identity.reviewer_id, db=db)
+            for row in bank.editor_catalog():
+                key = (row["problem_id"], row["language"])
+                if key in allowed:
+                    sources[key] = row["editor_id"]
     states = fetch_workflow_states(db)
     # Clean up screenshots for problems that were auto-approved by reviewers
-    if not review_read_only():
+    if not identity and not review_read_only():
         purge_approved_screenshots_batch(db, limit=50)
     db.execute(f"""select item.problem_key, item.language,
            count(*) filter (where assignment.verdict = 'fail') as fail,
@@ -321,7 +340,7 @@ def review_summary(request, *, db):
             state = states.get(key_pair)
             row["workflow_status"] = state["status"] if state else "open"
             result[source.removesuffix("/problem.dsl.py")] = row
-    return Response({"items": result, "admin": is_admin(request.user)})
+    return Response({"items": result, "admin": admin})
 
 
 _REVIEWER_ID_CACHE: dict[str, str] = {}
@@ -354,25 +373,47 @@ def _problem_review_summary(db, identity, published):
 @permission_classes([IsTeacherOrAdmin])
 @with_review_store
 def problem_reviews(request, problem_id, *, db):
-    problem = author_problem(request, problem_id)
-    identity = (problem.problem_id, problem.language)
+    linked = getattr(request.user, "review_teacher_identity", None)
+    if linked and request.method != "GET":
+        raise PermissionDenied()
+    bank = linked_review_bank(request) if linked else None
+    if bank is not None:
+        from modu_math_web.problem_bank.views import _safe_resolve_paths
+
+        editor_id, _ = _safe_resolve_paths(problem_id)
+        try:
+            bank_problem = bank.get(editor_id)
+        except FileNotFoundError as exc:
+            raise NotFound() from exc
+        identity = (bank_problem["problem_id"], bank_problem["language"])
+        if identity not in reviewable_problem_keys(linked.reviewer_id, db=db):
+            raise NotFound()
+    else:
+        problem = author_problem(request, problem_id)
+        identity = (problem.problem_id, problem.language)
     db.execute(f"""select * from public.review_build_items where problem_key = %s and language = %s
                    and build_id = ({LATEST_BUILD})""", identity)
     published = db.fetchone()
     if request.method == "GET":
         # Leave the DB copy and the deployed copy visible as distinct states to the editor.
-        version = review_content_version(freeze_images(student_problem(problem), problem), problem.answer) if published else None
+        version = (
+            review_content_version(freeze_images(student_problem(problem), problem), problem.answer)
+            if published and not linked else None
+        )
         db.execute("""select a.id, r.display_name, a.version, a.tested_build_id, a.verdict, a.note,
                    a.submitted_at, a.reviewer_id, a.original_review_id,
-                   coalesce((select json_agg(n order by n.id) from public.review_editor_notes n
-                             where n.review_id = a.id), '[]') as editor_notes
+                   case when %s then '[]'::json else
+                       coalesce((select json_agg(n order by n.id) from public.review_editor_notes n
+                                 where n.review_id = a.id), '[]') end as editor_notes
                    from public.review_assignments a join public.review_reviewers r on r.id = a.reviewer_id
                    where a.problem_key = %s and a.language = %s
+                       and a.reviewer_id = coalesce(%s::uuid, a.reviewer_id)
                        and (a.submitted_at is not null or a.original_review_id is not null)
-                   order by a.submitted_at desc nulls first, a.id desc""", identity)
+                   order by a.submitted_at desc nulls first, a.id desc""",
+                   (bool(linked), *identity, linked.reviewer_id if linked else None))
         records = db.fetchall()
         state = fetch_workflow_state(db, *identity)
-        if state and state.get("status") == "approved" and not review_read_only():
+        if not linked and state and state.get("status") == "approved" and not review_read_only():
             purge_problem_screenshots(db, *identity)
         screenshot_map = fetch_review_screenshots(db, [row["id"] for row in records])
         for row in records:
@@ -380,6 +421,7 @@ def problem_reviews(request, problem_id, *, db):
         return Response({
             "published": published,
             "ready": bool(published and version == published["version"]),
+            "read_only": bool(linked),
             "records": records,
             "workflow_status": state["status"] if state else "open",
             "workflow_updated_by": state["updated_by"] if state else "",
@@ -982,7 +1024,7 @@ def review_screenshot_image(request, screenshot_id: int, *, db):
     if not has_review_screenshots_table(db):
         raise NotFound("스크린샷을 찾을 수 없습니다.")
     db.execute(
-        """select s.id, s.storage_path, s.content_type, a.problem_key, a.language
+        """select s.id, s.storage_path, s.content_type, a.problem_key, a.language, a.reviewer_id
            from public.review_screenshots s
            join public.review_assignments a on a.id = s.review_id
            where s.id = %s""",
@@ -991,7 +1033,12 @@ def review_screenshot_image(request, screenshot_id: int, *, db):
     row = db.fetchone()
     if not row:
         raise NotFound("스크린샷을 찾을 수 없습니다.")
-    if not is_admin(request.user):
+    linked = getattr(request.user, "review_teacher_identity", None)
+    if linked:
+        key = (row["problem_key"], row["language"])
+        if row["reviewer_id"] != linked.reviewer_id or key not in reviewable_problem_keys(linked.reviewer_id, db=db):
+            raise NotFound("스크린샷을 찾을 수 없습니다.")
+    elif not is_admin(request.user):
         has_access = ProblemPublication.objects.filter(
             owner=request.user,
             problem__problem_id=row["problem_key"],

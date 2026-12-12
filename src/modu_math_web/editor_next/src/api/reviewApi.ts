@@ -62,6 +62,7 @@ interface BuildItem {
 export interface ReviewHistory {
   published: BuildItem | null;
   ready: boolean;
+  read_only?: boolean;
   records: ReviewRecord[];
   workflow_status?: ReviewWorkflowStatus;
   workflow_updated_by?: string;
