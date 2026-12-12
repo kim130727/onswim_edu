@@ -46,7 +46,7 @@
     },
     "semantic.metadata.instruction": {
       "source": "",
-      "translation": "도형을 보고 보기 중 맞는 선분을 고르기"
+      "translation": "Розгляньте рисунок і виберіть потрібний відрізок."
     },
     "solvable.answer.answer_key.0": {
       "source": "2. 선분 ㄷㄹ",
@@ -169,6 +169,10 @@
       "translation": "Який відрізок найдовший?"
     },
     "template.title": {
+      "source": "길이가 가장 긴 선분은 어느 것인가요?",
+      "translation": "Який відрізок найдовший?"
+    },
+    "semantic.metadata.question": {
       "source": "길이가 가장 긴 선분은 어느 것인가요?",
       "translation": "Який відрізок найдовший?"
     }

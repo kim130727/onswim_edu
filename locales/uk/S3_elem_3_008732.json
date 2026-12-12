@@ -31,6 +31,26 @@
     "template.title": {
       "source": "사다리를 타고 내려가 도착한 곳이 참이면 ○표, 거짓이면 ×표 하세요.",
       "translation": "Спустіться драбиною: якщо місце прибуття правильне, поставте ○, якщо ні — ×."
+    },
+    "semantic.domain.objects.obj.label1.name": {
+      "source": "가분수",
+      "translation": "Неправильний\nдріб"
+    },
+    "semantic.domain.objects.obj.label2.name": {
+      "source": "가분수",
+      "translation": "Неправильний\nдріб"
+    },
+    "semantic.domain.objects.obj.label3.name": {
+      "source": "진분수",
+      "translation": "Правильний\nдріб"
+    },
+    "semantic.metadata.instruction": {
+      "source": "분수와 분류명의 대응을 보고 판단한다.",
+      "translation": "Перевірте, чи правильно визначено вид кожного дробу."
+    },
+    "semantic.metadata.question": {
+      "source": "사다리를 타고 내려가 도착한 곳이 참이면 ○표, 거짓이면 ×표 하세요.",
+      "translation": "Спустіться драбиною: якщо місце прибуття правильне, поставте ○, якщо ні — ×."
     }
   }
 }

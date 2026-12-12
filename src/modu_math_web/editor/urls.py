@@ -28,6 +28,7 @@ urlpatterns = [
     path("studio/problems/<path:editor_id>/draft-preview/", studio_views.studio_draft_preview),
     path("studio/problems/<path:editor_id>/draft-assets/", studio_views.studio_attach_asset),
     path("studio/problems/<path:editor_id>/translation/", studio_views.studio_translation),
+    path("studio/problems/<path:editor_id>/locale/", studio_views.studio_locale),
     path("studio/problems/<path:editor_id>/assignments/", studio_views.studio_assignments),
     path("studio/problems/<path:editor_id>/assignments/<int:assignment_id>/", studio_views.studio_revoke_assignment),
     path("studio/problems/<path:editor_id>/revisions/", studio_views.studio_revisions),

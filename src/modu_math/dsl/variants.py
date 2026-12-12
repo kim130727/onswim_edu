@@ -225,6 +225,11 @@ def materialized_snapshot(path: Path) -> dict:
         review = review_path(path, info[1])
         if review.is_file():
             result["EDITOR_ANSWER_REVIEW"] = encode(json.loads(review.read_text(encoding="utf-8-sig")))
+        elif "EDITOR_ANSWER_REVIEW" in base and info[1] == "uk":
+            from .localization import localize_grouped_review
+            original = decode(base["EDITOR_ANSWER_REVIEW"])
+            if isinstance(original, dict):
+                result["EDITOR_ANSWER_REVIEW"] = encode(localize_grouped_review(original, entries))
         return result
     data = json.loads(delta_path(path).read_text(encoding="utf-8"))
     return apply_differences(base, data["changes"])

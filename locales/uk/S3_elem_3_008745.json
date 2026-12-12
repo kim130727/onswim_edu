@@ -4,6 +4,14 @@
   "source_language": "ko",
   "target_language": "uk",
   "strings": {
+    "review.groups.group.1.label": {
+      "source": "(1)번 문제",
+      "translation": "Завдання 1"
+    },
+    "review.groups.group.2.label": {
+      "source": "(2)번 문제",
+      "translation": "Завдання 2"
+    },
     "semantic.domain.objects.obj.bottle.ga.label": {
       "source": "가 물병",
       "translation": "Пляшка А"

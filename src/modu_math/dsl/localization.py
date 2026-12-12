@@ -74,6 +74,37 @@ def translation_for(entries, key: str, source: str, *, include_needs_review: boo
     return translation
 
 
+def localize_grouped_review(review, entries):
+    """Translate display labels while retaining the source's correct indices."""
+    from copy import deepcopy
+
+    if review.get("mode") != "grouped_choice":
+        return review
+    labels = {}
+    for key, entry in entries.items():
+        source = entry.get("source")
+        if not source or not key.startswith("semantic.domain.objects.") or not key.endswith(".label"):
+            continue
+        text = translation_for(entries, key, source, include_needs_review=False)
+        if text:
+            labels.setdefault(source, set()).add(text)
+    mapping = {key: next(iter(values)) for key, values in labels.items() if len(values) == 1}
+    updated = deepcopy(review)
+    for group in updated.get("groups", []):
+        key = f"review.groups.{group['id']}.label"
+        if entries.get(key, {}).get("source") == group.get("label"):
+            group["label"] = translation_for(entries, key, group.get("label", ""), include_needs_review=False) or group.get("label", "")
+        choices = [mapping.get(text, text) for text in group["choices"]]
+        if len(set(choices)) < len(set(group["choices"])):
+            raise ValueError("Translation merges distinct choices")
+        group["choices"] = choices
+    for item in updated.get("choices", []):
+        item["text"] = mapping.get(item["text"], item["text"])
+    for item in updated.get("answers", []):
+        item["value"] = mapping.get(item["value"], item["value"])
+    return updated
+
+
 def apply_translations(
     value: Any,
     entries: dict[str, dict[str, str]],

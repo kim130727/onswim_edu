@@ -927,6 +927,20 @@ def studio_edit_lease(request, editor_id):
     }})
 
 
+@api_view(["GET", "PATCH"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_locale(request, editor_id):
+    from modu_math_web.problem_bank.pg_repository import PostgresRepository
+    from modu_math_web.problem_bank.studio_locales import catalog
+
+    _administrator(request)
+    if not settings.STUDIO_HOSTED_WORKFLOW or not editor_id.startswith("uk/"):
+        raise NotFound()
+    repo = _run(PostgresRepository, os.environ.get("PROBLEM_BANK_DATABASE_URL", ""))
+    update = request.data if request.method == "PATCH" else None
+    return Response(_run(catalog, repo, editor_id, _author(request), update))
+
+
 def _translation_state(store, link):
     source = link.source.source_path.removesuffix("/problem.dsl.py")
     translation = link.translation.source_path.removesuffix("/problem.dsl.py")

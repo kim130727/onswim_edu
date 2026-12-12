@@ -83,6 +83,14 @@
     "template.title": {
       "source": "반지름이 1 cm인 원을 그리는 순서",
       "translation": "Послідовність креслення кола радіусом 1 см"
+    },
+    "semantic.metadata.instruction": {
+      "source": "그림의 순서를 바르게 고르기",
+      "translation": "Виберіть правильну послідовність малюнків."
+    },
+    "semantic.metadata.question": {
+      "source": "반지름이 1 cm인 원을 그리는 순서를 바르게 나타낸 것을 고르세요.",
+      "translation": "Виберіть правильну послідовність креслення кола радіусом 1 см."
     }
   }
 }

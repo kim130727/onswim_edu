@@ -155,6 +155,20 @@ function write<T>(url: string, body: object, method = "POST") {
   });
 }
 
+export type LocaleDraft = {
+  version: number;
+  unit: { grade: number; semester: number; number: number; topic: string; label: string };
+  strings: Record<string, { source: string; translation: string }>;
+};
+
+export function loadLocaleDraft(editorId: string) {
+  return requestJson<LocaleDraft>(`${prefix(editorId)}locale/`);
+}
+
+export function saveLocaleDraft(editorId: string, version: number, translations: Record<string, string>) {
+  return write<LocaleDraft>(`${prefix(editorId)}locale/`, { version, translations }, "PATCH");
+}
+
 export function loadStudioDraft(editorId: string, signal?: AbortSignal) {
   return requestJson<StudioDraftState>(`${prefix(editorId)}draft/`, { signal });
 }

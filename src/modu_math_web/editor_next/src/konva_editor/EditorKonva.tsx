@@ -65,6 +65,7 @@ import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
+import { StudioLocalePanel } from "./StudioLocalePanel";
 import { StudioEditLock, useStudioLease } from "./StudioEditLock";
 import { loadStudioCapabilities, saveStudioDraft, type StudioChanges, type StudioDraft } from "../api/studioApi";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
@@ -2264,6 +2265,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               setStudioEditingVersion(null);
             }} readChanges={studioChanges} />
         )}
+        {studioPreview && hostedStudio && activeSidePanel === "review" && studioCapabilities?.can_decide
+          && selectedProblemId.startsWith("uk/") && <StudioLocalePanel key={selectedProblemId} editorId={selectedProblemId} />}
         {studioPreview && !hostedStudio && activeSidePanel === "review" && studioCapabilities?.can_decide
           && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}
         {studioPreview && !hostedStudio && activeSidePanel === "review" && studioCapabilities
