@@ -54,16 +54,16 @@ export function VisualAidDialog({ initial, editing, onApply, onClose }: {
             <label>단위<input value={aid.unit} maxLength={6} onChange={e => setAid({ ...aid, unit: e.target.value })}/></label>
             {toggle("막대 위에 값 표시", aid.showValue, showValue => setAid({ ...aid, showValue }))}
             {aid.entries.map((row, i) => {
-              const update = (next: typeof row) => setAid({ ...aid, entries: aid.entries.map((v, j) => i === j ? next : v) });
+              const update = (next: typeof row) => setAid({ ...aid, axisMax: undefined, entries: aid.entries.map((v, j) => i === j ? next : v) });
               return <div className="aid-row" key={i}>
                 <label>항목 {i + 1}<input required maxLength={6} value={row.label} onChange={e => update({ ...row, label: e.target.value })}/></label>
                 {numberField(`값 ${i + 1}`, row.value, value => update({ ...row, value }))}
                 <button type="button" aria-label={`항목 ${i + 1} 삭제`} disabled={aid.entries.length <= 2}
-                  onClick={() => setAid({ ...aid, entries: aid.entries.filter((_, j) => j !== i) })}>−</button>
+                  onClick={() => setAid({ ...aid, axisMax: undefined, entries: aid.entries.filter((_, j) => j !== i) })}>−</button>
               </div>;
             })}
             <button type="button" disabled={aid.entries.length >= 8}
-              onClick={() => setAid({ ...aid, entries: [...aid.entries, { label: "", value: 0 }] })}>항목 추가</button>
+              onClick={() => setAid({ ...aid, axisMax: undefined, entries: [...aid.entries, { label: "", value: 0 }] })}>항목 추가</button>
           </>}
         </div>
       </div>

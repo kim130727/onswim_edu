@@ -4,7 +4,7 @@ export type VisualAid =
   | { kind: "decimal"; value: number; places: 1 | 2; showValue: boolean }
   | { kind: "ruler"; length: number; millimeters: boolean; segment: number | null }
   | { kind: "clock"; hour: number; minute: number; numbers: boolean }
-  | { kind: "bars"; entries: { label: string; value: number }[]; unit: string; showValue: boolean };
+  | { kind: "bars"; axisMax?: number; entries: { label: string; value: number }[]; unit: string; showValue: boolean };
 
 export const aidNames = { decimal: "소수 시각화", ruler: "자", clock: "시계", bars: "막대그래프" };
 export const aidDefaults: VisualAid[] = [
@@ -52,11 +52,26 @@ function line(x1: number, y1: number, x2: number, y2: number, width = 1, color =
   return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}"/>`;
 }
 
+export function barGeometry(a: Extract<VisualAid, { kind: "bars" }>) {
+  // Keep tick spacing stable while the tallest bar is lowered.
+  const max = Math.max(...a.entries.map(row => row.value), integer(a.axisMax ?? 0, 1, 10000) ? a.axisMax! : 1);
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(n => n * 8 >= max)!;
+  const ticks = Math.max(4, Math.ceil(max / step));
+  const col = Math.max(64, 310 / a.entries.length, ...a.entries.map(row => [...row.label].length * 17 + 12));
+  const width = 76 + col * a.entries.length;
+  const y = (v: number) => 256 - 200 * v / (ticks * step);
+  return { step, ticks, col, width, y };
+}
+
+export const rulerStep = (length: number) => Math.min(70, 480 / length);
+export const decimalCell = (places: 1 | 2) => places === 1 ? 34 : 24;
+export const minuteHandLength = (numbers: boolean) => numbers ? 73 : 101;
+
 function render(a: VisualAid) {
   switch (a.kind) {
     case "decimal": {
       const rows = a.places === 1 ? 1 : 10;
-      const cell = rows === 1 ? 34 : 24;
+      const cell = decimalCell(a.places);
       const width = 10 * cell + 4;
       const height = rows * cell + 4;
       const count = Math.round(a.value * rows * 10);
@@ -65,7 +80,7 @@ function render(a: VisualAid) {
       return { width, height: height + (a.showValue ? 34 : 0), body: cells + (a.showValue ? text(width / 2, height + 26, a.value.toFixed(a.places), 26) : "") };
     }
     case "ruler": {
-      const step = Math.min(70, 480 / a.length);
+      const step = rulerStep(a.length);
       const width = a.length * step + 40;
       const top = a.segment === null ? 4 : 32;
       const subdivisions = a.millimeters ? 10 : 1;
@@ -88,16 +103,11 @@ function render(a: VisualAid) {
       if (a.numbers) body += range(12, i => text(130 + 90 * Math.sin(i * Math.PI / 6), 138 - 90 * Math.cos(i * Math.PI / 6), i || 12, 23));
       const hand = (deg: number, length: number, weight: number, color: string) =>
         `<g transform="rotate(${deg} 130 130)" stroke-linecap="round">${line(130, 130, 130, 130 - length, weight, color)}</g>`;
-      body += hand((a.hour % 12) * 30 + a.minute / 2, 60, 9, ink) + hand(a.minute * 6, a.numbers ? 73 : 101, 5, coral.stroke);
+      body += hand((a.hour % 12) * 30 + a.minute / 2, 60, 9, ink) + hand(a.minute * 6, minuteHandLength(a.numbers), 5, coral.stroke);
       return { width: 260, height: 260, body: body + `<circle cx="130" cy="130" r="7" fill="${ink}"/>` };
     }
     case "bars": {
-      const max = Math.max(...a.entries.map(row => row.value), 1);
-      const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(n => n * 8 >= max)!;
-      const ticks = Math.max(4, Math.ceil(max / step));
-      const col = Math.max(64, 310 / a.entries.length, ...a.entries.map(row => [...row.label].length * 17 + 12));
-      const width = 76 + col * a.entries.length;
-      const y = (v: number) => 256 - 200 * v / (ticks * step);
+      const { step, ticks, col, width, y } = barGeometry(a);
       let body = text(8, 21, a.unit, 16, "start");
       body += range(ticks + 1, i => line(64, y(i * step), width - 12, y(i * step), 1, ONS_MATH_TOKENS.light.gridMajor)
         + text(56, y(i * step) + 6, i * step, 16, "end"));

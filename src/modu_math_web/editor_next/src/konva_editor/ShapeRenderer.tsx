@@ -20,6 +20,7 @@ interface ShapeRendererProps {
   isSelected: boolean;
   activeTableCell?: { row: number; col: number } | null;
   interactive?: boolean;
+  scale?: number;
   nodeRef: (node: Konva.Node | null) => void;
   onSelect: (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
   onDoubleClick?: (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
@@ -88,7 +89,7 @@ function konvaFillProps(fill: string | undefined): {
   return { fill: normalizeFill(fill) };
 }
 
-export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu, onHoverEnter, onHoverLeave }: ShapeRendererProps) {
+export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, activeTableCell, nodeRef, scale = 1, interactive = true, onSelect, onDoubleClick, onDragStart, onDragMove, onDragEnd, onContextMenu, onHoverEnter, onHoverLeave }: ShapeRendererProps) {
   const common = {
     id: shape.id,
     ref: nodeRef,
@@ -121,6 +122,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           width={shape.width}
           height={shape.height}
           {...konvaFillProps(shape.fill)}
+          hitStrokeWidth={Math.max(10 / scale, shape.strokeWidth ?? 1)}
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1}
           dash={dashArray(shape.strokeDasharray)}
@@ -134,6 +136,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           {...common}
           radius={shape.radius}
           {...konvaFillProps(shape.fill)}
+          hitStrokeWidth={Math.max(10 / scale, shape.strokeWidth ?? 1)}
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1}
           dash={dashArray(shape.strokeDasharray)}
@@ -147,7 +150,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}
-          hitStrokeWidth={Math.max(12, (shape.strokeWidth ?? 1.2) + 8)}
+          hitStrokeWidth={Math.max(14 / scale, shape.strokeWidth ?? 1.2)}
           lineCap="round"
           lineJoin="round"
         />
@@ -161,7 +164,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}
-          hitStrokeWidth={Math.max(12, (shape.strokeWidth ?? 1.2) + 8)}
+          hitStrokeWidth={Math.max(14 / scale, shape.strokeWidth ?? 1.2)}
           lineCap="round"
           lineJoin="round"
         />
@@ -172,6 +175,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           {...common}
           data={pathDataForShape(shape)}
           {...konvaFillProps(shape.fill)}
+          hitStrokeWidth={Math.max(10 / scale, shape.strokeWidth ?? 1)}
           stroke={shape.stroke ?? DEFAULT_INK}
           strokeWidth={shape.strokeWidth ?? 1.2}
           dash={dashArray(shape.strokeDasharray)}

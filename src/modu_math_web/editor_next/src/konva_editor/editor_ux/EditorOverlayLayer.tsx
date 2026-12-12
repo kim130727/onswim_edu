@@ -37,6 +37,7 @@ export interface EditorOverlayLayerProps {
   transformHud: TransformHudState | null;
   transformerRef: React.RefObject<Konva.Transformer | null>;
   hasImageSelected: boolean;
+  cornersOnly?: boolean;
   onTransformStart?: () => void;
   onTransform?: () => void;
   onTransformEnd?: () => void;
@@ -70,6 +71,7 @@ export const EditorOverlayLayer = memo(function EditorOverlayLayer({
   transformHud,
   transformerRef,
   hasImageSelected,
+  cornersOnly,
   onTransformStart,
   onTransform,
   onTransformEnd,
@@ -303,6 +305,31 @@ export const EditorOverlayLayer = memo(function EditorOverlayLayer({
         );
       })}
 
+      {/* Refined tldraw-style Transformer */}
+      <Transformer
+        ref={transformerRef}
+        keepRatio={hasImageSelected}
+        enabledAnchors={cornersOnly ? ["top-left", "top-right", "bottom-left", "bottom-right"] : undefined}
+        rotateEnabled
+        ignoreStroke
+        borderStroke="#2F6FED"
+        borderStrokeWidth={1.35}
+        anchorFill="#ffffff"
+        anchorStroke="#2F6FED"
+        anchorStrokeWidth={1.6}
+        anchorSize={10}
+        anchorCornerRadius={5}
+        rotateAnchorOffset={28}
+        rotateAnchorCursor="grab"
+        boundBoxFunc={(oldBox, newBox) => {
+          if (newBox.width < 6 || newBox.height < 6) return oldBox;
+          return newBox;
+        }}
+        onTransformStart={onTransformStart}
+        onTransform={onTransform}
+        onTransformEnd={onTransformEnd}
+      />
+
       {/* Polygon Direct Vertex Handles */}
       {selectedEditablePolygon ? (
         <PolygonVertexHandles
@@ -317,35 +344,11 @@ export const EditorOverlayLayer = memo(function EditorOverlayLayer({
         />
       ) : null}
 
-      {/* Refined tldraw-style Transformer */}
-      <Transformer
-        ref={transformerRef}
-        keepRatio={hasImageSelected}
-        rotateEnabled
-        ignoreStroke
-        borderStroke="#2F6FED"
-        borderStrokeWidth={1.35}
-        anchorFill="#ffffff"
-        anchorStroke="#2F6FED"
-        anchorStrokeWidth={1.6}
-        anchorSize={8.5}
-        anchorCornerRadius={2}
-        rotateAnchorOffset={28}
-        rotateAnchorCursor="grab"
-        boundBoxFunc={(oldBox, newBox) => {
-          if (newBox.width < 6 || newBox.height < 6) return oldBox;
-          return newBox;
-        }}
-        onTransformStart={onTransformStart}
-        onTransform={onTransform}
-        onTransformEnd={onTransformEnd}
-      />
-
       {/* Live W×H / Angle HUD Pill */}
       {transformHud ? (
         <Group x={transformHud.x} y={transformHud.y} listening={false}>
           <Rect
-            width={Math.max(54, transformHud.text.length * 7.2 + 14) / safeScale}
+            width={Math.max(54, transformHud.text.length * 10.5 + 16) / safeScale}
             height={20 / safeScale}
             fill="#1E293B"
             opacity={0.92}
@@ -353,7 +356,7 @@ export const EditorOverlayLayer = memo(function EditorOverlayLayer({
           />
           <Text
             y={4 / safeScale}
-            width={Math.max(54, transformHud.text.length * 7.2 + 14) / safeScale}
+            width={Math.max(54, transformHud.text.length * 10.5 + 16) / safeScale}
             text={transformHud.text}
             fontSize={10.5 / safeScale}
             fontStyle="bold"
@@ -430,6 +433,7 @@ function PolygonVertexHandles({
           x={pt.x}
           y={pt.y}
           radius={r}
+          hitStrokeWidth={14 / scale}
           fill="#ffffff"
           stroke="#2F6FED"
           strokeWidth={sw}
@@ -462,7 +466,7 @@ export function getShapeSelectionBadge(shape: LineShape | ConnectorShape): strin
     const dx = shape.points[shape.points.length - 2] - shape.points[0];
     const dy = shape.points[shape.points.length - 1] - shape.points[1];
     const len = Math.round(Math.hypot(dx, dy));
-    const deg = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360);
+    const deg = Math.round(((Math.atan2(-dy, dx) * 180) / Math.PI + 360) % 360);
     return `${len}px · ${deg}°`;
   }
   const b = getShapeBounds(shape);

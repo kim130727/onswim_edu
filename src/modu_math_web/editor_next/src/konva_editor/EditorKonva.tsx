@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { triangleThrough } from "./editor_ux/polygonVertices";
 import { VisualAidDialog } from "./VisualAidDialog";
 import { ONS_MATH_TOKENS, visualAidImage, type VisualAid } from "@modu/student-renderer";
 import { ProblemList, problemLanguages, type ProblemLanguage } from "../components/ProblemList";
@@ -668,7 +669,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const addDrawnShape = useCallback(
     (preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points?: CanvasPoint[]) => {
-      addShape(applyStyleToNewShape(createShapeFromDrag(preset, nextId(preset), start, end, points), nextShapeStyle));
+      const shape = applyStyleToNewShape(createShapeFromDrag(preset, nextId(preset), start, end, points), nextShapeStyle);
+      if (preset === "point" && shape.type === "circle") {
+        addShape({ ...shape, fill: shape.stroke, strokeWidth: 0 });
+      } else addShape(shape);
     },
     [addShape, nextId, nextShapeStyle],
   );
@@ -2905,6 +2909,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               setSelectedShapeIds(ids);
               if (ids.length && activeSidePanel === "insert") setActiveSidePanel("properties");
             }}
+            onEditAid={(initial, target) => setAidDialog({ initial, target })}
             onChangeShapes={updateShapes}
             onConvertShapesToAnswer={(ids) => setAnswerSlotState(ids, true)}
             onRestoreShapesFromAnswer={(ids) => setAnswerSlotState(ids, false)}
@@ -2953,7 +2958,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         </Suspense>
       ) : null}
       <footer className="editor-workspace-footer">
-        <span className="editor-context-help">{studentPreviewOpen ? "학생 앱과 동일한 화면에서 문제를 풀어볼 수 있습니다 · 왼쪽 목록에서 다른 문제로 바로 전환할 수 있습니다." : drawingPreset ? "캔버스를 드래그해 도형을 그리세요 · Esc 취소" : answerReviewMode ? "학생에게 보이는 정답 화면을 확인하고 검수하세요." : "요소 클릭 → 오른쪽에서 설정 · 글자 두 번 클릭 → 바로 편집 · Shift + 클릭 → 여러 요소 선택"}</span>
+        <span className="editor-context-help">{studentPreviewOpen ? "학생 앱과 동일한 화면에서 문제를 풀어볼 수 있습니다 · 왼쪽 목록에서 다른 문제로 바로 전환할 수 있습니다." : drawingPreset === "circle" ? "중심을 찍고 원 위의 한 점을 선택하세요 · 드래그도 가능 · Esc 취소" : drawingPreset === "point" ? "점을 놓을 위치를 선택하세요 · Esc 취소" : drawingPreset === "triangle" ? "꼭짓점 세 곳을 찍거나 드래그하세요 · Esc 취소" : drawingPreset && ["line", "arrow", "rect"].includes(drawingPreset) ? "두 점을 차례로 찍거나 드래그하세요 · Esc 취소" : drawingPreset ? "캔버스를 드래그해 도형을 그리세요 · Esc 취소" : answerReviewMode ? "학생에게 보이는 정답 화면을 확인하고 검수하세요." : "요소 클릭 → 오른쪽에서 설정 · 글자 두 번 클릭 → 바로 편집 · Shift + 클릭 → 여러 요소 선택"}</span>
         <details className="editor-activity"><summary>작업 메시지</summary><p role="status">{message}</p></details>
         <span>{selectedShapeIds.length ? `${selectedShapeIds.length}개 선택` : `요소 ${document.shapes.length}개`}</span>
       </footer>
@@ -3295,6 +3300,10 @@ function createShapeFromDrag(
 ): EditorShape {
   const stroke = ONS_MATH_TOKENS.light.ink;
   const strokeWidth = 1.5;
+  if (preset === "point") return { id, type: "circle", ...end, radius: 5, fill: stroke, stroke, strokeWidth: 0 };
+  if (preset === "triangle" && points.length === 2) {
+    return { id, type: "path", ...triangleThrough(start, points[1], end), stroke, strokeWidth, fill: "#ffffff" };
+  }
   const connectorKind = connectorKindForPreset(preset);
   if (connectorKind) {
     return {
@@ -3338,12 +3347,12 @@ function createShapeFromDrag(
     };
   }
   if (preset === "circle") {
-    const r = roundCanvasNumber(Math.max(6, Math.hypot(end.x - start.x, end.y - start.y) / 2));
+    const r = roundCanvasNumber(Math.max(2, Math.hypot(end.x - start.x, end.y - start.y)));
     return {
       id,
       type: "circle",
-      x: roundCanvasNumber((start.x + end.x) / 2),
-      y: roundCanvasNumber((start.y + end.y) / 2),
+      x: roundCanvasNumber(start.x),
+      y: roundCanvasNumber(start.y),
       radius: r,
       fill: "#ffffff",
       stroke,

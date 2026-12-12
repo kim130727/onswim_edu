@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
+import { DirectHandles } from "./editor_ux/DirectHandles";
+import { readVisualAid, type VisualAid } from "@modu/student-renderer";
 import { InteractiveWidgetHost } from "@modu/student-renderer";
 import { InlineMathText } from "../../../../../packages/student-renderer/src/inlineMath";
 import type { CanvasPresentation, TutorRendererOverlay } from "../api/editorApi";
@@ -43,7 +45,7 @@ import { ContextMenu, type ContextMenuState } from "./editor_ux/ContextMenu";
 import type { AlignMode, DistributeMode } from "./editor_ux/alignDistribute";
 import type { LayerOrderAction } from "./editor_ux/layerOrder";
 import { expandSelectionWithGroups, findGroupForShape, hasGroupedSelection, type EditorGroupMap } from "./editor_ux/editorGroups";
-import { insertPolygonVertex, removePolygonVertex, updatePolygonVertex } from "./editor_ux/polygonVertices";
+import { triangleThrough, insertPolygonVertex, removePolygonVertex, updatePolygonVertex } from "./editor_ux/polygonVertices";
 import { SpatialSnapIndex } from "./editor_ux/spatialIndex";
 import {
   DEFAULT_SMART_SNAP_CONFIG,
@@ -86,6 +88,7 @@ interface KonvaStageProps {
   onSelectTableCell?: (cell: { shapeId: string; row: number; col: number } | null) => void;
   onConvertShapesToAnswer?: (ids: string[]) => void;
   onRestoreShapesFromAnswer?: (ids: string[]) => void;
+  onEditAid?: (aid: VisualAid, id: string) => void;
   onEditPresentationShape?: (id: string) => void;
   onDrawShape?: (preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points?: CanvasPoint[]) => void;
   onDrawingComplete?: () => void;
@@ -142,6 +145,7 @@ export function KonvaStage({
   onSelectTableCell,
   onConvertShapesToAnswer,
   onRestoreShapesFromAnswer,
+  onEditAid,
   onEditPresentationShape,
   onDrawShape,
   onDrawingComplete,
@@ -198,6 +202,9 @@ export function KonvaStage({
   } | null>(null);
   const [viewport, setViewport] = useState({ width: 900, height: 640 });
   const [selectionRect, setSelectionRect] = useState<CanvasRect | null>(null);
+  const [handleDraft, setHandleDraft] = useState<EditorShape | null>(null);
+  const [movingBody, setMovingBody] = useState(false);
+  const [waitingForEnd, setWaitingForEnd] = useState(false);
   const [drawingPreview, setDrawingPreview] = useState<EditorShape | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [touchMultiSelect, setTouchMultiSelect] = useState(false);
@@ -320,21 +327,36 @@ export function KonvaStage({
 
   useEffect(() => {
     if (!transformerRef.current) return;
-    const isSingleLineOrConnector =
+    const hasDirectControls =
       selectedShapeIds.length === 1 &&
       shapes.some(
         (candidate) =>
           candidate.id === selectedShapeIds[0] &&
-          (candidate.type === "line" || candidate.type === "connector"),
+          (candidate.type === "line" || candidate.type === "connector" || candidate.type === "circle"),
       );
-    const selectedNodes = answerReviewMode || isSingleLineOrConnector
+    const selectedNodes = answerReviewMode || drawingPreset || hasDirectControls || shapes.some(s => s.locked && selectedShapeIds.includes(s.id))
       ? []
       : selectedShapeIds
           .map((id) => shapeRefs.current[id])
           .filter((node): node is Konva.Node => Boolean(node));
     transformerRef.current.nodes(selectedNodes);
     transformerRef.current.getLayer()?.batchDraw();
-  }, [answerReviewMode, selectedShapeIds, shapes]);
+  }, [answerReviewMode, selectedShapeIds, shapes, drawingPreset]);
+
+  useEffect(() => {
+    drawStartRef.current = null;
+    drawPointsRef.current = [];
+    setWaitingForEnd(false);
+    setDrawingPreview(null);
+    setTransformHud(null);
+    setSnapMarkers([]);
+    setSnapGuides([]);
+  }, [drawingPreset]);
+
+  useEffect(() => {
+    setHandleDraft(null);
+    setMovingBody(false);
+  }, [shapes, answerReviewMode]);
 
   useEffect(() => {
     if (!answerReviewMode) return;
@@ -473,6 +495,32 @@ export function KonvaStage({
   const stageHeight = Math.max(viewport.height, crop.height * scale + canvasGutter);
   const offsetX = (stageWidth - crop.width * scale) / 2 - crop.x * scale + panOffset.x;
   const offsetY = (stageHeight - crop.height * scale) / 2 - crop.y * scale + panOffset.y;
+  // React wheel handlers are passive. Suppress browser zoom only over this workspace.
+  useEffect(() => {
+    const surface = surfaceRef.current;
+    if (!surface || answerReviewMode) return;
+    const zoomAtPointer = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = surface.getBoundingClientRect();
+      const cursorX = event.clientX - rect.left - surface.clientLeft + surface.scrollLeft;
+      const cursorY = event.clientY - rect.top - surface.clientTop + surface.scrollTop;
+      const worldX = (cursorX - offsetX) / scale;
+      const worldY = (cursorY - offsetY) / scale;
+      const factor = Math.exp(-clamp(event.deltaY * (event.deltaMode ? 16 : 1), -120, 120) * 0.002);
+      const nextScale = clamp(Math.round(scale * factor * 100) / 100, 0.2, 5);
+      const baseOffsetX = (Math.max(viewport.width, crop.width * nextScale + canvasGutter) - crop.width * nextScale) / 2 - crop.x * nextScale;
+      const baseOffsetY = (Math.max(viewport.height, crop.height * nextScale + canvasGutter) - crop.height * nextScale) / 2 - crop.y * nextScale;
+      setZoom(nextScale);
+      setPanOffset({
+        x: roundStageNumber(cursorX - worldX * nextScale - baseOffsetX),
+        y: roundStageNumber(cursorY - worldY * nextScale - baseOffsetY),
+      });
+    };
+    surface.addEventListener("wheel", zoomAtPointer, { passive: false });
+    return () => surface.removeEventListener("wheel", zoomAtPointer);
+  }, [answerReviewMode, crop, viewport, offsetX, offsetY, scale]);
+
   const spatialIndex = useMemo(() => {
     if (answerReviewMode || !snapConfig.enabled) return null;
     return new SpatialSnapIndex(renderedShapes);
@@ -480,28 +528,36 @@ export function KonvaStage({
   const isPanMode = !answerReviewMode && (toolMode === "pan" || spacePanning);
   const answerReviews = answerReviewMode && !reviewPanel ? answerSlotReviews(shapes, answerOptions) : new Map<string, AnswerSlotReview>();
   const shapesById = new Map(shapes.map((shape) => [shape.id, shape]));
-  const selectedLine =
-    !answerReviewMode && selectedShapeIds.length === 1
-      ? shapes.find((shape): shape is LineShape => shape.id === selectedShapeIds[0] && shape.type === "line" && !shape.locked) ?? null
-      : null;
-  const selectedConnector =
-    !answerReviewMode && selectedShapeIds.length === 1
-      ? shapes.find((shape): shape is ConnectorShape => shape.id === selectedShapeIds[0] && shape.type === "connector" && !shape.locked) ?? null
-      : null;
-  const selectedAdjustablePath =
-    !answerReviewMode && selectedShapeIds.length === 1
-      ? shapes.find(
-          (shape): shape is Extract<EditorShape, { type: "path" }> =>
-            shape.id === selectedShapeIds[0] && shape.type === "path" && !shape.locked && Boolean(adjustableShapePoint(shape)),
-        ) ?? null
-      : null;
-  const selectedTable =
-    !answerReviewMode && selectedShapeIds.length === 1
-      ? shapes.find(
-          (shape): shape is TableShape =>
-            shape.id === selectedShapeIds[0] && shape.type === "table" && !shape.locked,
-        ) ?? null
-      : null;
+  // Keep the crop and snapping index based on the original document for the entire drag.
+  const displayShapes = handleDraft && !answerReviewMode
+    ? renderedShapes.map(s => s.id === handleDraft.id ? handleDraft : s)
+    : renderedShapes;
+  const single = !answerReviewMode && !isPanMode && !movingBody && !drawingPreset && selectedShapeIds.length === 1
+    ? renderedShapes.find(s => s.id === selectedShapeIds[0] && !s.locked && s.visible !== false) : null;
+  const previewOrCommit = (next: EditorShape, commit: boolean) => {
+    setHandleDraft(commit ? null : next);
+    if (commit && !(next.type === "image" && single?.type === "image" && next.src === single.src)) {
+      onChangeShapes([next]);
+    }
+  };
+  const selected = single && handleDraft?.id === single.id ? handleDraft : single;
+  const directShape = selected?.type === "circle" ? selected : single;
+  const selectedLine = selected?.type === "line" ? selected : null;
+  const selectedConnector = selected?.type === "connector" ? selected : null;
+  const selectedAdjustablePath = selected?.type === "path" && adjustableShapePoint(selected) ? selected : null;
+  const selectedTable = selected?.type === "table" ? selected : null;
+  const aid = useMemo(() => single?.type === "image" ? readVisualAid(single.src) : null, [single]);
+  const hint = drawingPreset === "circle" ? (waitingForEnd ? "원 위의 점을 찍으세요" : "중심을 찍거나 드래그하세요")
+    : drawingPreset === "point" ? "점을 놓을 위치를 찍으세요"
+    : drawingPreset === "triangle" ? (waitingForEnd ? (drawPointsRef.current.length === 2 ? "세 번째 꼭짓점을 찍으세요" : "두 번째 꼭짓점을 찍으세요") : "세 꼭짓점을 찍거나 드래그하세요")
+    : waitingForEnd ? "끝점을 찍으세요"
+    : single?.type === "circle" && single.radius * scale >= 18 ? "파란 점은 중심 이동 · 초록 점은 반지름 조절"
+    : selectedLine || selectedConnector ? "양 끝점을 끌어 조절하세요"
+    : aid?.kind === "clock" ? "시침과 분침 끝의 점을 끌어 보세요"
+    : aid?.kind === "ruler" && aid.segment !== null ? "선분 끝을 끌어 길이를 조절하세요"
+    : aid?.kind === "decimal" ? "초록 점을 끌어 칠할 칸을 정하세요"
+    : aid?.kind === "bars" ? "막대 위 점을 끌어 높이를 조절하세요"
+    : "문제 캔버스";
 
   useEffect(() => {
     if (!editingTableCell) return;
@@ -617,6 +673,7 @@ export function KonvaStage({
   };
 
   const startShapeDrag = (shapeId: string) => {
+    setMovingBody(true);
     const expanded = expandSelectionWithGroups(editorGroups, [shapeId], isolatedGroupId);
     const ids = selectedIdSet.has(shapeId) ? selectedShapeIds : expanded;
     if (!selectedIdSet.has(shapeId)) onSelectShapes(ids);
@@ -729,6 +786,7 @@ export function KonvaStage({
     dragFrameRef.current = null;
     pendingDragMoveRef.current = null;
     dragStartRef.current = null;
+    setMovingBody(false);
     setLiveWidgetTransforms({});
     setSnapGuides([]);
     setSnapMarkers([]);
@@ -803,7 +861,7 @@ export function KonvaStage({
       });
       onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
     }
-    onChangeShapes([nextLine]);
+    previewOrCommit(nextLine, commit);
   };
 
   const updateConnectorEndpoint = (
@@ -837,21 +895,24 @@ export function KonvaStage({
     }
     const nextStart = endpoint === "start" ? point : start;
     const nextEnd = endpoint === "end" ? point : end;
-    onChangeShapes([
-      {
-        ...connector,
-        x: nextStart.x,
-        y: nextStart.y,
-        rotation: 0,
-        offsetX: 0,
-        offsetY: 0,
-        start: { x: 0, y: 0 },
-        end: { x: roundStageNumber(nextEnd.x - nextStart.x), y: roundStageNumber(nextEnd.y - nextStart.y) },
-        control: control
-          ? { x: roundStageNumber(control.x - nextStart.x), y: roundStageNumber(control.y - nextStart.y) }
-          : undefined,
-      },
-    ]);
+    if (!commit && connector.kind === "straight") {
+      const dx = nextEnd.x - nextStart.x, dy = nextEnd.y - nextStart.y;
+      setTransformHud({ x: point.x + 12 / scale, y: point.y - 36 / scale,
+        text: `${Math.round(Math.hypot(dx, dy))}px · ${Math.round(Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360}°` });
+    }
+    previewOrCommit({
+      ...connector,
+      x: nextStart.x,
+      y: nextStart.y,
+      rotation: 0,
+      offsetX: 0,
+      offsetY: 0,
+      start: { x: 0, y: 0 },
+      end: { x: roundStageNumber(nextEnd.x - nextStart.x), y: roundStageNumber(nextEnd.y - nextStart.y) },
+      control: control
+        ? { x: roundStageNumber(control.x - nextStart.x), y: roundStageNumber(control.y - nextStart.y) }
+        : undefined,
+    }, commit);
   };
 
   const updateConnectorControl = (connector: ConnectorShape, event: Konva.KonvaEventObject<DragEvent>, commit = false) => {
@@ -868,12 +929,10 @@ export function KonvaStage({
       setSnapGuides(snapped.guides);
       setSnapMarkers(snapped.markers);
     }
-    onChangeShapes([
-      {
-        ...connector,
-        control: { x: roundStageNumber(snapped.x - connector.x), y: roundStageNumber(snapped.y - connector.y) },
-      },
-    ]);
+    previewOrCommit({
+      ...connector,
+      control: { x: roundStageNumber(snapped.x - connector.x), y: roundStageNumber(snapped.y - connector.y) },
+    }, commit);
   };
 
   const handlePolygonVertexDrag = (
@@ -901,23 +960,21 @@ export function KonvaStage({
       });
       onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
     }
-    onChangeShapes([updatePolygonVertex(shape, vertexIndex, { x: snapped.x, y: snapped.y })]);
+    previewOrCommit(updatePolygonVertex(shape, vertexIndex, { x: snapped.x, y: snapped.y }), commit);
   };
 
-  const updatePathAdjustment = (shape: Extract<EditorShape, { type: "path" }>, event: Konva.KonvaEventObject<DragEvent>) => {
+  const updatePathAdjustment = (shape: Extract<EditorShape, { type: "path" }>, event: Konva.KonvaEventObject<DragEvent>, commit: boolean) => {
     event.cancelBubble = true;
     const point = pointFromEvent(event);
     if (!point) return;
     const localPoint = canvasPointToLocalPathPoint(shape, point);
-    onChangeShapes([
-      {
-        ...shape,
-        adjustment: {
-          x: roundStageNumber(clamp(localPoint.x, 0, shape.width)),
-          y: roundStageNumber(clamp(localPoint.y, 0, shape.height)),
-        },
+    previewOrCommit({
+      ...shape,
+      adjustment: {
+        x: roundStageNumber(clamp(localPoint.x, 0, shape.width)),
+        y: roundStageNumber(clamp(localPoint.y, 0, shape.height)),
       },
-    ]);
+    }, commit);
   };
 
   const hasCanvasContent = renderedShapes.length > 0;
@@ -1047,7 +1104,7 @@ export function KonvaStage({
           }) : null}
       </div> : null}
       <div className="review-canvas-toolbar">
-        <strong>문제 캔버스</strong>
+        <strong className="canvas-action-hint">{hint}</strong>
         {isMobileWidthWarning ? (
           <span
             className="mobile-width-warning-badge"
@@ -1127,37 +1184,16 @@ export function KonvaStage({
       <div
         className={`konva-canvas-viewport${showEmptyCanvasNotice ? " is-empty-canvas" : ""}${isPanMode ? " is-pan-mode" : ""}`}
         ref={surfaceRef}
-        onWheel={(event) => {
-          if (answerReviewMode) return;
-          if (!event.ctrlKey && !event.metaKey) return;
-          event.preventDefault();
-          const container = surfaceRef.current;
-          if (!container) return;
-          const rect = container.getBoundingClientRect();
-          const cursorX = event.clientX - rect.left + container.scrollLeft;
-          const cursorY = event.clientY - rect.top + container.scrollTop;
-          const worldX = (cursorX - offsetX) / scale;
-          const worldY = (cursorY - offsetY) / scale;
-          const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
-          const nextScale = clamp(Math.round(scale * factor * 100) / 100, 0.2, 5);
-          const baseOffsetX = (stageWidth - crop.width * nextScale) / 2 - crop.x * nextScale;
-          const baseOffsetY = (stageHeight - crop.height * nextScale) / 2 - crop.y * nextScale;
-          setZoom(nextScale);
-          setPanOffset({
-            x: roundStageNumber(cursorX - worldX * nextScale - baseOffsetX),
-            y: roundStageNumber(cursorY - worldY * nextScale - baseOffsetY),
-          });
-        }}
       >
       {showEmptyCanvasNotice ? (
         <div className="konva-canvas-empty-notice" role="status">
           <strong>빈 캔버스</strong>
-          <p>상단 도구에서 텍스트·도형·이미지·위젯을 추가하거나 바로 그릴 수 있습니다.</p>
+          <p>추가 탭에서 도형·글자·이미지·교구를 선택하세요.</p>
         </div>
       ) : null}
       <div
         className={`konva-canvas-surface-stack${hasInteractiveWidgets ? " has-live-widgets" : ""}`}
-        style={{ position: "relative", width: stageWidth, height: stageHeight, cursor: isPanMode ? "grab" : undefined }}
+        style={{ position: "relative", width: stageWidth, height: stageHeight, cursor: isPanMode ? "grab" : drawingPreset ? "crosshair" : movingBody ? "grabbing" : hoveredShapeId && !shapesById.get(hoveredShapeId)?.locked ? "move" : undefined }}
       >
       {hasInteractiveWidgets ? (
         <div
@@ -1307,6 +1343,7 @@ export function KonvaStage({
               bypass: Boolean(event.evt.altKey),
             });
             const point = { x: snapped.x, y: snapped.y };
+            if (waitingForEnd && drawStartRef.current) return;
             drawStartRef.current = point;
             drawPointsRef.current = [point];
             setSnapGuides(snapped.guides);
@@ -1340,7 +1377,16 @@ export function KonvaStage({
             setSnapMarkers(snapped.markers);
             onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
             if (drawingPreset === "freeformScribble") drawPointsRef.current = appendFreeformPoint(drawPointsRef.current, point);
-            setDrawingPreview(previewShapeForDrawing(drawingPreset, drawStartRef.current, point, drawPointsRef.current));
+            const preview = previewShapeForDrawing(
+              waitingForEnd && drawingPreset === "triangle" && drawPointsRef.current.length === 1 ? "line" : drawingPreset,
+              drawStartRef.current, point, drawPointsRef.current,
+            );
+            setDrawingPreview(preview);
+            const distance = Math.hypot(point.x - drawStartRef.current.x, point.y - drawStartRef.current.y);
+            const text = preview.type === "circle" ? `반지름 ${Math.round(distance * 10) / 10}`
+              : preview.type === "line" || preview.type === "connector" ? getShapeSelectionBadge(preview)
+              : `${Math.round(Math.abs(point.x - drawStartRef.current.x))} × ${Math.round(Math.abs(point.y - drawStartRef.current.y))}`;
+            setTransformHud({ x: point.x + 12 / scale, y: point.y - 36 / scale, text });
             return;
           }
           const start = selectionStartRef.current;
@@ -1370,6 +1416,29 @@ export function KonvaStage({
             const end = snappedEnd
               ? { x: snappedEnd.x, y: snappedEnd.y }
               : drawingEndPoint(drawingPreview ?? previewShapeForDrawing(drawingPreset, start, start, points));
+            if (["circle", "line", "arrow", "rect", "triangle"].includes(drawingPreset)
+                && Math.hypot(end.x - start.x, end.y - start.y) * scale < 4) {
+              setWaitingForEnd(true);
+              setDrawingPreview(null);
+              setTransformHud(null);
+              return;
+            }
+            if (drawingPreset === "triangle" && waitingForEnd) {
+              if (points.length === 1) {
+                drawPointsRef.current = [start, end];
+                setDrawingPreview(previewShapeForDrawing("line", start, end));
+                setTransformHud(null);
+                return;
+              }
+              const { x, y } = points[1];
+              const area2 = Math.abs((x - start.x) * (end.y - start.y) - (y - start.y) * (end.x - start.x));
+              if (area2 * scale < 3 * Math.hypot(x - start.x, y - start.y)) {
+                setTransformHud({ x: end.x, y: end.y - 35 / scale, text: "선 밖을 찍으세요" });
+                return;
+              }
+            }
+            setWaitingForEnd(false);
+            setTransformHud(null);
             drawStartRef.current = null;
             drawPointsRef.current = [];
             setSnapGuides([]);
@@ -1398,6 +1467,9 @@ export function KonvaStage({
         }}
         onPointerCancel={() => {
           panStartRef.current = null;
+          setWaitingForEnd(false);
+          setHandleDraft(null);
+          setTransformHud(null);
           drawStartRef.current = null;
           drawPointsRef.current = [];
           selectionStartRef.current = null;
@@ -1410,17 +1482,18 @@ export function KonvaStage({
         {/* Layer 1: Problem Content Graphics (pure authored problem content only) */}
         <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
           <Rect x={crop.x} y={crop.y} width={crop.width} height={crop.height} fill={hasInteractiveWidgets ? undefined : "#ffffff"} stroke="#cbd5e1" strokeWidth={1} listening={false} />
-          {renderedShapes.map((shape) => (
+          {displayShapes.map((shape) => (
             <ShapeRenderer
               key={shape.id}
               shape={shape}
               isSelected={selectedIdSet.has(shape.id)}
+              scale={scale}
               activeTableCell={
                 shape.type === "table" && activeTableCell?.shapeId === shape.id
                   ? { row: activeTableCell.row, col: activeTableCell.col }
                   : null
               }
-              interactive={!answerReviewMode && !isPanMode}
+              interactive={!answerReviewMode && !isPanMode && !drawingPreset}
               nodeRef={(node) => {
                 shapeRefs.current[shape.id] = node;
               }}
@@ -1428,7 +1501,15 @@ export function KonvaStage({
               onHoverEnter={(id) => setHoveredShapeId(id)}
               onHoverLeave={(id) => setHoveredShapeId((cur) => (cur === id ? null : cur))}
               onDoubleClick={
-                shape.type === "interactiveWidget" && !answerReviewMode
+                shape.type === "image" && !shape.locked && onEditAid && !findGroupForShape(editorGroups, shape.id)
+                  ? event => {
+                      const aid = readVisualAid(shape.src);
+                      if (!aid) return;
+                      event.cancelBubble = true;
+                      onSelectShapes([shape.id]);
+                      onEditAid(aid, shape.id);
+                    }
+                  : shape.type === "interactiveWidget" && !answerReviewMode
                   ? (event) => {
                       event.cancelBubble = true;
                       onSelectShapes([shape.id]);
@@ -1472,8 +1553,8 @@ export function KonvaStage({
           showMobileGuide={showMobileGuide}
           isMobileWidthWarning={isMobileWidthWarning}
           mobileGuideX={mobileGuideX}
-          renderedShapes={renderedShapes}
-          selectedShapeIds={answerReviewMode ? [] : selectedShapeIds}
+          renderedShapes={displayShapes}
+          selectedShapeIds={answerReviewMode || movingBody || isPanMode || drawingPreset ? [] : selectedShapeIds}
           hoveredShapeId={answerReviewMode ? null : hoveredShapeId}
           editorGroups={editorGroups}
           isolatedGroupId={isolatedGroupId}
@@ -1483,6 +1564,7 @@ export function KonvaStage({
           transformHud={answerReviewMode ? null : transformHud}
           transformerRef={transformerRef}
           hasImageSelected={hasImageSelected}
+          cornersOnly={!!aid}
           onDragVertexMove={(shape, index, point, evt) => handlePolygonVertexDrag(shape, index, point, evt, false)}
           onDragVertexEnd={(shape, index, point, evt) => handlePolygonVertexDrag(shape, index, point, evt, true)}
           onInsertPolygonVertex={(shape, edgeIndex, point) => {
@@ -1492,6 +1574,7 @@ export function KonvaStage({
             const next = removePolygonVertex(shape, index);
             if (next) onChangeShapes([next]);
           }}
+          onTransformStart={() => setMovingBody(true)}
           onTransform={() => {
             const tr = transformerRef.current;
             if (tr && selectedShapeIds.length >= 1) {
@@ -1540,6 +1623,7 @@ export function KonvaStage({
             }
           }}
           onTransformEnd={() => {
+            setMovingBody(false);
             setLiveWidgetTransforms({});
             setTransformHud(null);
             const scaleTextFont = selectedShapeIds.length > 1;
@@ -1676,6 +1760,8 @@ export function KonvaStage({
             }}
             onOverlayMove={answerReviewMode ? undefined : onTutorOverlayMove}
           />
+          {waitingForEnd && drawPointsRef.current.map((point, i) =>
+            <Circle key={i} {...point} radius={5 / scale} fill="#18735c" stroke="white" strokeWidth={1.5 / scale} listening={false} />)}
           {drawingPreview ? (
             <ShapeRenderer
               shape={drawingPreview}
@@ -1693,15 +1779,21 @@ export function KonvaStage({
               }}
             />
           ) : null}
+          {directShape && (directShape.type === "circle" || (directShape.type === "image" && aid)) &&
+            <DirectHandles key={directShape.id} shape={directShape} scale={scale}
+              onAdjust={(next, commit, point, label) => {
+                setTransformHud(commit ? null : { x: point.x + 12 / scale, y: point.y - 36 / scale, text: label });
+                previewOrCommit(next, commit);
+              }} />}
           {selectedLine ? (
-            <LineEndpointHandles
+            <LineEndpointHandles scale={scale}
               line={selectedLine}
               onDragMove={(endpoint, event) => updateLineEndpoint(selectedLine, endpoint, event, false)}
               onDragEnd={(endpoint, event) => updateLineEndpoint(selectedLine, endpoint, event, true)}
             />
           ) : null}
           {selectedConnector ? (
-            <ConnectorHandles
+            <ConnectorHandles scale={scale}
               connector={selectedConnector}
               onEndpointDrag={(endpoint, event) => updateConnectorEndpoint(selectedConnector, endpoint, event, false)}
               onEndpointDragEnd={(endpoint, event) => updateConnectorEndpoint(selectedConnector, endpoint, event, true)}
@@ -1710,10 +1802,10 @@ export function KonvaStage({
             />
           ) : null}
           {selectedAdjustablePath ? (
-            <PathAdjustmentHandle
+            <PathAdjustmentHandle scale={scale}
               shape={selectedAdjustablePath}
-              onDragMove={(event) => updatePathAdjustment(selectedAdjustablePath, event)}
-              onDragEnd={(event) => updatePathAdjustment(selectedAdjustablePath, event)}
+              onDragMove={(event) => updatePathAdjustment(selectedAdjustablePath, event, false)}
+              onDragEnd={(event) => updatePathAdjustment(selectedAdjustablePath, event, true)}
             />
           ) : null}
           {selectedTable ? (
@@ -2483,6 +2575,10 @@ function stringStyle(value: unknown, fallback: string): string {
 function previewShapeForDrawing(preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points: CanvasPoint[] = []): EditorShape {
   const stroke = "#1E293B";
   const strokeWidth = 1.5;
+  if (preset === "point") return { id: "drawing.preview", type: "circle", ...end, radius: 5, fill: stroke, stroke, strokeWidth: 0 };
+  if (preset === "triangle" && points.length === 2) {
+    return { id: "drawing.preview", type: "path", ...triangleThrough(start, points[1], end), stroke, strokeWidth, fill: "rgba(47, 111, 237, 0.06)" };
+  }
   const connectorKind = connectorKindForPreset(preset);
   if (connectorKind) {
     return {
@@ -2528,12 +2624,12 @@ function previewShapeForDrawing(preset: ShapePreset, start: CanvasPoint, end: Ca
     };
   }
   if (preset === "circle") {
-    const r = Math.max(2, Math.hypot(end.x - start.x, end.y - start.y) / 2);
+    const r = Math.max(2, Math.hypot(end.x - start.x, end.y - start.y));
     return {
       id: "drawing.preview",
       type: "circle",
-      x: (start.x + end.x) / 2,
-      y: (start.y + end.y) / 2,
+      x: start.x,
+      y: start.y,
       radius: r,
       fill: "rgba(47, 111, 237, 0.06)",
       stroke,
@@ -2700,10 +2796,12 @@ function baseTenGridSpec(kind: BaseTenBlockKind): { rows: number; cols: number; 
 }
 
 function LineEndpointHandles({
+  scale,
   line,
   onDragMove,
   onDragEnd,
 }: {
+  scale: number;
   line: LineShape;
   onDragMove: (endpoint: "start" | "end", event: Konva.KonvaEventObject<DragEvent>) => void;
   onDragEnd: (endpoint: "start" | "end", event: Konva.KonvaEventObject<DragEvent>) => void;
@@ -2720,10 +2818,10 @@ function LineEndpointHandles({
       <Circle
         x={start.x}
         y={start.y}
-        radius={5.5}
+        radius={6 / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2}
+        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2737,10 +2835,10 @@ function LineEndpointHandles({
       <Circle
         x={end.x}
         y={end.y}
-        radius={5.5}
+        radius={6 / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2}
+        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2756,12 +2854,14 @@ function LineEndpointHandles({
 }
 
 function ConnectorHandles({
+  scale,
   connector,
   onEndpointDrag,
   onEndpointDragEnd,
   onControlDrag,
   onControlDragEnd,
 }: {
+  scale: number;
   connector: ConnectorShape;
   onEndpointDrag: (endpoint: "start" | "end", event: Konva.KonvaEventObject<DragEvent>) => void;
   onEndpointDragEnd: (endpoint: "start" | "end", event: Konva.KonvaEventObject<DragEvent>) => void;
@@ -2776,10 +2876,10 @@ function ConnectorHandles({
       <Circle
         x={start.x}
         y={start.y}
-        radius={5.5}
+        radius={6 / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2}
+        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2793,10 +2893,10 @@ function ConnectorHandles({
       <Circle
         x={end.x}
         y={end.y}
-        radius={5.5}
+        radius={6 / scale}
         fill="#ffffff"
         stroke="#2F6FED"
-        strokeWidth={2}
+        strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
         draggable
         onMouseDown={(event) => {
           event.cancelBubble = true;
@@ -2811,10 +2911,10 @@ function ConnectorHandles({
         <Circle
           x={control.x}
           y={control.y}
-          radius={6}
+          radius={6 / scale}
           fill="#facc15"
           stroke="#2F6FED"
-          strokeWidth={2}
+          strokeWidth={2 / scale} hitStrokeWidth={16 / scale}
           draggable
           onMouseDown={(event) => {
             event.cancelBubble = true;
@@ -2831,10 +2931,12 @@ function ConnectorHandles({
 }
 
 function PathAdjustmentHandle({
+  scale,
   shape,
   onDragMove,
   onDragEnd,
 }: {
+  scale: number;
   shape: Extract<EditorShape, { type: "path" }>;
   onDragMove: (event: Konva.KonvaEventObject<DragEvent>) => void;
   onDragEnd: (event: Konva.KonvaEventObject<DragEvent>) => void;

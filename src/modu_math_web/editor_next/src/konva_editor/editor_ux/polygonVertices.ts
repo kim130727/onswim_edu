@@ -168,3 +168,12 @@ export function removePolygonVertex(shape: PathShape, vertexIndex: number): Path
   worldVerts.splice(vertexIndex, 1);
   return rebuildPathFromWorldVertices(shape, worldVerts, parsed.closed);
 }
+
+export function triangleThrough(a: CanvasPoint, b: CanvasPoint, c: CanvasPoint) {
+  const x = Math.min(a.x, b.x, c.x);
+  const y = Math.min(a.y, b.y, c.y);
+  const width = Math.max(a.x, b.x, c.x) - x;
+  const height = Math.max(a.y, b.y, c.y) - y;
+  const local = (p: CanvasPoint) => `${round2(p.x - x)} ${round2(p.y - y)}`;
+  return { x, y, width, height, d: `M ${local(a)} L ${local(b)} L ${local(c)} Z` };
+}

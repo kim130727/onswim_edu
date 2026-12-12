@@ -3529,7 +3529,8 @@ input {
 .konva-editor .editor-workspace-brand { gap: 7px; color: inherit; text-decoration: none; }
 .konva-editor .editor-workspace-brand strong { font-size: 13px; }
 .konva-editor .editor-brand-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 20px; }
-.konva-editor .editor-document-name { flex: 1 1 130px; max-width: 260px; padding-left: 8px; }
+.konva-editor .editor-workspace-header .editor-save-indicator { box-sizing: border-box; min-width: 154px; justify-content: center; white-space: nowrap; }
+.konva-editor .editor-document-name { flex: 1 1 70px; max-width: 260px; padding-left: 8px; }
 .konva-editor .editor-document-name strong { font-size: 12px; }
 .konva-editor .editor-action-row .toolbar-spacer { display: none; }
 .konva-editor .editor-action-row .answer-review-toggle { margin-left: auto; padding: 2px; }
@@ -3627,7 +3628,11 @@ input {
 [data-mm-surface="editor"][data-theme="dark"] .editor-layout-controls .editor-relogin-button { border-color: #4ade80; color: #86efac; }
 .konva-editor.explorer-collapsed .editor-body { grid-template-columns: minmax(0, 1fr); }
 .konva-editor.explorer-collapsed .problem-list-panel { display: none; }
-.review-canvas-toolbar { min-width: 0; flex-wrap: wrap; padding: 0 4px; font-size: 11px; }
+.review-canvas-toolbar { min-width: 0; flex-wrap: nowrap; padding: 0 4px; font-size: 11px; overflow-x: auto; scrollbar-width: thin; }
+.review-canvas-toolbar > * { flex: none; white-space: nowrap; }
+@media (min-width: 1101px) {
+  .konva-editor .review-canvas-toolbar { height: 42px; }
+}
 .review-fit-toggle { margin-left: auto; }
 .canvas-zoom-controls { display: inline-flex; align-items: center; border: 1px solid #dce2eb; border-radius: 6px; background: #fff; overflow: hidden; }
 .canvas-zoom-controls button { min-width: 28px; height: 28px; padding: 0 6px; border: 0; background: transparent; color: #475569; font-size: 11px; cursor: pointer; }

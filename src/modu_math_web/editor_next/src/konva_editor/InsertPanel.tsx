@@ -313,7 +313,7 @@ export function InsertPanel(props: InsertPanelProps) {
   const tools: Item[] = SHAPE_SECTIONS.flatMap(section => section.items.map(({ preset, label }) => ({
     id: preset, preset, label, group: "기본 도형", keywords: section.title,
     preview: <ShapePresetIcon preset={preset} />,
-    run: () => !direct && ["circle", "rect", "triangle"].includes(preset)
+    run: () => preset === "point" || (!direct && ["circle", "rect", "triangle"].includes(preset))
       ? props.onDraw(preset) : props.onInsertShape(preset),
   })));
   const add = (group: string, label: string, icon: ToolName, run: () => void, keywords = "") =>
