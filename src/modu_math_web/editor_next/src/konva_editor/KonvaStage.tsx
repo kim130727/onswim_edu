@@ -9,7 +9,7 @@ import { InlineMathText } from "../../../../../packages/student-renderer/src/inl
 import type { CanvasPresentation, TutorRendererOverlay } from "../api/editorApi";
 import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape, PathShape, TableShape } from "../types/editorShape";
 import { scalePathData } from "../utils/pathData";
-import { connectorArrowForPreset, connectorBounds, connectorControl, connectorEnd, connectorKindForPreset, connectorPathData, connectorStart } from "./connectorGeometry";
+import { connectorBounds, connectorControl, connectorEnd, connectorPathData, connectorStart } from "./connectorGeometry";
 import { estimateTextWidth, fittedTextHeight, normalizedTextBoxHeight, normalizedTextBoxWidth } from "./converters";
 import { detectAutoFlowBlocks } from "./flowBlockAutoDetect";
 import { KONVA_PREVIEW_FONT_FAMILY, KONVA_PREVIEW_FONT_LOAD_SPEC } from "./fonts";
@@ -45,7 +45,8 @@ import { ContextMenu, type ContextMenuState } from "./editor_ux/ContextMenu";
 import type { AlignMode, DistributeMode } from "./editor_ux/alignDistribute";
 import type { LayerOrderAction } from "./editor_ux/layerOrder";
 import { expandSelectionWithGroups, findGroupForShape, hasGroupedSelection, type EditorGroupMap } from "./editor_ux/editorGroups";
-import { triangleThrough, insertPolygonVertex, removePolygonVertex, updatePolygonVertex } from "./editor_ux/polygonVertices";
+import { createShapeFromDrag } from "./drawShape";
+import { insertPolygonVertex, removePolygonVertex, updatePolygonVertex } from "./editor_ux/polygonVertices";
 import { SpatialSnapIndex } from "./editor_ux/spatialIndex";
 import {
   DEFAULT_SMART_SNAP_CONFIG,
@@ -476,14 +477,36 @@ export function KonvaStage({
     [renderedShapes],
   );
   const hasInteractiveWidgets = interactiveWidgetShapes.length > 0;
-  const [fitContent, setFitContent] = useState(true);
   const [showMobileGuide, setShowMobileGuide] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
-  const crop = useMemo(() => {
-    const raw = (fitContent && canvasPresentation?.viewport) || contentCrop(renderedShapes, width, height, fitContent);
-    return toSquareCrop(raw);
-  }, [canvasPresentation, fitContent, height, renderedShapes, width]);
-  const contentWidth = Math.max(0, Math.round(crop.width - 40));
+  const fittedCrop = useMemo(() => toSquareCrop(
+    canvasPresentation?.viewport ?? contentCrop(renderedShapes, width, height),
+  ), [canvasPresentation, height, renderedShapes, width]);
+
+  // The stage is keyed by problem. Start with the whole page, including legacy
+  // artwork outside its bounds. Never reframe an edit when its shapes change.
+  const initialFrame = () => {
+    const bounds = contentCrop(renderedShapes, width, height, 0);
+    const x = Math.min(0, bounds.x);
+    const y = Math.min(0, bounds.y);
+    const right = Math.max(width, bounds.x + bounds.width);
+    const bottom = Math.max(height, bounds.y + bounds.height);
+    return { width, height, crop: toSquareCrop({ x, y, width: right - x, height: bottom - y }), fit: false };
+  };
+  const [editFrame, setEditFrame] = useState(initialFrame);
+  if (editFrame.width !== width || editFrame.height !== height) setEditFrame(initialFrame());
+  const [fitReview, setFitReview] = useState(true);
+  const fitContent = answerReviewMode ? fitReview : editFrame.fit;
+  const crop = answerReviewMode
+    ? fitReview ? fittedCrop : toSquareCrop({ x: 0, y: 0, width, height })
+    : editFrame.crop;
+  const fitView = (toContent: boolean) => {
+    if (answerReviewMode) setFitReview(toContent);
+    else setEditFrame(toContent ? { width, height, crop: fittedCrop, fit: true } : initialFrame());
+    setZoom(null);
+    setPanOffset({ x: 0, y: 0 });
+  };
+  const contentWidth = Math.max(0, Math.round(fittedCrop.width - 40));
   const isMobileWidthWarning = contentWidth > 760;
   const mobileGuideX = crop.x + 20 + 720;
   const presentationPanel = answerReviewMode ? reviewPanel : editorPanel;
@@ -1138,7 +1161,7 @@ export function KonvaStage({
             자동 행 전환 묶기 ({autoFlowSuggestion.length}블록)
           </button>
         ) : null}
-        <label className="review-fit-toggle"><input type="checkbox" checked={fitContent} onChange={(event) => { setFitContent(event.target.checked); setZoom(null); }} />내용에 맞춰 보기</label>
+        <label className="review-fit-toggle"><input type="checkbox" checked={fitContent} onChange={(event) => fitView(event.target.checked)} />내용에 맞춰 보기</label>
         <label className="review-mobile-guide-toggle"><input type="checkbox" checked={showMobileGuide} onChange={(event) => setShowMobileGuide(event.target.checked)} />모바일 가로 가이드 (720px)</label>
         {!answerReviewMode && selectedCanvasShapes.length >= 1 ? (
           <div className="flow-block-actions" role="group" aria-label="반응형 블록">
@@ -1167,7 +1190,7 @@ export function KonvaStage({
           <span aria-live="polite">{Math.round(scale * 100)}%</span>
           <button type="button" aria-label="캔버스 확대" disabled={scale >= 5} onClick={() => setZoom(Math.min(5, scale + 0.25))}>+</button>
           <button type="button" title="실제 크기" onClick={() => { setZoom(1); setPanOffset({ x: 0, y: 0 }); }}>1:1</button>
-          <button type="button" title="화면에 맞추기" aria-pressed={zoom === null && panOffset.x === 0 && panOffset.y === 0} onClick={() => { setZoom(null); setPanOffset({ x: 0, y: 0 }); }}>맞춤</button>
+          <button type="button" title="화면에 맞추기" aria-pressed={zoom === null && panOffset.x === 0 && panOffset.y === 0} onClick={() => fitView(fitContent)}>맞춤</button>
         </div>
         {!answerReviewMode && (
           <div className="editor-touch-actions">
@@ -2457,8 +2480,7 @@ function toSquareCrop(rect: CanvasRect): CanvasRect {
   };
 }
 
-function contentCrop(shapes: EditorShape[], width: number, height: number, fitContent: boolean): CanvasRect {
-  if (!fitContent) return { x: 0, y: 0, width, height };
+function contentCrop(shapes: EditorShape[], width: number, height: number, padding = 20): CanvasRect {
   const boxes = shapes
     .filter((shape) => shape.visible !== false)
     .map(shapeBounds)
@@ -2469,10 +2491,10 @@ function contentCrop(shapes: EditorShape[], width: number, height: number, fitCo
   const maxX = Math.max(...boxes.map((box) => box.x + box.width));
   const maxY = Math.max(...boxes.map((box) => box.y + box.height));
   return {
-    x: minX - 20,
-    y: minY - 20,
-    width: Math.max(1, maxX - minX + 40),
-    height: Math.max(1, maxY - minY + 40),
+    x: minX - padding,
+    y: minY - padding,
+    width: Math.max(1, maxX - minX + 2 * padding),
+    height: Math.max(1, maxY - minY + 2 * padding),
   };
 }
 
@@ -2573,168 +2595,11 @@ function stringStyle(value: unknown, fallback: string): string {
 }
 
 function previewShapeForDrawing(preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points: CanvasPoint[] = []): EditorShape {
-  const stroke = "#1E293B";
-  const strokeWidth = 1.5;
-  if (preset === "point") return { id: "drawing.preview", type: "circle", ...end, radius: 5, fill: stroke, stroke, strokeWidth: 0 };
-  if (preset === "triangle" && points.length === 2) {
-    return { id: "drawing.preview", type: "path", ...triangleThrough(start, points[1], end), stroke, strokeWidth, fill: "rgba(47, 111, 237, 0.06)" };
+  const shape = createShapeFromDrag(preset, "drawing.preview", start, end, points);
+  if (shape.type === "rect" || shape.type === "circle" && preset !== "point" || shape.type === "path" && preset === "triangle") {
+    return { ...shape, fill: "rgba(47, 111, 237, 0.06)" };
   }
-  const connectorKind = connectorKindForPreset(preset);
-  if (connectorKind) {
-    return {
-      id: "drawing.preview",
-      type: "connector",
-      kind: connectorKind,
-      x: start.x,
-      y: start.y,
-      start: { x: 0, y: 0 },
-      end: { x: end.x - start.x, y: end.y - start.y },
-      control: defaultPreviewConnectorControl(connectorKind, start, end),
-      ...connectorArrowForPreset(preset),
-      stroke,
-      strokeWidth,
-    };
-  }
-  if (preset === "line") {
-    return {
-      id: "drawing.preview",
-      type: "line",
-      x: start.x,
-      y: start.y,
-      points: [0, 0, end.x - start.x, end.y - start.y],
-      stroke,
-      strokeWidth,
-    };
-  }
-  const bounds = normalizeRect(start.x, start.y, end.x - start.x, end.y - start.y);
-  const width = Math.max(1, bounds.width);
-  const height = Math.max(1, bounds.height);
-  if (preset === "rect" || preset === "roundRect") {
-    return {
-      id: "drawing.preview",
-      type: "rect",
-      x: bounds.x,
-      y: bounds.y,
-      width,
-      height,
-      cornerRadius: preset === "roundRect" ? 12 : 0,
-      fill: "rgba(47, 111, 237, 0.06)",
-      stroke,
-      strokeWidth,
-    };
-  }
-  if (preset === "circle") {
-    const r = Math.max(2, Math.hypot(end.x - start.x, end.y - start.y));
-    return {
-      id: "drawing.preview",
-      type: "circle",
-      x: start.x,
-      y: start.y,
-      radius: r,
-      fill: "rgba(47, 111, 237, 0.06)",
-      stroke,
-      strokeWidth,
-    };
-  }
-  if (preset === "triangle") {
-    return {
-      id: "drawing.preview",
-      type: "path",
-      x: bounds.x,
-      y: bounds.y,
-      width,
-      height,
-      d: `M ${Math.round((width / 2) * 100) / 100} 0 L ${width} ${height} L 0 ${height} Z`,
-      fill: "rgba(47, 111, 237, 0.06)",
-      stroke,
-      strokeWidth,
-    };
-  }
-  return {
-    id: "drawing.preview",
-    type: "path",
-    x: bounds.x,
-    y: bounds.y,
-    width,
-    height,
-    d: pathForDrawingPreset(preset, start, end, points, bounds),
-    fill: preset === "freeformShape" ? "rgba(255,255,255,0.01)" : "none",
-    stroke,
-    strokeWidth,
-  };
-}
-
-function defaultPreviewConnectorControl(kind: "straight" | "elbow" | "curve", start: CanvasPoint, end: CanvasPoint): { x: number; y: number } | undefined {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  if (kind === "straight") return undefined;
-  if (kind === "curve") {
-    const lift = Math.max(24, Math.min(90, Math.hypot(dx, dy) * 0.22));
-    return { x: dx / 2, y: dy / 2 - lift };
-  }
-  return { x: dx / 2, y: dy / 2 };
-}
-
-function pathForDrawingPreset(
-  preset: ShapePreset,
-  start: CanvasPoint,
-  end: CanvasPoint,
-  points: CanvasPoint[],
-  bounds: CanvasRect,
-): string {
-  const a = { x: start.x - bounds.x, y: start.y - bounds.y };
-  const b = { x: end.x - bounds.x, y: end.y - bounds.y };
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  if (preset === "elbow" || preset === "elbowArrow" || preset === "elbowDoubleArrow") {
-    const mid = { x: a.x, y: b.y };
-    return withArrowHeads(`M ${a.x} ${a.y} L ${mid.x} ${mid.y} L ${b.x} ${b.y}`, [a, mid, b], arrowMode(preset));
-  }
-  if (preset === "curvedConnector" || preset === "curvedArrow" || preset === "curvedDoubleArrow" || preset === "curve") {
-    const lift = Math.max(20, Math.min(90, Math.hypot(dx, dy) * 0.28));
-    const c1 = { x: a.x + dx * 0.34, y: a.y - lift };
-    const c2 = { x: a.x + dx * 0.66, y: b.y - lift };
-    return withArrowHeads(`M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`, [a, c1, c2, b], arrowMode(preset));
-  }
-  if (preset === "freeformScribble" && points.length > 1) {
-    const local = points.map((point) => ({ x: point.x - bounds.x, y: point.y - bounds.y }));
-    return local.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
-  }
-  if (preset === "freeformShape") {
-    const c = { x: a.x + dx * 0.48, y: a.y + dy * 0.18 - 22 };
-    const d = { x: a.x + dx * 0.84, y: a.y + dy * 0.78 };
-    return `M ${a.x} ${a.y} L ${c.x} ${c.y} L ${b.x} ${b.y} L ${d.x} ${d.y} Z`;
-  }
-  return withArrowHeads(`M ${a.x} ${a.y} L ${b.x} ${b.y}`, [a, b], arrowMode(preset));
-}
-
-function arrowMode(preset: ShapePreset): "none" | "end" | "both" {
-  if (preset === "doubleArrow" || preset === "elbowDoubleArrow" || preset === "curvedDoubleArrow") return "both";
-  if (preset === "arrow" || preset === "elbowArrow" || preset === "curvedArrow") return "end";
-  return "none";
-}
-
-function withArrowHeads(path: string, points: CanvasPoint[], mode: "none" | "end" | "both"): string {
-  if (mode === "none" || points.length < 2) return path;
-  const parts = [path];
-  if (mode === "end" || mode === "both") parts.push(arrowHeadPath(points[points.length - 2], points[points.length - 1]));
-  if (mode === "both") parts.push(arrowHeadPath(points[1], points[0]));
-  return parts.join(" ");
-}
-
-function arrowHeadPath(from: CanvasPoint, to: CanvasPoint): string {
-  const angle = Math.atan2(to.y - from.y, to.x - from.x);
-  const length = 11;
-  const spread = Math.PI / 7;
-  const left = {
-    x: to.x - Math.cos(angle - spread) * length,
-    y: to.y - Math.sin(angle - spread) * length,
-  };
-  const right = {
-    x: to.x - Math.cos(angle + spread) * length,
-    y: to.y - Math.sin(angle + spread) * length,
-  };
-  return `M ${to.x} ${to.y} L ${left.x} ${left.y} M ${to.x} ${to.y} L ${right.x} ${right.y}`;
+  return shape;
 }
 
 function appendFreeformPoint(points: CanvasPoint[], point: CanvasPoint): CanvasPoint[] {

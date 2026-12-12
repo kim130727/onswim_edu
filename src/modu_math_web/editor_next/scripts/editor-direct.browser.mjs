@@ -36,6 +36,51 @@ try {
     if (await button("JSON 편집").isVisible()) await button("JSON 편집").click();
     return JSON.parse(await page.locator(".konva-json-panel textarea").inputValue()).shapes.at(-1);
   };
+  // Reproduce drawing the first object on an empty page. Even a content
+  // fit must remain anchored until the author explicitly requests another fit.
+  const drawingTools = [
+    "선분", "사각형", "원", "삼각형", "화살표", "선 화살표: 양방향",
+    "연결선: 꺾임", "연결선: 꺾인 화살표", "연결선: 꺾인 양쪽 화살표",
+    "연결선: 구부러짐", "연결선: 구부러진 화살표", "연결선: 구부러진 양쪽 화살표",
+    "곡선", "자유형: 도형", "자유형: 자유 곡선",
+  ];
+  for (const [tool, fit] of [["선분", false], ...drawingTools.map(tool => [tool, true])]) {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const fitControl = page.getByLabel("내용에 맞춰 보기");
+    await fitControl.waitFor();
+    const [mx, my] = await center();
+    await page.mouse.click(mx, my);
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Delete");
+    await fitControl.setChecked(fit);
+    await page.getByRole("searchbox", { name: "도형 및 교구 검색" }).fill(tool);
+    await button(tool).click();
+    const zoom = page.locator(".canvas-zoom-controls span");
+    const [cx, cy] = await center();
+    const before = await zoom.innerText();
+    await page.keyboard.down("Alt");
+    await drag(cx - 90, cy + 45, cx + 90, cy - 35);
+    await page.keyboard.up("Alt");
+    await page.getByText("선택한 요소 1개", { exact: true }).waitFor();
+    assert.equal(await zoom.innerText(), before, tool + " changed the zoom");
+    if (tool === "선분") {
+      // Sample the actual blue endpoint handles, not just the document coordinates.
+      const handles = await stage.evaluate((surface, points) => points.map(([x, y]) =>
+        [...surface.querySelectorAll("canvas")].some(canvas => {
+          const box = canvas.getBoundingClientRect();
+          if (!box.width || !box.height) return false;
+          const px = (x - box.left) * canvas.width / box.width;
+          const py = (y - box.top) * canvas.height / box.height;
+          const data = canvas.getContext("2d").getImageData(px - 12, py - 12, 25, 25).data;
+          return data.some((v, i) => i % 4 === 2 && v > 180 && v - data[i - 2] > 100 && data[i + 1] > 100);
+        })), [[cx - 90, cy + 45], [cx + 90, cy - 35]]);
+      assert.deepEqual(handles, [true, true], "Both endpoints stay where drawn");
+    }
+    if (fit) {
+      await page.getByTitle("화면에 맞추기").click();
+      assert.notEqual(await zoom.innerText(), before, tool + " explicit fit");
+    }
+  }
   for (const [name, sx, sy, ex, ey, label, value, initial] of [
     ["시계", 0, 73, -73, 0, "분 (0~59)", "45", "30"],
     ["자", 48, -35, 124.8, -35, "선분 길이 (cm)", "7.6", "6"],

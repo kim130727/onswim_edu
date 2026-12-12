@@ -74,6 +74,19 @@ async function verifyProblemStory(page: Page, storyId: string, width: number, ex
     }
   }
 
+  const twoCards = problem.locator(".modu-student-layout.has-prompt.has-canvas.no-answer");
+  if (await twoCards.count()) {
+    const prompt = (await twoCards.locator(".modu-student-area-prompt").boundingBox())!;
+    const canvas = (await twoCards.locator(".modu-student-area-canvas").boundingBox())!;
+    if ((await problem.boundingBox())!.width >= 640) {
+      expect(prompt.x + prompt.width).toBeLessThanOrEqual(canvas.x);
+      expect(Math.abs(prompt.y - canvas.y)).toBeLessThanOrEqual(1);
+      expect(canvas.width).toBeGreaterThan(prompt.width);
+    } else {
+      expect(prompt.y + prompt.height).toBeLessThanOrEqual(canvas.y);
+    }
+  }
+
   const layout = problem.locator(".modu-student-layout.has-prompt.has-canvas.has-answer");
   if ((await layout.count()) > 0) {
     const promptBox = await problem.locator(".modu-student-area-prompt").boundingBox();
@@ -89,9 +102,10 @@ async function verifyProblemStory(page: Page, storyId: string, width: number, ex
         expect(promptBox.x + promptBox.width).toBeLessThanOrEqual(canvasBox.x + 2);
         expect(canvasBox.x + canvasBox.width).toBeLessThanOrEqual(answerBox.x + 2);
       } else if (containerWidth >= 640) {
-        // Type 2: left [prompt / canvas], right [answer]
-        expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(canvasBox.y + 2);
-        expect(canvasBox.x + canvasBox.width).toBeLessThanOrEqual(answerBox.x + 2);
+        // Type 2: prompt and answer share the left column.
+        expect(promptBox.x + promptBox.width).toBeLessThanOrEqual(canvasBox.x);
+        expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(answerBox.y);
+        expect(answerBox.x + answerBox.width).toBeLessThanOrEqual(canvasBox.x);
       } else {
         // Type 3: prompt -> canvas -> answer
         expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(canvasBox.y + 2);

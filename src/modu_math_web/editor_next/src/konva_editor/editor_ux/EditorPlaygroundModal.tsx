@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ONS_MATH_TOKENS } from "@modu/student-renderer";
 import type { EditorShape } from "../../types/editorShape";
+import { createShapeFromDrag } from "../drawShape";
 import { KonvaStage, type CanvasPoint } from "../KonvaStage";
 import type { ShapePreset } from "../KonvaToolbar";
 import { PropertyPanel } from "../PropertyPanel";
@@ -196,21 +197,18 @@ export function EditorPlaygroundModal({ open, onClose }: EditorPlaygroundModalPr
   }, [shapes]);
 
   const handleDrawShape = useCallback(
-    (preset: ShapePreset, start: CanvasPoint, end: CanvasPoint) => {
+    (preset: ShapePreset, start: CanvasPoint, end: CanvasPoint, points?: CanvasPoint[]) => {
       const id = `pg_${preset}_${Date.now()}`;
-      const minX = Math.min(start.x, end.x);
-      const minY = Math.min(start.y, end.y);
-      const w = Math.max(12, Math.abs(end.x - start.x));
-      const h = Math.max(12, Math.abs(end.y - start.y));
-      let next: EditorShape;
-      if (preset === "line") {
-        next = { id, type: "line", x: start.x, y: start.y, points: [0, 0, end.x - start.x, end.y - start.y], stroke: ONS_MATH_TOKENS.light.ink, strokeWidth: 1.8 };
-      } else if (preset === "circle") {
-        next = { id, type: "circle", x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, radius: Math.max(8, Math.hypot(end.x - start.x, end.y - start.y) / 2), fill: ONS_MATH_TOKENS.light.palette.blue.fill, stroke: ONS_MATH_TOKENS.light.palette.blue.stroke, strokeWidth: 1.8 };
-      } else if (preset === "triangle") {
-        next = { id, type: "path", x: minX, y: minY, width: w, height: h, d: `M ${Math.round(w / 2)} 0 L ${Math.round(w)} ${Math.round(h)} L 0 ${Math.round(h)} Z`, fill: ONS_MATH_TOKENS.light.palette.forest.fill, stroke: ONS_MATH_TOKENS.light.palette.forest.stroke, strokeWidth: 1.8 };
-      } else {
-        next = { id, type: "rect", x: minX, y: minY, width: w, height: h, fill: ONS_MATH_TOKENS.light.palette.slate.fill, stroke: ONS_MATH_TOKENS.light.ink, strokeWidth: 1.6 };
+      const next = createShapeFromDrag(preset, id, start, end, points);
+      const palette = ONS_MATH_TOKENS.light.palette;
+      if (next.type === "circle" && preset === "circle") {
+        next.fill = palette.blue.fill;
+        next.stroke = palette.blue.stroke;
+      } else if (next.type === "path" && preset === "triangle") {
+        next.fill = palette.forest.fill;
+        next.stroke = palette.forest.stroke;
+      } else if (next.type === "rect") {
+        next.fill = palette.slate.fill;
       }
       commitShapes([...shapes, next]);
       setSelectedIds([id]);
