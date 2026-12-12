@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from django.conf import settings
 from django.http import FileResponse
 from django.utils import timezone
@@ -36,12 +38,15 @@ class HealthCheckView(APIView):
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
             cursor.fetchone()
-        return Response(
+        response = Response(
             {
                 "status": "ok",
                 "database": connection.vendor,
             }
         )
+        if commit := os.getenv("RENDER_GIT_COMMIT"):
+            response["X-Deploy-Commit"] = commit[:12]
+        return response
 
 
 class RegisterView(APIView):

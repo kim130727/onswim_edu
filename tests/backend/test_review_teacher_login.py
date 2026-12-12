@@ -148,7 +148,14 @@ def test_linked_reviewer_sees_collaborative_summary_and_only_own_history(setting
 
     api = APIClient()
     api.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
-    summary = api.get("/api/editor/reviews/summary/")
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as queries:
+        summary = api.get("/api/editor/reviews/summary/")
+    publication_queries = [q["sql"] for q in queries if "learning_problempublication" in q["sql"]]
+    assert len(publication_queries) == 1
+    assert "renderer_data" not in publication_queries[0]
     assert summary.status_code == 200 and not summary.data["admin"]
     assert summary.data["items"] == {granted: {"pass": 2, "workflow_status": "open"}}
     problem_url = f"/api/editor/reviews/problems/{granted}/"
