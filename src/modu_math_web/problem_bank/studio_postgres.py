@@ -1,4 +1,4 @@
-"""Local PostgreSQL adapter for the same Studio revision workflow."""
+"""PostgreSQL adapter for the Studio revision workflow."""
 
 from contextlib import contextmanager
 import os
@@ -42,13 +42,19 @@ class _StudioConnection:
 class PostgresStudioRevisionStore(StudioRevisionStore):
     _payload_size = "octet_length(payload)"
     _snapshot_size = "octet_length(snapshot)"
-    def __init__(self, conninfo, *, initialize=False):
+    def __init__(self, conninfo, *, initialize=False, hosted=False):
         options = conninfo_to_dict(conninfo)
-        host = options.get("host")
-        if host not in _LOCAL_HOSTS or "hostaddr" in options or "service" in options or not options.get("dbname"):
+        host = options.get("host", "")
+        named_host = options.get("dbname") and host and not {"hostaddr", "service"}.intersection(options)
+        if hosted:
+            if not named_host:
+                raise ValueError("Hosted Studio PostgreSQL requires an explicitly named database and host.")
+            if options.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+                raise ValueError("Hosted Studio PostgreSQL requires TLS.")
+        elif not named_host or host not in _LOCAL_HOSTS:
             raise ValueError("Studio PostgreSQL pilot requires an explicitly named loopback database.")
         self._conninfo = conninfo
-        self._hostaddr = _LOCAL_HOSTS[host]
+        self._connection_options = {} if hosted else {"hostaddr": _LOCAL_HOSTS[host]}
         if initialize:
             self._initialize()
         with self._connection() as db:
@@ -61,7 +67,7 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
 
     def _open(self):
         return psycopg.connect(
-            self._conninfo, hostaddr=self._hostaddr, row_factory=dict_row, connect_timeout=5,
+            self._conninfo, **self._connection_options, row_factory=dict_row, connect_timeout=5,
         )
 
     def _initialize(self):

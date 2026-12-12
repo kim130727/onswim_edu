@@ -7,7 +7,9 @@ export type StudioWorkspace = "editor" | "review" | "admin";
 const labels = { editor: "편집", review: "검토", admin: "관리" } as const;
 
 export function isStudioPreview() {
-  const enabled = import.meta.env.DEV || document.getElementById("root")?.dataset.studioWorkflow === "true";
+  const root = document.getElementById("root");
+  if (root?.dataset.studioHosted === "true") return true;
+  const enabled = import.meta.env.DEV || root?.dataset.studioWorkflow === "true";
   return enabled && new URLSearchParams(window.location.search).get("studio") === "1";
 }
 

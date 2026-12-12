@@ -89,12 +89,16 @@ class StudioRevisionStore:
         """Explicitly import a baseline already chosen as approved for this pilot."""
         return self.seed_approved_batch([(editor_id, artifacts)], actor=actor, reason=reason)[editor_id]
 
-    def seed_approved_batch(self, items, *, actor, reason):
+    def seed_approved_batch(self, items, *, actor, reason, keep_existing=False):
         items = list(items)
         revisions = {}
         with self._connection(write=True, global_write=True) as db:
             for editor_id, artifacts in items:
-                if self._approved_id(db, editor_id) is not None:
+                approved = self._approved_id(db, editor_id)
+                if approved is not None:
+                    if keep_existing:
+                        revisions[editor_id] = approved
+                        continue
                     raise Conflict(f"The problem already has an approved baseline: {editor_id}")
                 raw = encode(artifacts)
                 revision = db.execute(

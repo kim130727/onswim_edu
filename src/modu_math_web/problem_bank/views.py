@@ -286,7 +286,7 @@ def editor_list(request):
         user = getattr(request, "user", None)
         identity = getattr(user, "review_teacher_identity", None)
         if identity:
-            sources = set(linked_review_bank_sources(user))
+            sources = set() if settings.STUDIO_HOSTED_WORKFLOW else set(linked_review_bank_sources(user))
             allowed_sources = sources | {path.removesuffix("/problem.dsl.py") for path in sources}
             allowed_review_keys = reviewable_problem_keys(identity.reviewer_id)
         problems = []
@@ -420,7 +420,7 @@ def editor(request, problem_id, operation="detail"):
             raise
         if identity:
             variants = [editor_id] if editor_id.endswith(".dsl.py") else [editor_id, f"{editor_id}/problem.dsl.py"]
-            studio_access = linked_review_bank_sources(user).filter(source_path__in=variants).exists()
+            studio_access = not settings.STUDIO_HOSTED_WORKFLOW and linked_review_bank_sources(user).filter(source_path__in=variants).exists()
             if not studio_access and (current["problem_id"], current["language"]) not in reviewable_problem_keys(
                 identity.reviewer_id,
             ):

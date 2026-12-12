@@ -1,6 +1,8 @@
 """Authenticated entry points for the opt-in local Studio workflow."""
 
+from dataclasses import dataclass
 from datetime import timedelta
+import os
 from pathlib import Path
 from sqlite3 import DatabaseError, OperationalError
 
@@ -24,6 +26,8 @@ from modu_math_web.learning.models import (
 )
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
+from modu_math_web.learning.services.review_store import ReviewStoreUnavailable
+from modu_math_web.learning.services.review_teacher_auth import reviewable_problem_keys
 from modu_math_web.learning.services.studio_taxonomy import with_studio_taxonomy
 from modu_math_web.problem_bank.editor_core import (
     compile_answer_review, compile_layout_patches, compile_tutor_flow, validate,
@@ -45,7 +49,15 @@ class StudioConflict(APIException):
 
 class StudioUnavailable(APIException):
     status_code = 503
-    default_detail = "The local Studio database is not ready."
+    default_detail = "The Studio database is not ready."
+
+
+@dataclass(frozen=True)
+class StudioSource:
+    path: str
+    problem_id: str
+    language: str
+    publication: ProblemPublication | None = None
 
 
 class DraftPatch(serializers.Serializer):
@@ -174,7 +186,12 @@ class LeaseSession(serializers.Serializer):
     force = serializers.BooleanField(default=False)
 
 
-def _store():
+def _store(*, hosted=False):
+    if hosted and settings.STUDIO_HOSTED_WORKFLOW:
+        try:
+            return PostgresStudioRevisionStore(os.environ.get("PROBLEM_BANK_DATABASE_URL", ""), hosted=True)
+        except (ValueError, PostgresError) as exc:
+            raise StudioUnavailable() from exc
     path = settings.STUDIO_DB_PATH
     postgres = settings.STUDIO_POSTGRES_URL
     if not settings.DEBUG or not (path or postgres) or not is_local_studio_database(connection):
@@ -260,6 +277,51 @@ def _source(request, editor_id, *, edit=True):
     return key, publication, reviewer
 
 
+def _workflow_source(request, editor_id, *, edit=True):
+    if not settings.STUDIO_HOSTED_WORKFLOW:
+        key, publication, reviewer = _source(request, editor_id, edit=edit)
+        return key, StudioSource(
+            publication.source_path, publication.problem.problem_id, publication.problem.language, publication,
+        ), reviewer
+
+    from modu_math_web.problem_bank.views import repository
+
+    try:
+        key = validate_problem_id(editor_id)
+    except ValueError as exc:
+        raise NotFound() from exc
+    user = request.user
+    admin = is_admin(user)
+    identity = getattr(user, "review_teacher_identity", None)
+    if not admin and not identity:
+        raise NotFound()
+    rows = _run(repository().editor_catalog)
+    bank_row = next((row for row in rows if row["editor_id"] == key), None)
+    if bank_row is None:
+        raise NotFound()
+    if not admin:
+        try:
+            allowed = reviewable_problem_keys(identity.reviewer_id)
+        except ReviewStoreUnavailable as exc:
+            raise StudioUnavailable("The review app's editing permissions could not be confirmed.") from exc
+        if (bank_row["problem_id"], bank_row["language"]) not in allowed:
+            raise NotFound()
+    return key, StudioSource(bank_row["source_path"], bank_row["problem_id"], bank_row["language"]), admin
+
+
+def _ensure_hosted_baseline(store, editor_id):
+    if not settings.STUDIO_HOSTED_WORKFLOW or _run(store.approved_revisions, [editor_id])[editor_id] is not None:
+        return
+    from modu_math_web.problem_bank.views import repository
+
+    bank_problem = _run(repository().get, editor_id)
+    _run(
+        store.seed_approved_batch, [(editor_id, bank_problem["artifacts"])],
+        actor="problem-bank", reason=f"Baseline imported from problem bank revision {bank_problem['revision']}",
+        keep_existing=True,
+    )
+
+
 def _administrator(request):
     if not is_admin(request.user):
         raise PermissionDenied("Studio administrator permission is required.")
@@ -289,6 +351,8 @@ def _bundle(artifacts):
 
 
 def _can_write_draft(request, publication):
+    if publication is None:
+        return
     lease = StudioEditLease.objects.filter(publication=publication, expires_at__gt=timezone.now()).first()
     if lease and (
         lease.user_id != request.user.pk
@@ -308,11 +372,11 @@ def _draft_response(store, editor_id, author):
 @api_view(["GET", "PATCH"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_draft(request, editor_id):
-    store = _store()
-    editor_id, publication, _ = _source(request, editor_id)
+    store = _store(hosted=True)
+    editor_id, source, _ = _workflow_source(request, editor_id)
     author = _author(request)
     if request.method == "PATCH":
-        _can_write_draft(request, publication)
+        _can_write_draft(request, source.publication)
         values = _values(DraftPatch, request.data)
         draft = _run(store.get_draft, editor_id, author)
         expected = values["expected_version"]
@@ -338,14 +402,15 @@ def studio_draft(request, editor_id):
         # A second tab may save immediately after this request. Return exactly
         # the content and version accepted by this write.
         return Response({"version": version, "parent_revision": parent, "artifacts": _bundle(artifacts)})
+    _ensure_hosted_baseline(store, editor_id)
     return Response(_draft_response(store, editor_id, author))
 
 
 @api_view(["GET", "POST"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_draft_preview(request, editor_id):
-    store = _store()
-    editor_id, publication, _ = _source(request, editor_id)
+    store = _store(hosted=True)
+    editor_id, source, _ = _workflow_source(request, editor_id)
     draft = _run(store.get_draft, editor_id, _author(request))
     if draft is None:
         raise NotFound("Save a Studio draft before previewing it.")
@@ -353,8 +418,8 @@ def studio_draft_preview(request, editor_id):
     if attempt and attempt["revision"] != draft["version"]:
         raise StudioConflict("The saved draft has changed. Reload the preview.")
     problem, content = _run(
-        preview_from_artifacts, publication.source_path, publication.problem.language,
-        draft["artifacts"], draft["version"], publication.problem.problem_id,
+        preview_from_artifacts, source.path, source.language,
+        draft["artifacts"], draft["version"], source.problem_id,
     )
     return Response({"correct": problem.check_answer(attempt["answer"])} if attempt else content)
 
@@ -408,11 +473,11 @@ def studio_revision_asset(request, editor_id, revision, name):
 @api_view(["GET", "POST"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_revisions(request, editor_id):
-    store = _store()
-    editor_id, publication, reviewer = _source(request, editor_id, edit=request.method == "POST")
+    store = _store(hosted=True)
+    editor_id, source, reviewer = _workflow_source(request, editor_id, edit=request.method == "POST")
     author = _author(request)
     if request.method == "POST":
-        _can_write_draft(request, publication)
+        _can_write_draft(request, source.publication)
         values = _values(DraftCommit, request.data)
         cfg = StudioSettings.current()
         revision = _run(store.commit, editor_id, author, checkpoint_interval=cfg.snapshot_interval, **values)
@@ -426,8 +491,8 @@ def studio_revisions(request, editor_id):
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_comparison(request, editor_id, revision):
-    store = _store()
-    editor_id, _, reviewer = _source(request, editor_id, edit=False)
+    store = _store(hosted=True)
+    editor_id, _, reviewer = _workflow_source(request, editor_id, edit=False)
     item, candidate = _run(
         store.revision_for_user, editor_id, revision, author=_author(request), reviewer=reviewer,
     )
@@ -447,8 +512,8 @@ def studio_comparison(request, editor_id, revision):
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_comparison_preview(request, editor_id, revision):
-    store = _store()
-    editor_id, publication, reviewer = _source(request, editor_id, edit=False)
+    store = _store(hosted=True)
+    editor_id, source, reviewer = _workflow_source(request, editor_id, edit=False)
     expected = _values(PreviewQuery, request.query_params)["approved"]
     _, candidate = _run(
         store.revision_for_user, editor_id, revision, author=_author(request), reviewer=reviewer,
@@ -460,8 +525,8 @@ def studio_comparison_preview(request, editor_id, revision):
     def render(artifacts, source_revision):
         _, content = _run(
             preview_from_artifacts,
-            publication.source_path, publication.problem.language, artifacts,
-            str(source_revision), publication.problem.problem_id,
+            source.path, source.language, artifacts,
+            str(source_revision), source.problem_id,
         )
         return content
 
@@ -471,8 +536,8 @@ def studio_comparison_preview(request, editor_id, revision):
 @api_view(["POST"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_submit(request, editor_id, revision):
-    store = _store()
-    editor_id, _, _ = _source(request, editor_id)
+    store = _store(hosted=True)
+    editor_id, _, _ = _workflow_source(request, editor_id)
     author = _author(request)
     item, artifacts = _run(store.revision_for_user, editor_id, revision, author=author)
     if item["author"] != author:
@@ -486,9 +551,9 @@ def studio_submit(request, editor_id, revision):
 @api_view(["POST"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_rebase(request, editor_id, revision):
-    store = _store()
-    editor_id, publication, _ = _source(request, editor_id)
-    _can_write_draft(request, publication)
+    store = _store(hosted=True)
+    editor_id, source, _ = _workflow_source(request, editor_id)
+    _can_write_draft(request, source.publication)
     author = _author(request)
     expected = _values(RebaseDraft, request.data)["expected_approved"]
     item, authored = _run(store.revision_for_user, editor_id, revision, author=author)
@@ -516,9 +581,9 @@ def studio_rebase(request, editor_id, revision):
 @api_view(["POST"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_decision(request, editor_id, revision):
-    store = _store()
     _administrator(request)
-    editor_id, _, _ = _source(request, editor_id)
+    store = _store(hosted=True)
+    editor_id, _, _ = _workflow_source(request, editor_id)
     values = _values(ReviewDecision, request.data)
     reviewer = _author(request)
     if values["decision"] == "approve":
@@ -543,11 +608,11 @@ def studio_decision(request, editor_id, revision):
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_review_queue(request):
-    store = _store()
+    store = _store(hosted=True)
     page = _values(Page, request.query_params)
     editor_ids = None
     if not is_admin(request.user):
-        if not _can_review(request.user):
+        if settings.STUDIO_HOSTED_WORKFLOW or not _can_review(request.user):
             raise PermissionDenied("Studio reviewer permission is required.")
         role = StudioProblemAssignment.Role.REVIEWER
         paths = with_studio_taxonomy(
@@ -572,14 +637,16 @@ def studio_review_queue(request):
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_capabilities(request):
-    _store()
+    _store(hosted=True)
     admin = is_admin(request.user)
-    reviewer = _can_review(request.user)
+    if settings.STUDIO_HOSTED_WORKFLOW and not (admin or getattr(request.user, "review_teacher_identity", None)):
+        raise NotFound()
+    reviewer = admin if settings.STUDIO_HOSTED_WORKFLOW else _can_review(request.user)
     cfg = StudioSettings.current()
     return Response({
         "can_review": reviewer,
         "can_decide": admin,
-        "assets_enabled": bool(settings.STUDIO_ASSET_ROOT),
+        "assets_enabled": not settings.STUDIO_HOSTED_WORKFLOW and bool(settings.STUDIO_ASSET_ROOT),
         "autosave_interval_seconds": cfg.autosave_interval_seconds,
         "edit_lease_seconds": cfg.edit_lease_seconds,
         "allow_self_approval": cfg.allow_self_approval,

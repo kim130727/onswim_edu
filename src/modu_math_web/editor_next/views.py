@@ -110,6 +110,8 @@ def editor_konva(request: HttpRequest):
         return teacher_workspace(request, editor_login=True)
 
     styles, version = _editor_bundle("index.html", "editor-konva.js", "editor-konva.css")
+    bank_enabled = editor_enabled(request, allow_review_teacher=True)
+    hosted_studio = settings.STUDIO_HOSTED_WORKFLOW and bank_enabled
     return render(
         request,
         "editor_next/konva.html",
@@ -119,7 +121,9 @@ def editor_konva(request: HttpRequest):
             "student_app_version": student_app_asset_version(),
             "local_editor": settings.DEBUG,
             "local_editor_login": local_editor_login_enabled(request),
-            "problem_bank_enabled": editor_enabled(request, allow_review_teacher=True),
+            "problem_bank_enabled": bank_enabled,
+            "hosted_studio": hosted_studio,
+            "linked_studio_editor": hosted_studio and bool(getattr(user, "review_teacher_identity", None)),
             "studio_enabled": settings.DEBUG and bool(settings.STUDIO_DB_PATH or settings.STUDIO_POSTGRES_URL),
         },
     )

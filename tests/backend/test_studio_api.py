@@ -3,6 +3,7 @@ from base64 import b64decode
 from datetime import timedelta
 from pathlib import Path
 from sqlite3 import connect
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -13,7 +14,7 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from modu_math_web.learning.models import Problem, ProblemPublication, StudioEditLease, StudioReleaseRecord
+from modu_math_web.learning.models import Problem, ProblemPublication, StudioEditLease, StudioProblemAssignment, StudioReleaseRecord
 from modu_math_web.problem_bank.studio_release import validate_release
 from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
 
@@ -73,6 +74,70 @@ def _commit(client, version):
     )
     assert response.status_code == 201, response.data
     return BASE_URL + f"revisions/{response.data['revision']}/", response.data["revision"]
+
+
+@pytest.mark.django_db
+def test_hosted_studio_uses_live_review_permissions_for_drafts_and_submissions(studio, settings, monkeypatch, tmp_path):
+    from modu_math_web.editor import studio_views
+    from modu_math_web.learning import authentication
+    from modu_math_web.learning.services.review_teacher_auth import linked_teacher
+    from modu_math_web.problem_bank import views as bank_views
+
+    _, artifacts, _, published, owner, _, admin = studio
+    settings.DEBUG = False
+    settings.PROBLEM_BANK_WEB_EDITOR = True
+    settings.STUDIO_HOSTED_WORKFLOW = True
+    monkeypatch.setenv("PROBLEM_BANK_DATABASE_URL", "fixture")
+    hosted_store = StudioRevisionStore(tmp_path / "hosted.sqlite", initialize=True)
+    monkeypatch.setattr(studio_views, "PostgresStudioRevisionStore", lambda _url, *, hosted: hosted_store)
+    other_id = "uk/unassigned.dsl.py"
+    bank_rows = {
+        editor_id: {
+            "editor_id": editor_id, "problem_id": "review-key", "language": language,
+            "source_path": f"examples/problems/{editor_id}", "artifacts": artifacts, "revision": 5,
+        }
+        for editor_id, language in ((EDITOR_ID, "ko"), (other_id, "uk"))
+    }
+    bank = SimpleNamespace(editor_catalog=lambda: bank_rows.values(), get=bank_rows.__getitem__)
+    monkeypatch.setattr(bank_views, "repository", lambda: bank)
+
+    subject = uuid4()
+    user = linked_teacher(subject, "reviewer@example.test", "Reviewer")
+    StudioProblemAssignment.objects.create(publication=published.publication, user=user, role="editor")
+    monkeypatch.setattr(authentication, "active_reviewer", lambda reviewer_id: reviewer_id == subject)
+    allowed = set()
+    monkeypatch.setattr(studio_views, "reviewable_problem_keys", lambda reviewer_id: allowed if reviewer_id == subject else set())
+    reviewer = APIClient()
+    reviewer.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=user).key}")
+
+    assert reviewer.get(BASE_URL + "draft/").status_code == 404
+    assert owner.get(BASE_URL + "draft/").status_code == 404
+    allowed.add(("review-key", "ko"))
+    page = reviewer.get("/editor-konva/")
+    assert b'data-studio-linked="true"' in page.content
+    assert reviewer.get(f"/api/editor/studio/problems/{other_id}/draft/").status_code == 404
+    original = reviewer.get(BASE_URL + "draft/")
+    assert original.status_code == 200 and original.data["draft"] is None
+    approved = original.data["approved_revision"]
+    version = _save(reviewer, approved, artifacts)
+    assert reviewer.get(BASE_URL + "draft-preview/").status_code == 200
+    revision_url, revision = _commit(reviewer, version)
+
+    allowed.clear()
+    assert reviewer.get(BASE_URL + "draft/").status_code == 404
+    assert reviewer.post(revision_url + "submit/", format="json").status_code == 404
+    allowed.update({("review-key", "ko"), ("review-key", "uk")})
+    assert reviewer.get(f"/api/editor/studio/problems/{other_id}/draft/").status_code == 200
+    assert reviewer.post(revision_url + "submit/", format="json").status_code == 200
+    decision = {"decision": "approve", "expected_approved": approved, "reason": "Verified"}
+    assert reviewer.post(revision_url + "decision/", decision, format="json").status_code == 403
+    assert reviewer.post(f"/api/editor/problem-bank/editor/{EDITOR_ID}/layout-patch/", {}, format="json").status_code == 403
+    assert admin.get("/api/editor/studio/review-queue/").data["items"][0]["revision"] == revision
+    assert admin.get(revision_url + "comparison/").status_code == 200
+    assert admin.post(revision_url + "decision/", decision, format="json").status_code == 200
+    assert hosted_store.get_approved(EDITOR_ID)[0] == revision
+    published.refresh_from_db()
+    assert published.answer == {"value": "published"}
 
 
 @pytest.mark.django_db

@@ -7,14 +7,16 @@ import { EditorRequestError } from "../api/editorApi";
 
 const labels = { committed: "확정", submitted: "검토 대기", approved: "승인", rejected: "반려" };
 
-export function StudioRevisionPanel({ editorId, readChanges, editingVersion, assetsEnabled, onResume, onSaved, onAttached }: {
+export function StudioRevisionPanel({ editorId, readChanges, editingVersion, assetsEnabled, hosted, onResume, onSaved, onAttached, onCommitted }: {
   editorId: string;
   readChanges: () => StudioChanges;
   editingVersion: string | null;
   assetsEnabled: boolean;
+  hosted?: boolean;
   onResume: (draft: StudioDraft) => void;
   onSaved: (draft: StudioDraft, changes: StudioChanges) => void;
   onAttached: (draft: StudioDraft) => void;
+  onCommitted?: () => void;
 }) {
   const [state, setState] = useState<StudioDraftState | null>(null);
   const [history, setHistory] = useState<StudioRevision[]>([]);
@@ -34,7 +36,7 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
       })
       .catch(reason => {
         if (!controller.signal.aborted) setError(reason instanceof EditorRequestError && reason.status === 404
-          ? "이 문항의 로컬 Studio 작업공간을 사용할 수 없습니다." : String(reason));
+          ? "이 문항의 Studio 작업공간을 사용할 수 없습니다." : String(reason));
       })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
@@ -61,10 +63,15 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
     {state && <>
       <p>현재 승인본 {state.approved_revision} · {state.draft ? "편집자 초안 있음" : "편집자 초안 없음"}</p>
       <div className="editor-review-actions">
+        {hosted && !state.draft && <button type="button" className="editor-review-primary" disabled={busy} onClick={() => void run(async () => {
+          const draft = await saveStudioDraft(editorId, state, { patches: [] });
+          setState({ ...state, draft });
+          onResume(draft);
+        })}>초안 편집 시작</button>}
         {state.draft && editingVersion !== state.draft.version && <button type="button" disabled={busy} onClick={() => {
           if (state.draft) onResume(state.draft);
         }}>저장된 초안 이어서 편집</button>}
-        <button type="button" disabled={busy} className="editor-review-primary" onClick={() => void run(async () => {
+        {(!hosted || editingVersion !== null) && <button type="button" disabled={busy} className="editor-review-primary" onClick={() => void run(async () => {
           if (editingVersion !== null && state.draft?.version !== editingVersion) {
             throw new Error("열어 둔 초안의 버전이 변경됐습니다. 상태를 다시 확인하고 저장된 초안을 열어 주세요.");
           }
@@ -77,22 +84,29 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
           setState({ ...state, draft: saved });
           onSaved(saved, changes);
           setMessage("Studio 초안에 저장했습니다. 학생과 검토앱에는 반영되지 않았습니다.");
-        })}>현재 편집을 Studio 초안에 저장</button>
+        })}>현재 편집을 Studio 초안에 저장</button>}
       </div>
       {state.draft && <form onSubmit={event => {
         event.preventDefault();
         const version = state.draft?.version;
         if (!version) return;
         void run(async () => {
+          if (hosted && editingVersion === version) {
+            const changes = readChanges();
+            if (changes.patches.length || changes.answer_review || changes.tutor_flow) {
+              throw new Error("현재 편집을 초안에 저장한 뒤 제출 준비를 해 주세요.");
+            }
+          }
           const record = await commitStudioDraft(editorId, version, reason.trim());
           setState({ ...state, draft: null });
           setReason("");
-          setMessage(`리비전 ${record.revision}을 확정했습니다.`);
+          if (hosted) onCommitted?.();
+          setMessage(hosted ? `리비전 ${record.revision}을 제출할 수 있습니다.` : `리비전 ${record.revision}을 확정했습니다.`);
           setHistory((await loadStudioHistory(editorId)).items);
         });
       }}>
         <label>변경 사유<input value={reason} onChange={event => setReason(event.target.value)} required maxLength={1000} /></label>
-        <button disabled={busy || !reason.trim()}>초안 확정</button>
+        <button disabled={busy || !reason.trim()}>{hosted ? "제출 준비" : "초안 확정"}</button>
       </form>}
       {assetsEnabled && state.draft && <details>
         <summary>초안에 이미지·음원 첨부</summary>
@@ -120,14 +134,14 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
         </form>
       </details>}
       {history.map(item => <article key={item.revision} className="editor-review-record">
-        <strong>리비전 {item.revision} · {labels[item.status]}</strong>
+        <strong>리비전 {item.revision} · {hosted && item.status === "committed" ? "제출 전" : labels[item.status]}</strong>
         <p>{item.reason}</p>
         {item.rejection_reason && <p>반려 사유 {item.rejection_reason}</p>}
         {item.status === "committed" && <button type="button" disabled={busy} onClick={() => void run(async () => {
           await submitStudioRevision(editorId, item.revision);
           setHistory(items => items.map(row => row.revision === item.revision ? { ...row, status: "submitted" } : row));
           setMessage(`리비전 ${item.revision}의 검토를 요청했습니다.`);
-        })}>검토 요청</button>}
+        })}>{hosted ? "관리자에게 제출" : "검토 요청"}</button>}
         {item.can_rebase && item.status !== "approved" && item.approved_base !== state.approved_revision && !state.draft
           && <button type="button" disabled={busy} onClick={() => void run(async () => {
             const draft = await rebaseStudioRevision(editorId, item.revision, state.approved_revision);

@@ -187,7 +187,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
   const [studioNotice, setStudioNotice] = useState("");
   const studioDraftRef = useRef<StudioDraft | null>(null);
-  const studioAutosaveRef = useRef<() => Promise<void>>(async () => undefined);
+  const studioAutosaveRef = useRef<(manual?: boolean, override?: Omit<StudioChanges, "patches">) => Promise<boolean>>(async () => false);
   const studioAutosaveBusy = useRef(false);
   const studioAutosaveFailed = useRef(false);
   useEffect(() => () => setStudioDraftProblem(null), []);
@@ -2019,20 +2019,26 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     ],
   );
 
+  const editorRoot = globalThis.document.getElementById("root");
+  const hostedStudio = editorRoot?.dataset.studioHosted === "true";
+  const linkedStudio = editorRoot?.dataset.studioLinked === "true";
   const saveAndBuildCurrentProblemUnified = useCallback(async () => {
-    if (studioEditingVersion !== null) {
-      setStudioNotice("Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.");
+    if (linkedStudio && studioEditingVersion !== null) return studioAutosaveRef.current(true);
+    if (linkedStudio || studioEditingVersion !== null) {
+      setStudioNotice(linkedStudio
+        ? "검토 기록에서 초안 편집을 시작해 주세요."
+        : "Studio 초안 편집 중입니다. 검토 패널에서 Studio 초안에 저장해 주세요.");
       setInspectorOpen(true);
       setActiveSidePanel("review");
       setCompactPanel("properties");
       return false;
     }
     return saveAllChanges({ forceBuild: true });
-  }, [saveAllChanges, studioEditingVersion]);
+  }, [linkedStudio, saveAllChanges, studioEditingVersion]);
 
   const studioPreview = isStudioPreview();
   const [studioCapabilities, setStudioCapabilities] = useState<Awaited<ReturnType<typeof loadStudioCapabilities>> | null>(null);
-  const studioLease = useStudioLease(studioPreview && studioCapabilities && studioEditingVersion !== null ? selectedProblemId : null);
+  const studioLease = useStudioLease(studioPreview && !hostedStudio && studioCapabilities && studioEditingVersion !== null ? selectedProblemId : null);
   useEffect(() => {
     if (!studioPreview) return;
     const controller = new AbortController();
@@ -2088,11 +2094,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     ...(draftReview ? { answer_review: draftReview } : {}),
     ...(draftTutorFlow ? { tutor_flow: draftTutorFlow } : {}),
   });
-  studioAutosaveRef.current = async () => {
+  studioAutosaveRef.current = async (manual = false, override) => {
     const draft = studioDraftRef.current;
-    if (!draft || studioAutosaveBusy.current || studioAutosaveFailed.current) return;
-    const changes = studioChanges();
-    if (!changes.patches.length && !changes.answer_review && !changes.tutor_flow) return;
+    if (!draft || studioAutosaveBusy.current || (!manual && studioAutosaveFailed.current)) return false;
+    const changes = { ...studioChanges(), ...override };
+    if (!changes.patches.length && !changes.answer_review && !changes.tutor_flow) return true;
     studioAutosaveBusy.current = true;
     try {
       const saved = await saveStudioDraft(selectedProblemId, {
@@ -2100,13 +2106,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       }, changes);
       if (studioDraftRef.current?.version === draft.version) {
         markStudioDraftSaved(saved, changes);
-        setStudioNotice("Studio 초안이 자동 저장됐습니다.");
+        setStudioNotice(manual ? "Studio 초안을 저장했습니다." : "Studio 초안이 자동 저장됐습니다.");
       }
+      return true;
     } catch (error) {
       if (studioDraftRef.current?.version === draft.version) {
         studioAutosaveFailed.current = true;
-        setStudioNotice(`Studio 초안 자동 저장을 확인하지 못했습니다. ${String(error)}`);
+        setStudioNotice(`Studio 초안을 저장하지 못했습니다. ${String(error)}`);
       }
+      return false;
     } finally {
       studioAutosaveBusy.current = false;
     }
@@ -2117,6 +2125,22 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     const timer = window.setInterval(() => void studioAutosaveRef.current(), autosaveMs);
     return () => window.clearInterval(timer);
   }, [studioEditingVersion, studioCapabilities?.autosave_interval_seconds]);
+  const saveAnswerSettings = (override?: AnswerReviewSettings) => {
+    if (studioEditingVersion !== null) {
+      return studioAutosaveRef.current(true, override ? { answer_review: override } : undefined);
+    }
+    return linkedStudio ? saveAndBuildCurrentProblemUnified() : saveAllChanges({ reviewOverride: override });
+  };
+  const saveTutorSettings = async (flow: TutorRendererStep[]) => {
+    if (studioEditingVersion !== null) {
+      if (!await studioAutosaveRef.current(true, { tutor_flow: flow })) throw new Error("Studio 초안을 저장하지 못했습니다.");
+    } else if (linkedStudio) {
+      await saveAndBuildCurrentProblemUnified();
+      throw new Error("검토 기록에서 초안 편집을 시작해 주세요.");
+    } else {
+      await saveCurrentTutorFlow(flow);
+    }
+  };
   const editorPanel = (<>
     <div className={`explorer-resizer inspector-resizer${inspector.dragging ? " active" : ""}`}
       {...inspector.handle} aria-label="오른쪽 패널 너비 조절" data-testid="inspector-resizer" />
@@ -2151,7 +2175,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       </div>
       <div className="konva-side-content">
         {studioPreview && activeSidePanel === "review" && selectedProblemId !== initialProblem.id && (
-          <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId}
+          <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId} hosted={hostedStudio}
             editingVersion={studioEditingVersion} assetsEnabled={Boolean(studioCapabilities?.assets_enabled)}
             onResume={resumeStudioDraft} onSaved={markStudioDraftSaved} onAttached={draft => {
               if (studioEditingVersion !== null) {
@@ -2159,15 +2183,19 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 studioAutosaveFailed.current = false;
                 setStudioEditingVersion(draft.version);
               }
+            }} onCommitted={() => {
+              setStudioDraftProblem(null);
+              studioDraftRef.current = null;
+              setStudioEditingVersion(null);
             }} readChanges={studioChanges} />
         )}
-        {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_decide
+        {studioPreview && !hostedStudio && activeSidePanel === "review" && studioCapabilities?.can_decide
           && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}
-        {studioPreview && activeSidePanel === "review" && studioCapabilities
+        {studioPreview && !hostedStudio && activeSidePanel === "review" && studioCapabilities
           && selectedProblemId !== initialProblem.id && <StudioTranslationPanel
             key={`translation:${selectedProblemId}`} editorId={selectedProblemId} admin={studioCapabilities.can_decide}
           />}
-        {studioPreview && activeSidePanel === "review" && studioEditingVersion !== null && studioCapabilities
+        {studioPreview && !hostedStudio && activeSidePanel === "review" && studioEditingVersion !== null && studioCapabilities
           && <StudioEditLock lock={studioLease} admin={studioCapabilities.can_decide} />}
         {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_review
           && !studioCapabilities.can_decide && <StudioReviewQueue />}
@@ -2213,7 +2241,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onAddSelectedAsCanvasChoice={addSelectedAsCanvasChoice}
           hasCanvasSelection={selectedShapeIds.length > 0}
           onChange={changeAnswerSettings}
-          onSave={override => saveAllChanges({ reviewOverride: override })}
+          onSave={saveAnswerSettings}
           busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
           feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 변경" : ""}
           onSelect={ids => { setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}
@@ -2222,7 +2250,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           canvasChoiceCandidates={canvasChoiceCandidates} /> : null}
         {activeSidePanel === "properties" ? (
           <PropertyPanel
-            syncPanel={<PlacementSyncPanel key={selectedProblemId} problemId={selectedProblemId} shapes={document.shapes} selectedIds={selectedShapeIds} onSave={buildCurrentProblem} />}
+            syncPanel={!linkedStudio && <PlacementSyncPanel key={selectedProblemId} problemId={selectedProblemId} shapes={document.shapes} selectedIds={selectedShapeIds} onSave={buildCurrentProblem} />}
             shape={selectedShape}
             selectedShapes={selectedShapes}
             activeTableCell={activeTableCell}
@@ -2259,7 +2287,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             }}
             onSelectFrame={selectTutorFrame}
             onSelectOverlay={selectTutorOverlay}
-            onSave={saveCurrentTutorFlow}
+            onSave={saveTutorSettings}
           />
         ) : null}
         {activeSidePanel === "json" ? <JsonImportExport document={document} message={message} onImport={importDocument} /> : null}
@@ -2321,6 +2349,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             <span className="studio-draft-notice" role="status">{studioNotice || "Studio 초안 편집 중"}</span>
             <button type="button" onClick={() => void closeStudioDraft()}>Studio 초안 닫기</button>
           </div>}
+          {linkedStudio && studioEditingVersion === null && selectedProblemId !== initialProblem.id && (
+            <div className="editor-layout-controls">
+              <button type="button" onClick={() => void saveAndBuildCurrentProblemUnified()}>초안 편집</button>
+            </div>
+          )}
           {!reviewAdminOpen && (
             <div className="editor-layout-controls editor-explorer-control" aria-label="작업 영역 배치">
               <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>문제 탐색</button>
@@ -2340,7 +2373,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               }}
             />
           )}
-          <EditorPublication sourceId={selectedProblemId} busy={saveStatus === "saving" || saveStatus === "building" || saveStatus === "unsaved"} />
+          {!linkedStudio && <EditorPublication sourceId={selectedProblemId} busy={saveStatus === "saving" || saveStatus === "building" || saveStatus === "unsaved"} />}
         </>}
         headerStatus={
           <EditorSaveFeedback status={saveStatus} buildFailed={buildFailed} detail={message}
@@ -2452,7 +2485,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           if (trialWithoutProblem) return;
           setDrawingPreset(null);
           if (studioEditingVersion !== null) {
-            setStudentPreviewOpen(true);
+            if (!needsPreviewBuild) setStudentPreviewOpen(true);
+            else void studioAutosaveRef.current(true).then(saved => { if (saved) setStudentPreviewOpen(true); });
+            return;
+          }
+          if (linkedStudio && needsPreviewBuild) {
+            void saveAndBuildCurrentProblemUnified();
             return;
           }
           if (canRetryBuildOnly) {
@@ -2500,12 +2538,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         onRefreshJson={refreshJson}
         onSave={saveAndBuildCurrentProblemUnified}
         onSaveAndBuild={saveAndBuildCurrentProblemUnified}
+        studioDraftOnly={linkedStudio}
         canUndo={undoStack.length > 0 || prevSavedRevision != null}
         canRedo={redoStack.length > 0 || nextSavedRevision != null}
         onUndo={handleUndo}
         onRedo={handleRedo}
         currentRevision={bankRevision}
-        revisions={bankRevisions}
+        revisions={linkedStudio ? undefined : bankRevisions}
         onSelectRevision={(rev) => void checkoutRevision(rev)}
         onBuild={buildCurrentProblem}
         onNewFile={openNewFileModal}
@@ -2667,7 +2706,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           selectedProblemId={openingProblemId ?? selectedProblemId}
           language={activeProblemLanguage}
           onOpenProblem={openProblem}
-          studioCatalog={studioPreview && studioCapabilities && <StudioCatalogPanel onOpen={openProblem} />}
+          studioCatalog={studioPreview && !hostedStudio && studioCapabilities && <StudioCatalogPanel onOpen={openProblem} />}
           onPrefetchProblem={prefetchProblem}
           onLanguageChange={setActiveProblemLanguage}
           reviewVersion={reviewSummaryVersion}
@@ -2694,7 +2733,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setReviewAdminOpen(false)}
             >
-              {studioPreview && studioCapabilities?.can_decide && (
+              {studioPreview && !hostedStudio && studioCapabilities?.can_decide && (
                 <Suspense fallback={<p role="status">Studio 관리 도구를 불러오는 중입니다.</p>}>
                   <StudioAdminPanels
                     onSettingsSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
@@ -2810,9 +2849,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 setActiveSidePanel("properties");
               }}
               unit={answerBindingOptions.find((option) => option.unit)?.unit}
-              syncPanel={<AnswerReviewSyncPanel key={selectedProblemId} problemId={selectedProblemId} parentBusy={saveStatus === "saving" || saveStatus === "building"} />}
+              syncPanel={!linkedStudio && <AnswerReviewSyncPanel key={selectedProblemId} problemId={selectedProblemId} parentBusy={saveStatus === "saving" || saveStatus === "building"} />}
               onChange={changeAnswerSettings}
-              onSave={override => saveAllChanges({ reviewOverride: override })}
+              onSave={saveAnswerSettings}
               busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}
               feedback={saveStatus === "error" ? message : saveStatus === "unsaved" ? "저장하지 않은 수정" : saveStatus === "built" ? "저장 및 Build 완료" : ""}
               onSelect={(ids) => { setCompactPanel(null); setAnswerReviewMode(false); setSelectedShapeIds(ids); setActiveSidePanel("properties"); }}

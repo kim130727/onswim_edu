@@ -132,6 +132,7 @@ interface KonvaToolbarProps {
   onRefreshJson: () => void;
   onSave: () => void;
   onSaveAndBuild: () => Promise<boolean>;
+  studioDraftOnly?: boolean;
   onBuild: () => void;
   onNewFile: () => void;
   canUndo?: boolean;
@@ -611,17 +612,18 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             {props.answerReviewMode ? "검수" : "속성"}
           </button>
         </>}
-        <ProgressButton type="button" className="icon-button primary" aria-label="저장하고 화면 반영"
-          task={props.onSaveAndBuild} disabled={props.busy} busyLabel="저장 중…" doneLabel="저장 및 화면 반영 완료">저장</ProgressButton>
+        <ProgressButton type="button" className="icon-button primary" aria-label={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}
+          task={props.onSaveAndBuild} disabled={props.busy} busyLabel="저장 중…"
+          doneLabel={props.studioDraftOnly ? "초안 저장 완료" : "저장 및 화면 반영 완료"}>{props.studioDraftOnly ? "초안 저장" : "저장"}</ProgressButton>
         <button type="button" aria-expanded={props.compactPanel === "more"} aria-controls="editor-workspace-actions"
           onClick={() => props.onCompactPanelChange(props.compactPanel === "more" ? null : "more")}>더보기</button>
       </nav>
       <header id="editor-workspace-actions" className="editor-action-row editor-workspace-header">
       {props.workspaceHeader}
-      <button type="button" className="new-file-button" title="새파일" aria-label="새파일" onClick={props.onNewFile}>
+      {!props.studioDraftOnly && <button type="button" className="new-file-button" title="새파일" aria-label="새파일" onClick={props.onNewFile}>
         <ToolbarIcon name="newFile" />
         <span>새파일</span>
-      </button>
+      </button>}
       <a
         className="editor-teacher-link"
         href="/teacher/"
@@ -742,10 +744,10 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           ))}
         </select>
       )}
-      <ProgressButton type="button" className="icon-button primary editor-desktop-save" title="저장하고 화면 반영"
-        aria-label="저장하고 화면 반영" task={props.onSaveAndBuild} disabled={props.busy}
-        busyLabel="저장 중…" doneLabel="저장 및 화면 반영 완료">
-        <ToolbarIcon name="saveBuild" /><span>저장하고 화면 반영</span>
+      <ProgressButton type="button" className="icon-button primary editor-desktop-save" title={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}
+        aria-label={props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"} task={props.onSaveAndBuild} disabled={props.busy}
+        busyLabel="저장 중…" doneLabel={props.studioDraftOnly ? "초안 저장 완료" : "저장 및 화면 반영 완료"}>
+        <ToolbarIcon name="saveBuild" /><span>{props.studioDraftOnly ? "초안 저장" : "저장하고 화면 반영"}</span>
       </ProgressButton>
       {props.inspectorControl}
       </header>
@@ -922,7 +924,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
         disabled={!props.hasAnswerSlotCandidate}
       />
       <IconButton label="JSON 새로고침" icon="refresh" onClick={props.onRefreshJson} />
-      <IconButton label="화면 다시 생성" icon="build" onClick={props.onBuild} disabled={props.busy} />
+      {!props.studioDraftOnly && <IconButton label="화면 다시 생성" icon="build" onClick={props.onBuild} disabled={props.busy} />}
       </> : null}
       </div>
       <IconButton label="선택 삭제" icon="delete" onClick={props.onDeleteSelected} disabled={!props.hasSelection} />
