@@ -1,10 +1,12 @@
 """Private, immutable object storage. Credentials never leave the server."""
 
 import base64
+from collections import OrderedDict
 import json
 import os
 import re
 import sqlite3
+import threading
 import time
 import urllib.request
 from contextlib import closing
@@ -160,6 +162,57 @@ def authorize(role):
     return bucket, kid, secret, endpoint, caps, auth["accountId"]
 
 
+class _ImmutableObjectCache:
+    """Thread-safe byte-bounded LRU cache for immutable B2 objects."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._items: OrderedDict[tuple[str, str], bytes] = OrderedDict()
+        self._bytes = 0
+
+    @staticmethod
+    def _limit() -> int:
+        raw = os.getenv("B2_CACHE_MAX_MB", "32").strip()
+        try:
+            mb = float(raw) if raw else 32.0
+        except ValueError:
+            mb = 32.0
+        return max(0, int(mb * 1024 * 1024))
+
+    def get(self, bucket_name: str, key: str) -> bytes | None:
+        if self._limit() <= 0:
+            return None
+        cache_key = (bucket_name, key)
+        with self._lock:
+            data = self._items.get(cache_key)
+            if data is not None:
+                self._items.move_to_end(cache_key)
+            return data
+
+    def put(self, bucket_name: str, key: str, data: bytes) -> None:
+        limit = self._limit()
+        if limit <= 0 or len(data) > limit:
+            return
+        cache_key = (bucket_name, key)
+        with self._lock:
+            prev = self._items.pop(cache_key, None)
+            if prev is not None:
+                self._bytes -= len(prev)
+            self._items[cache_key] = data
+            self._bytes += len(data)
+            while self._bytes > limit and self._items:
+                _, evicted = self._items.popitem(last=False)
+                self._bytes -= len(evicted)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._bytes = 0
+
+
+_B2_OBJECT_CACHE = _ImmutableObjectCache()
+
+
 class BackblazeB2StorageAdapter:
     def __init__(self, role):
         import boto3
@@ -183,7 +236,7 @@ class BackblazeB2StorageAdapter:
             ),
         )
 
-    def get(self, key):
+    def _get_remote(self, key):
         try:
             with closing(
                 self.client.get_object(Bucket=self.bucket, Key=checked(key))["Body"]
@@ -193,6 +246,15 @@ class BackblazeB2StorageAdapter:
             raise FileNotFoundError(key) from None
         except Exception:
             raise StorageError("Object retrieval failed") from None
+
+    def get(self, key):
+        checked_key = checked(key)
+        cached = _B2_OBJECT_CACHE.get(self.bucket, checked_key)
+        if cached is not None:
+            return cached
+        data = self._get_remote(checked_key)
+        _B2_OBJECT_CACHE.put(self.bucket, checked_key, data)
+        return data
 
     def exists(self, key):
         from botocore.exceptions import ClientError
@@ -246,8 +308,9 @@ class BackblazeB2StorageAdapter:
                     if "/revisions/" in key:
                         stats["revisions"] += 1
                     save_stats(db, stats)
-                if self.get(key) != data:
+                if self._get_remote(key) != data:
                     raise StorageError("Object verification failed")
+                _B2_OBJECT_CACHE.put(self.bucket, checked(key), data)
                 db.commit()
             except Exception as exc:
                 db.execute("DELETE FROM usage")

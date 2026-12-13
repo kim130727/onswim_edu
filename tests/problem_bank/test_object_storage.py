@@ -401,3 +401,51 @@ def test_bank_objects_and_pg_repository(remote, monkeypatch):
     saved = repo.save("ko/p1", 1, art_hash, new_artifacts, [{"op": "update"}], "editor", "test")
     assert saved["revision"] == 2
     assert bank_objects.read(new_hash, dsl_hash) == (new_artifacts, dsl_bytes)
+
+
+def test_b2_immutable_object_cache(monkeypatch):
+    import io
+
+    st._B2_OBJECT_CACHE.clear()
+    store = object.__new__(st.BackblazeB2StorageAdapter)
+    store.bucket = "test-bucket"
+    store.role = "PUBLISHED"
+
+    calls = []
+
+    class FakeExceptions:
+        class NoSuchKey(Exception):
+            pass
+
+    class FakeClient:
+        exceptions = FakeExceptions
+
+        def get_object(self, Bucket, Key):
+            calls.append((Bucket, Key))
+            return {"Body": io.BytesIO(f"payload:{Key}".encode())}
+
+    store.client = FakeClient()
+
+    first = store.get("problems/1/1/abc.json")
+    second = store.get("problems/1/1/abc.json")
+    assert first == second == b"payload:problems/1/1/abc.json"
+    assert len(calls) == 1
+
+    # Disabling cache via B2_CACHE_MAX_MB=0 always hits remote
+    monkeypatch.setenv("B2_CACHE_MAX_MB", "0")
+    third = store.get("problems/1/1/abc.json")
+    assert third == first
+    assert len(calls) == 2
+
+    # Tiny byte budget evicts oldest entry
+    st._B2_OBJECT_CACHE.clear()
+    monkeypatch.setenv("B2_CACHE_MAX_MB", str(40 / (1024 * 1024)))
+    a = store.get("a.json")  # len("payload:a.json") = 14
+    b = store.get("b.json")  # total 28 <= 40
+    c = store.get("c.json")  # total 42 > 40 -> evicts a.json
+    assert len(calls) == 5
+    assert store.get("b.json") == b and store.get("c.json") == c
+    assert len(calls) == 5
+    assert store.get("a.json") == a
+    assert len(calls) == 6
+    st._B2_OBJECT_CACHE.clear()
