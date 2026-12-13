@@ -14,7 +14,7 @@ export function ReviewVerdictPicker({ value, disabled, onChange }: {
       <legend>문항 판정</legend>
       <div className="review-verdict-picker-grp" data-selected={value || undefined}>
         {(Object.keys(verdictLabels) as ReviewVerdict[]).map((verdict) => (
-          <label className="review-verdict-picker-opt" key={verdict}>
+          <label className="review-verdict-picker-opt" data-verdict={verdict} key={verdict}>
             <input
               type="radio"
               name={name}

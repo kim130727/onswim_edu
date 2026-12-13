@@ -22,10 +22,36 @@ try {
       assert.equal(route.request().postDataJSON().verdict, "pass");
       return route.fulfill(await new Promise((resolve) => requests.push(resolve)));
     }
+    if (path === `/api/editor/reviews/problems/${fixture}/`) return route.fulfill({ json: { ready: true, records: [] } });
     return route.fulfill({ json: {} });
   });
   await page.goto(base);
   await page.getByRole("button", { name: /example-review/ }).click();
+  await page.getByRole("tab", { name: "검토 기록", exact: true }).click();
+  const picker = page.locator(".review-verdict-picker");
+  await picker.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, direction] of [[220, "column"], [280, "row"], [340, "row"]]) {
+    const options = await picker.evaluate((element, width) => {
+      element.style.width = `${width}px`;
+      return [...element.querySelectorAll(".review-verdict-picker-opt")].map((option) => {
+        const dot = option.querySelector(".review-verdict-picker-dot");
+        const label = option.lastElementChild;
+        const text = label.getBoundingClientRect();
+        const box = option.getBoundingClientRect();
+        return {
+          direction: getComputedStyle(option).flexDirection,
+          color: getComputedStyle(dot).boxShadow,
+          fits: text.left >= box.left && text.right <= box.right,
+          height: box.height,
+        };
+      });
+    }, width);
+    assert.ok(options.every((option) => option.direction === direction), `Options align at ${width}px`);
+    assert.equal(new Set(options.map(({ color }) => color)).size, 3, "Verdicts have distinct colors");
+    assert.ok(options.every(({ fits, height }) => fits && height >= 48), `No clipping at ${width}px`);
+  }
+  await picker.evaluate((element) => element.style.removeProperty("width"));
   await page.getByRole("button", { name: "앱처럼 풀어보기", exact: true }).click();
   const preview = page.locator(".react-student-preview");
   const verdict = preview.getByRole("radio", { name: "합격", exact: true });
