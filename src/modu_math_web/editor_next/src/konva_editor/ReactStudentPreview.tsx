@@ -10,6 +10,7 @@ import {
   RocketBackToTop,
   ReviewNoteSuggestions,
   StudentProblemView,
+  togglePanelChoice,
   translateStudent,
   type ChoiceOption,
   type GradingResultModel,
@@ -86,7 +87,7 @@ function resolveChoiceOption(
 ): ChoiceOption | null {
   if (!options.length) return null;
   if (correctChoice?.id) {
-    const byId = options.find((opt) => opt.choice_id === correctChoice.id);
+    const byId = options.find((opt) => opt.choice_id === correctChoice.id || opt.value === correctChoice.id);
     if (byId) return byId;
   }
   const candidates = [rawValue, correctChoice?.text, correctChoice?.label].filter(
@@ -172,6 +173,22 @@ function buildPreviewAnswerGuide(
 
   if (item && item.fields.length === 1 && item.fields[0].choices.length > 0) {
     const field = item.fields[0];
+    if (field.type === "multi_choice") {
+      const sources = correctChoices.length
+        ? correctChoices.map(choice => ({ raw: choice.text, choice }))
+        : review.answers.map(answer => ({ raw: answer.value, choice: undefined }));
+      const entries = sources.map(({ raw, choice }, index) => {
+        const matched = resolveChoiceOption(raw, field.choices, choice);
+        return {
+          label: `정답 ${index + 1}`,
+          displayValue: choice ? formatChoiceDisplay(choice.label, choice.text) : matched?.label || raw,
+          fillToken: matched?.value,
+        };
+      });
+      const tokens = entries.flatMap(entry => entry.fillToken ? [entry.fillToken] : []);
+      const canFill = new Set(tokens).size === entries.length && isAnswerComplete(tokens, item.fields);
+      return { entries, fillValue: tokens, canFill };
+    }
     const primaryChoice = correctChoices[0];
     const raw = review.answers[0]?.value ?? primaryChoice?.text ?? primaryChoice?.label ?? "";
     const matched = resolveChoiceOption(raw, field.choices, primaryChoice);
@@ -451,6 +468,7 @@ export function ReactStudentPreview({
   const answerGuide = useMemo(() => buildPreviewAnswerGuide(item, review), [item, review]);
 
   const locale: StudentLocale = language.useLocale();
+  const multiPanel = !item?.canvasSelect && item?.fields.length === 1 && item.fields[0].type === "multi_choice";
   const isLocked = submitting || grading?.correct === true;
   const canSubmit = Boolean(item && !isLocked && isAnswerComplete(answer, item.fields));
 
@@ -480,6 +498,10 @@ export function ReactStudentPreview({
     if (isLocked || !item || entry.fillToken === undefined) return;
     if (item.canvasSelect) {
       changeAnswer(item.canvasSelectMulti ? [entry.fillToken] : entry.fillToken);
+      return;
+    }
+    if (multiPanel) {
+      changeAnswer(togglePanelChoice(answer, entry.fillToken));
       return;
     }
     if (item.fields.length <= 1) {
@@ -615,17 +637,18 @@ export function ReactStudentPreview({
                 항목을 누르거나 아래 버튼으로 정답을 바로 채울 수 있습니다.
               </p>
               {answerGuide.entries.length > 0 ? (
-                <ul className="student-preview-answer-list">
+                <ul className="student-preview-answer-list" data-multi={multiPanel}>
                   {answerGuide.entries.map((entry, idx) => (
                     <li key={`${entry.label}-${idx}`}>
                       <button
                         type="button"
                         className="student-preview-answer-item"
+                        aria-pressed={multiPanel ? Array.isArray(answer) && answer.includes(entry.fillToken) : undefined}
                         disabled={isLocked || entry.fillToken === undefined}
                         onClick={() => applySingleEntry(entry)}
                         title={ui("클릭하여 이 답 입력")}
                       >
-                        <span className="student-preview-answer-label">{entry.label}</span>
+                        <span className="student-preview-answer-label">{multiPanel && locale === "uk" ? `Відповідь ${idx + 1}` : entry.label}</span>
                         <span className="student-preview-answer-value">
                           {entry.displayValue}
                           {entry.unit ? <small className="student-preview-answer-unit">{entry.unit}</small> : null}

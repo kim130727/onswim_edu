@@ -62,13 +62,8 @@ function buildReviewAnswerGuide(
   }
 
   const orderInsensitive = Boolean(answer.order_insensitive || answer.accept_any_order || answer.unordered);
-  const rawList = Array.isArray(answer.values)
-    ? answer.values
-    : Array.isArray(answer.answers)
-      ? answer.answers
-      : Array.isArray(answer.choice_ids)
-        ? answer.choice_ids
-        : null;
+  const rawList = [answer.values, answer.answers, answer.choice_ids, answer.value, answer.answer_key]
+    .find((candidate): candidate is unknown[] => Array.isArray(candidate) && candidate.length > 0);
 
   if (rawList && rawList.length > 0) {
     return {

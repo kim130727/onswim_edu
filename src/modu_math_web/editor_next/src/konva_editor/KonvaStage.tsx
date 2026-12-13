@@ -486,15 +486,23 @@ export function KonvaStage({
     canvasPresentation?.viewport ?? contentCrop(renderedShapes, width, height),
   ), [canvasPresentation, height, renderedShapes, width]);
 
-  // The stage is keyed by problem. Start with the whole page, including legacy
-  // artwork outside its bounds. Never reframe an edit when its shapes change.
-  const initialFrame = () => {
+  // Keep a stable edit frame even when dragging changes the content bounds.
+  const pageFrame = () => {
     const bounds = contentCrop(renderedShapes, width, height, 0);
     const x = Math.min(0, bounds.x);
     const y = Math.min(0, bounds.y);
     const right = Math.max(width, bounds.x + bounds.width);
     const bottom = Math.max(height, bounds.y + bounds.height);
     return { width, height, crop: toSquareCrop({ x, y, width: right - x, height: bottom - y }), fit: false };
+  };
+  const initialFrame = () => {
+    const page = pageFrame();
+    // Older worksheets include large margins for prompts and panel choices.
+    // Fit only sparse, populated pages. Leave blank canvases at full size.
+    if (renderedShapes.some(shape => shape.visible !== false) && fittedCrop.width < page.crop.width * 0.6) {
+      return { width, height, crop: fittedCrop, fit: true };
+    }
+    return page;
   };
   const [editFrame, setEditFrame] = useState(initialFrame);
   if (editFrame.width !== width || editFrame.height !== height) setEditFrame(initialFrame());
@@ -505,7 +513,7 @@ export function KonvaStage({
     : editFrame.crop;
   const fitView = (toContent: boolean) => {
     if (answerReviewMode) setFitReview(toContent);
-    else setEditFrame(toContent ? { width, height, crop: fittedCrop, fit: true } : initialFrame());
+    else setEditFrame(toContent ? { width, height, crop: fittedCrop, fit: true } : pageFrame());
     setZoom(null);
     setPanOffset({ x: 0, y: 0 });
   };

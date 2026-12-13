@@ -14,6 +14,13 @@ export interface AnswerInputPanelProps {
   onAnswerSelected?: (nextValue: unknown) => void;
 }
 
+export function togglePanelChoice(value: unknown, token: string) {
+  const selected = Array.isArray(value) ? value : [];
+  return selected.some(entry => String(entry) === token)
+    ? selected.filter(entry => String(entry) !== token)
+    : [...selected, token];
+}
+
 export function AnswerInputPanel(props: AnswerInputPanelProps) {
   return <AnswerFields key={`${props.item.id}:${props.item.revision}`} {...props} />;
 }
@@ -96,9 +103,7 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                 ariaLabel={showFieldLabel ? undefined : label}
                 onSelect={(choiceValue) => {
                   if (field.type === "multi_choice") {
-                    const previous = Array.isArray(value) ? value : [];
-                    const selected = previous.map(String).includes(choiceValue);
-                    onChange(selected ? previous.filter((entry) => String(entry) !== choiceValue) : [...previous, choiceValue]);
+                    onChange(togglePanelChoice(value, choiceValue));
                   } else {
                     updateField(index, choiceValue, true);
                   }
