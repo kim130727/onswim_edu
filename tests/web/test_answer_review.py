@@ -123,6 +123,19 @@ def test_two_rays_use_the_same_visible_canvas_and_viewport(tmp_path):
     assert len(student["input_schema"]["fields"][0]["choices"]) == 2
 
 
+def _copy_canvas_revision(source, target):
+    # The current panel-choice overrides delete the frames these tests exercise.
+    # Pair the unchanged DSL body with the matching review and layout from 0ee8bcef.
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "canvas_choices"
+    revision = json.loads((fixture / source.name.replace(".dsl.py", ".json")).read_bytes())
+    body, marker, _ = source.read_text(encoding="utf-8").partition("EDITOR_ANSWER_REVIEW = ")
+    assert marker and revision["review"]["mode"] == "canvas_select"
+    target.write_text(body + marker + repr(revision["review"]) + "\n", encoding="utf-8")
+    target.with_suffix("").with_suffix(".editor_overrides.json").write_text(
+        json.dumps(revision["overrides"], ensure_ascii=False), encoding="utf-8",
+    )
+
+
 def test_division_choices_stay_inside_diagram_cards_after_build(tmp_path):
     client = _setup_django(tmp_path)
     from django.conf import settings
@@ -132,9 +145,7 @@ def test_division_choices_stay_inside_diagram_cards_after_build(tmp_path):
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
     target.parent.mkdir(parents=True)
-    for kind in ("dsl.py", "editor_overrides.json"):
-        name = source.name.removesuffix("dsl.py") + kind
-        shutil.copyfile(source.with_name(name), target.with_name(name))
+    _copy_canvas_revision(source, target)
     url = "/api/editor/problems/" + quote(relative.as_posix())
     result = client.post(url + "/build/")
     assert result.status_code == 200, result.content
@@ -165,10 +176,7 @@ def test_route_problem_saved_canvas_choice_reaches_student_grader(tmp_path):
     relative = source.relative_to(root)
     target = settings.PROBLEMS_ROOT / relative
     target.parent.mkdir(parents=True)
-    shutil.copyfile(source, target)
-    suffix = ".editor_overrides.json"
-    shutil.copyfile(source.with_suffix("").with_suffix(suffix),
-                    target.with_suffix("").with_suffix(suffix))
+    _copy_canvas_revision(source, target)
     url = "/api/editor/problems/" + quote(relative.as_posix())
 
     def post(path, data):

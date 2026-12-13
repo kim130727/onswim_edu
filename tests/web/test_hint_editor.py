@@ -3,7 +3,7 @@ import json
 from test_editor_api import _setup_django
 
 
-def test_hint_editor_save_build_reopen_and_delete(tmp_path):
+def test_hint_editor_save_build_reopen_and_delete(tmp_path, db):
     client = _setup_django(tmp_path)
     problem_id = "hint-editor-test"
     response = client.post('/api/editor/problems/create/', data=json.dumps({'problem_id': problem_id}), content_type='application/json')

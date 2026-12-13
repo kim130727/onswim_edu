@@ -40,6 +40,9 @@ web = [
     "jsonschema>=4.0.0",
     "libcst>=1.4.0",
 ]
+b2 = [
+    "boto3>=1.36,<2",
+]
 
 [project.scripts]
 modu = "modu_math.cli:main"

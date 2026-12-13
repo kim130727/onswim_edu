@@ -6,6 +6,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
+from .object_storage import externalize, resolve
 from .repository import Conflict, digest, encode
 from .revision_delta import apply_delta, make_delta
 
@@ -101,14 +102,15 @@ class StudioRevisionStore:
                         continue
                     raise Conflict(f"The problem already has an approved baseline: {editor_id}")
                 raw = encode(artifacts)
+                stored = externalize(editor_id, raw, "revisions")
                 revision = db.execute(
                     """INSERT INTO studio_revisions (editor_id, author, reason, digest, payload)
                        VALUES (?, ?, ?, ?, ?) RETURNING id""",
-                    (editor_id, actor, reason, digest(raw.encode()), raw),
+                    (editor_id, actor, reason, digest(raw.encode()), stored),
                 ).fetchone()["id"]
                 db.execute(
                     "INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
-                    (revision, actor, reason, raw),
+                    (revision, actor, reason, stored),
                 )
                 revisions[editor_id] = revision
         return revisions
@@ -131,7 +133,7 @@ class StudioRevisionStore:
                    ON CONFLICT (editor_id, author) DO UPDATE SET
                        version=excluded.version, parent_id=excluded.parent_id,
                        approved_base_id=excluded.approved_base_id, payload=excluded.payload""",
-                (editor_id, author, version, parent_revision, approved_base, raw),
+                (editor_id, author, version, parent_revision, approved_base, externalize(editor_id, raw, "drafts")),
             )
             return version
 
@@ -143,7 +145,7 @@ class StudioRevisionStore:
                     "version": draft["version"],
                     "parent_revision": draft["parent_id"],
                     "approved_base": draft["approved_base_id"],
-                    "artifacts": json.loads(draft["payload"]),
+                    "artifacts": json.loads(resolve(draft["payload"])),
                 }
         return None
 
@@ -160,11 +162,11 @@ class StudioRevisionStore:
                 raise Conflict("The approved revision changed while you were editing")
             parent = self._revision(db, editor_id, draft["parent_id"])
             before = self._restore(db, parent)
-            after = json.loads(draft["payload"])
+            raw = resolve(draft["payload"])
+            after = json.loads(raw)
             patch = make_delta(before, after)
             if patch is None:
                 raise Conflict("The draft has no changes")
-            raw = draft["payload"]
             delta = encode(patch)
             depth = parent["depth"] + 1
             if depth >= max(1, int(checkpoint_interval)) or len(delta.encode()) >= len(raw.encode()):
@@ -176,7 +178,7 @@ class StudioRevisionStore:
                    (editor_id, parent_id, approved_base_id, author, reason, depth, digest, payload)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
                 (editor_id, parent["id"], draft["approved_base_id"], author, reason, depth,
-                 digest(raw.encode()), payload),
+                 digest(raw.encode()), externalize(editor_id, payload, "revisions")),
             ).fetchone()["id"]
             db.execute("DELETE FROM studio_drafts WHERE editor_id=? AND author=?", (editor_id, author))
             return revision
@@ -208,7 +210,7 @@ class StudioRevisionStore:
             raw = encode(self._restore(db, item))
             db.execute(
                 "INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
-                (revision, reviewer, reason, raw),
+                (revision, reviewer, reason, externalize(editor_id, raw, "revisions")),
             )
 
     def reject(self, editor_id, revision, *, reviewer, reason):
@@ -469,6 +471,7 @@ class StudioRevisionStore:
 
     @staticmethod
     def _checked_payload(row, raw):
+        raw = resolve(raw)
         if digest(raw.encode()) != row["digest"]:
             raise RevisionIntegrityError(f"Revision {row['id']} failed SHA-256 verification")
         return json.loads(raw)
@@ -481,7 +484,7 @@ class StudioRevisionStore:
             if parent["depth"] != row["depth"] - 1:
                 raise ValueError("Invalid delta depth")
             before = self._restore(db, parent)
-            after = apply_delta(before, json.loads(row["payload"]))
+            after = apply_delta(before, json.loads(resolve(row["payload"])))
             return self._checked_payload(row, encode(after))
         except RevisionIntegrityError:
             raise

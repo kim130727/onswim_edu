@@ -1488,6 +1488,15 @@
   animation: mm-pop-in 180ms var(--mm-p-ease) both;
 }
 
+/* Leave room for the saved-state label beside mobile grading feedback. */
+.viewport-mobile .student-preview-submit-row > .modu-action-btn {
+  padding-inline: 8px;
+}
+
+.viewport-mobile .modu-feedback-pill.student-preview-feedback {
+  padding-inline: 8px;
+}
+
 .modu-feedback-pill.correct {
   background: var(--mm-color-success-bg);
   color: var(--mm-color-success-text);

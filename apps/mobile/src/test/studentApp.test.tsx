@@ -19,6 +19,27 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     vi.unstubAllEnvs();
   });
 
+  it("loads one public projection without credentials and rejects a changed version", async () => {
+    vi.stubEnv("VITE_CONTENT_GATEWAY", "true");
+    const api = new StudentApiClient("https://backend.example.test");
+    const version = `studio:3:${"b".repeat(64)}`;
+    const hash = "a".repeat(64);
+    let revision = version;
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async url =>
+      new Response(JSON.stringify(String(url).includes("manifest")
+        ? { schemaVersion: 1, problems: [{ id: 7, version, hash }] }
+        : { id: 7, revision, prompt: "Approved" })));
+    expect(await api.getStudentProblem(7, { scope: "public" })).toMatchObject({ revision });
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      "https://backend.example.test/api/v1/content/manifest/?id=7",
+      `https://backend.example.test/api/v1/content/problems/7/?hash=${hash}`,
+    ]);
+    expect(fetcher.mock.calls[1][1]?.credentials).toBe("omit");
+    revision = "changed";
+    await expect(api.getStudentProblem(7, { scope: "public" })).rejects.toMatchObject({ status: 409 });
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+
   it("reads approved public detail without sending the session, and keeps class detail and grading on Django", async () => {
     vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "true");
     vi.stubEnv("VITE_STATIC_MODE", "false");

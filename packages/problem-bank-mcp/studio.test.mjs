@@ -39,6 +39,8 @@ test("Studio MCP tools use the scoped teacher API and leave approval out of the 
     const patches = [{ op: "update", target: "title", value: { x: 32 } }];
     await client.callTool({ name: "studio_stage_layout", arguments: { editor_id, patches, parent_revision: 1, expected_version: null } });
     await client.callTool({ name: "studio_submit_revision", arguments: { editor_id, revision: 2 } });
+    const revision = await client.callTool({ name: "studio_get_revision", arguments: { editor_id, revision: 2 } });
+    assert.equal(revision.isError ?? false, false);
     const legacy = await client.callTool({
       name: "save_problem", arguments: { editor_id, receipt: "0".repeat(64), reason: "Test guard" },
     });
@@ -47,6 +49,7 @@ test("Studio MCP tools use the scoped teacher API and leave approval out of the 
       ["GET", "/api/editor/studio/problems/ko/P3_1.dsl.py/draft/", "Token teacher-token"],
       ["PATCH", "/api/editor/studio/problems/ko/P3_1.dsl.py/draft/", "Token teacher-token"],
       ["POST", "/api/editor/studio/problems/ko/P3_1.dsl.py/revisions/2/submit/", "Token teacher-token"],
+      ["GET", "/api/editor/studio/problems/ko/P3_1.dsl.py/revisions/2/comparison/", "Token teacher-token"],
     ]);
     assert.deepEqual(JSON.parse(requests[1].body).patches, patches);
   } finally {

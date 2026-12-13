@@ -33,6 +33,7 @@ from modu_math_web.problem_bank.editor_core import (
     compile_answer_review, compile_layout_patches, compile_tutor_flow, validate,
 )
 from modu_math_web.problem_bank.repository import Conflict, encode
+from modu_math_web.problem_bank.object_storage import StorageError
 from modu_math_web.problem_bank.revision_delta import make_delta
 from modu_math_web.problem_bank.studio_merge import StudioMergeConflict, merge_layout_revision
 from modu_math_web.problem_bank.studio_assets import StudioAssetStore
@@ -336,6 +337,8 @@ def _values(serializer, data):
 def _run(action, *args, **kwargs):
     try:
         return action(*args, **kwargs)
+    except StorageError as exc:
+        raise StudioUnavailable("콘텐츠 저장소 오류입니다. 저장 상태를 확인하고 다시 시도하세요.") from exc
     except (Conflict, RevisionIntegrityError) as exc:
         raise StudioConflict(str(exc)) from exc
     except FileNotFoundError as exc:
@@ -840,6 +843,24 @@ def studio_admin_stats(request):
     store = _store()
     _administrator(request)
     summary = _run(store.storage_summary)
+    from modu_math_web.problem_bank.object_storage import mode, ledger, usage
+    if mode() != "local":
+        from contextlib import closing
+        from django.db.models import Sum
+        from modu_math_web.learning.services.content_gateway import projections, eligible
+        try:
+            with closing(ledger()) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                stats = usage(db)
+            current = projections()
+            summary["objects"] = {
+                **stats,
+                "published": current.count(),
+                "pending": eligible().exclude(pk__in=current.values("problem_id")).count(),
+                "download": current.aggregate(n=Sum("size"))["n"] or 0,
+            }
+        except Exception:
+            summary["storage_unavailable"] = True
     cfg = StudioSettings.current()
     total_bytes = int(summary.get("revision_bytes", 0)) + int(summary.get("approved_bytes", 0))
     threshold_bytes = cfg.db_warning_threshold_mb * 1024 * 1024

@@ -43,6 +43,14 @@ export type StudioCatalogItem = {
 };
 export type StudioUnit = { unit: string; label: string };
 export type StudioStats = {
+  storage_unavailable?: boolean;
+  objects?: {
+    CONTENT: number; PUBLISHED: number; total: number; limit: number; warning: boolean;
+    images: number; revisions: number; last: string; failures: string[]; sync: number;
+    audit?: { ts: number; CONTENT_missing: number; PUBLISHED_missing: number; CONTENT_corrupt?: number;
+      PUBLISHED_corrupt?: number; CONTENT_unreferenced_candidates: number; PUBLISHED_unreferenced_candidates: number };
+    published: number; pending: number; download: number;
+  };
   problems: number; revisions: number; drafts: number; submitted: number; approvals: number; rejected: number;
   deltas: number; revision_bytes: number; draft_bytes: number; approved_bytes: number;
   total_bytes?: number; db_warning_threshold_mb?: number; storage_warning?: boolean;

@@ -198,6 +198,12 @@ if (studioEndpoint) {
   tool("studio_compare_revision", "Compare a visible Studio revision to the currently approved revision.", {
     ...editorId, revision,
   }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/comparison/`));
+  tool("studio_get_revision", "Read a visible Studio revision through the authorized comparison API.", {
+    ...editorId, revision,
+  }, async ({ editor_id, revision }) => {
+    const result = await studioCall(editor_id, `revisions/${revision}/comparison/`) as { candidate?: unknown; status?: string };
+    return { revision, status: result.status, artifacts: result.candidate };
+  });
   tool("studio_submit_revision", "Validate and submit your revision for human review.", {
     ...editorId, revision,
   }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/submit/`, "POST", {}));
