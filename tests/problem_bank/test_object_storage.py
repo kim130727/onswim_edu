@@ -155,6 +155,7 @@ def test_publish_and_revoke(client, remote, monkeypatch):
         and "owner_name" not in resp.json()
     )
     assert "no-store" in resp["Cache-Control"]
+    assert resp["X-Content-Source"] == "b2"
     assert client.get(detail + "x").status_code == 404
     next_release = StudioReleaseRecord.objects.create(
         build_id="release2",
@@ -174,14 +175,24 @@ def test_publish_and_revoke(client, remote, monkeypatch):
             )
     assert client.get(url).json()["releaseId"] == "release1"
     remote.data[entry["storageKey"]] = b"tampered"
-    assert client.get(detail).status_code == 503
+    corrupt = client.get(detail)
+    assert corrupt.status_code == 503 and "X-Content-Source" not in corrupt
     remote.data.clear()
-    assert client.get(detail).content == resp.content
+    fallback = client.get(detail)
+    assert fallback.content == resp.content
+    assert fallback["X-Content-Source"] == "database-fallback"
+    with monkeypatch.context() as m:
+        m.setenv("STORAGE_BACKEND", "b2")
+        assert client.get(detail).status_code == 503
     with monkeypatch.context() as m:
         m.setenv("STORAGE_BACKEND", "local")
         m.setattr(st, "remote", Mock(side_effect=AssertionError("Unexpected remote read")))
         assert client.get(url).status_code == 200
-        assert client.get(detail).content == resp.content
+        local = client.get(detail)
+        assert local.content == resp.content
+        assert local["X-Content-Source"] == "database-local"
+        st.bucket("PUBLISHED").put(entry["storageKey"], resp.content)
+        assert client.get(detail)["X-Content-Source"] == "local-file"
     pub.visibility = "private"
     pub.save()
     assert client.get(detail).status_code == 404 and client.get(url).status_code == 404

@@ -217,23 +217,28 @@ def problem_view(request, pk):
     row = projections().filter(problem_id=pk, sha256=request.GET.get("hash")).first()
     if not row:
         raise Http404
+    backend = mode()
     try:
         role = (
             "READER"
-            if os.getenv("B2_READER_KEY_ID") and mode() != "local"
+            if os.getenv("B2_READER_KEY_ID") and backend != "local"
             else "PUBLISHED"
         )
         raw = bucket(role).get(row.storage_key)
+        source = "local-file" if backend == "local" else "b2"
     except (StorageError, OSError):
-        if mode() == "b2":
+        if backend == "b2":
             return HttpResponse(status=503)
         problem = eligible().filter(pk=pk).first()
         if not problem or problem.content_revision != row.revision:
             raise Http404
         raw = public_bytes(problem)
+        source = "database-local" if backend == "local" else "database-fallback"
     # A release or visibility change may have happened during a slow download.
     if not projections().filter(pk=row.pk).exists():
         raise Http404
     if digest(raw) != row.sha256 or len(raw) != row.size:
         return HttpResponse(status=503)
-    return HttpResponse(raw, content_type="application/json")
+    return HttpResponse(
+        raw, content_type="application/json", headers={"X-Content-Source": source}
+    )
