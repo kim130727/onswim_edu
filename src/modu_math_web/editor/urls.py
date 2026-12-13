@@ -52,6 +52,8 @@ urlpatterns = [
     path("reviews/admin/", review_views.review_admin),
     path("reviews/admin/reviewers/<uuid:reviewer_id>/", review_views.reviewer_report),
     path("reviews/screenshots/<int:screenshot_id>/", review_views.review_screenshot_image),
+    path("reviews/problems/<path:problem_id>/screenshots/", review_views.attach_review_screenshot,
+         name="editor-problem-review-screenshot"),
     path("reviews/problems/<path:problem_id>/ai-export/", review_views.export_review_for_ai),
     path("reviews/problems/<path:problem_id>/", review_views.problem_reviews, name="editor-problem-reviews"),
     path("problems/", views.problems_list),

@@ -11,6 +11,11 @@ try {
   page.setDefaultTimeout(10000);
   const fixture = "ko/example-review.dsl.py";
   const requests = [];
+  const record = {
+    id: 42, display_name: "테스트 검토자", verdict: "improve", version: "test-version",
+    submitted_at: "2026-12-13T00:00:00Z", editor_notes: [], screenshots: [],
+  };
+  await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
   await page.addInitScript(() => localStorage.setItem("modu_math_teacher_token_v1", "review-fixture"));
   await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -22,7 +27,40 @@ try {
       assert.equal(route.request().postDataJSON().verdict, "pass");
       return route.fulfill(await new Promise((resolve) => requests.push(resolve)));
     }
-    if (path === `/api/editor/reviews/problems/${fixture}/`) return route.fulfill({ json: { ready: true, records: [] } });
+    if (path === `/api/editor/reviews/problems/${fixture}/screenshots/`) {
+      const form = await new Response(route.request().postDataBuffer(), {
+        headers: { "content-type": route.request().headers()["content-type"] },
+      }).formData();
+      assert.equal(form.get("review_id"), "42");
+      assert.ok(Number(form.get("container_width")) > 0 && Number(form.get("container_width")) < 640);
+      assert.ok(Number(form.get("viewport_width")) < 640, "Capture records the simulated phone, not the browser width");
+      const image = form.get("image");
+      assert.equal(image.type, "image/webp");
+      const encoded = Buffer.from(await image.arrayBuffer()).toString("base64");
+      const dimensions = await page.evaluate(async (src) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        return { width: image.width, hasInk: pixels.some((value, index) => index % 4 === 0 && value < 100) };
+      }, `data:image/webp;base64,${encoded}`);
+      assert.ok(dimensions.width > 0 && dimensions.hasInk, "Captured preview contains visible problem text");
+      record.screenshots.push({
+        id: 99,
+        layout_type: "mobile",
+        container_width: Number(form.get("container_width")),
+        image_url: "/api/editor/reviews/screenshots/99/",
+      });
+      return route.fulfill({ status: 201, json: { id: 99 } });
+    }
+    if (path === `/api/editor/reviews/problems/${fixture}/`) {
+      return route.fulfill({ json: { ready: true, published: { version: "test-version" }, records: [record] } });
+    }
     return route.fulfill({ json: {} });
   });
   await page.goto(base);
@@ -71,7 +109,17 @@ try {
   await submit();
   requests.shift()({ status: 201, json: { ok: true, summary: { pass: 1, fail: 0, improve: 0, pending: 0 } } });
   await greenLamp.first().waitFor();
-  console.log("PASS: Review signal changes only after a successful save");
+  await preview.getByRole("tab", { name: "모바일", exact: true }).click();
+  await preview.getByRole("button", { name: "스크린샷 첨부" }).click();
+  await preview.getByRole("button", { name: "현재 미리보기 캡처 (0/3)", exact: true }).click();
+  const attached = preview.getByText("검토 기록에 스크린샷을 첨부했습니다.");
+  const captureError = preview.locator(".student-preview-capture [role=alert]");
+  await attached.or(captureError).waitFor({ timeout: 30_000 }).catch(async (error) => {
+    throw new Error(await preview.locator(".student-preview-capture").innerText(), { cause: error });
+  });
+  assert.equal(await captureError.count(), 0, (await captureError.allTextContents()).join(" "));
+  await preview.getByRole("button", { name: "현재 미리보기 캡처 (1/3)", exact: true }).waitFor();
+  console.log("PASS: Review signal changes only after a successful save and captured images attach to the selected review");
 } finally {
   await browser.close();
 }

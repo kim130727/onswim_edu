@@ -162,6 +162,14 @@ export function exportReviewForAi(problemId: string, reviewId?: number) {
   });
 }
 
+export async function attachReviewScreenshot(problemId: string, data: FormData) {
+  await requestJson<{ id: number }>(`${problemPath(problemId)}screenshots/`, {
+    method: "POST",
+    body: data,
+  });
+  invalidateReviewHistoryCache(problemId);
+}
+
 export type ReviewWorkflowAction = "mark_fixed" | "approve" | "reopen" | "reopen_unreviewed" | "reopen_improve";
 
 export async function editReview(problemId: string, data:

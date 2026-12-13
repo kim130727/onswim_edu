@@ -831,6 +831,36 @@ input {
   flex: 1;
   min-height: 0;
 }
+.student-preview-capture,
+.student-preview-capture label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.student-preview-capture {
+  margin-block: 12px;
+}
+.student-preview-capture :is(button, select) {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-primary);
+  font: inherit;
+}
+.student-preview-capture :is(button, select):focus-visible {
+  outline: 2px solid var(--mm-color-primary);
+  outline-offset: 2px;
+}
+.student-preview-capture button:disabled {
+  opacity: .55;
+}
+.student-preview-capture p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .student-preview-verdict-fieldset {
   border: 0;
   margin: 0;

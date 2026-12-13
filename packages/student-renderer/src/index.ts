@@ -20,3 +20,4 @@ export * from "./widgets/three/voxelMath";
 export { ProgressButton } from "./ProgressButton";
 export { RocketBackToTop } from "./RocketBackToTop";
 export { AuthField } from "./AuthField";
+export * from "./problemScreenshot";

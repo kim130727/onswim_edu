@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
-from uuid import UUID
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -21,7 +21,7 @@ from django.core.validators import validate_email
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
@@ -128,6 +128,8 @@ def fetch_workflow_states(db):
 
 
 REVIEW_SCREENSHOT_BUCKET = "review-screenshots"
+MAX_REVIEW_SCREENSHOT_BYTES = 1_572_864
+MAX_REVIEW_SCREENSHOTS = 3
 LAYOUT_TYPE_LABELS = {
     "desktop": "PC (유형 1, >=960px)",
     "tablet": "태블릿 (유형 2, 640~959px)",
@@ -233,6 +235,27 @@ def delete_supabase_screenshots(storage_paths: list[str]) -> bool:
             return True
     except (URLError, TimeoutError, OSError):
         return False
+
+
+def upload_supabase_screenshot(storage_path: str, image: bytes, content_type: str) -> None:
+    url = os.environ.get("REVIEW_SUPABASE_URL", "").rstrip("/")
+    secret = os.environ.get("REVIEW_SUPABASE_SECRET_KEY", "")
+    if not secret or urlsplit(url).scheme != "https":
+        raise RuntimeError("Supabase Storage 설정을 확인해 주세요.")
+    encoded_path = quote(storage_path, safe="/")
+    request = Request(
+        f"{url}/storage/v1/object/{REVIEW_SCREENSHOT_BUCKET}/{encoded_path}",
+        data=image,
+        headers={
+            "Authorization": f"Bearer {secret}",
+            "apikey": secret,
+            "Content-Type": content_type,
+            "x-upsert": "false",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=15):
+        pass
 
 
 def purge_problem_screenshots(db, problem_key: str, language: str) -> int:
@@ -440,6 +463,13 @@ def problem_reviews(request, problem_id, *, db):
             return Response({"detail": "review_problem_states 테이블 생성 권한이 없습니다. 마이그레이션 SQL을 적용해 주세요."}, status=503)
         if action == "approve" and not is_admin(request.user):
             return Response({"detail": "최종 확정은 관리자만 실행할 수 있습니다."}, status=403)
+        if action == "approve":
+            db.execute(
+                """select id from public.review_assignments
+                   where problem_key = %s and language = %s
+                   order by id for update""",
+                identity,
+            )
         next_status = (
             "fixed_pending_deploy"
             if action == "mark_fixed"
@@ -1022,6 +1052,90 @@ def invite_reviewer(request, db):
     return Response({"ok": True, "created": not bool(existing), "invited": not bool(existing)}, status=201)
 
 
+class ReviewScreenshotUploadError(APIException):
+    status_code = 502
+    default_detail = "스크린샷을 저장하지 못했습니다. 다시 시도해 주세요."
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+@with_review_store
+def attach_review_screenshot(request, problem_id: str, *, db):
+    if getattr(request.user, "review_teacher_identity", None):
+        raise PermissionDenied()
+    problem = author_problem(request, problem_id)
+    identity = (problem.problem_id, problem.language)
+
+    image = request.FILES.get("image")
+    if not image or not 0 < image.size <= MAX_REVIEW_SCREENSHOT_BYTES:
+        return Response({"detail": "1.5MiB 이하의 스크린샷을 첨부해 주세요."}, status=400)
+    raw = image.read()
+    if (image.content_type == "image/webp" and raw[:4] == b"RIFF"
+            and raw[8:12] == b"WEBP" and int.from_bytes(raw[4:8], "little") == len(raw) - 8):
+        extension = "webp"
+    elif image.content_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        extension = "png"
+    else:
+        return Response({"detail": "WebP 또는 PNG 스크린샷을 첨부해 주세요."}, status=400)
+
+    try:
+        record_id = int(request.data.get("review_id", ""))
+        container_width, viewport_width, viewport_height = (
+            int(request.data.get(key, "")) for key in ("container_width", "viewport_width", "viewport_height")
+        )
+        dpr = float(request.data.get("device_pixel_ratio", ""))
+        if (not 0 < record_id < 2**63 or not 0.5 <= dpr <= 6
+                or not all(0 < value <= 10000 for value in (container_width, viewport_width, viewport_height))):
+            raise ValueError
+    except (TypeError, ValueError):
+        return Response({"detail": "검토 기록과 화면 크기를 확인해 주세요."}, status=400)
+
+    if not has_review_screenshots_table(db):
+        return Response({"detail": "검토 스크린샷 저장소를 사용할 수 없습니다."}, status=503)
+    db.execute(
+        f"""select a.reviewer_id from public.review_assignments a
+            where a.id = %s and a.problem_key = %s and a.language = %s and a.submitted_at is not null
+              and exists (
+                select 1 from public.review_build_items i
+                where i.problem_key = a.problem_key and i.language = a.language
+                  and i.version = a.version and i.build_id = ({LATEST_BUILD})
+              )
+            for update""",
+        (record_id, *identity),
+    )
+    record = db.fetchone()
+    if not record:
+        raise NotFound("최신 배포 버전의 검토 기록을 찾을 수 없습니다.")
+    state = fetch_workflow_state(db, *identity)
+    if state and state["status"] == "approved":
+        return Response({"detail": "최종 확정된 문항에는 스크린샷을 추가할 수 없습니다."}, status=409)
+    db.execute("select count(*) as total from public.review_screenshots where review_id = %s", (record_id,))
+    if db.fetchone()["total"] >= MAX_REVIEW_SCREENSHOTS:
+        return Response({"detail": "검토 기록당 스크린샷을 최대 3장까지 첨부할 수 있습니다."}, status=409)
+
+    reviewer_id = record["reviewer_id"]
+    layout = "desktop" if container_width >= 960 else "tablet" if container_width >= 640 else "mobile"
+    storage_path = f"{reviewer_id}/{record_id}/{uuid4()}.{extension}"
+    db.execute(
+        """insert into public.review_screenshots (
+               review_id, reviewer_id, storage_path, content_type, layout_type, container_width,
+               viewport_width, viewport_height, device_pixel_ratio, caption
+           ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+           returning id""",
+        (record_id, reviewer_id, storage_path, image.content_type, layout, container_width,
+         viewport_width, viewport_height, dpr, "웹 에디터 미리보기"),
+    )
+    screenshot_id = db.fetchone()["id"]
+    try:
+        upload_supabase_screenshot(storage_path, raw, image.content_type)
+    except RuntimeError as exc:
+        raise ReviewScreenshotUploadError(str(exc)) from exc
+    except (URLError, TimeoutError, OSError) as exc:
+        delete_supabase_screenshots([storage_path])
+        raise ReviewScreenshotUploadError() from exc
+    return Response({"id": screenshot_id}, status=201)
+
+
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 @with_review_store
@@ -1060,6 +1174,7 @@ def review_screenshot_image(request, screenshot_id: int, *, db):
 
     response = HttpResponse(raw_bytes, content_type=row.get("content_type") or "image/webp")
     response["Cache-Control"] = "private, max-age=3600"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 

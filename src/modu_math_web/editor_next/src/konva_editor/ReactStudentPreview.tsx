@@ -21,6 +21,7 @@ import { editReview, verdictLabels, type ReviewSummary, type ReviewWorkflowActio
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
 import { PreviewViewportTabs, type PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewTrafficLight, ReviewWorkflowControls } from "./ReviewPanel";
+import { ReviewScreenshotCapture } from "./ReviewScreenshotCapture";
 
 interface GuideAnswerEntry {
   label: string;
@@ -238,6 +239,8 @@ export function ReactStudentPreview({
   onUnifiedSave,
   onSaveAndBuild,
   onReviewChange,
+  reviewHistoryVersion = 0,
+  onScreenshotAttached,
   onClose,
 }: {
   problemId: string;
@@ -257,6 +260,8 @@ export function ReactStudentPreview({
   onUnifiedSave?: () => Promise<boolean>;
   onSaveAndBuild?: () => Promise<boolean>;
   onReviewChange?: (updatedSummary?: ReviewSummary) => void;
+  reviewHistoryVersion?: number;
+  onScreenshotAttached?: () => void;
   onClose: () => void;
 }) {
   const ui = useUi();
@@ -276,6 +281,7 @@ export function ReactStudentPreview({
   const [frameSize, setFrameSize] = useState("");
   const panelId = useId();
   const frame = useRef<HTMLFormElement>(null);
+  const problemBody = useRef<HTMLDivElement>(null);
   const actionBar = useRef<HTMLDivElement>(null);
   const [answer, setAnswer] = useState<unknown>(null);
   const previewScroll = useRef<HTMLDivElement>(null);
@@ -533,6 +539,7 @@ export function ReactStudentPreview({
                 <>
                   <div className="student-preview-scroll" ref={previewScroll}>
                     <div
+                      ref={problemBody}
                       className="modu-solve-card student-preview-body"
                       data-testid="react-student-preview-body"
                     >
@@ -644,6 +651,16 @@ export function ReactStudentPreview({
               isAdmin={isReviewAdmin}
               busy={reviewBusy}
               onAction={(action) => void handleWorkflowAction(action)}
+            />
+            <ReviewScreenshotCapture
+              key={problemId}
+              problemId={problemId}
+              frame={frame}
+              problemBody={problemBody}
+              disabled={reviewBusy || loadingProblem || !item}
+              approved={reviewSummary?.workflow_status === "approved"}
+              reviewHistoryVersion={reviewHistoryVersion}
+              onAttached={onScreenshotAttached}
             />
             <form className="student-preview-review-form ux u295" onSubmit={(event) => { void handleSaveReview(event); }}>
               <fieldset className="student-preview-verdict-fieldset">

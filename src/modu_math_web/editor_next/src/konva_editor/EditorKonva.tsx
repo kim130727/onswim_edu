@@ -2849,6 +2849,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               externalReviewError={reviewSavedError}
               onUnifiedSave={() => saveAllChanges()}
               onReviewChange={handleReviewChange}
+              reviewHistoryVersion={reviewSummaryVersion + reviewHistoryReloadVersion}
+              onScreenshotAttached={() => setReviewHistoryReloadVersion((value) => value + 1)}
               onClose={() => setStudentPreviewOpen(false)}
             />
           ) : (

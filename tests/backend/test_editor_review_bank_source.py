@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
@@ -43,8 +44,9 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
     monkeypatch.setattr(review_views, "review_store", fake_review_store)
     url = "/api/editor/reviews/problems/" + quote(source) + "/"
     client = authenticated(admin)
+    outsider_client = authenticated(outsider)
     assert client.get(url).data["records"] == []
-    assert authenticated(outsider).get(url).status_code == 403
+    assert outsider_client.get(url).status_code == 403
     assert client.get(url.replace("009171", "009999")).status_code == 404
 
     published = {"build_id": "fixture-build", "version": "a" * 64, "title": "길이와 시간", "static_id": 55}
@@ -60,3 +62,48 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
     assert client.post(url, verdict, format="json").status_code == 201
     insert = next(call.args for call in db.execute.call_args_list if "insert into public.review_assignments" in call.args[0])
     assert insert[1][0] == reviewer_id
+
+    upload = MagicMock()
+    monkeypatch.setattr(review_views, "upload_supabase_screenshot", upload)
+    monkeypatch.setattr(review_views, "has_review_screenshots_table", lambda db: True)
+    png = bytes.fromhex(
+        "89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c02"
+        "0000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082"
+    )
+
+    def attachment():
+        return {
+            "image": SimpleUploadedFile("preview.png", png, content_type="image/png"),
+            "review_id": "42",
+            "container_width": "680",
+            "viewport_width": "720",
+            "viewport_height": "1024",
+            "device_pixel_ratio": "2",
+        }
+
+    screenshot_url = url + "screenshots/"
+    assert outsider_client.post(screenshot_url, attachment(), format="multipart").status_code == 403
+    db.fetchone.side_effect = [None]
+    assert client.post(screenshot_url, attachment(), format="multipart").status_code == 404
+    db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, {"status": "approved"}]
+    assert client.post(screenshot_url, attachment(), format="multipart").status_code == 409
+    db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, None, {"total": 3}]
+    assert client.post(screenshot_url, attachment(), format="multipart").status_code == 409
+    upload.assert_not_called()
+
+    db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, None, {"total": 2}, {"id": 99}]
+    response = client.post(screenshot_url, attachment(), format="multipart")
+    assert response.status_code == 201
+    assert response.data == {"id": 99}
+    insert = next(call.args[1] for call in db.execute.call_args_list if "insert into public.review_screenshots" in call.args[0])
+    assert insert[:2] == (42, reviewer_id)
+    assert insert[2].startswith(f"{reviewer_id}/42/")
+    assert insert[3:9] == ("image/png", "tablet", 680, 720, 1024, 2.0)
+    upload.assert_called_once_with(insert[2], png, "image/png")
+
+    delete = MagicMock(return_value=True)
+    monkeypatch.setattr(review_views, "delete_supabase_screenshots", delete)
+    upload.side_effect = TimeoutError
+    db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, None, {"total": 2}, {"id": 100}]
+    assert client.post(screenshot_url, attachment(), format="multipart").status_code == 502
+    delete.assert_called_once_with([upload.call_args.args[0]])
