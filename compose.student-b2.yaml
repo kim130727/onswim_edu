@@ -1,0 +1,31 @@
+services:
+  student:
+    image: onswim-b2-student:local
+    build:
+      context: .
+      args:
+        VITE_CONTENT_GATEWAY: "true"
+    ports:
+      - "127.0.0.1:8082:8000"
+    volumes:
+      - ${B2_STUDENT_DATABASE:?Set the verified local student database path}:/seed/student.sqlite:ro
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: sqlite:////tmp/student.sqlite
+      MODU_STUDIO_APPROVED_RELEASE_ONLY: "true"
+      STORAGE_BACKEND: b2
+      B2_ENDPOINT_URL: ${B2_ENDPOINT_URL}
+      B2_REGION: ${B2_REGION}
+      B2_PUBLISHED_BUCKET: ${B2_PUBLISHED_BUCKET}
+      B2_READER_KEY_ID: ${B2_READER_KEY_ID:-}
+      B2_READER_APPLICATION_KEY: ${B2_READER_APPLICATION_KEY:-}
+      B2_PUBLISHED_KEY_ID: ${B2_PUBLISHED_KEY_ID:-}
+      B2_PUBLISHED_APPLICATION_KEY: ${B2_PUBLISHED_APPLICATION_KEY:-}
+    command:
+      - sh
+      - -ec
+      - |
+        cp /seed/student.sqlite /tmp/student.sqlite
+        export MODU_MATH_WEB_SECRET_KEY=$$(python -c 'import secrets; print(secrets.token_hex(48))')
+        exec gunicorn modu_math_web.wsgi:application --bind 0.0.0.0:8000 --timeout 90

@@ -1,0 +1,56 @@
+services:
+  web:
+    image: onswim_edu-web:latest
+    pull_policy: never
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:8081:8000"
+    volumes: !override
+      - ./data/problem-bank/b2-test:/seed:ro
+      - studio_test:/test-db
+      - ./data/problem-bank/objects:/app/data/problem-bank/objects
+    environment: !override
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: sqlite:////test-db/student.sqlite
+      MODU_PROBLEM_BANK_DB: /test-db/master.sqlite
+      MODU_STUDIO_DB: /test-db/revisions.sqlite
+      REVIEW_DATABASE_URL: ${REVIEW_DATABASE_URL:-}
+      MODU_PROBLEM_BANK_REVIEW_READ_ONLY: "true"
+      MODU_LOCAL_EDITOR_LOGIN: "true"
+      MODU_WEB_PORT: "8081"
+      MODU_LOCAL_EDITOR_USERNAME: ${MODU_LOCAL_EDITOR_USERNAME:?Set local login username}
+      MODU_LOCAL_EDITOR_PASSWORD: ${MODU_LOCAL_EDITOR_PASSWORD:?Set local login password}
+      STORAGE_BACKEND: hybrid
+      B2_STATE_DIR: /app/data/problem-bank/objects
+      B2_ENDPOINT_URL: ${B2_ENDPOINT_URL}
+      B2_REGION: ${B2_REGION}
+      B2_CONTENT_BUCKET: ${B2_CONTENT_BUCKET}
+      B2_CONTENT_KEY_ID: ${B2_CONTENT_KEY_ID}
+      B2_CONTENT_APPLICATION_KEY: ${B2_CONTENT_APPLICATION_KEY}
+      B2_PUBLISHED_BUCKET: ${B2_PUBLISHED_BUCKET}
+      B2_PUBLISHED_KEY_ID: ${B2_PUBLISHED_KEY_ID}
+      B2_PUBLISHED_APPLICATION_KEY: ${B2_PUBLISHED_APPLICATION_KEY}
+      B2_STORAGE_WARNING_GB: ${B2_STORAGE_WARNING_GB:-8}
+      B2_STORAGE_LIMIT_GB: ${B2_STORAGE_LIMIT_GB:-9}
+    command:
+      - sh
+      - -ec
+      - |
+        for db in revisions.sqlite master.sqlite; do
+          if [ ! -s /test-db/$$db ]; then
+            cp /seed/$$db /test-db/$$db.tmp
+            mv /test-db/$$db.tmp /test-db/$$db
+          fi
+        done
+        export MODU_MATH_WEB_SECRET_KEY=$$(python -c 'import secrets; print(secrets.token_hex(48))')
+        python manage.py migrate --noinput
+        python manage.py shell -c 'import os; from django.contrib.auth import get_user_model; u,created=get_user_model().objects.get_or_create(username=os.environ["MODU_LOCAL_EDITOR_USERNAME"]); u.is_staff=True; u.is_superuser=True; u.set_password(os.environ["MODU_LOCAL_EDITOR_PASSWORD"]); u.save()'
+        python manage.py sync_problems --new-status draft --new-visibility private
+        # Only trust this loopback-published container's default Docker gateway.
+        gateway=$$(python -c 'import socket; print(next(socket.inet_ntoa(bytes.fromhex(row[2])[::-1]) for row in map(str.split, open("/proc/net/route")) if row[1] == "00000000"))')
+        export MODU_PROBLEM_BANK_DOCKER_GATEWAY="$$gateway"
+        exec gunicorn modu_math_web.wsgi:application --bind 0.0.0.0:8000 --timeout 90
+
+volumes:
+  studio_test:
