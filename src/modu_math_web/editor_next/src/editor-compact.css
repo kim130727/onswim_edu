@@ -163,6 +163,52 @@
   font-size: 12px;
 }
 
+/* Keep the full touch target on hybrid laptops and tablets. */
+@media (min-width: 768px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .konva-editor .editor-toolbox {
+    --editor-header-control-height: 36px;
+  }
+
+  .konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row)
+    :is(button, .editor-teacher-link, select, .editor-header-settings > summary) {
+    min-height: var(--editor-header-control-height);
+    border-radius: 12px;
+  }
+
+  .konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row)
+    :is(button:not(.primary), .editor-teacher-link, select, .editor-header-settings > summary) {
+    border-color: var(--mm-color-border-subtle);
+  }
+
+  .konva-editor .editor-toolbox :is(.studio-workspace-nav, .answer-review-toggle) {
+    padding: 3px;
+    gap: 3px;
+    background: var(--mm-color-bg-subtle);
+    border-radius: 14px;
+  }
+
+  .konva-editor .editor-toolbox .editor-workspace-header :is(.studio-workspace-nav, .answer-review-toggle) > button {
+    height: 30px;
+    min-height: 30px;
+    background: transparent;
+    border-color: transparent;
+    border-radius: 11px;
+  }
+
+  .konva-editor .editor-toolbox .editor-workspace-header .studio-workspace-nav > button[aria-pressed="true"],
+  .konva-editor .editor-toolbox .editor-header-commands .answer-review-toggle > button.active {
+    color: var(--mm-color-primary-hover);
+    background: var(--mm-color-bg-surface);
+    box-shadow: 0 1px 4px rgba(20, 55, 40, .12);
+  }
+
+  .konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row)
+    button:not(.primary):not(:disabled):hover {
+    background: var(--mm-color-primary-soft);
+    color: var(--mm-color-primary-hover);
+  }
+}
+
 @media (width < 1100px) {
   .editor-header-history .editor-history-label { display: none; }
   .editor-header-context .review-traffic-prefix { display: none; }
