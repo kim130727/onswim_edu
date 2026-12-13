@@ -35,6 +35,7 @@ from .editor_core import (
     candidate,
     validate,
 )
+from .object_storage import StorageError
 from .publish import request_publication
 from .repository import Conflict, Repository, digest
 
@@ -69,9 +70,11 @@ def editor_enabled(request, *, allow_review_teacher=False):
     )
 
 
-def reply(payload, status=200):
+def reply(payload, status=200, *, content_source=None):
     response = JsonResponse(payload, status=status)
     response["Cache-Control"] = "no-store"
+    if content_source:
+        response["X-Content-Source"] = content_source
     return response
 
 
@@ -87,7 +90,7 @@ def failure(exc):
         return reply({"error": str(exc)}, 409)
     if isinstance(exc, FileNotFoundError):
         return reply({"error": str(exc)}, 404)
-    if isinstance(exc, ReviewStoreUnavailable):
+    if isinstance(exc, (ReviewStoreUnavailable, StorageError)):
         return reply({"error": str(exc)}, 503)
     if isinstance(exc, (ValueError, KeyError, TypeError)):
         return reply({"error": str(exc)}, 400)
@@ -401,7 +404,11 @@ def editor_create(request):
         )
         if os.environ.get("PROBLEM_BANK_DATABASE_URL"):
             request_publication()
-        return reply(editor_detail(repo, created, None), 201)
+        return reply(
+            editor_detail(repo, created, None),
+            201,
+            content_source=getattr(repo, "last_content_source", None),
+        )
     except Exception as exc:
         return failure(exc)
 
@@ -437,7 +444,10 @@ def editor(request, problem_id, operation="detail"):
                 request_publication()
 
         if operation == "detail" and request.method == "GET":
-            return reply(editor_detail(repo, current, paths))
+            return reply(
+                editor_detail(repo, current, paths),
+                content_source=getattr(repo, "last_content_source", None),
+            )
         if operation == "student-preview":
             from modu_math_web.editor.services.student_preview import (
                 preview_from_artifacts,
@@ -448,7 +458,10 @@ def editor(request, problem_id, operation="detail"):
                 current["digest"], current["problem_id"],
             )
             if request.method == "GET":
-                return reply(content)
+                return reply(
+                    content,
+                    content_source=getattr(repo, "last_content_source", None),
+                )
             data = from_request(request)
             if data["revision"] != current["digest"]:
                 raise Conflict("The preview revision changed")
@@ -461,7 +474,8 @@ def editor(request, problem_id, operation="detail"):
                     "artifacts": current["artifacts"],
                     "stdout": "Saved problem bank artifacts",
                     "stderr": "",
-                }
+                },
+                content_source=getattr(repo, "last_content_source", None),
             )
         if operation == "layout-patch" and request.method == "POST":
             data = from_request(request)
@@ -485,7 +499,8 @@ def editor(request, problem_id, operation="detail"):
             )
             publish_if_changed(saved)
             return reply(
-                {**editor_detail(repo, saved, paths), "ok": True, "applied": applied}
+                {**editor_detail(repo, saved, paths), "ok": True, "applied": applied},
+                content_source=getattr(repo, "last_content_source", None),
             )
         if operation == "answer-review" and request.method == "POST":
             data = from_request(request)
@@ -496,7 +511,8 @@ def editor(request, problem_id, operation="detail"):
                     **editor_detail(repo, saved, paths),
                     "ok": True,
                     "sync_results": [],
-                }
+                },
+                content_source=getattr(repo, "last_content_source", None),
             )
         if operation == "tutor-flow" and request.method == "POST":
             data = from_request(request)
@@ -509,14 +525,18 @@ def editor(request, problem_id, operation="detail"):
                     "built": True,
                     "artifacts": saved["artifacts"],
                     "tutor_flow": saved["artifacts"]["renderer"].get("tutor_flow", []),
-                }
+                },
+                content_source=getattr(repo, "last_content_source", None),
             )
         if operation == "checkout-revision" and request.method == "POST":
             data = from_request(request)
             target_rev = int(data["revision"])
             switched = repo.checkout_revision(editor_id, target_rev)
             publish_if_changed(switched)
-            return reply(editor_detail(repo, switched, paths))
+            return reply(
+                editor_detail(repo, switched, paths),
+                content_source=getattr(repo, "last_content_source", None),
+            )
         raise ValueError("Unsupported editor action")
     except Exception as exc:
         return failure(exc)

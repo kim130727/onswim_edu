@@ -11,8 +11,9 @@ from modu_math_web.learning.models import (
     StudioReleaseRecord,
 )
 from modu_math_web.learning.services import content_gateway as gateway
-from modu_math_web.problem_bank import object_storage as st
-from modu_math_web.problem_bank.repository import Conflict
+from modu_math_web.problem_bank import bank_objects, object_storage as st
+from modu_math_web.problem_bank.pg_repository import PostgresRepository
+from modu_math_web.problem_bank.repository import Conflict, digest, encode
 from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
 
 
@@ -263,3 +264,140 @@ def test_pilot_roundtrip(tmp_path, monkeypatch):
             "layout_data",
         ]:
             assert output[key] == detail[key]
+
+
+def test_bank_objects_and_pg_repository(remote, monkeypatch):
+    from contextlib import contextmanager
+
+    artifacts = {"semantic": {"problem_id": "p1"}, "layout": {"slots": []}}
+    raw = encode(artifacts)
+    art_hash = digest(raw.encode())
+    dsl_bytes = b"problem = 'hello'\n"
+    dsl_hash = digest(dsl_bytes)
+
+    bank_objects.write(raw, dsl_bytes)
+    assert bank_objects.read(art_hash, dsl_hash) == (artifacts, dsl_bytes)
+
+    key = bank_objects.key(art_hash, dsl_hash)
+    remote.data[key] = b'{"artifacts":"tampered","dsl":""}'
+    with pytest.raises(st.StorageError, match="Corrupt"):
+        bank_objects.read(art_hash, dsl_hash)
+
+    remote.data.clear()
+    assert bank_objects.read(art_hash, dsl_hash) is None
+    monkeypatch.setenv("STORAGE_BACKEND", "b2")
+    with pytest.raises(st.StorageError, match="unavailable"):
+        bank_objects.read(art_hash, dsl_hash)
+
+    # Restore valid object and verify PostgresRepository reads from B2 without querying r.artifacts/f.bytes
+    monkeypatch.setenv("STORAGE_BACKEND", "hybrid")
+    bank_objects.write(raw, dsl_bytes)
+
+    executed_sql = []
+
+    class FakeCursor:
+        def __init__(self, responses):
+            self._responses = list(responses)
+            self._current = None
+
+        def execute(self, sql, params=None):
+            executed_sql.append(sql)
+            self._current = self._responses.pop(0) if self._responses else None
+
+        def fetchone(self):
+            return self._current
+
+        def fetchall(self):
+            return self._current or []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    repo = PostgresRepository("postgresql://fake/db")
+
+    @contextmanager
+    def fake_conn(responses):
+        class Conn:
+            def cursor(self):
+                return FakeCursor(responses)
+
+        yield Conn()
+
+    meta_row = {
+        "editor_id": "ko/p1",
+        "problem_id": "p1",
+        "language": "ko",
+        "source_path": "examples/problems/ko/p1/problem.dsl.py",
+        "title": "Test",
+        "problem_type": "authored",
+        "current_revision": 1,
+        "revision": 1,
+        "digest": art_hash,
+        "patches": "[]",
+        "created_at": datetime(2026, 12, 13, tzinfo=timezone.utc),
+        "dsl_digest": dsl_hash,
+    }
+
+    monkeypatch.setattr(repo, "connection", lambda write=False: fake_conn([meta_row]))
+    loaded = repo.get("ko/p1")
+    assert loaded["artifacts"] == artifacts
+    assert repo.last_content_source == "b2"
+    assert not any("SELECT artifacts" in sql for sql in executed_sql)
+
+    # sources() should use the cached DSL bytes from B2 without querying source_files.bytes
+    executed_sql.clear()
+    src_rows = [
+        {
+            "path": "examples/problems/ko/p1/problem.dsl.py",
+            "digest": dsl_hash,
+            "encoding": "utf-8",
+            "rev_digest": art_hash,
+        }
+    ]
+    monkeypatch.setattr(repo, "connection", lambda write=False: fake_conn([src_rows]))
+    sources = repo.sources("ko/p1")
+    assert len(sources) == 1 and sources[0]["bytes"] == dsl_bytes
+    assert not any("SELECT path, bytes" in sql for sql in executed_sql)
+
+    # Hybrid fallback when B2 object is missing
+    remote.data.clear()
+    repo._dsl_cache.clear()
+    monkeypatch.setattr(
+        repo,
+        "connection",
+        lambda write=False: fake_conn([meta_row, {"artifacts": raw}]),
+    )
+    loaded_fb = repo.get("ko/p1")
+    assert loaded_fb["artifacts"] == artifacts
+    assert repo.last_content_source == "database-fallback"
+
+    # Strict b2 mode fails closed with StorageError when object is missing
+    monkeypatch.setenv("STORAGE_BACKEND", "b2")
+    monkeypatch.setattr(repo, "connection", lambda write=False: fake_conn([meta_row]))
+    with pytest.raises(st.StorageError):
+        repo.get("ko/p1")
+
+    # save() writes new revision payload to B2 before inserting into Postgres
+    monkeypatch.setenv("STORAGE_BACKEND", "hybrid")
+    bank_objects.write(raw, dsl_bytes)
+    new_artifacts = {"semantic": {"problem_id": "p1"}, "layout": {"slots": [{"id": "s1"}]}}
+    new_raw = encode(new_artifacts)
+    new_hash = digest(new_raw.encode())
+    new_meta_row = {**meta_row, "revision": 2, "current_revision": 2, "digest": new_hash}
+    save_responses = [
+        None,  # SELECT current_revision FOR UPDATE
+        meta_row,  # self.get(editor_id, cur=cur)
+        {"path": "examples/problems/ko/p1/problem.dsl.py", "digest": dsl_hash},  # _dsl_bytes
+        {"max_rev": 1},  # max(revision)
+        None,  # INSERT revisions
+        None,  # UPDATE problems
+        [{"revision": 2}, {"revision": 1}],  # _prune_revisions
+        new_meta_row,  # final self.get
+    ]
+    monkeypatch.setattr(repo, "connection", lambda write=False: fake_conn(save_responses))
+    saved = repo.save("ko/p1", 1, art_hash, new_artifacts, [{"op": "update"}], "editor", "test")
+    assert saved["revision"] == 2
+    assert bank_objects.read(new_hash, dsl_hash) == (new_artifacts, dsl_bytes)
