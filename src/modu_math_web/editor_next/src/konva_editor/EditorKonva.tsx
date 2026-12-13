@@ -1969,8 +1969,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const handleReviewChange = useCallback(
     (updatedSummary?: ReviewSummary) => {
       if (updatedSummary && selectedProblemId !== initialProblem.id) {
-        setReviewSummaries((prev) => ({ ...(prev ?? {}), [selectedProblemId]: updatedSummary }));
-        return;
+        setReviewSummaries((prev) => prev?.[selectedProblemId] ? { ...prev, [selectedProblemId]: updatedSummary } : prev);
       }
       setReviewSummaryVersion((value) => value + 1);
     },

@@ -1,5 +1,8 @@
 import { language, useUi } from "../reviewLanguage";
-import { LanguageComparison, LanguageSelect, unitTitle, type StudentLocale, AuthField, ProgressButton, RocketBackToTop } from "@modu/student-renderer";
+import {
+  LanguageComparison, LanguageSelect, unitTitle, type StudentLocale, AuthField, ProgressButton, RocketBackToTop,
+  getReviewLightState, ReviewNoteSuggestions, type ReviewLightState, type ReviewWorkflowStatus,
+} from "@modu/student-renderer";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeProblemContent, type StudentProblemContent } from "@modu/student-renderer";
@@ -102,8 +105,8 @@ function buildReviewAnswerGuide(
 const verdicts = { fail: "불량", improve: "개선 필요", pass: "합격" } as const;
 type Verdict = keyof typeof verdicts;
 
-type WorkflowStatus = "open" | "fixed_pending_deploy" | "approved";
-type TrafficLightState = "blue" | "none" | "red" | "yellow" | "green" | "approved";
+type WorkflowStatus = ReviewWorkflowStatus;
+type TrafficLightState = ReviewLightState;
 type FilterKey = "all" | TrafficLightState | "my_done";
 
 const TRAFFIC_PRIORITY: Record<TrafficLightState, number> = {
@@ -171,7 +174,6 @@ interface ReviewRow {
   category: string;
   item?: BuildItem;
   assignment: Assignment | null;
-  available: boolean;
   collab: CollaborativeStatus;
   lightState: TrafficLightState;
   priority: number;
@@ -193,16 +195,11 @@ function defaultCollab(problem_key: string, language: string): CollaborativeStat
   };
 }
 
-function computeLightState(collab: CollaborativeStatus, myVerdict: Verdict | null): TrafficLightState {
-  if (collab.workflow_status === "approved") return "approved";
-  if (collab.workflow_status === "fixed_pending_deploy") return "blue";
-  const fail = collab.fail_count || (myVerdict === "fail" ? 1 : 0);
-  const improve = collab.improve_count || (myVerdict === "improve" ? 1 : 0);
-  const pass = collab.pass_count || (myVerdict === "pass" ? 1 : 0);
-  if (fail > 0) return "red";
-  if (improve > 0) return "yellow";
-  if (pass > 0) return "green";
-  return "none";
+function computeLightState(collab: CollaborativeStatus): TrafficLightState {
+  return getReviewLightState({
+    fail: collab.fail_count, improve: collab.improve_count, pass: collab.pass_count,
+    workflow_status: collab.workflow_status,
+  });
 }
 
 function formatGradeLabel(grade?: string | null): string {
@@ -300,7 +297,6 @@ async function loadWorkspace(client: SupabaseClient, userId: string): Promise<Wo
   try {
     const collabRes = await client.rpc("review_collaborative_status", { target_build_id: build.build_id });
     if (collabRes && !collabRes.error && Array.isArray(collabRes.data)) {
-      workflowLoaded = build.items.length === 0 || collabRes.data.length > 0;
       for (const row of collabRes.data as CollaborativeStatus[]) {
         collaborative[itemKey(row)] = {
           problem_key: row.problem_key,
@@ -313,6 +309,7 @@ async function loadWorkspace(client: SupabaseClient, userId: string): Promise<Wo
           workflow_note: row.workflow_note || "",
         };
       }
+      workflowLoaded = build.items.every((item: BuildItem) => Boolean(collaborative[itemKey(item)]));
     }
   } catch {
     // The assignment list is still usable when the shared workflow is temporarily unavailable.
@@ -498,69 +495,45 @@ function ChangePasswordCard({ client, onClose }: { client: SupabaseClient; onClo
 function buildReviewRows(data: WorkspaceData | undefined): ReviewRow[] {
   if (!data) return [];
   const itemsByKey = new Map(data.build.items.map((item) => [itemKey(item), item]));
-
-  if (data.canReviewAll) {
-    const assignmentsByKeyVersion = new Map<string, Assignment>();
-    for (const assignment of data.assignments) {
-      const key = `${itemKey(assignment)}::${assignment.version}`;
-      const existing = assignmentsByKeyVersion.get(key);
-      if (!existing || (existing.verdict && !assignment.verdict) || assignment.id > existing.id) {
-        assignmentsByKeyVersion.set(key, assignment);
-      }
+  const assignmentsByKey = new Map<string, Assignment>();
+  const submittedByKey = new Map<string, Assignment>();
+  for (const assignment of data.assignments) {
+    const key = itemKey(assignment);
+    if (itemsByKey.get(key)?.version !== assignment.version) continue;
+    if (assignment.verdict && assignment.id > (submittedByKey.get(key)?.id ?? 0)) {
+      submittedByKey.set(key, assignment);
     }
-
-    return data.build.items.map((item, idx) => {
-      const key = itemKey(item);
-      const assignment = assignmentsByKeyVersion.get(`${key}::${item.version}`) ?? null;
-      const collab = data.collaborative[key] ?? defaultCollab(item.problem_key, item.language);
-      const myVerdict = assignment?.verdict ?? null;
-      const lightState = computeLightState(collab, myVerdict);
-      return {
-        rowKey: key,
-        batch: "전체 협업 검토",
-        problem_key: item.problem_key,
-        language: item.language,
-        version: item.version,
-        title: item.title || assignment?.title || item.problem_key,
-        grade: (item.grade ?? "").trim(),
-        category: (item.category ?? "").trim(),
-        item,
-        assignment,
-        available: true,
-        collab,
-        lightState,
-        priority: TRAFFIC_PRIORITY[lightState],
-        myVerdict,
-        canOpen: !myVerdict && lightState !== "approved",
-        orderIndex: idx,
-      };
-    });
+    const existing = assignmentsByKey.get(key);
+    if (!existing || (Boolean(existing.verdict) === Boolean(assignment.verdict)
+      ? assignment.id > existing.id
+      : !assignment.verdict)) {
+      assignmentsByKey.set(key, assignment);
+    }
   }
 
-  return data.assignments.map((assignment, idx) => {
-    const key = itemKey(assignment);
-    const item = itemsByKey.get(key);
-    const available = item?.version === assignment.version;
-    const collab = data.collaborative[key] ?? defaultCollab(assignment.problem_key, assignment.language);
-    const myVerdict = assignment.verdict;
-    const lightState = computeLightState(collab, myVerdict);
+  const keys = data.canReviewAll ? itemsByKey.keys() : assignmentsByKey.keys();
+  return Array.from(keys, (key, idx) => {
+    const item = itemsByKey.get(key)!;
+    const assignment = assignmentsByKey.get(key) ?? null;
+    const collab = data.collaborative[key] ?? defaultCollab(item.problem_key, item.language);
+    const myVerdict = submittedByKey.get(key)?.verdict ?? null;
+    const lightState = computeLightState(collab);
     return {
-      rowKey: `assignment:${assignment.id}`,
-      batch: assignment.batch,
-      problem_key: assignment.problem_key,
-      language: assignment.language,
-      version: assignment.version,
-      title: assignment.title,
-      grade: (item?.grade ?? "").trim(),
-      category: (item?.category ?? "").trim(),
+      rowKey: key,
+      batch: data.canReviewAll ? "전체 협업 검토" : assignment?.batch ?? "",
+      problem_key: item.problem_key,
+      language: item.language,
+      version: item.version,
+      title: (data.canReviewAll ? item.title || assignment?.title : assignment?.title || item.title) || item.problem_key,
+      grade: (item.grade ?? "").trim(),
+      category: (item.category ?? "").trim(),
       item,
       assignment,
-      available,
       collab,
       lightState,
       priority: TRAFFIC_PRIORITY[lightState],
       myVerdict,
-      canOpen: available && !myVerdict && lightState !== "approved",
+      canOpen: !assignment?.verdict && lightState !== "approved",
       orderIndex: idx,
     };
   });
@@ -595,6 +568,12 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
     });
   }, [client, userId]);
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (selectedId !== undefined || readOnlyRow) return;
+    const refreshOnFocus = () => { void refresh(); };
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, [refresh, selectedId, readOnlyRow]);
 
   const locale = language.useLocale();
   const [filterLanguage, setFilterLanguage] = useState<StudentLocale | "all">("all");
@@ -772,8 +751,8 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       onComplete={(verdict) => complete(currentAssignment, verdict)} />;
   }
 
-  const reviewedByTeamCount = rows.length - counts.none;
-  const workflowKnown = Boolean(data?.workflowLoaded || (data && Object.keys(data.collaborative).length));
+  const workflowKnown = Boolean(data?.build.items.every(item => data.collaborative[itemKey(item)]));
+  const reviewedByTeamCount = workflowKnown ? rows.length - counts.none : "–";
 
   return <>
     <div className="test-review-heading">
@@ -827,16 +806,16 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                 <i className="test-review-traffic-dot is-blue" aria-hidden="true" />{ui("수정 완료 (")}{workflowKnown ? counts.blue : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "none" ? " is-active" : ""}`} onClick={() => setStatusFilter("none")}>
-                <i className="test-review-traffic-dot is-none" aria-hidden="true" />{ui("미진행 (")}{counts.none})
+                <i className="test-review-traffic-dot is-none" aria-hidden="true" />{ui("미진행 (")}{workflowKnown ? counts.none : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "red" ? " is-active" : ""}`} onClick={() => setStatusFilter("red")}>
-                <i className="test-review-traffic-dot is-red" aria-hidden="true" />{ui("불량 (")}{counts.red})
+                <i className="test-review-traffic-dot is-red" aria-hidden="true" />{ui("불량 (")}{workflowKnown ? counts.red : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "yellow" ? " is-active" : ""}`} onClick={() => setStatusFilter("yellow")}>
-                <i className="test-review-traffic-dot is-yellow" aria-hidden="true" />{ui("개선 (")}{counts.yellow})
+                <i className="test-review-traffic-dot is-yellow" aria-hidden="true" />{ui("개선 (")}{workflowKnown ? counts.yellow : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "green" ? " is-active" : ""}`} onClick={() => setStatusFilter("green")}>
-                <i className="test-review-traffic-dot is-green" aria-hidden="true" />{ui("합격 (")}{counts.green})
+                <i className="test-review-traffic-dot is-green" aria-hidden="true" />{ui("합격 (")}{workflowKnown ? counts.green : "–"})
               </button>
               <button type="button" className={`test-review-chip${statusFilter === "approved" ? " is-active" : ""}`} aria-pressed={statusFilter === "approved"} onClick={() => setStatusFilter("approved")}>
                 <i className="test-review-traffic-dot is-approved" aria-hidden="true" />{ui("최종 확정 (")}{workflowKnown ? counts.approved : "–"})
@@ -940,7 +919,8 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                           <small>
                                             <code className="test-review-problem-key">{row.problem_key}</code> · {row.language.toUpperCase()} · {ui(TRAFFIC_LABELS[row.lightState])}
                                             {totalVotes > 0 ? ` (${voteParts.join(" · ")})` : ""}
-                                            {row.myVerdict ? ` · ${locale === "ko" ? "내 판정" : "Моя оцінка"} · ${ui(verdicts[row.myVerdict])}` : row.assignment?.original_review_id ? ui(" · 재검토 대기") : ""}
+                                            {row.myVerdict && ` · ${locale === "ko" ? "내 판정" : "Моя оцінка"} · ${ui(verdicts[row.myVerdict])}`}
+                                            {row.assignment?.original_review_id && !row.assignment.verdict ? ui(" · 재검토 대기") : ""}
                                           </small>
                                         </div>
                                       </div>
@@ -957,31 +937,25 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
                                       ) : row.lightState === "approved" ? (
                                         <span className="test-review-item-actions">
                                           <span className="test-review-status-pill is-approved">{ui("확정됨")}</span>
-                                          {row.available && (
-                                            <button
-                                              type="button"
-                                              className="student-btn"
-                                              disabled={openingKey !== null}
-                                              onClick={() => void openRow(row)}
-                                              aria-label={`${row.title} 보기`}
-                                            >{ui("보기")}</button>
-                                          )}
-                                        </span>
-                                      ) : row.myVerdict ? (
-                                        <span className="test-review-item-actions">
-                                          <span className="test-review-status-pill">{ui("완료")}</span>
-                                          {row.available && (
-                                            <button
-                                              type="button"
-                                              className="student-btn"
-                                              disabled={openingKey !== null}
-                                              onClick={() => void openRow(row)}
-                                              aria-label={`${row.title} ${ui("수정")}`}
-                                            >{ui("수정")}</button>
-                                          )}
+                                          <button
+                                            type="button"
+                                            className="student-btn"
+                                            disabled={openingKey !== null}
+                                            onClick={() => void openRow(row)}
+                                            aria-label={`${row.title} 보기`}
+                                          >{ui("보기")}</button>
                                         </span>
                                       ) : (
-                                        <span>{ui("배정 버전 확인 필요")}</span>
+                                        <span className="test-review-item-actions">
+                                          <span className="test-review-status-pill">{ui("완료")}</span>
+                                          <button
+                                            type="button"
+                                            className="student-btn"
+                                            disabled={openingKey !== null}
+                                            onClick={() => void openRow(row)}
+                                            aria-label={`${row.title} ${ui("수정")}`}
+                                          >{ui("수정")}</button>
+                                        </span>
                                       )}
                                     </li>
                                   );
@@ -1100,7 +1074,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
   const canSubmit = Boolean(!readOnly && available && verdict && (verdict === "pass" || note.trim())
     && (problemState === "loaded" || (problemState === "error" && verdict === "fail")));
   const isBlueFixCheck = collab?.workflow_status === "fixed_pending_deploy";
-  const lightState = collab ? computeLightState(collab, assignment.verdict) : "none";
+  const lightState = collab ? computeLightState(collab) : "none";
 
   useEffect(() => {
     let active = true;
@@ -1474,6 +1448,12 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
               placeholder={readOnly ? ui("작성된 내 검토 메모가 없습니다.") : ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
               onChange={(event) => { if (!readOnly) updateDraft(verdictRef.current, event.target.value); }} />
           </label>
+          {!readOnly && <ReviewNoteSuggestions
+            locale={locale}
+            value={note}
+            disabled={submitting || conflict || advancePending}
+            onChange={(next) => updateDraft(verdictRef.current, next)}
+          />}
         </fieldset>
         {status && <p role="status">{status}</p>}
         {error && <p role="alert">{error}</p>}

@@ -1,5 +1,5 @@
-import { useUi } from "../editorLanguage";
-import { ProgressButton } from "@modu/student-renderer";
+import { language, useUi } from "../editorLanguage";
+import { ProgressButton, ReviewNoteSuggestions } from "@modu/student-renderer";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { EditorRequestError } from "../api/editorApi";
 import { editorAuthHeaders, sessionToken, storeToken } from "../auth/session";
@@ -461,6 +461,7 @@ function ReviewHistoryPanel({
   onPreviewViewport?: (viewport: PreviewViewport) => void;
 }) {
   const ui = useUi();
+  const locale = language.useLocale();
   const [data, setData] = useState<ReviewHistory>();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -483,6 +484,12 @@ function ReviewHistoryPanel({
   const [editingRecordNote, setEditingRecordNote] = useState("");
   const [reload, setReload] = useState(0);
   const lastVersionRef = useRef({ refreshVersion, reload });
+
+  const changeReviewNote = (note: string) => {
+    setReviewNote(note);
+    setStatus("");
+    setError("");
+  };
 
   useEffect(() => {
     const force =
@@ -707,13 +714,10 @@ function ReviewHistoryPanel({
             required={Boolean(verdict && verdict !== "pass")}
             readOnly={busy}
             placeholder={ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
-            onChange={(event) => {
-              setReviewNote(event.target.value);
-              setStatus("");
-              setError("");
-            }}
+            onChange={(event) => changeReviewNote(event.target.value)}
           />
         </label>
+        <ReviewNoteSuggestions locale={locale} value={reviewNote} disabled={busy} onChange={changeReviewNote} />
         <ProgressButton type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges) || busy}
             busy={busy} done={displayStatus.includes(ui("검토 저장 완료")) && !displayError} busyLabel={ui("저장 중…")} doneLabel={ui("검토 저장 완료")}>{ui("저장하고 화면 반영")}</ProgressButton>
       </form>
@@ -750,6 +754,7 @@ function ReviewHistoryPanel({
                   onChange={(event) => setEditingRecordNote(event.target.value)}
                 />
               </label>
+              <ReviewNoteSuggestions locale={locale} value={editingRecordNote} disabled={busy} onChange={setEditingRecordNote} />
               <div className="editor-review-actions">
                 <ProgressButton
                   type="button"

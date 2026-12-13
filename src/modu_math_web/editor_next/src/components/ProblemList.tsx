@@ -1,4 +1,4 @@
-import { LanguageComparison } from "@modu/student-renderer";
+import { getReviewLightState, LanguageComparison, type ReviewLightState } from "@modu/student-renderer";
 import { language as screenLanguage, useUi } from "../editorLanguage";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadStudentPreview, listProblems, trialMode, type ProblemSummary } from "../api/editorApi";
@@ -29,17 +29,17 @@ interface ProblemTreeNode {
   problems: ProblemSummary[];
 }
 
-function matchesReviewFilter(review: ReviewSummary | undefined, reviewFilter: string): boolean {
-  if (reviewFilter === "all") return true;
-  if (!review) return reviewFilter === "unreviewed";
-  if (reviewFilter === "fixed") return review.workflow_status === "fixed_pending_deploy";
-  if (reviewFilter === "approved") return review.workflow_status === "approved";
-  if (reviewFilter === "fail") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.fail > 0;
-  if (reviewFilter === "improve") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.improve > 0;
-  if (reviewFilter === "pass") return review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved" && review.pass > 0 && review.fail === 0 && review.improve === 0;
-  if (reviewFilter === "pending") return review.pending > 0;
-  return review.fail + review.improve + review.pass === 0 && review.workflow_status !== "fixed_pending_deploy" && review.workflow_status !== "approved";
-}
+type ReviewFilter = "all" | "draft" | ReviewLightState;
+const reviewFilters = [
+  { key: "all", label: "전체" },
+  { key: "blue", label: "수정 완료", dot: "blue" },
+  { key: "none", label: "미진행" },
+  { key: "red", label: "불량", dot: "red" },
+  { key: "yellow", label: "개선", dot: "yellow" },
+  { key: "green", label: "합격", dot: "green" },
+  { key: "approved", label: "최종 확정", dot: "approved" },
+  { key: "draft", label: "미배포" },
+] as const satisfies readonly { key: ReviewFilter; label: string; dot?: string }[];
 
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
   reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview, studioCatalog }: ProblemListProps) {
@@ -50,7 +50,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [reviews, setReviews] = useState<Record<string, ReviewSummary>>();
-  const [reviewFilter, setReviewFilter] = useState("all");
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter | null>(null);
   const [reviewError, setReviewError] = useState(false);
 
   useEffect(() => {
@@ -60,20 +60,30 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   useEffect(() => {
     if (reviewVersion === undefined) return;
     let cancelled = false;
-    void loadReviewSummary().then((data) => {
-      if (cancelled) return;
-      setReviews(data.items);
-      setReviewError(false);
-      onReviewAdmin?.(data.admin);
-      onReviewsLoaded?.(data.items);
-    }).catch((reason) => {
-      if (cancelled) return;
-      setReviews(undefined);
-      setReviewError(!/^Error: HTTP (401|403)\b/.test(String(reason)));
-      onReviewAdmin?.(false);
-      onReviewsLoaded?.(undefined);
-    });
-    return () => { cancelled = true; };
+    let loading = false;
+    const refresh = () => {
+      if (loading) return;
+      loading = true;
+      void loadReviewSummary(trialMode()).then((data) => {
+        if (cancelled) return;
+        setReviews(data.items);
+        setReviewError(false);
+        onReviewAdmin?.(data.admin);
+        onReviewsLoaded?.(data.items);
+      }).catch((reason) => {
+        if (cancelled) return;
+        setReviews(undefined);
+        setReviewError(!/^Error: HTTP (401|403)\b/.test(String(reason)));
+        onReviewAdmin?.(false);
+        onReviewsLoaded?.(undefined);
+      }).finally(() => { loading = false; });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refresh);
+    };
   }, [reviewVersion, onReviewAdmin]);
 
   useEffect(() => {
@@ -117,39 +127,44 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   const languageProblems = useMemo(() => problems.filter((problem) => problem.language === language), [language, problems]);
   const selectedProblem = useMemo(() => problems.find((problem) => problem.problem_id === selectedProblemId) ?? null, [problems, selectedProblemId]);
   const reviewCounts = useMemo(() => {
-    const counts = {
-      all: languageProblems.length,
-      fail: 0,
-      improve: 0,
-      fixed: 0,
-      pass: 0,
+    const counts: Record<ReviewFilter, number> = {
+      all: 0,
+      draft: 0,
+      red: 0,
+      yellow: 0,
+      blue: 0,
+      green: 0,
       approved: 0,
-      unreviewed: 0,
+      none: 0,
     };
     if (!reviews) return counts;
     for (const problem of languageProblems) {
       const review = reviews[problem.problem_id];
-      if (matchesReviewFilter(review, "fail")) counts.fail += 1;
-      if (matchesReviewFilter(review, "improve")) counts.improve += 1;
-      if (matchesReviewFilter(review, "fixed")) counts.fixed += 1;
-      if (matchesReviewFilter(review, "pass")) counts.pass += 1;
-      if (matchesReviewFilter(review, "approved")) counts.approved += 1;
-      if (matchesReviewFilter(review, "unreviewed")) counts.unreviewed += 1;
+      if (review) {
+        counts.all += 1;
+        counts[getReviewLightState(review)] += 1;
+      } else {
+        counts.draft += 1;
+      }
     }
     return counts;
   }, [languageProblems, reviews]);
 
+  const activeFilter = reviewFilter ?? (reviewCounts.all === 0 && reviewCounts.draft > 0 ? "draft" : "all");
   const filteredProblems = useMemo(() => {
     const normalizedQuery = normalizeSearch(query);
     return languageProblems.filter((problem) => {
       if (normalizedQuery && !problemMatches(problem, normalizedQuery)) return false;
-      if (!reviews || reviewFilter === "all") return true;
-      return matchesReviewFilter(reviews[problem.problem_id], reviewFilter);
+      if (!reviews) return true;
+      const review = reviews[problem.problem_id];
+      if (activeFilter === "draft") return !review;
+      return Boolean(review && (activeFilter === "all" || getReviewLightState(review) === activeFilter));
     });
-  }, [query, languageProblems, reviews, reviewFilter]);
+  }, [query, languageProblems, reviews, activeFilter]);
 
   const tree = useMemo(() => buildProblemTree(filteredProblems), [filteredProblems]);
-  const searching = query.trim().length > 0 || (Boolean(reviews) && reviewFilter !== "all");
+  const searching = query.trim().length > 0 || (Boolean(reviews) && activeFilter !== "all");
+  const scopeCount = reviews ? reviewCounts[activeFilter === "draft" ? "draft" : "all"] : languageProblems.length;
 
   const toggleFolder = (path: string) => {
     setCollapsed((current) => {
@@ -209,17 +224,22 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           aria-label={ui("파일명 또는 폴더 검색")}
         />
         <div className="problem-count">
-          {filteredProblems.length} / {languageProblems.length}{ui("개")}</div>
+          {filteredProblems.length} / {scopeCount}{ui("개")}</div>
       </div>
       {reviews && (
         <div className="review-filter-chips" role="group" aria-label={ui("검토 신호등 필터")}>
-          <button type="button" className={`review-filter-chip${reviewFilter === "all" ? " is-active" : ""}`} onClick={() => setReviewFilter("all")}>{ui("전체 ")}<span className="review-filter-count">{reviewCounts.all}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "fail" ? " is-active" : ""}`} onClick={() => setReviewFilter("fail")}><i className="review-filter-dot is-red" />{ui("불량 ")}<span className="review-filter-count">{reviewCounts.fail}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "improve" ? " is-active" : ""}`} onClick={() => setReviewFilter("improve")}><i className="review-filter-dot is-yellow" />{ui("개선 ")}<span className="review-filter-count">{reviewCounts.improve}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "fixed" ? " is-active" : ""}`} onClick={() => setReviewFilter("fixed")}><i className="review-filter-dot is-blue" />{ui("수정완료 ")}<span className="review-filter-count">{reviewCounts.fixed}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "pass" ? " is-active" : ""}`} onClick={() => setReviewFilter("pass")}><i className="review-filter-dot is-green" />{ui("합격 ")}<span className="review-filter-count">{reviewCounts.pass}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "approved" ? " is-active" : ""}`} onClick={() => setReviewFilter("approved")}><i className="review-filter-dot is-approved" />{ui("확정 ")}<span className="review-filter-count">{reviewCounts.approved}</span></button>
-          <button type="button" className={`review-filter-chip${reviewFilter === "unreviewed" ? " is-active" : ""}`} onClick={() => setReviewFilter("unreviewed")}>{ui("미검토 ")}<span className="review-filter-count">{reviewCounts.unreviewed}</span></button>
+          {reviewFilters.filter(({ key }) => key !== "draft" || reviewCounts.draft > 0 || activeFilter === key).map((filter) => (
+            <button
+              key={filter.key}
+              type="button"
+              className={`review-filter-chip${activeFilter === filter.key ? " is-active" : ""}`}
+              aria-pressed={activeFilter === filter.key}
+              onClick={() => setReviewFilter(filter.key)}
+            >
+              {"dot" in filter && <i className={`review-filter-dot is-${filter.dot}`} aria-hidden="true" />}
+              {ui(filter.label)}{" "}<span className="review-filter-count">{reviewCounts[filter.key]}</span>
+            </button>
+          ))}
         </div>
       )}
       {reviewError && <small role="status">{ui("검토 현황을 불러오지 못했습니다.")}</small>}
@@ -300,23 +320,13 @@ function ProblemTree({
       {files.map((problem) => {
         const summary = reviews?.[problem.problem_id];
         const wf = summary?.workflow_status;
-        const lightState = wf === "approved"
-          ? "approved"
-          : wf === "fixed_pending_deploy"
-            ? "blue"
-            : !summary
-              ? "none"
-              : summary.fail > 0
-                ? "red"
-                : summary.improve > 0
-                  ? "yellow"
-                  : summary.pass > 0
-                    ? "green"
-                    : "none";
+        const lightState = summary ? getReviewLightState(summary) : undefined;
         const wfLabel = wf === "approved" ? ui(" · 최종 확정") : wf === "fixed_pending_deploy" ? ui(" · 수정 완료(재배포 대기)") : "";
         const lightTitle = summary
-          ? `검토 투표: 불량 ${summary.fail} · 개선 ${summary.improve} · 합격 ${summary.pass}${wfLabel}`
-          : ui("미검토");
+          ? lightState === "none"
+            ? ui("미진행")
+            : `검토 투표: 불량 ${summary.fail} · 개선 ${summary.improve} · 합격 ${summary.pass}${wfLabel}`
+          : reviews ? ui("미배포") : "";
         const hasVotes = Boolean(summary && (summary.fail + summary.improve + summary.pass > 0));
         return (
           <li className="problem-tree-item" key={problem.problem_id}>
@@ -325,16 +335,16 @@ function ProblemTree({
                 type="button"
                 className={problem.problem_id === selectedProblemId ? "problem-file-row active" : "problem-file-row"}
                 style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6 }}
-                title={`${problemTitle(problem)} (${lightTitle})`}
+                title={lightTitle ? `${problemTitle(problem)} (${lightTitle})` : problemTitle(problem)}
                 onClick={() => onOpenProblem(problem.problem_id)}
                 onPointerEnter={() => onPrefetchProblem?.(problem.problem_id)}
                 onFocus={() => onPrefetchProblem?.(problem.problem_id)}
               >
-                <span
+                {lightState && <span
                   className={`problem-traffic-dot is-${lightState}`}
                   aria-label={lightTitle}
                   title={lightTitle}
-                />
+                />}
                 <span className="problem-file-name">{problemDisplayName(problem)}</span>
               </button>
               {hasVotes && (

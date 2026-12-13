@@ -23,7 +23,11 @@ it("filters assignments independently of the screen language and keeps the exact
     } },
     from: (table: string) => ({ select: () => table === "review_reviewers"
       ? { eq: () => ({ maybeSingle: async () => ({ data: { display_name: "reviewer" }, error: null }) }) }
-      : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
+      : { order: () => ({ range: async () => ({ data: [
+        ...assignments,
+        { ...assignments[0], id: 50, version: "ko-v1", title: "이전 배포 문항", verdict: "fail" },
+        { ...assignments[1], id: 51, title: "중복 배정 문항", verdict: "pass" },
+      ], error: null }) }) } }),
     rpc: vi.fn(async () => ({ data: [], error: null })),
   });
   const fetch = vi.fn(async (url: string) => {
@@ -34,6 +38,10 @@ it("filters assignments independently of the screen language and keeps the exact
   });
   vi.stubGlobal("fetch", fetch);
   render(<TestReviewWorkspace />);
+  expect(await screen.findByRole("button", { name: "전체 (2)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "내 완료 (1)" })).toBeTruthy();
+  expect(screen.queryByText("이전 배포 문항")).toBeNull();
+  expect(screen.queryByText("중복 배정 문항")).toBeNull();
   fireEvent.change(await screen.findByLabelText("문항 언어"), { target: { value: "uk" } });
   expect(screen.queryByText("한국어 문항")).toBeNull();
   fireEvent.change(screen.getByLabelText("화면 언어"), { target: { value: "uk" } });
@@ -83,14 +91,20 @@ it("resumes a saved note and only advances after the versioned submission succee
   expect(screen.getByText("문항 평가 · 개선 필요")).toBeTruthy();
   expect(screen.getByRole("textbox", { name: /검토 메모/ })).toHaveValue("제출 버튼이 가려짐");
   expect(screen.getByRole("radio", { name: "개선 필요" })).toBeChecked();
+  const suggestion = screen.getByRole("button", { name: "캔버스·배치" });
+  const combinedNote = "제출 버튼이 가려짐\n학생 화면에서 지문, 그림, 답 입력 영역이 잘 보이도록 캔버스의 크기와 배치를 조정해 주세요.";
+  fireEvent.click(suggestion);
+  expect(suggestion).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(suggestion);
+  expect(screen.getByRole("textbox", { name: /검토 메모/ })).toHaveValue(combinedNote);
   fireEvent.click(screen.getByRole("button", { name: "저장 후 다음" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("저장을 확인하지 못했습니다.");
-  expect(screen.getByRole("textbox", { name: /검토 메모/ })).toHaveValue("제출 버튼이 가려짐");
+  expect(screen.getByRole("textbox", { name: /검토 메모/ })).toHaveValue(combinedNote);
   rpc.mockResolvedValue({ data: 4, error: null });
   fireEvent.click(screen.getByRole("button", { name: "저장 후 다음" }));
   await screen.findByRole("heading", { name: "배정 문항 2" });
   await waitFor(() => expect(rpc).toHaveBeenCalledWith("review_save", {
-    assignment_id: 1, expected_version: 3, selected_verdict: "improve", review_note: "제출 버튼이 가려짐", submitted_build: "test-build",
+    assignment_id: 1, expected_version: 3, selected_verdict: "improve", review_note: combinedNote, submitted_build: "test-build",
   }));
 });
 
@@ -105,7 +119,7 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
   ];
   const collaborativeRows = [
     { problem_key: "p-green", language: "ko", fail_count: 0, improve_count: 0, pass_count: 1, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
-    { problem_key: "p-yellow", language: "ko", fail_count: 0, improve_count: 1, pass_count: 0, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
+    { problem_key: "p-yellow", language: "ko", fail_count: 0, improve_count: 1, pass_count: 1, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
     { problem_key: "p-gray", language: "ko", fail_count: 0, improve_count: 0, pass_count: 0, workflow_status: "open", workflow_updated_by: "", workflow_note: "" },
     { problem_key: "p-blue", language: "ko", fail_count: 1, improve_count: 0, pass_count: 0, workflow_status: "fixed_pending_deploy", workflow_updated_by: "editor", workflow_note: "오타 수정함" },
   ];
@@ -168,6 +182,8 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
 
   render(<TestReviewWorkspace />);
   await screen.findByText("전체 문항 권한");
+  expect(screen.getByRole("button", { name: "개선 (1)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "합격 (1)" })).toBeTruthy();
   expect(selectProfile).toHaveBeenCalledWith("id", "reviewer-all");
 
   // Verify priority ordering in the rendered list: blue -> gray -> yellow -> green

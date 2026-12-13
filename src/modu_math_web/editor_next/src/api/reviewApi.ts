@@ -1,8 +1,9 @@
 import { requestJson } from "./editorApi";
+import type { ReviewWorkflowStatus } from "@modu/student-renderer";
 
 export const verdictLabels = { fail: "불량", improve: "개선 필요", pass: "합격" } as const;
 
-export type ReviewWorkflowStatus = "open" | "fixed_pending_deploy" | "approved";
+export type { ReviewWorkflowStatus } from "@modu/student-renderer";
 
 export interface ReviewSummary {
   fail: number;
@@ -111,8 +112,9 @@ function problemPath(problemId: string) {
   return `/api/editor/reviews/problems/${problemId.split("/").map(encodeURIComponent).join("/")}/`;
 }
 
-export function loadReviewSummary() {
-  return requestJson<{ items: Record<string, ReviewSummary>; admin: boolean }>("/api/editor/reviews/summary/");
+export function loadReviewSummary(useProblemBank: boolean) {
+  const catalog = useProblemBank ? "?catalog=problem-bank" : "";
+  return requestJson<{ items: Record<string, ReviewSummary>; admin: boolean }>(`/api/editor/reviews/summary/${catalog}`);
 }
 
 const REVIEW_HISTORY_CACHE_TTL_MS = 60_000;

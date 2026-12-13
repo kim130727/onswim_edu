@@ -11,8 +11,11 @@ try {
   page.setDefaultTimeout(10000);
   const fixture = "ko/example-review.dsl.py";
   const requests = [];
+  let pass = 0;
+  const expectedEditedNote = "가로 화면에서 지문이 잘립니다.\n학생 화면에서 지문, 그림, 답 입력 영역이 잘 보이도록 캔버스의 크기와 배치를 조정해 주세요.";
+  const expectedPreviewNote = "특정 답에서 재현됩니다.\n정답 설정과 학생 화면의 채점 결과가 일치하는지 확인해 주세요.";
   const record = {
-    id: 42, display_name: "테스트 검토자", verdict: "improve", version: "test-version",
+    id: 42, display_name: "테스트 검토자", verdict: "improve", version: "test-version", note: "가로 화면에서 지문이 잘립니다.",
     submitted_at: "2026-12-13T00:00:00Z", editor_notes: [], screenshots: [],
   };
   await page.route("https://fonts.googleapis.com/**", (route) => route.fulfill({ contentType: "text/css", body: "" }));
@@ -22,9 +25,18 @@ try {
     if (path === "/api/editor/problems/") return route.fulfill({ json: { problems: [{ problem_id: fixture, path: "ko", language: "ko" }] } });
     if (path === `/api/editor/problems/${fixture}/`) return route.fulfill({ json: { problem_id: fixture } });
     if (path.endsWith("/student-preview/")) return route.fulfill({ json: { id: 1, problem_id: fixture, language: "ko", prompt: "검토 테스트 문항" } });
-    if (path === "/api/editor/reviews/summary/") return route.fulfill({ json: { admin: true, items: {} } });
+    if (path === "/api/editor/reviews/summary/") {
+      return route.fulfill({ json: { admin: true, items: { [fixture]: { pass, fail: 0, improve: 0, pending: 0 } } } });
+    }
     if (path === `/api/editor/reviews/problems/${fixture}/` && route.request().method() === "POST") {
-      assert.equal(route.request().postDataJSON().verdict, "pass");
+      const data = route.request().postDataJSON();
+      if (data.action === "edit_note") {
+        assert.deepEqual(data, { action: "edit_note", review_id: 42, note: expectedEditedNote });
+        record.note = data.note;
+        return route.fulfill({ json: { ok: true } });
+      }
+      assert.equal(data.verdict, "pass");
+      assert.equal(data.note, expectedPreviewNote);
       return route.fulfill(await new Promise((resolve) => requests.push(resolve)));
     }
     if (path === `/api/editor/reviews/problems/${fixture}/screenshots/`) {
@@ -90,11 +102,33 @@ try {
     assert.ok(options.every(({ fits, height }) => fits && height >= 48), `No clipping at ${width}px`);
   }
   await picker.evaluate((element) => element.style.removeProperty("width"));
+  const history = page.locator(".editor-review-history");
+  await history.getByRole("button", { name: "의견 보강/수정" }).click();
+  const editorNote = history.getByRole("textbox", { name: "검토의견 보강 · 수정" });
+  const quickNotes = history.getByRole("group", { name: "자주 쓰는 의견" });
+  const withinPanel = await quickNotes.evaluate(group => {
+    group.style.width = "220px";
+    const area = group.getBoundingClientRect();
+    return Array.from(group.querySelectorAll("button")).every(button => {
+      const box = button.getBoundingClientRect();
+      return box.height >= 48 && box.left >= area.left && box.right <= area.right;
+    });
+  });
+  assert.ok(withinPanel, "Quick notes fit a narrow panel with 48px touch targets");
+  await quickNotes.getByRole("button", { name: "캔버스·배치" }).click();
+  assert.equal(await editorNote.inputValue(), expectedEditedNote);
+  await history.getByRole("button", { name: "검토의견 저장" }).click();
+  await history.locator(".editor-review-note").getByText("가로 화면에서 지문이 잘립니다.", { exact: false }).waitFor();
+  assert.equal(record.note, expectedEditedNote);
   await page.getByRole("button", { name: "앱처럼 풀어보기", exact: true }).click();
   const preview = page.locator(".react-student-preview");
   const verdict = preview.getByRole("radio", { name: "합격", exact: true });
   const save = preview.getByRole("button", { name: "저장하고 화면 반영", exact: true });
   const greenLamp = page.locator(".review-lamp.is-green.is-on");
+  const previewNote = preview.getByRole("textbox", { name: /검토 메모/ });
+  await previewNote.fill("특정 답에서 재현됩니다.");
+  await preview.getByRole("button", { name: "정답·채점", exact: true }).click();
+  assert.equal(await previewNote.inputValue(), expectedPreviewNote);
   await verdict.check();
   const submit = () => Promise.all([
     page.waitForRequest((request) => request.method() === "POST" && request.url().includes("/api/editor/reviews/problems/")),
@@ -107,6 +141,7 @@ try {
   assert.equal(await greenLamp.count(), 0, "Rejected verdict does not light the signal");
   assert.equal(await verdict.isChecked(), true, "Rejected verdict remains available for retry");
   await submit();
+  pass = 1;
   requests.shift()({ status: 201, json: { ok: true, summary: { pass: 1, fail: 0, improve: 0, pending: 0 } } });
   await greenLamp.first().waitFor();
   await preview.getByRole("tab", { name: "모바일", exact: true }).click();

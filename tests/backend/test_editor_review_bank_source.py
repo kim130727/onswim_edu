@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from unittest.mock import MagicMock
 from urllib.parse import quote
 from uuid import uuid4
@@ -12,6 +12,36 @@ from rest_framework.test import APIClient
 
 from modu_math_web.editor import review_views
 from modu_math_web.learning.models import Problem, ProblemPublication
+
+
+@pytest.mark.django_db
+def test_review_summary_matches_latest_build_to_the_problem_bank_catalog(monkeypatch, settings):
+    settings.ALLOWED_HOSTS = ["testserver"]
+    admin = get_user_model().objects.create_user("summary-admin", is_staff=True)
+    api = APIClient()
+    api.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=admin).key}")
+    db = MagicMock()
+    monkeypatch.setattr(review_views, "review_store", lambda: nullcontext(db))
+    monkeypatch.setattr(review_views, "fetch_workflow_states", lambda db: {})
+    monkeypatch.setattr(review_views, "purge_approved_screenshots_batch", lambda db, limit: 0)
+    bank = MagicMock()
+    monkeypatch.setattr(review_views, "linked_review_bank", lambda request: bank)
+    bank.editor_catalog.return_value = [
+        {"problem_id": key, "language": "ko", "editor_id": f"ko/{key}.dsl.py"}
+        for key in ("deployed", "draft")
+    ]
+    db.fetchall.return_value = [
+        {"problem_key": "deployed", "language": "ko", "fail": 0, "improve": 0, "pass": 0, "pending": 0},
+    ]
+
+    response = api.get("/api/editor/reviews/summary/?catalog=problem-bank")
+    assert response.status_code == 200
+    assert response.data["items"] == {
+        "ko/deployed.dsl.py": {"fail": 0, "improve": 0, "pass": 0, "pending": 0, "workflow_status": "open"},
+    }
+    query = db.execute.call_args.args[0]
+    assert "assignment.version = item.version" in query
+    assert query.count("assignment.submitted_at is not null") == 3
 
 
 @pytest.mark.django_db

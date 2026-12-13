@@ -29,8 +29,12 @@ try {
     if (path === "/api/editor/problems/") return route.fulfill({ json: { problems } });
     if (path === "/api/editor/reviews/summary/") return route.fulfill({ json: {
       items: {
+        ...Object.fromEntries(problems.slice(0, -1).map(({ problem_id }) => [
+          problem_id, { fail: 0, improve: 0, pass: 0, pending: 0 },
+        ])),
         [problems[0].problem_id]: { fail: 0, improve: 1, pass: 0, pending: 0 },
         [problems[1].problem_id]: { fail: 0, improve: 0, pass: 1, pending: 0 },
+        [problems[2].problem_id]: { fail: 1, improve: 1, pass: 1, pending: 0 },
       },
       admin: false,
     } });
@@ -223,7 +227,7 @@ try {
     assert.equal(sections.length, 5);
     assert.ok(sections.every(section => section.width >= Math.min(width, 420) - 12));
     assert.ok(sections.every((section, i) => i === 0 || section.top >= sections[i - 1].bottom - 1));
-    const file = explorer.getByText("편집_문항_24", { exact: true });
+    const file = explorer.getByText("편집_문항_23", { exact: true });
     await file.scrollIntoViewIfNeeded();
     assert.ok(await file.evaluate(element => {
       const box = element.getBoundingClientRect();
@@ -238,7 +242,13 @@ try {
   await page.screenshot({ path: join(output, "explorer-390.png") });
   await explorer.getByRole("button", { name: "개선 1", exact: true }).click();
   assert.equal(await explorer.locator(".problem-file-row").count(), 1);
-  await explorer.getByRole("button", { name: "전체 24", exact: true }).click();
+  await explorer.getByRole("button", { name: "불량 1", exact: true }).click();
+  await explorer.getByText("편집_문항_03", { exact: true }).waitFor();
+  await explorer.getByRole("button", { name: "미진행 20", exact: true }).click();
+  assert.equal(await explorer.locator(".problem-file-row").count(), 20);
+  await explorer.getByRole("button", { name: "전체 23", exact: true }).click();
+  assert.equal(await explorer.locator(".problem-file-row").count(), 23);
+  await explorer.getByRole("button", { name: "미배포 1", exact: true }).click();
   await explorer.getByRole("searchbox").fill("편집_문항_24");
   assert.equal(await explorer.locator(".problem-file-row").count(), 1);
   await explorer.getByText("편집_문항_24", { exact: true }).click();

@@ -374,27 +374,27 @@ def review_summary(request, *, db):
     if not admin:
         publications = publications.filter(owner=request.user)
     sources = {
-        (problem_id, language): source_path
+        (problem_id, language): source_path.removesuffix("/problem.dsl.py")
         for problem_id, language, source_path in publications.values_list(
             "problem__problem_id", "problem__language", "source_path"
         )
     }
-    if identity:
+    if identity or (admin and request.query_params.get("catalog") == "problem-bank"):
         bank = linked_review_bank(request)
         if bank is not None:
-            allowed = reviewable_problem_keys(identity.reviewer_id, db=db)
+            allowed = reviewable_problem_keys(identity.reviewer_id, db=db) if identity else None
             for row in bank.editor_catalog():
                 key = (row["problem_id"], row["language"])
-                if key in allowed:
+                if allowed is None or key in allowed:
                     sources[key] = row["editor_id"]
     states = fetch_workflow_states(db)
     # Clean up screenshots for problems that were auto-approved by reviewers
     if not identity and not review_read_only():
         purge_approved_screenshots_batch(db, limit=50)
     db.execute(f"""select item.problem_key, item.language,
-           count(*) filter (where assignment.verdict = 'fail') as fail,
-           count(*) filter (where assignment.verdict = 'improve') as improve,
-           count(*) filter (where assignment.verdict = 'pass') as pass,
+           count(*) filter (where assignment.submitted_at is not null and assignment.verdict = 'fail') as fail,
+           count(*) filter (where assignment.submitted_at is not null and assignment.verdict = 'improve') as improve,
+           count(*) filter (where assignment.submitted_at is not null and assignment.verdict = 'pass') as pass,
            count(*) filter (where assignment.original_review_id is not null and assignment.submitted_at is null) as pending
         from public.review_build_items item
         left join public.review_assignments assignment on assignment.problem_key = item.problem_key
@@ -407,7 +407,7 @@ def review_summary(request, *, db):
         if source:
             state = states.get(key_pair)
             row["workflow_status"] = state["status"] if state else "open"
-            result[source.removesuffix("/problem.dsl.py")] = row
+            result[source] = row
     return Response({"items": result, "admin": admin})
 
 
@@ -421,9 +421,9 @@ def _problem_review_summary(db, identity, published):
         return {"fail": 0, "improve": 0, "pass": 0, "pending": 0, "workflow_status": workflow_status}
     db.execute(
         """select
-               count(*) filter (where verdict = 'fail') as fail,
-               count(*) filter (where verdict = 'improve') as improve,
-               count(*) filter (where verdict = 'pass') as pass,
+               count(*) filter (where submitted_at is not null and verdict = 'fail') as fail,
+               count(*) filter (where submitted_at is not null and verdict = 'improve') as improve,
+               count(*) filter (where submitted_at is not null and verdict = 'pass') as pass,
                count(*) filter (where original_review_id is not null and submitted_at is null) as pending,
                coalesce(
                    (select status from public.review_problem_states

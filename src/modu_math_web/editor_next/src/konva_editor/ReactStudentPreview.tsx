@@ -8,6 +8,7 @@ import {
   StudentFeedbackPill,
   ProgressButton,
   RocketBackToTop,
+  ReviewNoteSuggestions,
   StudentProblemView,
   translateStudent,
   type ChoiceOption,
@@ -304,6 +305,12 @@ export function ReactStudentPreview({
   const setReviewStatus = setLocalReviewStatus;
   const setReviewError = setLocalReviewError;
   const setReviewBusy = setWorkflowBusy;
+
+  const changeReviewNote = (note: string) => {
+    setReviewNote(note);
+    setReviewStatus("");
+    setReviewError("");
+  };
 
   useEffect(() => {
     setLocalVerdict(null);
@@ -693,13 +700,10 @@ export function ReactStudentPreview({
                   value={reviewNote}
                   readOnly={reviewBusy}
                   placeholder={ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
-                  onChange={(event) => {
-                    setReviewNote(event.target.value);
-                    setReviewStatus("");
-                    setReviewError("");
-                  }}
+                  onChange={(event) => changeReviewNote(event.target.value)}
                 />
               </label>
+              <ReviewNoteSuggestions locale={locale} value={reviewNote} disabled={reviewBusy} onChange={changeReviewNote} />
               {reviewStatus && <p className="student-preview-review-status" role="status">{reviewStatus}</p>}
               {reviewError && <p className="student-preview-review-error" role="alert">{reviewError}</p>}
               <div className="student-preview-answer-actions">

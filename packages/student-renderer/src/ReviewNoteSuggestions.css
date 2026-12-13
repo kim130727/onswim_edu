@@ -1,0 +1,49 @@
+.mm-review-note-suggestions {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mm-review-note-suggestions-label {
+  color: var(--mm-color-text-secondary);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.mm-review-note-suggestions .mm-review-note-suggestion-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mm-review-note-suggestions .mm-review-note-suggestion-buttons > button {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--mm-color-border-strong);
+  border-radius: 8px;
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-primary);
+  font: inherit;
+  font-size: .875rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mm-review-note-suggestions .mm-review-note-suggestion-buttons > button[aria-disabled="true"] {
+  border-color: var(--mm-color-primary-border);
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+  cursor: default;
+}
+
+.mm-review-note-suggestions .mm-review-note-suggestion-buttons > button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.mm-review-note-suggestions .mm-review-note-suggestion-buttons > button:focus-visible {
+  outline: 2px solid var(--mm-color-border-focus);
+  outline-offset: 2px;
+}
