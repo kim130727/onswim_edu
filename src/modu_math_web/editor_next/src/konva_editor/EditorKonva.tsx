@@ -2410,8 +2410,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       setInspectorOpen(true);
       setActiveSidePanel("review");
       setCompactPanel("properties");
-    } else if (activeSidePanel === "review" || workspace === "admin") {
-      setActiveSidePanel("properties");
+    } else {
+      if (activeSidePanel === "review" || workspace === "admin") setActiveSidePanel("properties");
       setCompactPanel(null);
     }
   };
@@ -2466,22 +2466,21 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onRetry={saveRetry.current && selectedProblemId !== initialProblem.id ? () => void retrySave() : undefined} />
         }
         inspectorControl={
-          <div className="editor-layout-controls" aria-label={ui("도구 패널, 테마 및 계정")}>
+          <div className="editor-layout-controls editor-view-controls">
+            <button type="button" className="editor-desktop-inspector" aria-pressed={inspectorOpen}
+              disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => {
+                setCompactPanel(null);
+                setInspectorOpen(value => !value);
+              }}>{ui("도구 패널")}</button>
+            {!answerReviewMode && !studentPreviewOpen && !reviewAdminOpen && (
+              <button type="button" className="editor-desktop-inspector" aria-pressed={canvasFocused}
+                onClick={toggleCanvasFocus}>{canvasFocused ? ui("패널 복원") : ui("캔버스 집중")}</button>
+            )}
+          </div>
+        }
+        settingsControl={
+          <>
             <editorLanguage.Switch />
-            <button
-              type="button"
-              className="editor-theme-toggle"
-              title={ui("Modern Math 그래픽 및 교구 비교 갤러리")}
-              onClick={() => setGalleryModalOpen(true)}
-            >{ui("UI 갤러리")}</button>
-            <button
-              type="button"
-              className="editor-theme-toggle"
-              title={ui("벡터 편집 및 Smart Snap 테스트 샌드박스")}
-              onClick={() => setPlaygroundModalOpen(true)}
-            >
-              Playground
-            </button>
             <button
               type="button"
               className="editor-theme-toggle"
@@ -2492,15 +2491,16 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             >
               {editorTheme === "dark" ? ui("☀ 라이트") : ui("🌙 다크")}
             </button>
-            <button type="button" className="editor-desktop-inspector" aria-pressed={inspectorOpen}
-              disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => {
-                setCompactPanel(null);
-                setInspectorOpen(value => !value);
-              }}>{ui("도구 패널")}</button>
-            {!answerReviewMode && !studentPreviewOpen && !reviewAdminOpen && (
-              <button type="button" className="editor-desktop-inspector" aria-pressed={canvasFocused}
-                onClick={toggleCanvasFocus}>{canvasFocused ? ui("패널 복원") : ui("캔버스 집중")}</button>
-            )}
+            <button
+              type="button"
+              title={ui("Modern Math 그래픽 및 교구 비교 갤러리")}
+              onClick={() => setGalleryModalOpen(true)}
+            >{ui("UI 갤러리")}</button>
+            <button
+              type="button"
+              title={ui("벡터 편집 및 Smart Snap 테스트 샌드박스")}
+              onClick={() => setPlaygroundModalOpen(true)}
+            >Playground</button>
             {account?.authenticated && account.onLogout && (
               <div className="editor-account-controls" data-testid="editor-account-controls">
                 {account.username && (
@@ -2544,7 +2544,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 {account.busy ? ui("로그인 중…") : ui("다시 로그인")}
               </button>
             )}
-          </div>
+          </>
         }
         onAddAnswerBlank={addAnswerBlank}
         busy={saveStatus === "saving" || saveStatus === "building" || reviewSaving}

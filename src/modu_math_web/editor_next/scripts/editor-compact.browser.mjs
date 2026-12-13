@@ -50,6 +50,7 @@ try {
   const canvas = page.locator(".konva-canvas-viewport");
   const explorer = page.locator(".problem-list-panel");
   const inspector = page.locator(".konva-side-panel");
+  const header = page.locator(".editor-workspace-header");
   await bar.waitFor();
 
   for (const [width, height] of [[320, 600], [390, 700], [760, 280], [844, 390], [768, 1024], [1024, 768], [1366, 1024]]) {
@@ -68,11 +69,25 @@ try {
       assert.ok(box.width >= 310 && box.height > 300);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.screenshot({ path: join(output, `tablet-${width}.png`) });
+      for (const row of [".editor-header-context", ".editor-header-commands"]) {
+        const bounds = await header.locator(`${row} :is(button, summary):visible`).evaluateAll(controls =>
+          controls.map(control => ({ y: Math.round(control.getBoundingClientRect().y), height: control.offsetHeight })),
+        );
+        assert.ok(bounds.length > 1 && bounds.every(control => control.height === 48), `Consistent button height at ${width}px`);
+        assert.equal(new Set(bounds.map(control => control.y)).size, 1, `${row} stays aligned at ${width}px`);
+      }
+      assert.ok((await page.locator(".editor-insert-row").boundingBox()).height <= 62,
+        `Editing tools stay on one row at ${width}px`);
       continue;
     }
     assert.ok(box.width >= width - 24, `Canvas uses the work area at ${width}×${height}`);
     assert.ok(box.height >= (height <= 500 ? height - 155 : 300), `Canvas has usable height at ${width}×${height}`);
     assert.ok((await bar.boundingBox()).height <= 60, "Compact controls stay on one row");
+    const buttons = await bar.getByRole("button").evaluateAll(controls => controls.map(control => ({
+      width: control.offsetWidth, height: control.offsetHeight, right: control.getBoundingClientRect().right,
+    })));
+    assert.ok(buttons.every(control => control.height === 48 && control.width >= 48 && control.right <= width));
+    assert.ok(Math.max(...buttons.map(control => control.width)) - Math.min(...buttons.map(control => control.width)) <= 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await explorer.isVisible(), false);
     assert.equal(await inspector.isVisible(), false);
@@ -172,6 +187,13 @@ try {
   await page.locator(".editor-save-indicator.unsaved").waitFor({ state: "attached" });
   await button("더보기").click();
   await page.locator("#editor-workspace-actions").waitFor();
+  const settings = header.locator(".editor-header-settings");
+  await settings.locator("summary").click();
+  await header.getByTestId("editor-theme-toggle").click();
+  assert.equal(await page.locator(".konva-editor").getAttribute("data-theme"), "dark");
+  await settings.locator("summary").click();
+  await header.getByTestId("editor-theme-toggle").click();
+  assert.equal(await page.locator(".konva-editor").getAttribute("data-theme"), "light");
   await button("정답 검수").click();
   await page.locator(".presentation-review").waitFor();
   await page.locator(".presentation-review > .answer-review-panel").waitFor();
@@ -191,7 +213,8 @@ try {
   for (const [width, height] of [[320, 600], [390, 700], [760, 280]]) {
     await page.setViewportSize({ width, height });
     await bar.getByRole("button", { name: "문제 탐색" }).click();
-    const sections = await explorer.locator(":scope > :is(.panel-title, .problem-language-toggle, .problem-search-wrap, .review-filter-chips, .problem-scroll)").evaluateAll(
+    await explorer.locator(".review-filter-chips").waitFor();
+    const sections = await explorer.locator(":scope > :is(.panel-title, .problem-language-block, .problem-search-wrap, .review-filter-chips, .problem-scroll)").evaluateAll(
       elements => elements.map(element => {
         const { top, bottom, width } = element.getBoundingClientRect();
         return { top, bottom, width };

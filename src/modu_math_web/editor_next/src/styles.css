@@ -326,10 +326,15 @@ input {
 .problem-list-panel {
   min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-rows: auto auto auto auto 1fr;
+  display: flex;
+  flex-direction: column;
   border-right: 1px solid #d9e0ea;
   background: #ffffff;
+}
+
+.problem-list-panel > :not(.problem-scroll) {
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .problem-language-toggle {
@@ -391,6 +396,7 @@ input {
 }
 
 .problem-scroll {
+  flex: 1 1 0;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -3487,7 +3493,6 @@ input {
 .editor-tool-content { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; flex: 1; min-width: 0; }
 .konva-editor button:focus-visible, .konva-editor summary:focus-visible { outline: 2px solid var(--mm-color-border-focus); outline-offset: 3px; }
 .konva-editor .editor-body { grid-template-columns: 220px minmax(0, 1fr); }
-.konva-editor .problem-list-panel { grid-template-rows: auto auto auto auto minmax(0, 1fr); }
 .konva-editor .problem-list-panel .panel-title { padding: 18px 16px 8px; border: 0; background: #fff; font-size: 13px; }
 .konva-editor .problem-language-toggle { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 14px 0; }
 .konva-editor .problem-language-toggle button { font-size: 11px; border-color: #e5e9f0; border-radius: 7px; }

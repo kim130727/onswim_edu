@@ -91,6 +91,8 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
   const firstBox = preview.locator('.u406-b').first();
   const light = await firstBox.evaluate(box => getComputedStyle(box).backgroundColor);
+  await page.locator(".editor-compact-bar").getByRole("button", { name: "더보기", exact: true }).click();
+  await page.locator(".editor-header-settings > summary").click();
   await page.getByTestId('editor-theme-toggle').click();
   assert.notEqual(await firstBox.evaluate(box => getComputedStyle(box).backgroundColor), light);
   assert.deepEqual(errors, []);

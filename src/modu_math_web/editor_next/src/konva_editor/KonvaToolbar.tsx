@@ -94,6 +94,7 @@ interface KonvaToolbarProps {
   workspaceHeader?: ReactNode;
   headerStatus?: ReactNode;
   inspectorControl?: ReactNode;
+  settingsControl?: ReactNode;
   busy?: boolean;
   onAddAnswerBlank: () => void;
   hasSelection: boolean;
@@ -144,6 +145,7 @@ function IconButton({ label, icon, disabled, primary, onClick }: IconButtonProps
     <button
       type="button"
       className={primary ? "icon-button primary" : "icon-button"}
+      data-tool={icon}
       title={label}
       aria-label={label}
       onClick={onClick}
@@ -423,6 +425,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
   const ui = useUi();
   const [topPopover, setTopPopover] = useState<"snap" | "shortcuts" | null>(null);
   const topPopoverRef = useRef<HTMLDivElement | null>(null);
+  const settingsRef = useRef<HTMLDetailsElement>(null);
   const activeToolKey = props.drawingPreset ?? props.toolMode ?? "select";
 
 
@@ -445,6 +448,15 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
     };
   }, [topPopover]);
 
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const settings = settingsRef.current;
+      if (settings?.open && !settings.contains(event.target as Node)) settings.open = false;
+    };
+    window.addEventListener("pointerdown", closeOutside);
+    return () => window.removeEventListener("pointerdown", closeOutside);
+  }, []);
+
   return (
     <div className="mvp-toolbar editor-toolbox">
       <nav className="editor-compact-bar" aria-label={ui("모바일 편집 도구")}>
@@ -465,125 +477,140 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           onClick={() => props.onCompactPanelChange(props.compactPanel === "more" ? null : "more")}>{ui("더보기")}</button>
       </nav>
       <header id="editor-workspace-actions" className="editor-action-row editor-workspace-header">
-      {props.workspaceHeader}
-      {!props.studioDraftOnly && <button type="button" className="new-file-button" title={ui("새파일")} aria-label={ui("새파일")} onClick={props.onNewFile}>
-        <ToolbarIcon name="newFile" />
-        <span>{ui("새파일")}</span>
-      </button>}
-      <a
-        className="editor-teacher-link"
-        href="/teacher/"
-        title={ui("교사 학습관리로 이동")}
-        data-testid="editor-teacher-link"
-      >{ui("교사 학습관리")}</a>
-      <div className="answer-review-toggle" role="group" aria-label={ui("작업 모드")}>
-        <button
-          type="button"
-          title={ui("도형·글자·정답 편집")}
-          className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active" : ""}
-          aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
-          onClick={() => {
-            props.onCompactPanelChange(null);
-            props.onReviewAdminModeChange?.(false);
-            props.onStudentPreviewModeChange(false);
-            props.onAnswerReviewModeChange(false);
-          }}
-        >{ui("문제 편집")}</button>
-        <button
-          type="button"
-          title={ui("캔버스 정답 표시 및 채점·다국어 검수")}
-          className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active review" : ""}
-          aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
-          onClick={() => {
-            if (props.compactPanel === "more") props.onCompactPanelChange("properties");
-            props.onReviewAdminModeChange?.(false);
-            props.onStudentPreviewModeChange(false);
-            props.onAnswerReviewModeChange(true);
-          }}
-        >{ui("정답 검수")}</button>
-        <ProgressButton
-          type="button"
-          title={ui("실제 학생 앱 화면에서 풀어보기")}
-          busy={props.studentPreviewSaving}
-          busyLabel={ui("저장하고 화면 반영하는 중…")}
-          doneLabel={ui("화면 반영 완료")}
-          className={props.studentPreviewMode && !props.reviewAdminMode ? "active preview" : ""}
-          aria-pressed={props.studentPreviewMode && !props.reviewAdminMode}
-          disabled={props.studentPreviewDisabled}
-          onClick={() => {
-            props.onCompactPanelChange(null);
-            props.onReviewAdminModeChange?.(false);
-            props.onStudentPreviewModeChange(true);
-          }}
-        >
-          {props.studentPreviewLabel}
-        </ProgressButton>
-        {props.onReviewAdminModeChange && (
-          <button
-            type="button"
-            title={ui("검토자 초대 및 문항 일괄 배정")}
-            className={props.reviewAdminMode ? "active review" : ""}
-            aria-pressed={Boolean(props.reviewAdminMode)}
-            onClick={() => {
-              props.onCompactPanelChange(null);
-              props.onReviewAdminModeChange?.(true);
-            }}
-          >{ui("검토 관리")}</button>
-        )}
-      </div>
-      <span className="toolbar-spacer" />
-      {props.headerStatus}
-      {props.onUndo && (
-        <button
-          type="button"
-          className="editor-history-btn"
-          title={ui("되돌리기 (Ctrl+Z · 이전 편집 또는 이전 저장 버전)")}
-          disabled={props.busy || !props.canUndo}
-          onClick={props.onUndo}
-          style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }}
-        >{ui("↶ 되돌리기")}</button>
-      )}
-      {props.onRedo && (
-        <button
-          type="button"
-          className="editor-history-btn"
-          title={ui("다시실행 (Ctrl+Y · 다음 편집 또는 다음 저장 버전)")}
-          disabled={props.busy || !props.canRedo}
-          onClick={props.onRedo}
-          style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }}
-        >{ui("↷ 다시실행")}</button>
-      )}
-      {props.revisions && props.revisions.length > 1 && props.currentRevision != null && props.onSelectRevision && (
-        <select
-          aria-label={ui("저장 버전 선택")}
-          title={ui("저장된 버전(원본 v1 + 최근 5개)으로 전환")}
-          disabled={props.busy}
-          value={props.currentRevision}
-          onChange={(event) => props.onSelectRevision?.(Number(event.target.value))}
-          style={{
-            height: 34,
-            padding: "0 8px",
-            border: "1px solid #b8c4d2",
-            borderRadius: 6,
-            background: "#fff",
-            color: "#14213d",
-            fontSize: 12,
-            fontWeight: 600,
-          }}
-        >
-          {props.revisions.map((rev) => (
-            <option key={rev.revision} value={rev.revision}>
-              {rev.revision === 1 ? ui("v1 (원본)") : `v${rev.revision}`}
-            </option>
-          ))}
-        </select>
-      )}
-      <ProgressButton type="button" className="icon-button primary editor-desktop-save" title={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}
-        aria-label={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")} task={props.onSaveAndBuild} disabled={props.busy}
-        busyLabel={ui("저장 중…")} doneLabel={props.studioDraftOnly ? ui("초안 저장 완료") : ui("저장 및 화면 반영 완료")}>
-        <ToolbarIcon name="saveBuild" /><span>{props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}</span>
-      </ProgressButton>
-      {props.inspectorControl}
+        <div className="editor-header-context">
+          {props.workspaceHeader}
+          <div className="editor-header-save">
+            {props.headerStatus}
+            <ProgressButton type="button" className="icon-button primary editor-desktop-save" title={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}
+              aria-label={props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")} task={props.onSaveAndBuild} disabled={props.busy}
+              busyLabel={ui("저장 중…")} doneLabel={props.studioDraftOnly ? ui("초안 저장 완료") : ui("저장 및 화면 반영 완료")}>
+              <ToolbarIcon name="saveBuild" />
+              <span className="editor-save-label">{props.studioDraftOnly ? ui("초안 저장") : ui("저장하고 화면 반영")}</span>
+              <span className="editor-save-label-short">{props.studioDraftOnly ? ui("초안 저장") : ui("저장")}</span>
+            </ProgressButton>
+          </div>
+        </div>
+        <div className="editor-header-commands">
+          <div className="answer-review-toggle" role="group" aria-label={ui("작업 모드")}>
+            <button
+              type="button"
+              title={ui("도형·글자·정답 편집")}
+              className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active" : ""}
+              aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
+              onClick={() => {
+                props.onCompactPanelChange(null);
+                props.onReviewAdminModeChange?.(false);
+                props.onStudentPreviewModeChange(false);
+                props.onAnswerReviewModeChange(false);
+              }}
+            >{ui("문제 편집")}</button>
+            <button
+              type="button"
+              title={ui("캔버스 정답 표시 및 채점·다국어 검수")}
+              className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode ? "active review" : ""}
+              aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode}
+              onClick={() => {
+                if (props.compactPanel === "more") props.onCompactPanelChange("properties");
+                props.onReviewAdminModeChange?.(false);
+                props.onStudentPreviewModeChange(false);
+                props.onAnswerReviewModeChange(true);
+              }}
+            >{ui("정답 검수")}</button>
+            <ProgressButton
+              type="button"
+              title={ui("실제 학생 앱 화면에서 풀어보기")}
+              busy={props.studentPreviewSaving}
+              busyLabel={ui("저장하고 화면 반영하는 중…")}
+              doneLabel={ui("화면 반영 완료")}
+              className={props.studentPreviewMode && !props.reviewAdminMode ? "active preview" : ""}
+              aria-pressed={props.studentPreviewMode && !props.reviewAdminMode}
+              disabled={props.studentPreviewDisabled}
+              onClick={() => {
+                props.onCompactPanelChange(null);
+                props.onReviewAdminModeChange?.(false);
+                props.onStudentPreviewModeChange(true);
+              }}
+            >
+              {props.studentPreviewLabel}
+            </ProgressButton>
+            {props.onReviewAdminModeChange && (
+              <button
+                type="button"
+                title={ui("검토자 초대 및 문항 일괄 배정")}
+                className={props.reviewAdminMode ? "active review" : ""}
+                aria-pressed={Boolean(props.reviewAdminMode)}
+                onClick={() => {
+                  props.onCompactPanelChange(null);
+                  props.onReviewAdminModeChange?.(true);
+                }}
+              >{ui("검토 관리")}</button>
+            )}
+          </div>
+          {!props.studioDraftOnly && <button type="button" className="new-file-button" title={ui("새파일")} aria-label={ui("새파일")} onClick={props.onNewFile}>
+            <ToolbarIcon name="newFile" />
+            <span>{ui("새파일")}</span>
+          </button>}
+          <div className="editor-header-history">
+            {props.onUndo && (
+              <button
+                type="button"
+                className="editor-history-btn"
+                aria-label={ui("↶ 되돌리기")}
+                title={ui("되돌리기 (Ctrl+Z · 이전 편집 또는 이전 저장 버전)")}
+                disabled={props.busy || !props.canUndo}
+                onClick={props.onUndo}
+              ><span aria-hidden="true">↶</span><span className="editor-history-label">{ui("되돌리기")}</span></button>
+            )}
+            {props.onRedo && (
+              <button
+                type="button"
+                className="editor-history-btn"
+                aria-label={ui("↷ 다시실행")}
+                title={ui("다시실행 (Ctrl+Y · 다음 편집 또는 다음 저장 버전)")}
+                disabled={props.busy || !props.canRedo}
+                onClick={props.onRedo}
+              ><span aria-hidden="true">↷</span><span className="editor-history-label">{ui("다시실행")}</span></button>
+            )}
+            {props.revisions && props.revisions.length > 1 && props.currentRevision != null && props.onSelectRevision && (
+              <select
+                aria-label={ui("저장 버전 선택")}
+                title={ui("저장된 버전(원본 v1 + 최근 5개)으로 전환")}
+                disabled={props.busy}
+                value={props.currentRevision}
+                onChange={(event) => props.onSelectRevision?.(Number(event.target.value))}
+              >
+                {props.revisions.map((rev) => (
+                  <option key={rev.revision} value={rev.revision}>
+                    {rev.revision === 1 ? ui("v1 (원본)") : `v${rev.revision}`}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="editor-header-preferences">
+            {props.inspectorControl}
+            <details className="editor-header-settings" ref={settingsRef} onKeyDown={(event) => {
+              if (event.key !== "Escape" || !event.currentTarget.open) return;
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}>
+              <summary>{ui("설정")}</summary>
+              <div className="editor-header-settings-panel" onClick={(event) => {
+                if ((event.target as Element).closest("button") && settingsRef.current) {
+                  settingsRef.current.open = false;
+                  settingsRef.current.querySelector("summary")?.focus();
+                }
+              }}>
+                {props.settingsControl}
+                <a className="editor-teacher-link" href="/teacher/" data-testid="editor-teacher-link">
+                  {ui("교사 학습관리")}
+                </a>
+              </div>
+            </details>
+          </div>
+        </div>
       </header>
       {props.studentPreviewMode || props.reviewAdminMode ? null : (
       <div className="editor-insert-row" id="editor-insert-tools" onClick={(event) => {

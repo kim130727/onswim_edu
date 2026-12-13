@@ -614,13 +614,16 @@ button.review-traffic-light:hover {
 .review-filter-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
+  align-content: flex-start;
   margin-bottom: 6px;
+  padding-inline: 8px;
 }
 
 .review-filter-chip {
   display: inline-flex;
   align-items: center;
+  min-height: 32px;
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
