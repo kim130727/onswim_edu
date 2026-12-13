@@ -129,6 +129,10 @@ export class StudentApiClient {
     return publicProblemSnapshotEnabled();
   }
 
+  get usesContentGateway(): boolean {
+    return import.meta.env.VITE_CONTENT_GATEWAY === "true";
+  }
+
   get currentUser(): AuthUser | null {
     return this.user;
   }
@@ -365,7 +369,7 @@ export class StudentApiClient {
   async getStudentProblem(
     problemId: number, options?: { scope: "public" | "class"; live?: boolean },
   ): Promise<StudentProblemContent> {
-    if (import.meta.env.VITE_CONTENT_GATEWAY === "true" && options?.scope === "public") {
+    if (this.usesContentGateway && options?.scope === "public") {
       const options = { cache: "no-store", credentials: "omit" } as const;
       const manifest = await this.request<{
         schemaVersion: number; problems: { id: number; version: string; hash: string }[];

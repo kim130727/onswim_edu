@@ -117,6 +117,28 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     }
   });
 
+  it("routes public practice through the gateway even without static snapshots", async () => {
+    vi.stubEnv("VITE_CONTENT_GATEWAY", "true");
+    vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "false");
+    const api = new StudentApiClient("https://backend.example.test");
+    const version = `studio:1:${"b".repeat(64)}`;
+    const hash = "a".repeat(64);
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async url =>
+      new Response(JSON.stringify(String(url).includes("/manifest/")
+        ? { schemaVersion: 1, problems: [{ id: 7, version, hash }] }
+        : { id: 7, revision: version, prompt: "넓이를 구하세요." })));
+    render(<PracticeLearningScreen api={api} locale="ko" onBack={() => {}}
+      initialContext={{
+        problemId: 7, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
+        classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 5,
+      }} />);
+    expect(await screen.findByText("넓이를 구하세요.")).toBeVisible();
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      "https://backend.example.test/api/v1/content/manifest/?id=7",
+      `https://backend.example.test/api/v1/content/problems/7/?hash=${hash}`,
+    ]);
+  });
+
   it("replaces a failed practice load with an error and retries the same problem", async () => {
     const api = new StudentApiClient("");
     const load = vi.spyOn(api, "getStudentProblem")

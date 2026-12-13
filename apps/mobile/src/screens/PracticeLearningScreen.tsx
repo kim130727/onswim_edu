@@ -94,7 +94,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       setAnswer(null);
       setGrading(null);
       try {
-        const content = usesSnapshot
+        const content = usesSnapshot || (scope === "public" && api.usesContentGateway)
           ? await api.getStudentProblem(problemId, { scope, live })
           : await api.getStudentProblem(problemId);
         if (loadSequence.current !== sequence) return;
