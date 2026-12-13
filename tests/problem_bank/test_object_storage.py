@@ -449,3 +449,101 @@ def test_b2_immutable_object_cache(monkeypatch):
     assert store.get("a.json") == a
     assert len(calls) == 6
     st._B2_OBJECT_CACHE.clear()
+
+
+def test_b2_quota_exceeded_message_countdown():
+    from datetime import datetime, timezone
+
+    # 2026-12-13 21:01:26 KST == 2026-12-13 12:01:26 UTC -> 내일 오전 9시, 11시간 58분 남음
+    msg = st.b2_quota_exceeded_message(datetime(2026, 12, 13, 12, 1, 26, tzinfo=timezone.utc))
+    assert msg == "B2 한도를 모두 소진했습니다. 내일 오전 9시(UTC 00:00)까지 기다려 주세요. (11시간 58분 남음)"
+
+    # 2026-12-14 03:30:00 KST == 2026-12-13 18:30:00 UTC -> 오늘 오전 9시, 5시간 30분 남음
+    msg_today = st.b2_quota_exceeded_message(datetime(2026, 12, 13, 18, 30, 0, tzinfo=timezone.utc))
+    assert msg_today == "B2 한도를 모두 소진했습니다. 오늘 오전 9시(UTC 00:00)까지 기다려 주세요. (5시간 30분 남음)"
+
+    # 2026-12-14 08:15:00 KST == 2026-12-13 23:15:00 UTC -> 오늘 오전 9시, 45분 남음
+    msg_mins = st.b2_quota_exceeded_message(datetime(2026, 12, 13, 23, 15, 0, tzinfo=timezone.utc))
+    assert msg_mins == "B2 한도를 모두 소진했습니다. 오늘 오전 9시(UTC 00:00)까지 기다려 주세요. (45분 남음)"
+
+    # 2026-12-14 08:59:30 KST == 2026-12-13 23:59:30 UTC -> 오늘 오전 9시, 1분 미만 남음
+    msg_sec = st.b2_quota_exceeded_message(datetime(2026, 12, 13, 23, 59, 30, tzinfo=timezone.utc))
+    assert msg_sec == "B2 한도를 모두 소진했습니다. 오늘 오전 9시(UTC 00:00)까지 기다려 주세요. (1분 미만 남음)"
+
+
+def test_b2_cap_exceeded_raises_quota_error_and_propagates(monkeypatch, tmp_path):
+    from botocore.exceptions import ClientError
+    from modu_math_web.editor import studio_views
+    from modu_math_web.problem_bank import bank_objects
+
+    st._B2_OBJECT_CACHE.clear()
+    monkeypatch.setenv("B2_STATE_DIR", str(tmp_path / "objects"))
+
+    cap_error = ClientError(
+        {
+            "Error": {
+                "Code": "AccessDenied",
+                "Message": (
+                    "Cannot download file, download bandwidth or transaction (Class B) "
+                    "cap exceeded. See the Caps & Alerts page to increase your cap."
+                ),
+            }
+        },
+        "GetObject",
+    )
+
+    store = object.__new__(st.BackblazeB2StorageAdapter)
+    store.bucket = "test-bucket"
+    store.role = "CONTENT"
+
+    class FakeExceptions:
+        class NoSuchKey(Exception):
+            pass
+
+    class FakeClient:
+        exceptions = FakeExceptions
+
+        def get_object(self, Bucket, Key):
+            raise cap_error
+
+        def head_object(self, Bucket, Key):
+            raise cap_error
+
+    store.client = FakeClient()
+
+    with pytest.raises(st.StorageQuotaExceededError, match=r"B2 한도를 모두 소진했습니다\. .*오전 9시\(UTC 00:00\)까지 기다려 주세요\. \(.*남음\)"):
+        store.get("bank/v1/test.json")
+
+    with pytest.raises(st.StorageQuotaExceededError, match="B2 한도를 모두 소진했습니다"):
+        store.exists("bank/v1/test.json")
+
+    monkeypatch.setattr(st, "usage", lambda db: {"CONTENT": 0, "PUBLISHED": 0, "total": 0, "limit": 9_000_000_000, "images": 0, "revisions": 0})
+    with pytest.raises(st.StorageQuotaExceededError, match="B2 한도를 모두 소진했습니다"):
+        store.put("bank/v1/test.json", b"{}")
+
+    # bank_objects.read propagates StorageQuotaExceededError in b2 mode, falls back in hybrid
+    monkeypatch.setattr(st, "bucket", lambda role: store)
+    h1, h2 = "a" * 64, "b" * 64
+    monkeypatch.setenv("STORAGE_BACKEND", "b2")
+    with pytest.raises(st.StorageQuotaExceededError, match="B2 한도를 모두 소진했습니다"):
+        bank_objects.read(h1, h2)
+    monkeypatch.setenv("STORAGE_BACKEND", "hybrid")
+    assert bank_objects.read(h1, h2) is None
+
+    # studio_views._run surfaces the quota message directly on HTTP 503
+    def _fail_quota():
+        raise st.StorageQuotaExceededError("B2 한도를 모두 소진했습니다. 내일 오전 9시(UTC 00:00)까지 기다려 주세요. (11시간 58분 남음)")
+
+    with pytest.raises(studio_views.StudioUnavailable) as exc_info:
+        studio_views._run(_fail_quota)
+    assert exc_info.value.status_code == 503
+    assert "B2 한도를 모두 소진했습니다." in str(exc_info.value.detail)
+    assert "11시간 58분 남음" in str(exc_info.value.detail)
+
+    # Generic StorageError keeps the existing message
+    def _fail_generic():
+        raise st.StorageError("Object retrieval failed")
+
+    with pytest.raises(studio_views.StudioUnavailable) as generic_info:
+        studio_views._run(_fail_generic)
+    assert "콘텐츠 저장소 오류입니다." in str(generic_info.value.detail)

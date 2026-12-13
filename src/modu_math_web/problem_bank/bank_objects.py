@@ -24,9 +24,11 @@ def read(artifacts_hash, dsl_hash):
     path = key(artifacts_hash, dsl_hash)
     try:
         data = storage.bucket("CONTENT").get(path)
-    except (OSError, storage.StorageError):
+    except (OSError, storage.StorageError) as exc:
         if storage.mode() == "hybrid":
             return None
+        if isinstance(exc, storage.StorageQuotaExceededError):
+            raise
         raise storage.StorageError("Bank payload unavailable") from None
     try:
         obj = json.loads(data)

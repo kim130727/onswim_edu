@@ -33,7 +33,7 @@ from modu_math_web.problem_bank.editor_core import (
     compile_answer_review, compile_layout_patches, compile_tutor_flow, validate,
 )
 from modu_math_web.problem_bank.repository import Conflict, encode
-from modu_math_web.problem_bank.object_storage import StorageError
+from modu_math_web.problem_bank.object_storage import StorageError, StorageQuotaExceededError
 from modu_math_web.problem_bank.revision_delta import make_delta
 from modu_math_web.problem_bank.studio_merge import StudioMergeConflict, merge_layout_revision
 from modu_math_web.problem_bank.studio_assets import StudioAssetStore
@@ -337,6 +337,8 @@ def _values(serializer, data):
 def _run(action, *args, **kwargs):
     try:
         return action(*args, **kwargs)
+    except StorageQuotaExceededError as exc:
+        raise StudioUnavailable(str(exc)) from exc
     except StorageError as exc:
         raise StudioUnavailable("콘텐츠 저장소 오류입니다. 저장 상태를 확인하고 다시 시도하세요.") from exc
     except (Conflict, RevisionIntegrityError) as exc:

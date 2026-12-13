@@ -2,12 +2,14 @@
 
 import base64
 from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
 import sqlite3
 import threading
 import time
+import urllib.error
 import urllib.request
 from contextlib import closing
 from functools import lru_cache
@@ -28,6 +30,64 @@ class ContentStorage(Protocol):
 
 class StorageError(RuntimeError):
     pass
+
+
+class StorageQuotaExceededError(StorageError):
+    pass
+
+
+_KST = timezone(timedelta(hours=9))
+
+
+def b2_quota_exceeded_message(now: datetime | None = None) -> str:
+    current_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    next_reset_utc = (current_utc + timedelta(days=1)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    remaining_seconds = max(0, int((next_reset_utc - current_utc).total_seconds()))
+    current_kst = current_utc.astimezone(_KST)
+    next_reset_kst = next_reset_utc.astimezone(_KST)
+    day_label = "오늘" if next_reset_kst.date() == current_kst.date() else "내일"
+    hours, rem = divmod(remaining_seconds, 3600)
+    minutes = rem // 60
+    if hours and minutes:
+        remaining = f"{hours}시간 {minutes}분"
+    elif hours:
+        remaining = f"{hours}시간"
+    elif minutes:
+        remaining = f"{minutes}분"
+    else:
+        remaining = "1분 미만"
+    return (
+        f"B2 한도를 모두 소진했습니다. {day_label} 오전 9시(UTC 00:00)까지 "
+        f"기다려 주세요. ({remaining} 남음)"
+    )
+
+
+def _is_b2_cap_exceeded(exc: BaseException) -> bool:
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        error = response.get("Error") or {}
+        code = str(error.get("Code", "")).lower()
+        message = str(error.get("Message", "")).lower()
+        if "cap_exceeded" in code:
+            return True
+        if "cap exceeded" in message and (
+            code in ("accessdenied", "403", "")
+            or any(
+                token in message
+                for token in ("bandwidth", "transaction", "storage", "caps & alerts")
+            )
+        ):
+            return True
+    if isinstance(exc, urllib.error.HTTPError) and exc.code == 403:
+        try:
+            body = exc.read().decode("utf-8", errors="ignore").lower()
+        except Exception:
+            body = ""
+        if "cap_exceeded" in body or "cap exceeded" in body:
+            return True
+    return False
 
 
 def mode():
@@ -244,7 +304,9 @@ class BackblazeB2StorageAdapter:
                 return body.read()
         except self.client.exceptions.NoSuchKey:
             raise FileNotFoundError(key) from None
-        except Exception:
+        except Exception as exc:
+            if _is_b2_cap_exceeded(exc):
+                raise StorageQuotaExceededError(b2_quota_exceeded_message()) from None
             raise StorageError("Object retrieval failed") from None
 
     def get(self, key):
@@ -265,6 +327,8 @@ class BackblazeB2StorageAdapter:
         except ClientError as exc:
             if exc.response["Error"]["Code"] in ("404", "NoSuchKey"):
                 return False
+            if _is_b2_cap_exceeded(exc):
+                raise StorageQuotaExceededError(b2_quota_exceeded_message()) from None
             raise StorageError("Object check failed") from None
         except Exception:
             raise StorageError("Object check failed") from None
@@ -316,6 +380,12 @@ class BackblazeB2StorageAdapter:
                 db.execute("DELETE FROM usage")
                 db.execute("INSERT INTO failures VALUES (?,?)", (int(time.time()), key))
                 db.commit()
+                if isinstance(exc, StorageQuotaExceededError):
+                    raise
+                if _is_b2_cap_exceeded(exc):
+                    raise StorageQuotaExceededError(
+                        b2_quota_exceeded_message()
+                    ) from None
                 raise StorageError(
                     str(exc) if isinstance(exc, StorageError) else "Upload failed"
                 ) from None
@@ -330,7 +400,9 @@ def remote(role, window):
         return BackblazeB2StorageAdapter(role)
     except StorageError:
         raise
-    except Exception:
+    except Exception as exc:
+        if _is_b2_cap_exceeded(exc):
+            raise StorageQuotaExceededError(b2_quota_exceeded_message()) from None
         raise StorageError("B2 connection or configuration failed") from None
 
 
@@ -434,8 +506,10 @@ def resolve(raw):
     ref = json.loads(raw[10:])
     try:
         data = bucket("CONTENT").get(ref["key"])
-    except (StorageError, OSError):
+    except (StorageError, OSError) as exc:
         if mode() != "hybrid":
+            if isinstance(exc, StorageQuotaExceededError):
+                raise
             raise StorageError("Revision unavailable") from None
         data = LocalStorageAdapter(root() / "CONTENT").get(ref["key"])
     if digest(data) != ref["sha256"] or len(data) != ref["size"]:
