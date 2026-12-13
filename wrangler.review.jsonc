@@ -2,6 +2,7 @@
   "name": "onswim-edu",
   "main": "docker/review-worker.mjs",
   "compatibility_date": "2026-12-01",
+  "r2_buckets": [{ "binding": "REVIEW_SCREENSHOTS", "bucket_name": "review-screenshots" }],
   "assets": {
     "directory": "./apps/mobile/dist",
     "binding": "ASSETS",

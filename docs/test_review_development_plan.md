@@ -115,3 +115,11 @@ Cloudflare는 현재 `apps/mobile`의 정적 문제 데이터를 사용한다. �
 에디터 서버에 기존 검토용 `REVIEW_SUPABASE_URL`, `REVIEW_DATABASE_URL`과 같은 Supabase 프로젝트의 `REVIEW_SUPABASE_PUBLISHABLE_KEY`를 설정한다. Django의 `0021_review_teacher_identity` 마이그레이션과 에디터 번들 배포 후 시험 계정으로 로그인한다. 연동 세션은 최대 한 시간이며 활성 검토자 상태는 최대 1분간 캐시한다. 별도 2단계 인증이 설정된 계정의 경우 이 비밀번호 로그인 경로는 추가 인증을 지원할 때까지 접근을 허용하지 않는다.
 
 연동 교사 계정에는 편집·검토 배정을 별도로 적용한다. 공유 문제은행에 즉시 반영하는 기존 배포 경로에는 연동 계정의 쓰기 권한이 없다. 최종 승인과 배포 권한은 기존 관리자 계정을 사용한다.
+
+## 검토 스크린샷의 Cloudflare R2 저장
+
+1. 검토앱 Worker와 같은 Cloudflare 계정에 Standard 클래스의 비공개 R2 버킷 `review-screenshots`를 만든다. `wrangler.review.jsonc`가 이 버킷을 `REVIEW_SCREENSHOTS`로 연결한다. 공개 URL은 사용하지 않는다.
+2. 충분히 긴 무작위 토큰을 생성해 검토 Worker의 Secret과 Django 서버의 환경 변수에 각각 `REVIEW_SCREENSHOT_R2_TOKEN`으로 등록한다. Django의 `REVIEW_APP_URL`에는 해당 Worker의 HTTPS 기본 URL을 지정한다. 토큰을 Vite 환경 변수나 Git에 넣지 않는다.
+3. Worker를 먼저 배포하고 Django에 환경 변수를 적용한다. 검토앱과 웹 에디터에서 각각 촬영한 뒤 검토 기록과 MCP에서 확인한다. Supabase의 `public.review_screenshots`에 있는 검토 기록은 계속 사용되며, 새 이미지의 저장 경로는 `<검토자>/<검토 배정>/r2-<UUID>.<확장자>`로 기록된다.
+
+기존 Supabase 이미지와 새 R2 이미지는 같은 검토 기록에서 함께 조회할 수 있다. 기존 이미지 일괄 복사 없이 전환할 수 있다. Django는 R2 토큰을 설정한 환경에서 새 파일을 R2로 보내며, 시험용 단독 웹 에디터에서는 기존 Supabase 업로드도 지원한다. 최종 확정 시 각 이미지가 저장된 곳에서 정리한다.

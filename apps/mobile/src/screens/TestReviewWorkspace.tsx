@@ -1103,16 +1103,23 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
   const lightState = collab ? computeLightState(collab, assignment.verdict) : "none";
 
   useEffect(() => {
+    let active = true;
     mounted.current = true;
     if (!readOnly && assignment.id > 0) {
       void client.rpc("review_open", { assignment_id: assignment.id });
     }
     if (assignment.id > 0) {
       void listAssignmentScreenshots(client, assignment.id).then((rows) => {
-        if (mounted.current) setScreenshots(rows);
+        for (const { previewUrl } of rows) {
+          if (!previewUrl?.startsWith("blob:")) continue;
+          if (active) objectUrlsRef.current.push(previewUrl);
+          else URL.revokeObjectURL(previewUrl);
+        }
+        if (active) setScreenshots(rows);
       });
     }
     return () => {
+      active = false;
       mounted.current = false;
       for (const url of objectUrlsRef.current) {
         URL.revokeObjectURL(url);
@@ -1153,12 +1160,13 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
     }
   }, [assignment.id, capturing, client, conflict, screenshots.length, submitting, userId]);
 
-  const handleDeleteScreenshot = useCallback(async (shotId: number) => {
+  const handleDeleteScreenshot = useCallback(async (shot: ReviewScreenshotRecord) => {
     if (readOnly || deletingScreenshotId !== null || submitting || conflict) return;
+    const shotId = shot.id;
     setDeletingScreenshotId(shotId);
     setScreenshotError("");
     try {
-      await deleteReviewScreenshot(client, shotId);
+      await deleteReviewScreenshot(client, shot);
       if (mounted.current) {
         setScreenshots((prev) => prev.filter((item) => item.id !== shotId));
         setLightboxShot((current) => (current?.id === shotId ? null : current));
@@ -1450,7 +1458,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
                           type="button"
                           className="test-review-screenshot-delete"
                           disabled={deletingScreenshotId === shot.id || submitting || conflict}
-                          onClick={() => void handleDeleteScreenshot(shot.id)}
+                          onClick={() => void handleDeleteScreenshot(shot)}
                         >
                           {deletingScreenshotId === shot.id ? ui("삭제 중") : ui("삭제")}
                         </button>

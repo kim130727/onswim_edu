@@ -3,6 +3,7 @@ import { toCanvas } from "html-to-image";
 
 import {
   captureProblemViewScreenshot as captureStudentScreenshot,
+  MAX_REVIEW_SCREENSHOT_BYTES,
   MAX_REVIEW_SCREENSHOTS,
   type CapturedProblemScreenshot,
   type ReviewLayoutType,
@@ -45,6 +46,31 @@ function makeScreenshotFilename(extension: string): string {
   return `${id}.${extension}`;
 }
 
+function isR2Screenshot(path: string) {
+  return path.split("/").at(-1)?.startsWith("r2-") === true;
+}
+
+async function requestScreenshot(client: SupabaseClient, path: string, options?: RequestInit) {
+  const { data } = await client.auth.getSession();
+  if (!data.session?.access_token) throw new Error("검토앱에 다시 로그인해 주세요.");
+  const response = await fetch(`/api/review-screenshots/${path}`, {
+    ...options,
+    headers: { ...options?.headers, Authorization: `Bearer ${data.session.access_token}` },
+    redirect: "error",
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    if (body?.message === "review_screenshot_limit") {
+      throw new Error(`스크린샷은 문항당 최대 ${MAX_REVIEW_SCREENSHOTS}장까지 첨부할 수 있습니다.`);
+    }
+    if (body?.message === "review_already_approved") {
+      throw new Error("최종 확정된 문항의 스크린샷은 변경할 수 없습니다.");
+    }
+    throw new Error("스크린샷 요청을 처리하지 못했습니다. 다시 시도해 주세요.");
+  }
+  return response;
+}
+
 export async function listAssignmentScreenshots(
   client: SupabaseClient,
   assignmentId: number,
@@ -67,6 +93,10 @@ export async function listAssignmentScreenshots(
   const withUrls = await Promise.all(
     rows.map(async (row) => {
       try {
+        if (isR2Screenshot(row.storage_path)) {
+          const response = await requestScreenshot(client, `images/${row.id}`);
+          return { ...row, previewUrl: URL.createObjectURL(await response.blob()) };
+        }
         const signed = await client.storage
           .from(REVIEW_SCREENSHOT_BUCKET)
           .createSignedUrl(row.storage_path, 3600);
@@ -88,6 +118,24 @@ export async function uploadReviewScreenshot(
   assignmentId: number,
   captured: CapturedProblemScreenshot,
 ): Promise<ReviewScreenshotRecord> {
+  if (captured.blob.size > MAX_REVIEW_SCREENSHOT_BYTES) {
+    throw new Error("스크린샷이 1.5MiB를 초과했습니다.");
+  }
+  if (import.meta.env.VITE_REVIEW_PROTECTED_DETAILS === "true") {
+    const params = new URLSearchParams({
+      container_width: String(captured.containerWidth),
+      viewport_width: String(captured.viewportWidth),
+      viewport_height: String(captured.viewportHeight),
+      device_pixel_ratio: String(Math.min(6, Math.max(0.5, captured.devicePixelRatio))),
+    });
+    const response = await requestScreenshot(client, `assignments/${assignmentId}?${params}`, {
+      method: "POST",
+      headers: { "Content-Type": captured.contentType },
+      body: captured.blob,
+    });
+    const record = await response.json() as ReviewScreenshotRecord;
+    return { ...record, previewUrl: URL.createObjectURL(captured.blob) };
+  }
   const storagePath = `${userId}/${assignmentId}/${makeScreenshotFilename(captured.extension)}`;
 
   const upload = await client.storage
@@ -135,10 +183,14 @@ export async function uploadReviewScreenshot(
 
 export async function deleteReviewScreenshot(
   client: SupabaseClient,
-  screenshotId: number,
+  record: ReviewScreenshotRecord,
 ): Promise<void> {
+  if (isR2Screenshot(record.storage_path)) {
+    await requestScreenshot(client, `images/${record.id}`, { method: "DELETE" });
+    return;
+  }
   const { data: storagePath, error } = await client.rpc("review_delete_screenshot", {
-    screenshot_id: screenshotId,
+    screenshot_id: record.id,
   });
   if (error) {
     if (error.message === "review_already_approved") {

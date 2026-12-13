@@ -4,7 +4,7 @@ import base64
 from urllib.error import URLError
 
 from modu_math_web.editor.review_views import (
-    download_supabase_screenshot,
+    download_review_screenshot,
     fetch_review_screenshots,
 )
 from modu_math_web.learning.services.review_store import LATEST_BUILD, review_store
@@ -95,7 +95,7 @@ def screenshot(problem_id, language, screenshot_id):
     if row["content_type"] not in {"image/png", "image/jpeg", "image/webp"}:
         raise ValueError("Unsupported review image type")
     try:
-        raw = download_supabase_screenshot(row["storage_path"])
+        raw = download_review_screenshot(row["storage_path"])
     except (OSError, RuntimeError, URLError) as exc:
         raise ValueError("Review screenshot storage is unavailable") from exc
     if len(raw) > 8 * 1024 * 1024:

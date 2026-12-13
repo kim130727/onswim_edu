@@ -20,6 +20,7 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
     settings.ALLOWED_HOSTS = ["testserver"]
     settings.PROBLEMS_ROOT = tmp_path
     monkeypatch.delenv("MODU_PROBLEM_BANK_REVIEW_READ_ONLY", raising=False)
+    monkeypatch.delenv("REVIEW_SCREENSHOT_R2_TOKEN", raising=False)
     source = "ko/길이와 시간/S3_초등_3_009171.dsl.py"
     problem = Problem.objects.create(problem_id="S3_초등_3_009171", language="ko")
     ProblemPublication.objects.create(problem=problem, source_path=source)
@@ -107,3 +108,22 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
     db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, None, {"total": 2}, {"id": 100}]
     assert client.post(screenshot_url, attachment(), format="multipart").status_code == 502
     delete.assert_called_once_with([upload.call_args.args[0]])
+
+    r2 = MagicMock(return_value=png)
+    monkeypatch.setenv("REVIEW_SCREENSHOT_R2_TOKEN", "fixture-secret")
+    monkeypatch.setattr(review_views, "r2_screenshot_request", r2)
+    db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, None, {"total": 1}, {"id": 101}]
+    assert client.post(screenshot_url, attachment(), format="multipart").data == {"id": 101}
+    key = r2.call_args.args[0]
+    assert key.startswith(f"{reviewer_id}/42/r2-")
+    r2.assert_called_once_with(key, "PUT", png, "image/png")
+    r2.reset_mock()
+    monkeypatch.setattr(review_views, "download_supabase_screenshot", lambda path: b"legacy")
+    assert review_views.download_review_screenshot(key) == png
+    r2.assert_called_once_with(key, "GET")
+    legacy = f"{reviewer_id}/42/legacy.png"
+    assert review_views.download_review_screenshot(legacy) == b"legacy"
+    delete.reset_mock()
+    assert review_views.delete_review_screenshots([key, legacy])
+    assert r2.call_args.args == (key, "DELETE")
+    delete.assert_called_once_with([legacy])

@@ -258,6 +258,46 @@ def upload_supabase_screenshot(storage_path: str, image: bytes, content_type: st
         pass
 
 
+def is_r2_screenshot(storage_path: str) -> bool:
+    return storage_path.rsplit("/", 1)[-1].startswith("r2-")
+
+
+def r2_screenshot_request(storage_path: str, method: str, image=None, content_type=None) -> bytes:
+    url = os.environ.get("REVIEW_APP_URL", "").rstrip("/")
+    token = os.environ.get("REVIEW_SCREENSHOT_R2_TOKEN", "").strip()
+    if not token or urlsplit(url).scheme != "https":
+        raise RuntimeError("검토 스크린샷의 R2 연결 설정을 확인해 주세요.")
+    encoded = quote(storage_path, safe="/")
+    headers = {"Authorization": f"Bearer {token}"}
+    if content_type:
+        headers["Content-Type"] = content_type
+    request = Request(
+        f"{url}/api/review-screenshots/storage/{encoded}",
+        data=image, headers=headers, method=method,
+    )
+    with urlopen(request, timeout=15) as response:
+        return response.read()
+
+
+def download_review_screenshot(storage_path: str) -> bytes:
+    if is_r2_screenshot(storage_path):
+        return r2_screenshot_request(storage_path, "GET")
+    return download_supabase_screenshot(storage_path)
+
+
+def delete_review_screenshots(storage_paths: list[str]) -> bool:
+    legacy = []
+    for path in storage_paths:
+        if not is_r2_screenshot(path):
+            legacy.append(path)
+            continue
+        try:
+            r2_screenshot_request(path, "DELETE")
+        except (RuntimeError, URLError, TimeoutError, OSError):
+            return False
+    return delete_supabase_screenshots(legacy)
+
+
 def purge_problem_screenshots(db, problem_key: str, language: str) -> int:
     if not has_review_screenshots_table(db):
         return 0
@@ -272,7 +312,7 @@ def purge_problem_screenshots(db, problem_key: str, language: str) -> int:
     if not rows:
         return 0
     paths = [row["storage_path"] for row in rows]
-    if not delete_supabase_screenshots(paths):
+    if not delete_review_screenshots(paths):
         return 0
     ids = [row["id"] for row in rows]
     db.execute("delete from public.review_screenshots where id = any(%s)", (ids,))
@@ -300,7 +340,7 @@ def purge_approved_screenshots_batch(db, limit: int = 50) -> int:
     if not rows:
         return 0
     paths = [row["storage_path"] for row in rows]
-    if not delete_supabase_screenshots(paths):
+    if not delete_review_screenshots(paths):
         return 0
     ids = [row["id"] for row in rows]
     db.execute("delete from public.review_screenshots where id = any(%s)", (ids,))
@@ -1115,7 +1155,8 @@ def attach_review_screenshot(request, problem_id: str, *, db):
 
     reviewer_id = record["reviewer_id"]
     layout = "desktop" if container_width >= 960 else "tablet" if container_width >= 640 else "mobile"
-    storage_path = f"{reviewer_id}/{record_id}/{uuid4()}.{extension}"
+    prefix = "r2-" if os.environ.get("REVIEW_SCREENSHOT_R2_TOKEN", "").strip() else ""
+    storage_path = f"{reviewer_id}/{record_id}/{prefix}{uuid4()}.{extension}"
     db.execute(
         """insert into public.review_screenshots (
                review_id, reviewer_id, storage_path, content_type, layout_type, container_width,
@@ -1127,11 +1168,14 @@ def attach_review_screenshot(request, problem_id: str, *, db):
     )
     screenshot_id = db.fetchone()["id"]
     try:
-        upload_supabase_screenshot(storage_path, raw, image.content_type)
+        if prefix:
+            r2_screenshot_request(storage_path, "PUT", raw, image.content_type)
+        else:
+            upload_supabase_screenshot(storage_path, raw, image.content_type)
     except RuntimeError as exc:
         raise ReviewScreenshotUploadError(str(exc)) from exc
     except (URLError, TimeoutError, OSError) as exc:
-        delete_supabase_screenshots([storage_path])
+        delete_review_screenshots([storage_path])
         raise ReviewScreenshotUploadError() from exc
     return Response({"id": screenshot_id}, status=201)
 
@@ -1166,7 +1210,7 @@ def review_screenshot_image(request, screenshot_id: int, *, db):
         if not has_access:
             raise PermissionDenied()
     try:
-        raw_bytes = download_supabase_screenshot(row["storage_path"])
+        raw_bytes = download_review_screenshot(row["storage_path"])
     except RuntimeError as exc:
         return Response({"detail": str(exc)}, status=503)
     except (URLError, TimeoutError, OSError):
@@ -1266,7 +1310,7 @@ def export_review_for_ai(request, problem_id: str, *, db):
                 file_path = export_dir / filename
                 layout_desc = LAYOUT_TYPE_LABELS.get(shot["layout_type"], shot["layout_type"])
                 try:
-                    raw_bytes = download_supabase_screenshot(shot["storage_path"])
+                    raw_bytes = download_review_screenshot(shot["storage_path"])
                     file_path.write_bytes(raw_bytes)
                     exported_files.append(file_path.as_posix())
                     prompt_lines.append(
