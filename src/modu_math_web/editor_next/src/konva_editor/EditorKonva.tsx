@@ -63,6 +63,7 @@ import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
 import { isStudioPreview, StudioWorkspaceNav, type StudioWorkspace } from "./StudioWorkspaceNav";
 import { StudioRevisionPanel } from "./StudioRevisionPanel";
 import { StudioReviewQueue } from "./StudioReviewQueue";
+import { StudioHubWorkspace } from "./StudioHubWorkspace";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
@@ -190,6 +191,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
+  const [studioHubOpen, setStudioHubOpen] = useState(false);
   const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
   const [studioNotice, setStudioNotice] = useState("");
   const studioDraftRef = useRef<StudioDraft | null>(null);
@@ -2305,11 +2307,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onOpenAdminWorkspace={() => {
               setCompactPanel(null);
               setStudentPreviewOpen(false);
+              setStudioHubOpen(false);
               setReviewAdminOpen(true);
             }}
             onPreviewViewport={(viewport) => {
               setCompactPanel(null);
               setReviewAdminOpen(false);
+              setStudioHubOpen(false);
               setStudentPreviewViewport(viewport);
               setStudentPreviewOpen(true);
             }}
@@ -2399,25 +2403,33 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     }
   };
 
-  const studioWorkspace = reviewAdminOpen ? "admin" : activeSidePanel === "review" && !studentPreviewOpen ? "review" : "editor";
+  const fullPageWorkspaceOpen = reviewAdminOpen || studioHubOpen;
+  const studioWorkspace: StudioWorkspace = studioHubOpen
+    ? "studio"
+    : reviewAdminOpen
+      ? "admin"
+      : activeSidePanel === "review" && !studentPreviewOpen
+        ? "review"
+        : "editor";
   const selectStudioWorkspace = (workspace: StudioWorkspace) => {
-    if (workspace === "admin" && !canManageReviews) return;
+    if ((workspace === "admin" || workspace === "studio") && !canManageReviews) return;
     setDrawingPreset(null);
     setStudentPreviewOpen(false);
     setReviewAdminOpen(workspace === "admin");
+    setStudioHubOpen(workspace === "studio");
     if (workspace === "review") {
       setInspectorOpen(true);
       setActiveSidePanel("review");
       setCompactPanel("properties");
     } else {
-      if (activeSidePanel === "review" || workspace === "admin") setActiveSidePanel("properties");
+      if (activeSidePanel === "review" || workspace === "admin" || workspace === "studio") setActiveSidePanel("properties");
       setCompactPanel(null);
     }
   };
 
   return (
     <div
-      className={`math-problem-editor konva-editor${explorerOpen && !reviewAdminOpen ? "" : " explorer-collapsed"}`}
+      className={`math-problem-editor konva-editor${explorerOpen && !fullPageWorkspaceOpen ? "" : " explorer-collapsed"}`}
       data-mm-surface="editor"
       data-theme={editorTheme}
       data-compact-panel={compactPanel ?? undefined}
@@ -2439,7 +2451,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               <button type="button" onClick={() => void saveAndBuildCurrentProblemUnified()}>{ui("초안 편집")}</button>
             </div>
           )}
-          {!reviewAdminOpen && (
+          {!fullPageWorkspaceOpen && (
             <div className="editor-layout-controls editor-explorer-control" aria-label={ui("작업 영역 배치")}>
               <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>{ui("문제 탐색")}</button>
             </div>
@@ -2560,6 +2572,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           if (enabled) {
             setDrawingPreset(null);
             setStudentPreviewOpen(false);
+            setStudioHubOpen(false);
             setReviewAdminOpen(true);
           } else {
             setReviewAdminOpen(false);
@@ -2771,7 +2784,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         }}
       />
       <div
-        className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen && !reviewAdminOpen ? " reviewing-answers" : ""}${studentPreviewOpen || reviewAdminOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
+        className={`editor-body konva-editor-body${answerReviewMode && !studentPreviewOpen && !fullPageWorkspaceOpen ? " reviewing-answers" : ""}${studentPreviewOpen || fullPageWorkspaceOpen ? " previewing-student" : ""}${explorer.dragging || inspector.dragging ? " is-resizing-explorer" : ""}`}
         style={{ "--explorer-width": `${explorer.width}px`, "--inspector-width": `${inspector.width}px` } as React.CSSProperties}
       >
         {compactPanel && <button type="button" className="editor-compact-backdrop" aria-label={ui("패널 닫기")}
@@ -2803,25 +2816,26 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           data-testid="explorer-resizer"
         />
         <div className="konva-main-panel">
-          {reviewAdminOpen ? (
+          {studioHubOpen ? (
+            <StudioHubWorkspace
+              showQueue={studioPreview && canManageReviews}
+              adminPanels={studioPreview && !hostedStudio && studioCapabilities?.can_decide ? (
+                <StudioAdminPanels
+                  onSettingsSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
+                    ...prev,
+                    autosave_interval_seconds: updated.autosave_interval_seconds,
+                    edit_lease_seconds: updated.edit_lease_seconds,
+                    allow_self_approval: updated.allow_self_approval,
+                  } : prev))}
+                />
+              ) : undefined}
+              onClose={() => setStudioHubOpen(false)}
+            />
+          ) : reviewAdminOpen ? (
             <ReviewAdminWorkspace
               onChange={() => setReviewSummaryVersion((value) => value + 1)}
               onClose={() => setReviewAdminOpen(false)}
-            >
-              {studioPreview && !hostedStudio && studioCapabilities?.can_decide && (
-                <Suspense fallback={<p role="status">{ui("Studio 관리 도구를 불러오는 중입니다.")}</p>}>
-                  <StudioAdminPanels
-                    onSettingsSaved={(updated) => setStudioCapabilities((prev) => (prev ? {
-                      ...prev,
-                      autosave_interval_seconds: updated.autosave_interval_seconds,
-                      edit_lease_seconds: updated.edit_lease_seconds,
-                      allow_self_approval: updated.allow_self_approval,
-                    } : prev))}
-                  />
-                </Suspense>
-              )}
-              {studioPreview && canManageReviews && <StudioReviewQueue />}
-            </ReviewAdminWorkspace>
+            />
           ) : studentPreviewOpen ? (
             <ReactStudentPreview
               problemId={selectedProblemId}
