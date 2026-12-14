@@ -737,13 +737,32 @@ function ReviewHistoryPanel({
         return <article key={record.id} className="editor-review-record">
           <header>
             <strong className="editor-review-verdict-badge" data-verdict={record.verdict ?? undefined}>{record.verdict ? ui(verdictLabels[record.verdict]) : ui("재검토 대기")}</strong>
+            {record.human_score !== null && record.human_score !== undefined && (
+              <strong className="editor-review-verdict-badge" data-verdict="pass">{record.human_score}점</strong>
+            )}
             <span>{record.display_name}{record.original_review_id ? ` · 재검토 #${record.original_review_id}` : ""}</span>
           </header>
           <div className="editor-review-record-meta">
             <small>#{record.id} · <code title={record.version}>{record.version.slice(0, 12)}</code>
-              {record.version === data.published?.version ? ui(" · 현재 테스트 버전") : ui(" · 이전 테스트 버전")}</small>
+              {record.version === data.published?.version ? ui(" · 현재 테스트 버전") : ui(" · 이전 테스트 버전")}
+              {record.viewport_width ? ` · ${record.viewport_width}px` : ""}</small>
             {record.submitted_at && <small><time dateTime={record.submitted_at}>{dateFormat.format(new Date(record.submitted_at))}</time> · {record.tested_build_id}</small>}
           </div>
+          {record.issue_tags && record.issue_tags.length > 0 && (
+            <div className="editor-review-record-meta" aria-label={ui("결함 태그")}>
+              {record.issue_tags.map((tag) => {
+                const tagLabels: Record<string, string> = {
+                  overlap: "요소 겹침",
+                  mobile_clip: "모바일 잘림",
+                  text_math: "지문·수식 오류",
+                  answer_grading: "정답·채점 오류",
+                  input_ux: "입력 UX 불편",
+                  visual_mismatch: "원본 그림 불일치",
+                };
+                return <small key={tag}>#{ui(tagLabels[tag] ?? tag)}</small>;
+              })}
+            </div>
+          )}
           {editingRecordId === record.id ? (
             <div className="editor-review-edit-note">
               <label>{ui("검토의견 보강 · 수정")}<textarea

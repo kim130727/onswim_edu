@@ -470,6 +470,10 @@ def problem_reviews(request, problem_id, *, db):
         )
         db.execute("""select a.id, r.display_name, a.version, a.tested_build_id, a.verdict, a.note,
                    a.submitted_at, a.reviewer_id, a.original_review_id,
+                   (to_jsonb(a)->>'human_score')::integer as human_score,
+                   coalesce(to_jsonb(a)->'issue_tags', '[]'::jsonb) as issue_tags,
+                   to_jsonb(a)->'rubric_scores' as rubric_scores,
+                   (to_jsonb(a)->>'viewport_width')::integer as viewport_width,
                    case when %s then '[]'::json else
                        coalesce((select json_agg(n order by n.id) from public.review_editor_notes n
                                  where n.review_id = a.id), '[]') end as editor_notes

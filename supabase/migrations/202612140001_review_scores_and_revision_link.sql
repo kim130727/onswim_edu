@@ -95,15 +95,39 @@ begin
         draft_verdict = selected_verdict,
         draft_note = coalesce(review_note, ''),
         draft_issue_tags = case when p_issue_tags is not null then normalized_tags else draft_issue_tags end,
-        draft_rubric_scores = case when p_rubric_scores is not null then p_rubric_scores else draft_rubric_scores end,
-        draft_human_score = case when p_human_score is not null then p_human_score else draft_human_score end,
+        draft_rubric_scores = case
+            when p_rubric_scores is not null then p_rubric_scores
+            when selected_verdict <> 'pass' and draft_verdict = 'pass' and draft_human_score = 100 then null
+            else draft_rubric_scores
+        end,
+        draft_human_score = case
+            when p_human_score is not null then p_human_score
+            when selected_verdict <> 'pass' and draft_verdict = 'pass' and draft_human_score = 100 then null
+            else draft_human_score
+        end,
         draft_version = draft_version + 1,
         opened_at = clock_timestamp(),
         verdict = case when submitted_build is not null then selected_verdict else verdict end,
         note = case when submitted_build is not null then cleaned_note else note end,
         issue_tags = case when submitted_build is not null then coalesce(p_issue_tags, draft_issue_tags, '{}') else issue_tags end,
-        rubric_scores = case when submitted_build is not null then coalesce(p_rubric_scores, draft_rubric_scores) else rubric_scores end,
-        human_score = case when submitted_build is not null then coalesce(p_human_score, draft_human_score) else human_score end,
+        rubric_scores = case
+            when submitted_build is not null then
+                case
+                    when p_rubric_scores is not null then p_rubric_scores
+                    when selected_verdict <> 'pass' and verdict = 'pass' and human_score = 100 then null
+                    else draft_rubric_scores
+                end
+            else rubric_scores
+        end,
+        human_score = case
+            when submitted_build is not null then
+                case
+                    when p_human_score is not null then p_human_score
+                    when selected_verdict <> 'pass' and verdict = 'pass' and human_score = 100 then null
+                    else draft_human_score
+                end
+            else human_score
+        end,
         viewport_width = case when p_viewport_width is not null then p_viewport_width else viewport_width end,
         tested_build_id = case when submitted_build is not null then submitted_build else tested_build_id end,
         submitted_at = case when submitted_build is not null then clock_timestamp() else submitted_at end

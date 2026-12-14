@@ -331,7 +331,13 @@ it("auto-fills 100 points when pass is selected and allows manual rubric adjustm
   fireEvent.click(screen.getByRole("radio", { name: "합격" }));
   expect(screen.getByTestId("review-human-score")).toHaveTextContent("100 / 100점");
 
-  // Adjust one rubric item from 5 to 4 -> 95 / 100
+  // Switching from auto-filled 합격(100) to 불량 resets the score so stale 100 is not kept
+  fireEvent.click(screen.getByRole("radio", { name: "불량" }));
+  expect(screen.getByTestId("review-human-score")).toHaveTextContent("미채점");
+
+  // Switching back to 합격 auto-fills 100 again, then adjust one rubric item from 5 to 4 -> 95 / 100
+  fireEvent.click(screen.getByRole("radio", { name: "합격" }));
+  expect(screen.getByTestId("review-human-score")).toHaveTextContent("100 / 100점");
   const mobileGroup = screen.getByRole("group", { name: "모바일 입력 UX" });
   fireEvent.click(mobileGroup.querySelectorAll("button")[3]);
   expect(screen.getByTestId("review-human-score")).toHaveTextContent("95 / 100점");

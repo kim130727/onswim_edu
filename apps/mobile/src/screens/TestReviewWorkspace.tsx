@@ -1101,6 +1101,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
   const noteRef = useRef(note);
   const issueTagsRef = useRef(issueTags);
   const rubricScoresRef = useRef(rubricScores);
+  const autoFilledPassRef = useRef(false);
   verdictRef.current = verdict;
   noteRef.current = note;
   issueTagsRef.current = issueTags;
@@ -1479,6 +1480,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
           <legend>{ui("문항 판정")}</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
             <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict || advancePending} onChange={() => {
+              const prev = verdictRef.current;
               const next = value as Verdict;
               if (next === "pass" && computeHumanScore(rubricScoresRef.current) === null) {
                 const defaultPassRubric: RubricScores = {
@@ -1487,8 +1489,16 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
                   mobile_ux: 5,
                   answer_grading: 5,
                 };
+                autoFilledPassRef.current = true;
                 rubricScoresRef.current = defaultPassRubric;
                 setRubricScores(defaultPassRubric);
+              } else if (
+                next !== "pass"
+                && (autoFilledPassRef.current || (prev === "pass" && computeHumanScore(rubricScoresRef.current) === 100))
+              ) {
+                autoFilledPassRef.current = false;
+                rubricScoresRef.current = {};
+                setRubricScores({});
               }
               updateDraft(next, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{ui(label)}
@@ -1548,6 +1558,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
                             onClick={() => {
                               if (readOnly) return;
                               editSeq.current += 1;
+                              autoFilledPassRef.current = false;
                               setRubricScores((prev) => ({
                                 ...prev,
                                 [item.key]: prev[item.key] === scoreVal ? undefined : scoreVal,
