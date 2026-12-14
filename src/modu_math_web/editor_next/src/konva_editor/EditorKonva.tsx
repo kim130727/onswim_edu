@@ -144,6 +144,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [openingProblemId, setOpeningProblemId] = useState<string | null>(null);
   const problemRequestSequenceRef = useRef(0);
   const problemLoadCacheRef = useRef<Map<string, CachedProblemRequest>>(new Map());
+  const prefetchTimerRef = useRef<number | null>(null);
   const [activeProblemLanguage, setActiveProblemLanguage] = useState<ProblemLanguage>("ko");
   const [message, setMessage] = useState("Loaded sample problem in Konva editor.");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
@@ -390,23 +391,53 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const loadProblemFast = useCallback((problemId: string) => {
     const now = Date.now();
-    const cached = problemLoadCacheRef.current.get(problemId);
-    if (cached && cached.expiresAt > now) return cached.promise;
+    const cache = problemLoadCacheRef.current;
+    const cached = cache.get(problemId);
+    if (cached && cached.expiresAt > now) {
+      cache.delete(problemId);
+      cache.set(problemId, cached);
+      return cached.promise;
+    }
     const promise = loadProblem(problemId).catch((error) => {
-      problemLoadCacheRef.current.delete(problemId);
+      cache.delete(problemId);
       throw error;
     });
-    problemLoadCacheRef.current.set(problemId, { promise, expiresAt: now + 3000 });
+    cache.set(problemId, { promise, expiresAt: now + 30_000 });
+    while (cache.size > 20) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
     return promise;
   }, []);
 
   const prefetchProblem = useCallback((problemId: string) => {
     if (problemId === selectedProblemId) return;
-    void loadProblemFast(problemId).catch(() => undefined);
+    if (prefetchTimerRef.current !== null) {
+      window.clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
+    }
+    const cached = problemLoadCacheRef.current.get(problemId);
+    if (cached && cached.expiresAt > Date.now()) return;
+    prefetchTimerRef.current = window.setTimeout(() => {
+      prefetchTimerRef.current = null;
+      void loadProblemFast(problemId).catch(() => undefined);
+    }, 150);
   }, [loadProblemFast, selectedProblemId]);
+
+  useEffect(() => () => {
+    if (prefetchTimerRef.current !== null) {
+      window.clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
+    }
+  }, []);
 
   const openProblem = useCallback(
     async (problemId: string) => {
+      if (prefetchTimerRef.current !== null) {
+        window.clearTimeout(prefetchTimerRef.current);
+        prefetchTimerRef.current = null;
+      }
       if (saveStatus === "saving" || saveStatus === "building") return;
       if ((draftReview || studioEditingVersion) && saveStatus === "unsaved"
         && !window.confirm(ui("저장하지 않은 수정 내용이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?"))) return;
@@ -1712,11 +1743,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       // identities and translated source text from the effective layout.
       if (patches.length) {
         const response = await applyLayoutPatches(selectedProblemId, patches, { format: false, fast: true });
+        problemLoadCacheRef.current.delete(selectedProblemId);
         setBaseProblemJson(nextProblem);
         savedParts.push(`${response.applied.length} layout patch(es)`);
       }
       if (reviewToSave) {
         const response = await saveAnswerReview(selectedProblemId, reviewToSave);
+        problemLoadCacheRef.current.delete(selectedProblemId);
         savedParts.push(ui("정답 검수"));
         const synced = response.sync_results?.filter((result) => result.status === "success").length ?? 0;
         const failed = response.sync_results?.filter((result) => result.status !== "success").length ?? 0;
@@ -1725,6 +1758,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       }
       if (draftTutorFlow) {
         const response = await saveTutorFlow(selectedProblemId, draftTutorFlow, { format: false, build: false });
+        problemLoadCacheRef.current.delete(selectedProblemId);
         setDraftTutorFlow(response.tutor_flow);
         savedParts.push("tutor flow");
       }
@@ -1758,6 +1792,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           setBaseProblemJson(nextProblem);
         }
         const response = await saveTutorFlow(selectedProblemId, tutorFlow, { format: false, build: true });
+        problemLoadCacheRef.current.delete(selectedProblemId);
         if (!response.built) {
           setBuildFailed(true);
           throw new Error(ui("힌트는 저장됐지만 빌드에 실패했습니다."));
@@ -1830,6 +1865,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setMessage(`Building ${selectedProblemId}...`);
     try {
       const response = await buildProblem(selectedProblemId);
+      problemLoadCacheRef.current.delete(selectedProblemId);
       if (!response.ok) throw new Error(response.stderr || ui("Build에 실패했습니다. 저장된 내용과 오류를 확인하세요."));
       const detail = [response.stdout, response.stderr].filter(Boolean).join("\n").trim();
       const builtArtifacts = {

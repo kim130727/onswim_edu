@@ -56,7 +56,7 @@ class PostgresRepository:
             self.database_url,
             row_factory=dict_row,
             connect_timeout=10,
-            autocommit=False,
+            autocommit=True,
         )
         if not in_use:
             _PG_THREAD_LOCAL.conn = conn
@@ -80,10 +80,14 @@ class PostgresRepository:
     def connection(self, *, write: bool = False):
         conn, is_cached = self._borrow_connection()
         try:
+            if hasattr(conn, "autocommit"):
+                target_autocommit = not write
+                if conn.autocommit != target_autocommit:
+                    conn.autocommit = target_autocommit
             yield conn
             if write:
                 conn.commit()
-            else:
+            elif not getattr(conn, "autocommit", False):
                 conn.rollback()
         except psycopg.OperationalError:
             if is_cached:
@@ -96,7 +100,7 @@ class PostgresRepository:
             raise
         except Exception:
             try:
-                if not conn.closed:
+                if not conn.closed and not getattr(conn, "autocommit", False):
                     conn.rollback()
             except Exception:
                 if is_cached:
@@ -284,6 +288,122 @@ class PostgresRepository:
             "created_at": _iso_utc(row_data["created_at"]),
             "artifacts": artifacts,
             "patches": json.loads(row_data["patches"]),
+        }
+
+    def get_editor_detail(self, editor_id):
+        """Fetch current problem artifacts, DSL source, and revision summaries in minimal RTTs."""
+        backend = storage.mode()
+        use_local = backend == "local"
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT p.*, r.revision, r.digest, r.patches, r.created_at,
+                           CASE WHEN %s THEN r.artifacts ELSE NULL END AS artifacts,
+                           dsl.path AS dsl_path,
+                           dsl.digest AS dsl_digest,
+                           dsl.encoding AS dsl_encoding,
+                           CASE WHEN %s THEN dsl.bytes ELSE NULL END AS dsl_bytes,
+                           hist.revisions AS history_revisions
+                    FROM problem_bank.problems p
+                    JOIN problem_bank.revisions r
+                        ON p.editor_id = r.editor_id AND r.revision = p.current_revision
+                    LEFT JOIN LATERAL (
+                        SELECT f.path, f.digest, f.encoding, f.bytes
+                        FROM problem_bank.problem_files pf
+                        JOIN problem_bank.source_files f USING (path)
+                        WHERE pf.editor_id = p.editor_id AND f.path LIKE '%%.dsl.py'
+                        ORDER BY f.path
+                        LIMIT 1
+                    ) dsl ON true
+                    LEFT JOIN LATERAL (
+                        SELECT coalesce(
+                            json_agg(
+                                json_build_object(
+                                    'revision', hr.revision,
+                                    'created_at', to_char(hr.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+                                    'reason', coalesce(hr.reason, '')
+                                ) ORDER BY hr.revision DESC
+                            ),
+                            '[]'::json
+                        ) AS revisions
+                        FROM problem_bank.revisions hr
+                        WHERE hr.editor_id = p.editor_id
+                    ) hist ON true
+                    WHERE p.editor_id = %s
+                    """,
+                    (use_local, use_local, editor_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise FileNotFoundError("Problem or revision not found")
+                row_data = dict(row)
+                raw_artifacts = row_data.pop("artifacts", None)
+                dsl_path = row_data.pop("dsl_path", None)
+                dsl_digest = row_data.pop("dsl_digest", None)
+                dsl_encoding = row_data.pop("dsl_encoding", None)
+                raw_dsl_bytes = row_data.pop("dsl_bytes", None)
+                history_revisions = row_data.pop("history_revisions", None) or []
+
+                if use_local:
+                    artifacts = json.loads(raw_artifacts)
+                    dsl_bytes = (
+                        bytes(raw_dsl_bytes)
+                        if isinstance(raw_dsl_bytes, memoryview)
+                        else raw_dsl_bytes
+                    )
+                    self.last_content_source = "database-local"
+                else:
+                    payload = (
+                        bank_objects.read(row_data["digest"], dsl_digest)
+                        if dsl_digest
+                        else None
+                    )
+                    if payload is not None:
+                        artifacts, dsl_bytes = payload
+                        self._dsl_cache[(editor_id, dsl_digest)] = dsl_bytes
+                        self.last_content_source = "b2"
+                    else:
+                        if backend == "b2":
+                            raise storage.StorageError("Bank payload unavailable")
+                        cur.execute(
+                            """
+                            SELECT r.artifacts,
+                                   (SELECT f.bytes FROM problem_bank.source_files f WHERE f.path = %s) AS dsl_bytes
+                            FROM problem_bank.revisions r
+                            WHERE r.editor_id = %s AND r.revision = %s
+                            """,
+                            (dsl_path, editor_id, row_data["revision"]),
+                        )
+                        fallback = cur.fetchone()
+                        if fallback is None:
+                            raise FileNotFoundError("Problem or revision not found")
+                        artifacts = json.loads(fallback["artifacts"])
+                        fb_dsl = fallback["dsl_bytes"]
+                        dsl_bytes = bytes(fb_dsl) if isinstance(fb_dsl, memoryview) else fb_dsl
+                        if dsl_digest and dsl_bytes is not None:
+                            self._dsl_cache[(editor_id, dsl_digest)] = dsl_bytes
+                        self.last_content_source = "database-fallback"
+
+        revisions = [
+            {
+                "revision": int(item["revision"]),
+                "created_at": str(item["created_at"]),
+                "reason": str(item.get("reason") or ""),
+            }
+            for item in history_revisions
+        ]
+        return {
+            **row_data,
+            "created_at": _iso_utc(row_data["created_at"]),
+            "artifacts": artifacts,
+            "patches": json.loads(row_data["patches"]),
+            "_editor_dsl": (
+                {"bytes": dsl_bytes, "encoding": dsl_encoding}
+                if dsl_bytes is not None and dsl_encoding
+                else None
+            ),
+            "_editor_revisions": revisions,
         }
 
     def sources(self, editor_id):

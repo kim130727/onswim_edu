@@ -341,23 +341,29 @@ def _safe_resolve_paths(problem_id: str):
 
 
 def editor_detail(repo, current, paths):
-    raw_dsl = next(
-        (
-            row
-            for row in repo.sources(current["editor_id"])
-            if row["path"].endswith(".dsl.py") and row["encoding"]
-        ),
-        None,
-    )
+    if "_editor_dsl" in current:
+        raw_dsl = current["_editor_dsl"]
+    else:
+        raw_dsl = next(
+            (
+                row
+                for row in repo.sources(current["editor_id"])
+                if row["path"].endswith(".dsl.py") and row["encoding"]
+            ),
+            None,
+        )
     artifacts = current["artifacts"]
-    revisions = [
-        {
-            "revision": int(row["revision"]),
-            "created_at": str(row["created_at"]),
-            "reason": str(row["reason"] or ""),
-        }
-        for row in repo.history(current["editor_id"])
-    ]
+    if "_editor_revisions" in current:
+        revisions = current["_editor_revisions"]
+    else:
+        revisions = [
+            {
+                "revision": int(row["revision"]),
+                "created_at": str(row["created_at"]),
+                "reason": str(row["reason"] or ""),
+            }
+            for row in repo.history(current["editor_id"])
+        ]
     return {
         **artifacts,
         "problem_id": current["editor_id"],
@@ -425,8 +431,13 @@ def editor(request, problem_id, operation="detail"):
         if identity and request.method != "GET" and operation != "student-preview":
             return reply({"error": "Submit edits for approval through the Studio workflow."}, 403)
         repo = repository()
+        use_detail_query = (
+            operation == "detail"
+            and request.method == "GET"
+            and hasattr(repo, "get_editor_detail")
+        )
         try:
-            current = repo.get(editor_id)
+            current = repo.get_editor_detail(editor_id) if use_detail_query else repo.get(editor_id)
         except FileNotFoundError:
             if identity:
                 return reply({"error": "Problem not found."}, 404)

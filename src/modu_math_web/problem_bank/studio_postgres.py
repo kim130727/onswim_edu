@@ -90,10 +90,22 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
         with _STUDIO_SCHEMA_CACHE_LOCK:
             _STUDIO_SCHEMA_CACHE[cache_key] = current_version
 
-    def _open(self):
-        return psycopg.connect(
-            self._conninfo, **self._connection_options, row_factory=dict_row, connect_timeout=5,
+    def _open(self, *, autocommit=False):
+        conn = psycopg.connect(
+            self._conninfo,
+            **self._connection_options,
+            row_factory=dict_row,
+            connect_timeout=5,
+            autocommit=autocommit,
         )
+        if autocommit:
+            try:
+                conn.execute("SET search_path TO onswim_studio, pg_catalog")
+                conn.execute("SET lock_timeout TO '4s'")
+            except Exception:
+                conn.close()
+                raise
+        return conn
 
     def _upgrade_v2_to_v3(self):
         with self._open() as db:
@@ -143,7 +155,7 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
                 pass
             _STUDIO_THREAD_LOCAL.conn = None
             _STUDIO_THREAD_LOCAL.conn_key = None
-        conn = self._open()
+        conn = self._open(autocommit=True)
         if not in_use:
             _STUDIO_THREAD_LOCAL.conn = conn
             _STUDIO_THREAD_LOCAL.conn_key = key
@@ -165,24 +177,32 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
     @contextmanager
     def _connection(self, *, write=False, problem_keys=(), global_write=False):
         connection, is_cached = self._borrow_connection()
+        use_autocommit_read = not write and not problem_keys and not global_write
         try:
-            connection.isolation_level = IsolationLevel.READ_COMMITTED if write else IsolationLevel.REPEATABLE_READ
-            connection.read_only = not write
-            connection.execute("SET LOCAL search_path TO onswim_studio, pg_catalog")
-            connection.execute("SET LOCAL lock_timeout TO '4s'")
-            if global_write:
-                connection.execute("SELECT pg_advisory_xact_lock(%s, 0)", (_REVISIONS_LOCK,))
-            elif write:
-                connection.execute("SELECT pg_advisory_xact_lock_shared(%s, 0)", (_REVISIONS_LOCK,))
-            for key in sorted(set(problem_keys)):
-                connection.execute(
-                    "SELECT pg_advisory_xact_lock(%s, hashtext(%s))", (_PROBLEM_LOCK, key),
-                )
-            yield _StudioConnection(connection)
-            if write:
-                connection.commit()
+            if use_autocommit_read:
+                if hasattr(connection, "autocommit") and not connection.autocommit:
+                    connection.autocommit = True
             else:
-                connection.rollback()
+                if hasattr(connection, "autocommit") and connection.autocommit:
+                    connection.autocommit = False
+                connection.isolation_level = IsolationLevel.READ_COMMITTED if write else IsolationLevel.REPEATABLE_READ
+                connection.read_only = not write
+                connection.execute("SET LOCAL search_path TO onswim_studio, pg_catalog")
+                connection.execute("SET LOCAL lock_timeout TO '4s'")
+                if global_write:
+                    connection.execute("SELECT pg_advisory_xact_lock(%s, 0)", (_REVISIONS_LOCK,))
+                elif write:
+                    connection.execute("SELECT pg_advisory_xact_lock_shared(%s, 0)", (_REVISIONS_LOCK,))
+                for key in sorted(set(problem_keys)):
+                    connection.execute(
+                        "SELECT pg_advisory_xact_lock(%s, hashtext(%s))", (_PROBLEM_LOCK, key),
+                    )
+            yield _StudioConnection(connection)
+            if not use_autocommit_read:
+                if write:
+                    connection.commit()
+                else:
+                    connection.rollback()
         except psycopg.OperationalError:
             if is_cached:
                 self._discard_cached_connection()
@@ -194,7 +214,7 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
             raise
         except Exception:
             try:
-                if not connection.closed:
+                if not connection.closed and not getattr(connection, "autocommit", False):
                     connection.rollback()
             except Exception:
                 if is_cached:

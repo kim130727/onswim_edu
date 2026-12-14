@@ -32,7 +32,12 @@ from modu_math_web.learning.services.assignments import student_problem
 from modu_math_web.learning.services.authoring_access import source_publication
 from modu_math_web.learning.services.problem_access import is_admin
 from modu_math_web.learning.services.review_content import review_content_version
-from modu_math_web.learning.services.review_store import LATEST_BUILD, ReviewStoreUnavailable, review_store
+from modu_math_web.learning.services.review_store import (
+    LATEST_BUILD,
+    ReviewStoreUnavailable,
+    review_read_mode,
+    review_store,
+)
 from modu_math_web.learning.services.review_teacher_auth import reviewable_problem_keys
 
 from .services.problems import resolve_problem_paths, validate_problem_id
@@ -57,10 +62,12 @@ def with_review_store(view):
         if request.method == "POST" and not isinstance(request.data, Mapping):
             return Response({"detail": "JSON 객체로 요청해 주세요."}, status=400)
         try:
-            with review_store() as db:
-                if read_only:
-                    db.execute("SET TRANSACTION READ ONLY")
-                return view(*args, **kwargs, db=db)
+            use_autocommit_read = not read_only and request.method in ("GET", "HEAD", "OPTIONS")
+            with review_read_mode(use_autocommit_read):
+                with review_store() as db:
+                    if read_only:
+                        db.execute("SET TRANSACTION READ ONLY")
+                    return view(*args, **kwargs, db=db)
         except ReviewStoreUnavailable:
             return Response({"detail": "검토 기록 저장소에 연결하지 못했습니다."}, status=503)
     return wrapped
@@ -459,6 +466,119 @@ def problem_reviews(request, problem_id, *, db):
     else:
         problem = author_problem(request, problem_id)
         identity = (problem.problem_id, problem.language)
+    if request.method == "GET":
+        # Fast path for real psycopg cursors: fetch published item, review records,
+        # screenshots, and workflow state in a single database round trip.
+        fast_payload = None
+        if hasattr(db, "connection") and type(db).__module__.startswith("psycopg"):
+            try:
+                db.execute(
+                    f"""
+                    with latest_build as ({LATEST_BUILD}),
+                    pub as (
+                        select to_jsonb(b) as row
+                        from public.review_build_items b
+                        where b.problem_key = %s and b.language = %s
+                          and b.build_id = (select id from latest_build)
+                        limit 1
+                    ),
+                    wf as (
+                        select to_jsonb(s) as row
+                        from (
+                            select problem_key, language, status, updated_by, updated_at, note
+                            from public.review_problem_states
+                            where problem_key = %s and language = %s
+                        ) s
+                    ),
+                    recs as (
+                        select coalesce(jsonb_agg(item order by sort_ts desc nulls first, sort_id desc), '[]'::jsonb) as rows
+                        from (
+                            select
+                                a.submitted_at as sort_ts,
+                                a.id as sort_id,
+                                jsonb_build_object(
+                                    'id', a.id,
+                                    'display_name', r.display_name,
+                                    'version', a.version,
+                                    'tested_build_id', a.tested_build_id,
+                                    'verdict', a.verdict,
+                                    'note', a.note,
+                                    'submitted_at', a.submitted_at,
+                                    'reviewer_id', a.reviewer_id,
+                                    'original_review_id', a.original_review_id,
+                                    'human_score', (to_jsonb(a)->>'human_score')::integer,
+                                    'issue_tags', coalesce(to_jsonb(a)->'issue_tags', '[]'::jsonb),
+                                    'rubric_scores', to_jsonb(a)->'rubric_scores',
+                                    'viewport_width', (to_jsonb(a)->>'viewport_width')::integer,
+                                    'editor_notes', case when %s then '[]'::jsonb else
+                                        coalesce((
+                                            select jsonb_agg(to_jsonb(n) order by n.id)
+                                            from public.review_editor_notes n
+                                            where n.review_id = a.id
+                                        ), '[]'::jsonb) end,
+                                    'screenshots', coalesce((
+                                        select jsonb_agg(
+                                            jsonb_build_object(
+                                                'id', sc.id,
+                                                'review_id', sc.review_id,
+                                                'storage_path', sc.storage_path,
+                                                'content_type', sc.content_type,
+                                                'layout_type', sc.layout_type,
+                                                'container_width', sc.container_width,
+                                                'viewport_width', sc.viewport_width,
+                                                'viewport_height', sc.viewport_height,
+                                                'device_pixel_ratio', coalesce(sc.device_pixel_ratio::double precision, 1.0),
+                                                'caption', sc.caption,
+                                                'created_at', sc.created_at,
+                                                'image_url', '/api/editor/reviews/screenshots/' || sc.id || '/'
+                                            ) order by sc.id asc
+                                        )
+                                        from public.review_screenshots sc
+                                        where sc.review_id = a.id
+                                    ), '[]'::jsonb)
+                                ) as item
+                            from public.review_assignments a
+                            join public.review_reviewers r on r.id = a.reviewer_id
+                            where a.problem_key = %s and a.language = %s
+                              and a.reviewer_id = coalesce(%s::uuid, a.reviewer_id)
+                              and (a.submitted_at is not null or a.original_review_id is not null)
+                        ) sub
+                    )
+                    select
+                        (select row from pub) as published,
+                        (select row from wf) as workflow_state,
+                        (select rows from recs) as records
+                    """,
+                    (*identity, *identity, bool(linked), *identity, linked.reviewer_id if linked else None),
+                )
+                fast_payload = db.fetchone()
+            except Exception:
+                fast_payload = None
+
+        if fast_payload is not None:
+            published = fast_payload["published"]
+            state = fast_payload["workflow_state"]
+            records = list(fast_payload["records"] or [])
+            version = (
+                review_content_version(freeze_images(student_problem(problem), problem), problem.answer)
+                if published and not linked else None
+            )
+            if not linked and state and state.get("status") == "approved" and not review_read_only():
+                if any(row.get("screenshots") for row in records):
+                    purge_problem_screenshots(db, *identity)
+                    for row in records:
+                        row["screenshots"] = []
+            return Response({
+                "published": published,
+                "ready": bool(published and version == published["version"]),
+                "read_only": bool(linked),
+                "records": records,
+                "workflow_status": state["status"] if state else "open",
+                "workflow_updated_by": state["updated_by"] if state else "",
+                "workflow_updated_at": state["updated_at"] if state else None,
+                "workflow_note": state["note"] if state else "",
+            })
+
     db.execute(f"""select * from public.review_build_items where problem_key = %s and language = %s
                    and build_id = ({LATEST_BUILD})""", identity)
     published = db.fetchone()

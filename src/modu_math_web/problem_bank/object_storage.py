@@ -309,13 +309,43 @@ class BackblazeB2StorageAdapter:
                 raise StorageQuotaExceededError(b2_quota_exceeded_message()) from None
             raise StorageError("Object retrieval failed") from None
 
+    def _disk_cache_path(self, key: str) -> Path | None:
+        if _B2_OBJECT_CACHE._limit() <= 0:
+            return None
+        if not key.startswith("bank/v1/"):
+            return None
+        bucket_name = getattr(self, "bucket", None)
+        if not bucket_name:
+            return None
+        base = (root() / "cache" / bucket_name).resolve()
+        candidate = (base / key).resolve()
+        if not candidate.is_relative_to(base):
+            return None
+        return candidate
+
     def get(self, key):
         checked_key = checked(key)
         cached = _B2_OBJECT_CACHE.get(self.bucket, checked_key)
         if cached is not None:
             return cached
+        disk_path = self._disk_cache_path(checked_key)
+        if disk_path is not None and disk_path.is_file():
+            try:
+                data = disk_path.read_bytes()
+                _B2_OBJECT_CACHE.put(self.bucket, checked_key, data)
+                return data
+            except OSError:
+                pass
         data = self._get_remote(checked_key)
         _B2_OBJECT_CACHE.put(self.bucket, checked_key, data)
+        if disk_path is not None:
+            try:
+                disk_path.parent.mkdir(parents=True, exist_ok=True)
+                with NamedTemporaryFile(dir=disk_path.parent, delete=False) as tmp:
+                    tmp.write(data)
+                os.replace(tmp.name, disk_path)
+            except OSError:
+                pass
         return data
 
     def exists(self, key):
@@ -409,7 +439,12 @@ def remote(role, window):
 def bucket(role) -> ContentStorage:
     if mode() == "local":
         return LocalStorageAdapter(root() / role)
-    return remote(role, int(time.time() // 300))
+    raw_ttl = os.getenv("B2_AUTH_TTL_SECONDS", "3600").strip()
+    try:
+        ttl = max(60, int(raw_ttl)) if raw_ttl else 3600
+    except ValueError:
+        ttl = 3600
+    return remote(role, int(time.time() // ttl))
 
 
 def root():
