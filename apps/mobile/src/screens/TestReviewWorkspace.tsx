@@ -1479,7 +1479,18 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
           <legend>{ui("문항 판정")}</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
             <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict || advancePending} onChange={() => {
-              updateDraft(value as Verdict, noteRef.current);
+              const next = value as Verdict;
+              if (next === "pass" && computeHumanScore(rubricScoresRef.current) === null) {
+                const defaultPassRubric: RubricScores = {
+                  content_accuracy: 5,
+                  visual_layout: 5,
+                  mobile_ux: 5,
+                  answer_grading: 5,
+                };
+                rubricScoresRef.current = defaultPassRubric;
+                setRubricScores(defaultPassRubric);
+              }
+              updateDraft(next, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{ui(label)}
           </label>)}</div>
           <div className="test-review-structured-eval" aria-label={ui("결함 태그 및 간편 채점")}>

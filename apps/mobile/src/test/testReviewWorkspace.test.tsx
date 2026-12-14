@@ -284,3 +284,63 @@ it("backs up edits locally without periodic auto-save and saves only on explicit
   });
   expect(window.localStorage.getItem("onswim-review-draft:77")).toBeNull();
 });
+
+it("auto-fills 100 points when pass is selected and allows manual rubric adjustment", async () => {
+  vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
+  vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");
+  const items = [{ problem_key: "p-pass", version: "v1", language: "ko", static_id: 1, title: "합격 테스트 문항" }];
+  const assignments = [{
+    id: 88,
+    batch: "1차",
+    problem_key: "p-pass",
+    language: "ko",
+    version: "v1",
+    title: "합격 테스트 문항",
+    original_review_id: null,
+    opened_at: null,
+    draft_version: 0,
+    draft_verdict: null,
+    draft_note: "",
+    verdict: null,
+  }];
+  createClient.mockReturnValue({
+    auth: { onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
+      callback("INITIAL_SESSION", { user: { id: "reviewer" } });
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    } },
+    from: (table: string) => ({ select: () => table === "review_reviewers"
+      ? { eq: () => ({ maybeSingle: async () => ({ data: { display_name: "검토자", can_review_all: false }, error: null }) }) }
+      : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
+    rpc,
+  });
+  rpc.mockImplementation(async (name: string) => {
+    if (name === "review_collaborative_status") return { data: [], error: null };
+    if (name === "review_save") return { data: 1, error: null };
+    return { data: null, error: null };
+  });
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "b1", items });
+    return Response.json({ id: 1, problem_id: "p-pass", language: "ko", _review_version: "v1", _review_build_id: "b1", prompt: "합격 테스트 지문" });
+  }));
+
+  render(<TestReviewWorkspace />);
+  fireEvent.click(await screen.findByRole("button", { name: "이어서 검토" }));
+  await screen.findByText("합격 테스트 지문");
+
+  expect(screen.getByTestId("review-human-score")).toHaveTextContent("미채점");
+  fireEvent.click(screen.getByRole("radio", { name: "합격" }));
+  expect(screen.getByTestId("review-human-score")).toHaveTextContent("100 / 100점");
+
+  // Adjust one rubric item from 5 to 4 -> 95 / 100
+  const mobileGroup = screen.getByRole("group", { name: "모바일 입력 UX" });
+  fireEvent.click(mobileGroup.querySelectorAll("button")[3]);
+  expect(screen.getByTestId("review-human-score")).toHaveTextContent("95 / 100점");
+
+  fireEvent.click(screen.getByRole("button", { name: "저장 후 다음" }));
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith("review_save", expect.objectContaining({
+    assignment_id: 88,
+    selected_verdict: "pass",
+    p_human_score: 95,
+    p_rubric_scores: { content_accuracy: 5, visual_layout: 5, mobile_ux: 4, answer_grading: 5 },
+  })));
+});

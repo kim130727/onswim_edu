@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import sys
 
@@ -11,6 +12,7 @@ if str(ROOT) not in sys.path:
 
 from modu_math_web.problem_bank.scoring import compute_human_score, score_artifacts
 from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
+from tools.batch_score_problems import batch_score_problem_dir, batch_score_studio_db
 from tools.mcp_eval_benchmark import evaluate_benchmark, freeze_benchmark
 
 
@@ -120,3 +122,39 @@ def test_studio_scores_and_improvement_benchmark(tmp_path: Path):
     assert report["case_count"] == 1
     assert report["avg_delta"] > 0
     assert report["regression_count"] == 0
+
+
+def test_batch_score_studio_db_and_problem_dir(tmp_path: Path):
+    db_path = tmp_path / "batch_studio.sqlite3"
+    store = StudioRevisionStore(db_path, initialize=True)
+    store.seed_approved("ko/g3/clean", _sample_artifacts(), actor="admin", reason="seed clean")
+    store.seed_approved("ko/g3/broken", _sample_artifacts(overlap=True, out_of_bounds=True), actor="admin", reason="seed broken")
+
+    first = batch_score_studio_db(db_path, threshold=90)
+    assert first["total_problems"] == 2
+    assert first["newly_scored"] == 2
+    assert first["skipped_already_scored"] == 0
+    # Lowest score first
+    assert first["items"][0]["editor_id"] == "ko/g3/broken"
+    assert first["items"][0]["auto_score"] < first["items"][1]["auto_score"]
+
+    # Second run skips already-scored items unless rescore=True
+    second = batch_score_studio_db(db_path, threshold=90)
+    assert second["newly_scored"] == 0
+    assert second["skipped_already_scored"] == 2
+
+    rescored = batch_score_studio_db(db_path, rescore=True, threshold=90)
+    assert rescored["newly_scored"] == 2
+
+    # Directory scanning mode
+    root = tmp_path / "problems"
+    for name, art in [("p_clean", _sample_artifacts()), ("p_overlap", _sample_artifacts(overlap=True))]:
+        folder = root / name
+        folder.mkdir(parents=True)
+        for key, val in art.items():
+            (folder / f"{key}.json").write_text(json.dumps(val), encoding="utf-8")
+
+    dir_report = batch_score_problem_dir(root, threshold=90)
+    assert dir_report["total_problems"] == 2
+    assert dir_report["items"][0]["problem_path"] == "p_overlap"
+    assert dir_report["items"][0]["auto_score"] < dir_report["items"][1]["auto_score"]
