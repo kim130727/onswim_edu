@@ -16,6 +16,7 @@ from .repository import Conflict, digest, encode
 
 _PG_CATALOG_CACHE_LOCK = threading.Lock()
 _PG_CATALOG_CACHE: dict[str, tuple[tuple[int, int], list[dict]]] = {}
+_PG_THREAD_LOCAL = threading.local()
 
 
 def _iso_utc(value) -> str:
@@ -36,23 +37,79 @@ class PostgresRepository:
         if initialize:
             self.ensure_schema()
 
-    @contextmanager
-    def connection(self, *, write: bool = False):
-        with psycopg.connect(
+    def _borrow_connection(self):
+        key = (self.database_url, psycopg.connect)
+        in_use = getattr(_PG_THREAD_LOCAL, "in_use", False)
+        cached = getattr(_PG_THREAD_LOCAL, "conn", None)
+        cached_key = getattr(_PG_THREAD_LOCAL, "conn_key", None)
+        if not in_use and cached is not None and cached_key == key and not cached.closed:
+            _PG_THREAD_LOCAL.in_use = True
+            return cached, True
+        if not in_use and cached is not None and not cached.closed:
+            try:
+                cached.close()
+            except Exception:
+                pass
+            _PG_THREAD_LOCAL.conn = None
+            _PG_THREAD_LOCAL.conn_key = None
+        conn = psycopg.connect(
             self.database_url,
             row_factory=dict_row,
             connect_timeout=10,
             autocommit=False,
-        ) as conn:
+        )
+        if not in_use:
+            _PG_THREAD_LOCAL.conn = conn
+            _PG_THREAD_LOCAL.conn_key = key
+            _PG_THREAD_LOCAL.in_use = True
+            return conn, True
+        return conn, False
+
+    @staticmethod
+    def _discard_cached_connection():
+        cached = getattr(_PG_THREAD_LOCAL, "conn", None)
+        _PG_THREAD_LOCAL.conn = None
+        _PG_THREAD_LOCAL.conn_key = None
+        if cached is not None and not cached.closed:
             try:
-                yield conn
-                if write:
-                    conn.commit()
-                else:
+                cached.close()
+            except Exception:
+                pass
+
+    @contextmanager
+    def connection(self, *, write: bool = False):
+        conn, is_cached = self._borrow_connection()
+        try:
+            yield conn
+            if write:
+                conn.commit()
+            else:
+                conn.rollback()
+        except psycopg.OperationalError:
+            if is_cached:
+                self._discard_cached_connection()
+            else:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+            raise
+        except Exception:
+            try:
+                if not conn.closed:
                     conn.rollback()
             except Exception:
-                conn.rollback()
-                raise
+                if is_cached:
+                    self._discard_cached_connection()
+            raise
+        finally:
+            if is_cached:
+                _PG_THREAD_LOCAL.in_use = False
+            elif not conn.closed:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
     def ensure_schema(self) -> None:
         ddl = Path(__file__).with_name("schema_pg.sql").read_text(encoding="utf-8")

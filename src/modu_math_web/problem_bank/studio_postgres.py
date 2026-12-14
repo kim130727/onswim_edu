@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 import os
+import threading
 
 import psycopg
 from psycopg import IsolationLevel
@@ -13,6 +14,9 @@ from .studio_revisions import StudioRevisionStore
 _LOCAL_HOSTS = {"localhost": "127.0.0.1", "127.0.0.1": "127.0.0.1", "::1": "::1"}
 _REVISIONS_LOCK = 1937012068
 _PROBLEM_LOCK = 1937012069
+_STUDIO_SCHEMA_CACHE_LOCK = threading.Lock()
+_STUDIO_SCHEMA_CACHE: dict[tuple[str, bool], int] = {}
+_STUDIO_THREAD_LOCAL = threading.local()
 
 
 def is_local_studio_database(connection):
@@ -55,8 +59,18 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
             raise ValueError("Studio PostgreSQL pilot requires an explicitly named loopback database.")
         self._conninfo = conninfo
         self._connection_options = {} if hosted else {"hostaddr": _LOCAL_HOSTS[host]}
+        cache_key = (self._conninfo, hosted)
         if initialize:
             self._initialize()
+            with _STUDIO_SCHEMA_CACHE_LOCK:
+                _STUDIO_SCHEMA_CACHE.pop(cache_key, None)
+        cached_version = None
+        if not initialize:
+            with _STUDIO_SCHEMA_CACHE_LOCK:
+                cached_version = _STUDIO_SCHEMA_CACHE.get(cache_key)
+        if cached_version is not None:
+            self._has_scores_table = cached_version >= 3
+            return
         with self._connection() as db:
             exists = db.execute("SELECT to_regclass('onswim_studio.schema_version') AS marker").fetchone()
             if not exists["marker"]:
@@ -69,9 +83,12 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
         if current_version == 2:
             try:
                 self._upgrade_v2_to_v3()
+                current_version = 3
                 self._has_scores_table = True
             except psycopg.Error:
                 self._has_scores_table = False
+        with _STUDIO_SCHEMA_CACHE_LOCK:
+            _STUDIO_SCHEMA_CACHE[cache_key] = current_version
 
     def _open(self):
         return psycopg.connect(
@@ -111,9 +128,44 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
                 return
         self._upgrade_v2_to_v3()
 
+    def _borrow_connection(self):
+        key = (self._conninfo, tuple(sorted(self._connection_options.items())), psycopg.connect)
+        in_use = getattr(_STUDIO_THREAD_LOCAL, "in_use", False)
+        cached = getattr(_STUDIO_THREAD_LOCAL, "conn", None)
+        cached_key = getattr(_STUDIO_THREAD_LOCAL, "conn_key", None)
+        if not in_use and cached is not None and cached_key == key and not cached.closed:
+            _STUDIO_THREAD_LOCAL.in_use = True
+            return cached, True
+        if not in_use and cached is not None and not cached.closed:
+            try:
+                cached.close()
+            except Exception:
+                pass
+            _STUDIO_THREAD_LOCAL.conn = None
+            _STUDIO_THREAD_LOCAL.conn_key = None
+        conn = self._open()
+        if not in_use:
+            _STUDIO_THREAD_LOCAL.conn = conn
+            _STUDIO_THREAD_LOCAL.conn_key = key
+            _STUDIO_THREAD_LOCAL.in_use = True
+            return conn, True
+        return conn, False
+
+    @staticmethod
+    def _discard_cached_connection():
+        cached = getattr(_STUDIO_THREAD_LOCAL, "conn", None)
+        _STUDIO_THREAD_LOCAL.conn = None
+        _STUDIO_THREAD_LOCAL.conn_key = None
+        if cached is not None and not cached.closed:
+            try:
+                cached.close()
+            except Exception:
+                pass
+
     @contextmanager
     def _connection(self, *, write=False, problem_keys=(), global_write=False):
-        with self._open() as connection:
+        connection, is_cached = self._borrow_connection()
+        try:
             connection.isolation_level = IsolationLevel.READ_COMMITTED if write else IsolationLevel.REPEATABLE_READ
             connection.read_only = not write
             connection.execute("SET LOCAL search_path TO onswim_studio, pg_catalog")
@@ -127,6 +179,35 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
                     "SELECT pg_advisory_xact_lock(%s, hashtext(%s))", (_PROBLEM_LOCK, key),
                 )
             yield _StudioConnection(connection)
+            if write:
+                connection.commit()
+            else:
+                connection.rollback()
+        except psycopg.OperationalError:
+            if is_cached:
+                self._discard_cached_connection()
+            else:
+                try:
+                    connection.close()
+                except Exception:
+                    pass
+            raise
+        except Exception:
+            try:
+                if not connection.closed:
+                    connection.rollback()
+            except Exception:
+                if is_cached:
+                    self._discard_cached_connection()
+            raise
+        finally:
+            if is_cached:
+                _STUDIO_THREAD_LOCAL.in_use = False
+            elif not connection.closed:
+                try:
+                    connection.close()
+                except Exception:
+                    pass
 
     @staticmethod
     def _queue_scope(editor_ids):

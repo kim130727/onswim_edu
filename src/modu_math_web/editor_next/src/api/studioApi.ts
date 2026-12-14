@@ -11,7 +11,12 @@ export type StudioChanges = {
   tutor_flow?: TutorRendererStep[];
 };
 export type StudioDraft = { version: string; parent_revision: number; artifacts: StudioArtifacts };
-export type StudioDraftState = { approved_revision: number; approved: StudioArtifacts; draft: StudioDraft | null };
+export type StudioDraftState = {
+  approved_revision: number;
+  approved: StudioArtifacts;
+  draft: StudioDraft | null;
+  score?: StudioDraftScoreResponse;
+};
 export type StudioRevisionStatus = "committed" | "submitted" | "approved" | "rejected";
 export type StudioScoreDeduction = { code: string; points: number; message: string; slot_id?: string };
 export type StudioAutoScore = {

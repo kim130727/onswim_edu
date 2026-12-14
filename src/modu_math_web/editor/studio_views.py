@@ -402,9 +402,23 @@ def _can_write_draft(request, publication):
 def _draft_response(store, editor_id, author):
     revision, approved = _run(store.get_approved, editor_id)
     draft = _run(store.get_draft, editor_id, author)
+    approved_computed = score_artifacts(approved)
+    draft_computed = score_artifacts(draft["artifacts"]) if draft else None
     if draft:
         draft["artifacts"] = _bundle(draft["artifacts"])
-    return {"approved_revision": revision, "approved": _bundle(approved), "draft": draft}
+    return {
+        "approved_revision": revision,
+        "approved": _bundle(approved),
+        "draft": draft,
+        "score": {
+            "editor_id": editor_id,
+            "approved_revision": revision,
+            "approved_score": approved_computed,
+            "draft_version": draft["version"] if draft else None,
+            "draft_score": draft_computed,
+            "score_delta": (draft_computed["auto_score"] - approved_computed["auto_score"]) if draft_computed else 0,
+        },
+    }
 
 
 @api_view(["GET", "PATCH"])

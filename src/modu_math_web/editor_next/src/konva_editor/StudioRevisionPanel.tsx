@@ -42,13 +42,12 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
     void Promise.all([
       loadStudioDraft(editorId, controller.signal),
       loadStudioHistory(editorId, controller.signal),
-      loadStudioDraftScore(editorId, controller.signal).catch(() => null),
     ])
-      .then(([draft, revisions, score]) => {
+      .then(([draft, revisions]) => {
         if (controller.signal.aborted) return;
         setState(draft);
         setHistory(revisions.items);
-        setDraftScore(score);
+        if (draft.score) setDraftScore(draft.score);
       })
       .catch(reason => {
         if (!controller.signal.aborted) setError(reason instanceof EditorRequestError && reason.status === 404
