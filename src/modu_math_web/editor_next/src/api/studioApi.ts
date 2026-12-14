@@ -13,6 +13,31 @@ export type StudioChanges = {
 export type StudioDraft = { version: string; parent_revision: number; artifacts: StudioArtifacts };
 export type StudioDraftState = { approved_revision: number; approved: StudioArtifacts; draft: StudioDraft | null };
 export type StudioRevisionStatus = "committed" | "submitted" | "approved" | "rejected";
+export type StudioScoreDeduction = { code: string; points: number; message: string; slot_id?: string };
+export type StudioAutoScore = {
+  auto_score: number;
+  passed: boolean;
+  deductions: StudioScoreDeduction[];
+  metrics?: Record<string, unknown>;
+};
+export type StudioRevisionScore = {
+  revision_id: number;
+  auto_score: number;
+  auto_breakdown?: StudioAutoScore;
+  deductions?: StudioScoreDeduction[];
+  human_score: number | null;
+  human_rubric: Record<string, number> | null;
+  issue_tags: string[];
+  actor_type: "human" | "mcp";
+};
+export type StudioDraftScoreResponse = {
+  editor_id: string;
+  approved_revision: number;
+  approved_score: StudioAutoScore;
+  draft_version: string | null;
+  draft_score: StudioAutoScore | null;
+  score_delta: number;
+};
 export type StudioRevision = {
   revision: number;
   status: StudioRevisionStatus;
@@ -20,6 +45,10 @@ export type StudioRevision = {
   rejection_reason?: string;
   approved_base?: number;
   can_rebase?: boolean;
+  auto_score?: number | null;
+  human_score?: number | null;
+  issue_tags?: string[];
+  actor_type?: "human" | "mcp";
 };
 export type StudioSubmission = { editor_id: string; revision: number; reason: string };
 export type StudioComparison = {
@@ -29,6 +58,9 @@ export type StudioComparison = {
   can_decide: boolean;
   approved: StudioArtifacts;
   candidate: StudioArtifacts;
+  approved_score?: StudioRevisionScore;
+  candidate_score?: StudioRevisionScore;
+  score_delta?: { auto: number; human: number | null };
 };
 export type StudioRole = "editor" | "reviewer";
 export type StudioGrant = { id: number; user_id: number; user__username: string; role: StudioRole };
@@ -179,6 +211,18 @@ export function saveLocaleDraft(editorId: string, version: number, translations:
 
 export function loadStudioDraft(editorId: string, signal?: AbortSignal) {
   return requestJson<StudioDraftState>(`${prefix(editorId)}draft/`, { signal });
+}
+
+export function loadStudioDraftScore(editorId: string, signal?: AbortSignal) {
+  return requestJson<StudioDraftScoreResponse>(`${prefix(editorId)}draft-score/`, { signal });
+}
+
+export function recordStudioRevisionScore(
+  editorId: string,
+  revision: number,
+  payload: { human_score?: number | null; human_rubric?: Record<string, number> | null; issue_tags?: string[]; review_ref_id?: number | null },
+) {
+  return write<StudioRevisionScore>(`${prefix(editorId)}revisions/${revision}/score/`, payload);
 }
 
 export function saveStudioDraft(editorId: string, state: StudioDraftState, changes: StudioChanges) {

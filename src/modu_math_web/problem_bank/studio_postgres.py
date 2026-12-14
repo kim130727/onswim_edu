@@ -62,8 +62,10 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
             if not exists["marker"]:
                 raise ValueError("Initialize the local Studio PostgreSQL schema first.")
             version = db.execute("SELECT version FROM schema_version").fetchone()
-            if not version or version["version"] != 2:
+            if not version or version["version"] not in (2, 3):
                 raise ValueError("Unsupported Studio PostgreSQL schema version.")
+            if version["version"] == 2 and not initialize:
+                raise ValueError("Studio PostgreSQL schema needs explicit upgrade to v3.")
 
     def _open(self):
         return psycopg.connect(
@@ -76,6 +78,27 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
             marker = db.execute("SELECT to_regclass('onswim_studio.schema_version') AS marker").fetchone()
             if not marker["marker"]:
                 db.execute(self._schema("schema_studio_pg.sql"))
+                return
+            db.execute("SET LOCAL search_path TO onswim_studio, pg_catalog")
+            row = db.execute("SELECT version FROM schema_version").fetchone()
+            if row and row["version"] == 2:
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS studio_revision_scores (
+                        revision_id bigint PRIMARY KEY REFERENCES studio_revisions(id) ON DELETE CASCADE,
+                        auto_score integer NOT NULL CHECK (auto_score BETWEEN 0 AND 100),
+                        auto_breakdown text NOT NULL DEFAULT '{}',
+                        human_score integer CHECK (human_score BETWEEN 0 AND 100),
+                        human_rubric text,
+                        issue_tags text NOT NULL DEFAULT '[]',
+                        actor_type text NOT NULL DEFAULT 'human' CHECK (actor_type IN ('human', 'mcp')),
+                        review_ref_id bigint,
+                        scored_at timestamptz NOT NULL DEFAULT clock_timestamp()
+                    );
+                    CREATE INDEX IF NOT EXISTS studio_revision_scores_actor ON studio_revision_scores(actor_type, auto_score);
+                    ALTER TABLE schema_version DROP CONSTRAINT IF EXISTS schema_version_version_check;
+                    ALTER TABLE schema_version ADD CONSTRAINT schema_version_version_check CHECK (version = 3);
+                    UPDATE schema_version SET version = 3;
+                """)
 
     @contextmanager
     def _connection(self, *, write=False, problem_keys=(), global_write=False):

@@ -92,6 +92,27 @@ export function StudioReviewQueue() {
     {selection && visible?.includes(selection.item) && <article className="editor-review-record">
       <h4>{ui("리비전 ")}{selection.item.revision}{ui(" · 변경 비교")}</h4>
       <p>{ui("기준 승인본 ")}{selection.comparison.approved_base ?? "없음"}{ui(" · 현재 승인본 ")}{selection.comparison.current_approved}</p>
+      {selection.comparison.approved_score && selection.comparison.candidate_score && (
+        <p>
+          <strong>
+            {ui("자동 점수 변화: ")}
+            {selection.comparison.approved_score.auto_score}점 → {selection.comparison.candidate_score.auto_score}점
+            {selection.comparison.score_delta
+              ? ` (${selection.comparison.score_delta.auto >= 0 ? "+" : ""}${selection.comparison.score_delta.auto})`
+              : ""}
+          </strong>
+          {selection.comparison.candidate_score.actor_type === "mcp" ? " · MCP 수정본" : ""}
+          {selection.comparison.approved_score.human_score !== null && selection.comparison.candidate_score.human_score !== null && (
+            <>
+              {" · "}
+              <strong>
+                {ui("검토 점수: ")}
+                {selection.comparison.approved_score.human_score}점 → {selection.comparison.candidate_score.human_score}점
+              </strong>
+            </>
+          )}
+        </p>
+      )}
       {selection.comparison.approved_base !== selection.comparison.current_approved && <p role="status">{ui("승인 기준이 변경되어 다시 검토해야 합니다.")}</p>}
       <p>{ui("변경 요소 ")}{changedSlots(selection.comparison).join(", ") || ui("없음")}</p>
       <p>{ui("기존 정답 ")}{JSON.stringify(selection.comparison.approved.solvable?.answer ?? selection.comparison.approved.semantic?.answer ?? "")}</p>

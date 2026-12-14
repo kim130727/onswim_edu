@@ -1,8 +1,10 @@
-import { useUi } from "../editorLanguage";
+import { language, useUi } from "../editorLanguage";
 import { useEffect, useState } from "react";
+import { normalizeProblemContent, StudentProblemView, type StudentProblemContent } from "@modu/student-renderer";
 import {
-  attachStudioAsset, commitStudioDraft, loadStudioDraft, loadStudioHistory, rebaseStudioRevision, saveStudioDraft, submitStudioRevision,
-  type StudioChanges, type StudioDraft, type StudioDraftState, type StudioRevision,
+  attachStudioAsset, commitStudioDraft, compareStudioRevision, loadStudioDraft, loadStudioDraftScore, loadStudioHistory,
+  loadStudioPreviews, rebaseStudioRevision, saveStudioDraft, submitStudioRevision,
+  type StudioChanges, type StudioComparison, type StudioDraft, type StudioDraftScoreResponse, type StudioDraftState, type StudioRevision,
 } from "../api/studioApi";
 import { EditorRequestError } from "../api/editorApi";
 
@@ -20,8 +22,15 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
   onCommitted?: () => void;
 }) {
   const ui = useUi();
+  const locale = language.useLocale();
   const [state, setState] = useState<StudioDraftState | null>(null);
+  const [draftScore, setDraftScore] = useState<StudioDraftScoreResponse | null>(null);
   const [history, setHistory] = useState<StudioRevision[]>([]);
+  const [compared, setCompared] = useState<{
+    revision: number;
+    comparison: StudioComparison;
+    previews: { approved: StudentProblemContent; candidate: StudentProblemContent } | null;
+  } | null>(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -30,11 +39,16 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
 
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.all([loadStudioDraft(editorId, controller.signal), loadStudioHistory(editorId, controller.signal)])
-      .then(([draft, revisions]) => {
+    void Promise.all([
+      loadStudioDraft(editorId, controller.signal),
+      loadStudioHistory(editorId, controller.signal),
+      loadStudioDraftScore(editorId, controller.signal).catch(() => null),
+    ])
+      .then(([draft, revisions, score]) => {
         if (controller.signal.aborted) return;
         setState(draft);
         setHistory(revisions.items);
+        setDraftScore(score);
       })
       .catch(reason => {
         if (!controller.signal.aborted) setError(reason instanceof EditorRequestError && reason.status === 404
@@ -64,6 +78,24 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
     {message && <p role="status">{message}</p>}
     {state && <>
       <p>{ui("현재 승인본 ")}{state.approved_revision} · {state.draft ? ui("편집자 초안 있음") : ui("편집자 초안 없음")}</p>
+      {draftScore && (
+        <div className="editor-review-record" aria-label={ui("자동 품질 점수 비교")}>
+          <strong>
+            {ui("자동 품질 점수: ")}
+            {ui("승인본 ")}{draftScore.approved_score.auto_score}점
+            {draftScore.draft_score
+              ? ` → ${ui("초안 ")}${draftScore.draft_score.auto_score}점 (${draftScore.score_delta >= 0 ? "+" : ""}${draftScore.score_delta})`
+              : ""}
+          </strong>
+          {(draftScore.draft_score?.deductions ?? draftScore.approved_score.deductions).length > 0 && (
+            <ul>
+              {(draftScore.draft_score?.deductions ?? draftScore.approved_score.deductions).map((item, idx) => (
+                <li key={`${item.code}-${idx}`}>{item.message} ({item.points}점)</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="editor-review-actions">
         {hosted && !state.draft && <button type="button" className="editor-review-primary" disabled={busy} onClick={() => void run(async () => {
           const draft = await saveStudioDraft(editorId, state, { patches: [] });
@@ -85,6 +117,7 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
           const saved = await saveStudioDraft(editorId, state, changes);
           setState({ ...state, draft: saved });
           onSaved(saved, changes);
+          void loadStudioDraftScore(editorId).then(setDraftScore).catch(() => undefined);
           setMessage(ui("Studio 초안에 저장했습니다. 학생과 검토앱에는 반영되지 않았습니다."));
         })}>{ui("현재 편집을 Studio 초안에 저장")}</button>}
       </div>
@@ -136,20 +169,93 @@ export function StudioRevisionPanel({ editorId, readChanges, editingVersion, ass
         </form>
       </details>}
       {history.map(item => <article key={item.revision} className="editor-review-record">
-        <strong>{ui("리비전 ")}{item.revision} · {hosted && item.status === "committed" ? ui("제출 전") : ui(labels[item.status])}</strong>
+        <strong>
+          {ui("리비전 ")}{item.revision} · {hosted && item.status === "committed" ? ui("제출 전") : ui(labels[item.status])}
+          {item.actor_type === "mcp" ? ` · MCP` : ""}
+        </strong>
+        {(item.auto_score !== null && item.auto_score !== undefined) || (item.human_score !== null && item.human_score !== undefined) ? (
+          <p>
+            {item.auto_score !== null && item.auto_score !== undefined ? `${ui("자동 ")}${item.auto_score}점` : ""}
+            {item.auto_score !== null && item.auto_score !== undefined && item.human_score !== null && item.human_score !== undefined ? " · " : ""}
+            {item.human_score !== null && item.human_score !== undefined ? `${ui("검토 ")}${item.human_score}점` : ""}
+            {item.issue_tags && item.issue_tags.length > 0 ? ` · [${item.issue_tags.join(", ")}]` : ""}
+          </p>
+        ) : null}
         <p>{item.reason}</p>
         {item.rejection_reason && <p>{ui("반려 사유 ")}{item.rejection_reason}</p>}
-        {item.status === "committed" && <button type="button" disabled={busy} onClick={() => void run(async () => {
-          await submitStudioRevision(editorId, item.revision);
-          setHistory(items => items.map(row => row.revision === item.revision ? { ...row, status: "submitted" } : row));
-          setMessage(`리비전 ${item.revision}의 검토를 요청했습니다.`);
-        })}>{hosted ? ui("관리자에게 제출") : ui("검토 요청")}</button>}
-        {item.can_rebase && item.status !== "approved" && item.approved_base !== state.approved_revision && !state.draft
-          && <button type="button" disabled={busy} onClick={() => void run(async () => {
-            const draft = await rebaseStudioRevision(editorId, item.revision, state.approved_revision);
-            setState({ ...state, draft });
-            setMessage(ui("변경을 최신 승인본 기준의 새 초안에 저장했습니다."));
-          })}>{ui("최신 승인본 기준으로 병합")}</button>}
+        <div className="editor-review-actions">
+          <button type="button" disabled={busy} onClick={() => {
+            if (compared?.revision === item.revision) {
+              setCompared(null);
+              return;
+            }
+            void run(async () => {
+              const comparison = await compareStudioRevision(editorId, item.revision);
+              const previews = await loadStudioPreviews(editorId, item.revision, comparison.current_approved).catch(() => null);
+              setCompared({ revision: item.revision, comparison, previews });
+            });
+          }}>{compared?.revision === item.revision ? ui("Before/After 닫기") : ui("Before/After 비교")}</button>
+          {item.status === "committed" && <button type="button" disabled={busy} onClick={() => void run(async () => {
+            await submitStudioRevision(editorId, item.revision);
+            setHistory(items => items.map(row => row.revision === item.revision ? { ...row, status: "submitted" } : row));
+            setMessage(`리비전 ${item.revision}의 검토를 요청했습니다.`);
+          })}>{hosted ? ui("관리자에게 제출") : ui("검토 요청")}</button>}
+          {item.can_rebase && item.status !== "approved" && item.approved_base !== state.approved_revision && !state.draft
+            && <button type="button" disabled={busy} onClick={() => void run(async () => {
+              const draft = await rebaseStudioRevision(editorId, item.revision, state.approved_revision);
+              setState({ ...state, draft });
+              setMessage(ui("변경을 최신 승인본 기준의 새 초안에 저장했습니다."));
+            })}>{ui("최신 승인본 기준으로 병합")}</button>}
+        </div>
+        {compared?.revision === item.revision && (
+          <div className="editor-review-record" aria-label={ui("수정 전후 점수 및 미리보기 비교")}>
+            {compared.comparison.approved_score && compared.comparison.candidate_score && (
+              <p>
+                <strong>
+                  {ui("자동 점수: ")}
+                  {compared.comparison.approved_score.auto_score}점 → {compared.comparison.candidate_score.auto_score}점
+                  {compared.comparison.score_delta ? ` (${compared.comparison.score_delta.auto >= 0 ? "+" : ""}${compared.comparison.score_delta.auto})` : ""}
+                </strong>
+                {compared.comparison.approved_score.human_score !== null && compared.comparison.candidate_score.human_score !== null && (
+                  <>
+                    {" · "}
+                    <strong>
+                      {ui("검토 점수: ")}
+                      {compared.comparison.approved_score.human_score}점 → {compared.comparison.candidate_score.human_score}점
+                      {compared.comparison.score_delta?.human !== null && compared.comparison.score_delta?.human !== undefined
+                        ? ` (${compared.comparison.score_delta.human >= 0 ? "+" : ""}${compared.comparison.score_delta.human})`
+                        : ""}
+                    </strong>
+                  </>
+                )}
+              </p>
+            )}
+            {compared.previews && (
+              <div className="studio-review-previews">
+                <article className="modu-solve-card">
+                  <h4>{ui("수정 전 (승인본)")}</h4>
+                  <StudentProblemView
+                    item={normalizeProblemContent(compared.previews.approved, compared.previews.approved.problem_id ?? "before")}
+                    value=""
+                    enabled={false}
+                    locale={locale}
+                    onChange={() => undefined}
+                  />
+                </article>
+                <article className="modu-solve-card">
+                  <h4>{ui("수정 후 (리비전 ")}{item.revision})</h4>
+                  <StudentProblemView
+                    item={normalizeProblemContent(compared.previews.candidate, compared.previews.candidate.problem_id ?? "after")}
+                    value=""
+                    enabled={false}
+                    locale={locale}
+                    onChange={() => undefined}
+                  />
+                </article>
+              </div>
+            )}
+          </div>
+        )}
       </article>)}
     </>}
     {error && <button type="button" disabled={busy} onClick={() => {

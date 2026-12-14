@@ -603,3 +603,147 @@
 .test-review-approved-banner strong {
   color: #047857;
 }
+
+/* Structured evaluation: issue tags, 4-item rubric, and previous review context */
+.test-review-previous-card {
+  border-left: 4px solid var(--mm-color-primary);
+}
+
+.test-review-previous-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.test-review-previous-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.test-review-previous-note {
+  margin: 0;
+  color: var(--mm-color-text-secondary);
+  white-space: pre-wrap;
+}
+
+.test-review-structured-eval {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: var(--mm-p-radius-sm);
+  background: var(--mm-color-bg-subtle);
+}
+
+.test-review-eval-block {
+  display: grid;
+  gap: 8px;
+}
+
+.test-review-eval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.test-review-eval-head small {
+  color: var(--mm-color-text-secondary);
+}
+
+.test-review-score-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+}
+
+.test-review-tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.test-review-tag-chip {
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--mm-color-border-strong);
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.test-review-tag-chip.is-selected {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+}
+
+.test-review-tag-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--mm-color-bg-surface);
+  border: 1px solid var(--mm-color-border-subtle);
+  color: var(--mm-color-text-secondary);
+}
+
+.test-review-rubric-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.test-review-rubric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.test-review-rubric-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--mm-color-text-primary);
+}
+
+.test-review-rubric-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.test-review-rubric-btn {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: var(--mm-p-radius-sm);
+  border: 1px solid var(--mm-color-border-strong);
+  background: var(--mm-color-bg-surface);
+  color: var(--mm-color-text-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.test-review-rubric-btn.is-selected {
+  border-color: var(--mm-color-primary);
+  background: var(--mm-color-primary);
+  color: #ffffff;
+}
