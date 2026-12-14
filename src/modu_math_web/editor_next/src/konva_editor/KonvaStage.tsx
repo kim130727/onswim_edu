@@ -495,25 +495,54 @@ export function KonvaStage({
     const bottom = Math.max(height, bounds.y + bounds.height);
     return { width, height, crop: toSquareCrop({ x, y, width: right - x, height: bottom - y }), fit: false };
   };
+  const hasVisibleShapes = renderedShapes.some(shape => shape.visible !== false);
   const initialFrame = () => {
     const page = pageFrame();
-    // Older worksheets include large margins for prompts and panel choices.
-    // Fit only sparse, populated pages. Leave blank canvases at full size.
-    if (renderedShapes.some(shape => shape.visible !== false) && fittedCrop.width < page.crop.width * 0.6) {
-      return { width, height, crop: fittedCrop, fit: true };
+    if (hasVisibleShapes) {
+      return {
+        width,
+        height,
+        crop: fittedCrop,
+        fit: true,
+        populated: true,
+        fromPresentation: Boolean(canvasPresentation?.viewport),
+      };
     }
-    return page;
+    return { ...page, populated: false, fromPresentation: false };
   };
+  const userToggledFitRef = useRef(false);
   const [editFrame, setEditFrame] = useState(initialFrame);
-  if (editFrame.width !== width || editFrame.height !== height) setEditFrame(initialFrame());
+  if (
+    editFrame.width !== width
+    || editFrame.height !== height
+    || (!userToggledFitRef.current && !editFrame.populated && hasVisibleShapes)
+    || (!userToggledFitRef.current && editFrame.fit && Boolean(canvasPresentation?.viewport) && !editFrame.fromPresentation)
+  ) {
+    setEditFrame(initialFrame());
+  }
   const [fitReview, setFitReview] = useState(true);
   const fitContent = answerReviewMode ? fitReview : editFrame.fit;
   const crop = answerReviewMode
     ? fitReview ? fittedCrop : toSquareCrop({ x: 0, y: 0, width, height })
     : editFrame.crop;
   const fitView = (toContent: boolean) => {
-    if (answerReviewMode) setFitReview(toContent);
-    else setEditFrame(toContent ? { width, height, crop: fittedCrop, fit: true } : pageFrame());
+    if (answerReviewMode) {
+      setFitReview(toContent);
+    } else {
+      userToggledFitRef.current = true;
+      setEditFrame(
+        toContent
+          ? {
+              width,
+              height,
+              crop: fittedCrop,
+              fit: true,
+              populated: hasVisibleShapes,
+              fromPresentation: Boolean(canvasPresentation?.viewport),
+            }
+          : { ...pageFrame(), populated: hasVisibleShapes, fromPresentation: false },
+      );
+    }
     setZoom(null);
     setPanOffset({ x: 0, y: 0 });
   };
