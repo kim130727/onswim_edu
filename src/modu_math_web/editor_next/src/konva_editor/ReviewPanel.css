@@ -3,6 +3,8 @@
 .editor-review-panel :where(form, article, details[open]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .editor-review-panel label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .editor-review-panel :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select), .editor-review-filter { box-sizing: border-box; min-width: 0; width: 100%; max-width: 100%; font: inherit; color: inherit; background: var(--mm-color-bg-surface); border: 1px solid var(--mm-color-border-strong); border-radius: 8px; padding: 8px 10px; }
+.editor-review-panel .mm-language-select { justify-self: start; width: auto; max-width: 220px; }
+.editor-review-panel .mm-language-select select { width: 180px; max-width: 100%; }
 .editor-review-panel textarea { resize: vertical; }
 .editor-review-panel summary { cursor: pointer; }
 .editor-review-actions, .editor-review-record header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

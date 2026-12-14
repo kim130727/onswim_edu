@@ -64,21 +64,23 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
             version = db.execute("SELECT version FROM schema_version").fetchone()
             if not version or version["version"] not in (2, 3):
                 raise ValueError("Unsupported Studio PostgreSQL schema version.")
-            if version["version"] == 2 and not initialize:
-                raise ValueError("Studio PostgreSQL schema needs explicit upgrade to v3.")
+            current_version = version["version"]
+        self._has_scores_table = current_version >= 3
+        if current_version == 2:
+            try:
+                self._upgrade_v2_to_v3()
+                self._has_scores_table = True
+            except psycopg.Error:
+                self._has_scores_table = False
 
     def _open(self):
         return psycopg.connect(
             self._conninfo, **self._connection_options, row_factory=dict_row, connect_timeout=5,
         )
 
-    def _initialize(self):
+    def _upgrade_v2_to_v3(self):
         with self._open() as db:
             db.execute("SELECT pg_advisory_xact_lock(%s, 0)", (_REVISIONS_LOCK,))
-            marker = db.execute("SELECT to_regclass('onswim_studio.schema_version') AS marker").fetchone()
-            if not marker["marker"]:
-                db.execute(self._schema("schema_studio_pg.sql"))
-                return
             db.execute("SET LOCAL search_path TO onswim_studio, pg_catalog")
             row = db.execute("SELECT version FROM schema_version").fetchone()
             if row and row["version"] == 2:
@@ -99,6 +101,15 @@ class PostgresStudioRevisionStore(StudioRevisionStore):
                     ALTER TABLE schema_version ADD CONSTRAINT schema_version_version_check CHECK (version = 3);
                     UPDATE schema_version SET version = 3;
                 """)
+
+    def _initialize(self):
+        with self._open() as db:
+            db.execute("SELECT pg_advisory_xact_lock(%s, 0)", (_REVISIONS_LOCK,))
+            marker = db.execute("SELECT to_regclass('onswim_studio.schema_version') AS marker").fetchone()
+            if not marker["marker"]:
+                db.execute(self._schema("schema_studio_pg.sql"))
+                return
+        self._upgrade_v2_to_v3()
 
     @contextmanager
     def _connection(self, *, write=False, problem_keys=(), global_write=False):

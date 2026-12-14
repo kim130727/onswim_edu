@@ -68,8 +68,10 @@ class StudioRevisionStore:
                 db.executescript(
                     f"BEGIN IMMEDIATE;\n{self._schema('schema_studio_v3.sql')}\nPRAGMA user_version=3; COMMIT;"
                 )
-        elif version != 3:
+            version = 3
+        elif version not in (2, 3):
             raise ValueError("Studio database schema needs explicit initialization or upgrade")
+        self._has_scores_table = version >= 3
 
     @staticmethod
     def _schema(name):
@@ -255,22 +257,36 @@ class StudioRevisionStore:
 
     def revision_history(self, editor_id, *, author, reviewer=False, offset=0, limit=25):
         with self._connection() as db:
-            rows = [dict(row) for row in db.execute(
-                f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
-                           r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
-                           x.reason AS rejection_reason,
-                           sc.auto_score, sc.human_score, sc.issue_tags, sc.actor_type
-                    FROM studio_revisions r {_REVIEW_JOINS}
-                    LEFT JOIN studio_revision_scores sc ON sc.revision_id=r.id
-                    WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
-                                              OR (? AND s.revision_id IS NOT NULL))
-                    ORDER BY r.id DESC LIMIT ? OFFSET ?""",
-                (editor_id, author, reviewer, limit, offset),
-            )]
+            if getattr(self, "_has_scores_table", True):
+                rows = [dict(row) for row in db.execute(
+                    f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
+                               r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
+                               x.reason AS rejection_reason,
+                               sc.auto_score, sc.human_score, sc.issue_tags, sc.actor_type
+                        FROM studio_revisions r {_REVIEW_JOINS}
+                        LEFT JOIN studio_revision_scores sc ON sc.revision_id=r.id
+                        WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
+                                                  OR (? AND s.revision_id IS NOT NULL))
+                        ORDER BY r.id DESC LIMIT ? OFFSET ?""",
+                    (editor_id, author, reviewer, limit, offset),
+                )]
+            else:
+                rows = [dict(row) for row in db.execute(
+                    f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
+                               r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
+                               x.reason AS rejection_reason
+                        FROM studio_revisions r {_REVIEW_JOINS}
+                        WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
+                                                  OR (? AND s.revision_id IS NOT NULL))
+                        ORDER BY r.id DESC LIMIT ? OFFSET ?""",
+                    (editor_id, author, reviewer, limit, offset),
+                )]
             for row in rows:
                 raw_tags = row.get("issue_tags")
                 row["issue_tags"] = json.loads(raw_tags) if isinstance(raw_tags, str) else (raw_tags or [])
                 row["actor_type"] = row.get("actor_type") or "human"
+                row.setdefault("auto_score", None)
+                row.setdefault("human_score", None)
             return rows
 
     def record_revision_score(
@@ -285,6 +301,8 @@ class StudioRevisionStore:
         actor_type="human",
         review_ref_id=None,
     ):
+        if not getattr(self, "_has_scores_table", True):
+            return None
         if actor_type not in VALID_ACTOR_TYPES:
             raise ValueError(f"Unsupported actor_type: {actor_type}")
         rubric = normalize_rubric(human_rubric)
@@ -346,6 +364,8 @@ class StudioRevisionStore:
         return data
 
     def get_revision_score(self, revision_id):
+        if not getattr(self, "_has_scores_table", True):
+            return None
         with self._connection() as db:
             row = db.execute(
                 "SELECT * FROM studio_revision_scores WHERE revision_id=?", (revision_id,)
@@ -354,6 +374,8 @@ class StudioRevisionStore:
 
     def find_improvement_examples(self, *, issue_tag=None, min_delta=10, limit=10):
         """Find Before (low score) -> After (high score) revision pairs for MCP learning/benchmarking."""
+        if not getattr(self, "_has_scores_table", True):
+            return []
         limit = max(1, min(int(limit), 50))
         min_delta = int(min_delta)
         if issue_tag:
