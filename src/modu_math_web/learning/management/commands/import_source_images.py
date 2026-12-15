@@ -18,12 +18,16 @@ from modu_math_web.problem_bank.source_images import (
 )
 
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
-_GRADE_RE = re.compile(r"(초등|중등|고등|초|중|고)?\s*[1-6]\s*학년|G[1-9]|M[1-3]|H[1-3]", re.IGNORECASE)
+_GRADE_RE = re.compile(r"(초등학교|중학교|고등학교|초등|중등|고등|초|중|고)?\s*[1-6]\s*학년|G[1-9]|M[1-3]|H[1-3]", re.IGNORECASE)
 _SEMESTER_RE = re.compile(r"[12]\s*학기|S[12]", re.IGNORECASE)
+_UNIT_RE = re.compile(r"(\d+\s*단원[^/\\]*)$")
 
 
 def infer_metadata_from_path(root: Path, file_path: Path) -> dict[str, str]:
     rel_parts = list(file_path.relative_to(root).parts[:-1])
+    if not rel_parts:
+        # When importing a single unit/grade directory directly, inspect up to 2 parent folders too.
+        rel_parts = [p for p in [root.parent.name, root.name] if p]
     title = file_path.stem
     subject = ""
     grade = ""
@@ -35,20 +39,31 @@ def infer_metadata_from_path(root: Path, file_path: Path) -> dict[str, str]:
         cleaned = part.strip()
         if not cleaned:
             continue
-        if not grade and _GRADE_RE.search(cleaned):
-            grade = cleaned
-        elif not semester and _SEMESTER_RE.search(cleaned):
-            semester = cleaned
-        else:
+        grade_match = _GRADE_RE.search(cleaned)
+        sem_match = _SEMESTER_RE.search(cleaned)
+        unit_match = _UNIT_RE.search(cleaned)
+
+        matched_any = False
+        if not grade and grade_match:
+            grade = grade_match.group(0).strip()
+            matched_any = True
+        if not semester and sem_match:
+            semester = sem_match.group(0).strip()
+            matched_any = True
+        if not unit and unit_match:
+            unit = unit_match.group(1).strip()
+            matched_any = True
+        if not matched_any:
             remaining.append(cleaned)
 
     if len(remaining) >= 2:
         subject = remaining[0]
-        unit = remaining[-1]
+        if not unit:
+            unit = remaining[-1]
     elif len(remaining) == 1:
-        if grade or semester:
+        if not unit and (grade or semester):
             unit = remaining[0]
-        else:
+        elif not subject:
             subject = remaining[0]
 
     return {
