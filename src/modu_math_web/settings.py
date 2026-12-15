@@ -181,6 +181,7 @@ PROBLEMS_ROOT = Path(
     os.environ.get("MODU_PROBLEMS_ROOT", BASE_DIR / "examples" / "problems")
 )
 PROBLEM_BANK_WEB_EDITOR = _env_bool("MODU_PROBLEM_BANK_WEB_EDITOR")
+EDITOR_DEFAULT_V2 = _env_bool("MODU_EDITOR_DEFAULT_V2", default=False)
 STUDIO_HOSTED_WORKFLOW = PROBLEM_BANK_WEB_EDITOR and not DEBUG and _env_bool(
     "MODU_STUDIO_HOSTED_WORKFLOW",
     default=os.environ.get("RENDER_EXTERNAL_HOSTNAME") == "onswim-edu.onrender.com",

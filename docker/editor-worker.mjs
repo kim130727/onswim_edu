@@ -2,7 +2,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") {
-      return Response.redirect(new URL("/editor-konva/", url), 302);
+      const defaultPath = env.EDITOR_DEFAULT_V2 === "true" ? "/editor-v2/" : "/editor-konva/";
+      return Response.redirect(new URL(defaultPath, url), 302);
     }
 
     const origin = new URL(env.EDITOR_ORIGIN_URL);

@@ -11,7 +11,7 @@ from modu_math_web.editor_next import views as editor_next_views
 def root_redirect(request):
     if not settings.DEBUG:
         return redirect("/student/")
-    return redirect("/editor-konva/")
+    return redirect("/editor-v2/" if settings.EDITOR_DEFAULT_V2 else "/editor-konva/")
 
 
 urlpatterns = [
