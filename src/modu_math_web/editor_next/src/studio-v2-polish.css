@@ -1159,3 +1159,38 @@
     border-radius: var(--sv-radius-card);
   }
 }
+
+/* Problem prompt delete action */
+.konva-editor .presentation-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.konva-editor .presentation-prompt-row > .presentation-prompt-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.konva-editor .presentation-prompt-delete-btn {
+  flex: 0 0 auto;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-radius-control);
+  background: var(--sv-surface);
+  color: var(--sv-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.konva-editor .presentation-prompt-delete-btn:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  color: #b91c1c;
+}

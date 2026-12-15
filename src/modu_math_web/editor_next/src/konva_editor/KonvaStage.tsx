@@ -203,6 +203,7 @@ interface KonvaStageProps {
   onDuplicateShapes?: () => void;
   onToggleLockShapes?: () => void;
   onDeleteShapes?: () => void;
+  onDeleteShapeById?: (shapeId: string) => void;
   onSnapTelemetry?: (info: { badge?: string; guides: number; markers: number }) => void;
   onTutorOverlaySelect?: (overlayIndex: number | null) => void;
   onTutorOverlayChange?: (overlayIndex: number, patch: Partial<TutorRendererOverlay>) => void;
@@ -262,6 +263,7 @@ export function KonvaStage({
   onDuplicateShapes,
   onToggleLockShapes,
   onDeleteShapes,
+  onDeleteShapeById,
   onSnapTelemetry,
   onTutorOverlaySelect,
   onTutorOverlayChange,
@@ -1329,32 +1331,62 @@ export function KonvaStage({
                 setEditingPromptId(null);
               };
               return (
-                <div className="presentation-prompt-item is-editing" key={shape.id}>
-                  <span className="presentation-role-badge">{roleLabel}</span>
-                  <div className="presentation-prompt-rich-wrap">
-                    <RichMathTextEditor
-                      value={editingPromptText}
-                      onChange={setEditingPromptText}
-                      singleLine
-                      autoFocus
-                      placeholder={`${roleLabel}을 입력하세요`}
-                      onCommit={commit}
-                      onCancel={() => setEditingPromptId(null)}
-                    />
+                <div className="presentation-prompt-row" key={shape.id}>
+                  <div className="presentation-prompt-item is-editing">
+                    <span className="presentation-role-badge">{roleLabel}</span>
+                    <div className="presentation-prompt-rich-wrap">
+                      <RichMathTextEditor
+                        value={editingPromptText}
+                        onChange={setEditingPromptText}
+                        singleLine
+                        autoFocus
+                        placeholder={`${roleLabel}을 입력하세요`}
+                        onCommit={commit}
+                        onCancel={() => setEditingPromptId(null)}
+                      />
+                    </div>
                   </div>
+                  {onDeleteShapeById ? (
+                    <button
+                      type="button"
+                      className="presentation-prompt-delete-btn"
+                      title={ui("문제 지문 삭제")}
+                      aria-label={ui("문제 지문 삭제")}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setEditingPromptId(null);
+                        onDeleteShapeById(shape.id);
+                      }}
+                    >
+                      {ui("삭제")}
+                    </button>
+                  ) : null}
                 </div>
               );
             }
             return (
-              <button type="button" className="presentation-prompt-item" key={shape.id}
-                onClick={() => {
-                  onEditPresentationShape?.(shape.id);
-                  setEditingPromptId(shape.id);
-                  setEditingPromptText(shape.text);
-                }}>
-                <span className="presentation-role-badge">{roleLabel}</span>
-                <span>{shape.type === "text" ? <InlineMathText text={shape.text} /> : ""}</span>
-              </button>
+              <div className="presentation-prompt-row" key={shape.id}>
+                <button type="button" className="presentation-prompt-item"
+                  onClick={() => {
+                    onEditPresentationShape?.(shape.id);
+                    setEditingPromptId(shape.id);
+                    setEditingPromptText(shape.text);
+                  }}>
+                  <span className="presentation-role-badge">{roleLabel}</span>
+                  <span>{shape.type === "text" ? <InlineMathText text={shape.text} /> : ""}</span>
+                </button>
+                {onDeleteShapeById ? (
+                  <button
+                    type="button"
+                    className="presentation-prompt-delete-btn"
+                    title={ui("문제 지문 삭제")}
+                    aria-label={ui("문제 지문 삭제")}
+                    onClick={() => onDeleteShapeById(shape.id)}
+                  >
+                    {ui("삭제")}
+                  </button>
+                ) : null}
+              </div>
             );
           }) : null}
       </div> : null}
@@ -2049,10 +2081,23 @@ export function KonvaStage({
         <div className="konva-answer-prompt-preview" role="region" aria-label="정답 선택 영역">
           <strong>정답 선택 영역</strong>
           {answerPromptShapes.map((shape) => (
-            <button type="button" className="presentation-prompt-item" key={shape.id}
-              onClick={() => onEditPresentationShape?.(shape.id)}>
-              {shape.type === "text" ? shape.text : ""}
-            </button>
+            <div className="presentation-prompt-row" key={shape.id}>
+              <button type="button" className="presentation-prompt-item"
+                onClick={() => onEditPresentationShape?.(shape.id)}>
+                {shape.type === "text" ? shape.text : ""}
+              </button>
+              {onDeleteShapeById ? (
+                <button
+                  type="button"
+                  className="presentation-prompt-delete-btn"
+                  title={ui("정답 안내 지문 삭제")}
+                  aria-label={ui("정답 안내 지문 삭제")}
+                  onClick={() => onDeleteShapeById(shape.id)}
+                >
+                  {ui("삭제")}
+                </button>
+              ) : null}
+            </div>
           ))}
           <div className="answer-review-choices">
             {answerChoices.map((choice) => (

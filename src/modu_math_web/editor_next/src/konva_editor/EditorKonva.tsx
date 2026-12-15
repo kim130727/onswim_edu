@@ -1349,18 +1349,26 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     [addShape, document.shapes, fitInsertBox, nextId],
   );
 
-  const deleteSelected = useCallback(() => {
-    if (!selectedShapeIds.length) return;
-    const selected = new Set(selectedShapeIds);
+  const deleteShapesByIds = useCallback((ids: string[]) => {
+    if (!ids.length) return;
+    const toRemove = new Set(ids);
     setSaveStatus("unsaved");
     setDocument((current) => {
-      const nextShapes = current.shapes.filter((shape) => !selected.has(shape.id));
+      const nextShapes = current.shapes.filter((shape) => !toRemove.has(shape.id));
       const validIds = new Set(nextShapes.map((s) => s.id));
       setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, validIds));
       return { ...current, shapes: nextShapes };
     });
-    setSelectedShapeIds([]);
-  }, [selectedShapeIds]);
+    setSelectedShapeIds((prev) => prev.filter((id) => !toRemove.has(id)));
+  }, []);
+
+  const deleteSelected = useCallback(() => {
+    deleteShapesByIds(selectedShapeIds);
+  }, [deleteShapesByIds, selectedShapeIds]);
+
+  const deleteShapeById = useCallback((shapeId: string) => {
+    deleteShapesByIds([shapeId]);
+  }, [deleteShapesByIds]);
 
   const handleAlignShapes = useCallback(
     (mode: AlignMode) => {
@@ -3160,6 +3168,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onDuplicateShapes={duplicateSelected}
             onToggleLockShapes={handleToggleLockSelected}
             onDeleteShapes={deleteSelected}
+            onDeleteShapeById={deleteShapeById}
             onTutorOverlaySelect={selectTutorOverlay}
             onTutorOverlayChange={changeActiveTutorOverlay}
             onTutorOverlayMove={moveActiveTutorOverlay}
