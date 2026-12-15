@@ -525,6 +525,7 @@ from .platform_models import (  # noqa: E402,F401
     StudioReleaseRecord,
     StudioScopeAssignment,
     StudioSettings,
+    StudioSourceProblem,
     StudioTranslationLink,
 )
 

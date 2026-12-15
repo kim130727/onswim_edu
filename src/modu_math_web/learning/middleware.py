@@ -194,8 +194,14 @@ class EditorAccessMiddleware:
                         ),
                         "artifacts": {},
                     }, status=503)
-        if request.path.startswith(
-            ("/api/editor/", "/api/v1/problems/", "/api/v1/student/")
+        if (
+            request.path.startswith(
+                ("/api/editor/", "/api/v1/problems/", "/api/v1/student/")
+            )
+            and not (
+                request.path.startswith("/api/editor/studio/sources/blobs/")
+                and "immutable" in response.get("Cache-Control", "")
+            )
         ):
             response["Cache-Control"] = "private, no-store"
         return response

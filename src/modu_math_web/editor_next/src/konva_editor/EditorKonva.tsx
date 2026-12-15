@@ -55,6 +55,9 @@ import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
 import { buildLocalStudentPreviewContent } from "./localStudentPreview";
+import { claimStudioSource, linkStudioSource, type StudioSourceItem } from "../api/sourceApi";
+import { StudioSourceExplorer } from "./StudioSourceExplorer";
+import { SourceImageComparePanel } from "./SourceImageComparePanel";
 import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
 import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/reviewApi";
@@ -193,6 +196,11 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
   const [previewSyncVersion, setPreviewSyncVersion] = useState(0);
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
+  const [activeSourceProblem, setActiveSourceProblem] = useState<StudioSourceItem | null>(null);
+  const [showSourceComparePanel, setShowSourceComparePanel] = useState(true);
+  const [sourceActionBusy, setSourceActionBusy] = useState(false);
+  const [sourceActionError, setSourceActionError] = useState("");
+  const [sourceExplorerVersion, setSourceExplorerVersion] = useState(0);
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [studioHubOpen, setStudioHubOpen] = useState(false);
   const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
@@ -2849,6 +2857,26 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           language={activeProblemLanguage}
           onOpenProblem={openProblem}
           studioCatalog={studioPreview && !hostedStudio && studioCapabilities && <StudioCatalogPanel onOpen={openProblem} />}
+          sourceExplorer={
+            <StudioSourceExplorer
+              selectedSourceId={activeSourceProblem?.id ?? null}
+              language={activeProblemLanguage}
+              isAdmin={canManageReviews || Boolean(studioCapabilities?.can_decide)}
+              refreshVersion={sourceExplorerVersion}
+              onSelectSource={(source) => {
+                setActiveSourceProblem(source);
+                setShowSourceComparePanel(true);
+                setSourceActionError("");
+                setReviewAdminOpen(false);
+                setStudentPreviewOpen(false);
+                selectStudioWorkspace("editor");
+                setCompactPanel(panel => panel === "explorer" ? null : panel);
+                if (source.editor_id) {
+                  void openProblem(source.editor_id);
+                }
+              }}
+            />
+          }
           onPrefetchProblem={prefetchProblem}
           onLanguageChange={setActiveProblemLanguage}
           reviewVersion={reviewSummaryVersion}
@@ -2924,6 +2952,73 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               onClose={() => setStudentPreviewOpen(false)}
             />
           ) : (
+          <div className="editor-source-workspace" style={{ position: "relative" }}>
+            {activeSourceProblem && showSourceComparePanel && (
+              <SourceImageComparePanel
+                source={activeSourceProblem}
+                currentEditorId={selectedProblemId}
+                canLinkCurrent={selectedProblemId !== initialProblem.id}
+                busy={sourceActionBusy}
+                error={sourceActionError}
+                onHide={() => setShowSourceComparePanel(false)}
+                onOpenLinkedProblem={(editorId) => void openProblem(editorId)}
+                onLinkCurrentProblem={(source) => {
+                  if (sourceActionBusy || selectedProblemId === initialProblem.id) return;
+                  setSourceActionBusy(true);
+                  setSourceActionError("");
+                  void linkStudioSource(source.id, selectedProblemId)
+                    .then((updated) => {
+                      setActiveSourceProblem(updated);
+                      setSourceExplorerVersion((v) => v + 1);
+                      setMessage(`원본 이미지 #${source.id}를 ${selectedProblemId}에 연결했습니다.`);
+                    })
+                    .catch((err) => setSourceActionError(String(err)))
+                    .finally(() => setSourceActionBusy(false));
+                }}
+                onStartManualAuthoring={(source) => {
+                  if (sourceActionBusy) return;
+                  setSourceActionBusy(true);
+                  setSourceActionError("");
+                  void (async () => {
+                    try {
+                      await claimStudioSource(source.id, "in_progress");
+                      const safeStem = (source.title || `source_${source.id}`)
+                        .replace(/[^a-zA-Z0-9가-힣_-]+/g, "_")
+                        .replace(/^_+|_+$/g, "") || `source_${source.id}`;
+                      const lang = source.language === "uk" ? "uk" : "ko";
+                      const problemId = `${lang}/drafts/${safeStem}_s${source.id}.dsl.py`;
+                      const detail = await createProblem(problemId, source.title || safeStem);
+                      const linked = await linkStudioSource(source.id, detail.problem_id);
+                      setActiveSourceProblem(linked);
+                      setSourceExplorerVersion((v) => v + 1);
+                      setProblemListVersion((v) => v + 1);
+                      setProblem(problemDetailToCanonicalProblem(detail), `원본 이미지에서 새 문항 ${detail.problem_id}을 생성했습니다.`, {
+                        semantic: detail.semantic,
+                        solvable: detail.solvable,
+                        layout: detail.layout,
+                        renderer: detail.renderer,
+                        canvas_presentation: detail.canvas_presentation,
+                      });
+                      setBankRevision(detail.bank_revision ?? null);
+                      setBankRevisions(detail.bank_revisions ?? []);
+                    } catch (err) {
+                      setSourceActionError(String(err));
+                    } finally {
+                      setSourceActionBusy(false);
+                    }
+                  })();
+                }}
+              />
+            )}
+            {activeSourceProblem && !showSourceComparePanel && (
+              <button
+                type="button"
+                className="source-compare-reopen-btn"
+                onClick={() => setShowSourceComparePanel(true)}
+              >
+                {ui("원본 보기")}
+              </button>
+            )}
           <KonvaStage
             key={selectedProblemId}
             width={document.canvas.width}
@@ -3033,6 +3128,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             onTutorOverlayChange={changeActiveTutorOverlay}
             onTutorOverlayMove={moveActiveTutorOverlay}
           />
+          </div>
           )}
         </div>
       </div>

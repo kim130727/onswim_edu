@@ -20,6 +20,7 @@ interface ProblemListProps {
   onReviewsLoaded?: (items: Record<string, ReviewSummary> | undefined) => void;
   onOpenProblemReview?: (problemId: string) => void;
   studioCatalog?: ReactNode;
+  sourceExplorer?: ReactNode;
 }
 
 interface ProblemTreeNode {
@@ -42,8 +43,9 @@ const reviewFilters = [
 ] as const satisfies readonly { key: ReviewFilter; label: string; dot?: string }[];
 
 export function ProblemList({ selectedProblemId, language, onOpenProblem, onPrefetchProblem, onLanguageChange,
-  reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview, studioCatalog }: ProblemListProps) {
+  reviewVersion, reviewSummaries, onReviewAdmin, onReviewsLoaded, onOpenProblemReview, studioCatalog, sourceExplorer }: ProblemListProps) {
   const ui = useUi();
+  const [explorerMode, setExplorerMode] = useState<"files" | "sources">("files");
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -187,6 +189,32 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   return (
     <aside className="problem-list-panel">
       <div className="panel-title">{ui("문제 탐색")}</div>
+      {sourceExplorer && (
+        <div className="problem-explorer-mode-tabs" role="tablist" aria-label={ui("탐색기 보기 전환")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={explorerMode === "files"}
+            className={`problem-explorer-mode-tab${explorerMode === "files" ? " is-active" : ""}`}
+            onClick={() => setExplorerMode("files")}
+          >
+            {ui("문항 파일")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={explorerMode === "sources"}
+            className={`problem-explorer-mode-tab${explorerMode === "sources" ? " is-active" : ""}`}
+            onClick={() => setExplorerMode("sources")}
+          >
+            {ui("원본 이미지")}
+          </button>
+        </div>
+      )}
+      {sourceExplorer && explorerMode === "sources" ? (
+        sourceExplorer
+      ) : (
+      <>
       {studioCatalog}
       <div className="problem-language-block">
       <div className="problem-language-toggle" role="tablist" aria-label={locale === "ko" ? "문항 언어" : "Мова завдань"}>
@@ -262,6 +290,8 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           <div className="problem-empty">{ui("검색 결과가 없습니다.")}</div>
         )}
       </div>
+      </>
+      )}
     </aside>
   );
 }
