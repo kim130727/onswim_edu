@@ -167,7 +167,7 @@ export function PropertyPanel({
                   label={ui("현재 비율")}
                   value={`${Math.round(canvas.width)} × ${Math.round(canvas.height)}`}
                 />
-                <div className="konva-field-wide" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                <div className="konva-field-wide konva-canvas-presets">
                   {CANVAS_PRESETS.map((preset) => (
                     <button
                       key={preset.label}

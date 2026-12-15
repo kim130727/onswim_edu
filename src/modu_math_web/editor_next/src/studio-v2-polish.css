@@ -1,0 +1,577 @@
+/*
+ * OnSwim Studio Unified UI Polish for V1 (/editor-konva/)
+ * Brings V2's crisp button language, uniform radius scale, compact spacing,
+ * and aligned grid geometry to all V1 panels without changing any behavior.
+ */
+
+:root {
+  --sv-radius-control: 6px;
+  --sv-radius-card: 8px;
+  --sv-radius-modal: 10px;
+  --sv-border: #d6dfd8;
+  --sv-border-hover: #aebfb2;
+  --sv-surface: #ffffff;
+  --sv-surface-subtle: #f4f7f5;
+  --sv-surface-canvas: #edf1ee;
+  --sv-text: #1c241e;
+  --sv-text-muted: #59675c;
+  --sv-primary: var(--mm-color-primary, #2b6b4f);
+  --sv-primary-hover: #22563f;
+  --sv-primary-soft: #e6f2ec;
+  --sv-primary-border: #2b6b4f;
+  --sv-control-h: 32px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1. Topbar & Global Buttons (V2 Crisp Rounded Style)                        */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .editor-toolbox {
+  --editor-header-control-height: 32px;
+  background: var(--sv-surface);
+  border-bottom: 1px solid var(--sv-border);
+}
+
+.konva-editor .editor-toolbox > .editor-workspace-header {
+  gap: 4px;
+  padding: 4px 12px;
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header .editor-save-indicator {
+  min-height: 28px;
+}
+
+@media (min-width: 1200px) {
+  .konva-editor .editor-toolbox > .editor-workspace-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 5px 12px;
+  }
+
+  .konva-editor .editor-toolbox .editor-header-context,
+  .konva-editor .editor-toolbox .editor-header-commands {
+    flex-wrap: nowrap;
+  }
+
+  .konva-editor .editor-toolbox .editor-insert-row {
+    padding: 4px 12px;
+    gap: 6px;
+  }
+}
+
+.konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row) :is(button, .editor-teacher-link, select, .editor-header-settings > summary) {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.konva-editor .editor-toolbox :is(.studio-workspace-nav, .answer-review-toggle) {
+  padding: 2px;
+  gap: 2px;
+  background: var(--sv-surface-subtle);
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-radius-card);
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header :is(.studio-workspace-nav, .answer-review-toggle) > button {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: var(--sv-radius-control);
+  border-color: transparent;
+  background: transparent;
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header :is(button, .editor-teacher-link, .editor-header-settings > summary):hover:not(:disabled) {
+  background: var(--sv-surface-subtle);
+  border-color: var(--sv-border-hover);
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header :is(button.active, button[aria-pressed="true"], .studio-workspace-nav > button[aria-pressed="true"], .answer-review-toggle > button.active) {
+  background: var(--sv-primary-soft);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header button.primary,
+.konva-editor .editor-toolbox .editor-workspace-header button.save-button {
+  background: var(--sv-primary);
+  border-color: var(--sv-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header button.primary:hover:not(:disabled),
+.konva-editor .editor-toolbox .editor-workspace-header button.save-button:hover:not(:disabled) {
+  background: var(--sv-primary-hover);
+  border-color: var(--sv-primary-hover);
+}
+
+.konva-editor .editor-toolbox .editor-header-history button {
+  min-width: 34px;
+  padding: 0 8px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. Problem List & Status Filter Chips (Uniform 2-Col Grid, 6px Radius)     */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .problem-list-panel {
+  background: var(--sv-surface);
+  border-right: 1px solid var(--sv-border);
+}
+
+.konva-editor .problem-list-panel .panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sv-text);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--sv-border);
+}
+
+.konva-editor .problem-list-panel .problem-explorer-mode-tabs,
+.konva-editor .problem-list-panel .problem-language-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  background: var(--sv-surface-subtle);
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-radius-card);
+}
+
+.konva-editor .problem-list-panel :is(.problem-explorer-mode-tabs, .problem-language-toggle) button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sv-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.konva-editor .problem-list-panel :is(.problem-explorer-mode-tabs, .problem-language-toggle) button[aria-selected="true"],
+.konva-editor .problem-list-panel :is(.problem-explorer-mode-tabs, .problem-language-toggle) button.active {
+  background: var(--sv-surface);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+  box-shadow: none;
+}
+
+.konva-editor .problem-list-panel .problem-search-input {
+  height: var(--sv-control-h);
+  min-height: var(--sv-control-h);
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.konva-editor .problem-list-panel .problem-search-input:focus {
+  outline: none;
+  border-color: var(--sv-primary-border);
+}
+
+/* Fix uneven bloated 999px status pills -> crisp uniform 2-column grid */
+.konva-editor .review-filter-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.konva-editor .review-filter-chips button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.konva-editor .review-filter-chips button:hover {
+  background: var(--sv-surface-subtle);
+  border-color: var(--sv-border-hover);
+}
+
+.konva-editor .review-filter-chips button[aria-pressed="true"],
+.konva-editor .review-filter-chips button.active {
+  background: var(--sv-primary-soft);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+  font-weight: 600;
+}
+
+.konva-editor .review-filter-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sv-text-muted);
+  margin-left: auto;
+}
+
+.konva-editor .review-filter-chips button[aria-pressed="true"] .review-filter-count,
+.konva-editor .review-filter-chips button.active .review-filter-count {
+  color: var(--sv-primary);
+}
+
+.konva-editor .problem-folder-row,
+.konva-editor .problem-file-row {
+  border-radius: var(--sv-radius-control);
+  min-height: 30px;
+  font-size: 12.5px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. Side Panel Tabs (Clean V2 Segmented Tabs)                               */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .konva-side-panel {
+  background: var(--sv-surface);
+  border-left: 1px solid var(--sv-border);
+}
+
+.konva-editor .konva-side-panel .konva-side-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--sv-surface-subtle);
+  border-bottom: 1px solid var(--sv-border);
+}
+
+.konva-editor .konva-side-tabs .konva-side-tab {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.konva-editor .konva-side-tabs .konva-side-tab:hover {
+  border-color: var(--sv-border-hover);
+  color: var(--sv-text);
+}
+
+.konva-editor .konva-side-tabs .konva-side-tab[aria-selected="true"] {
+  background: var(--sv-primary-soft);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. Insert Panel (Compact Aligned Tiles & Rounded Section Headers)          */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .insert-library {
+  padding: 0 10px 14px;
+  font-size: 12.5px;
+  background: var(--sv-surface);
+}
+
+.konva-editor .insert-search {
+  padding: 10px 0 8px;
+  background: var(--sv-surface);
+}
+
+.konva-editor .insert-search input {
+  height: var(--sv-control-h);
+  min-height: var(--sv-control-h);
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.konva-editor .insert-search input:focus {
+  outline: none;
+  border-color: var(--sv-primary-border);
+}
+
+.konva-editor .insert-library section {
+  border-bottom: 1px solid #e6ece7;
+  padding: 6px 0;
+}
+
+.konva-editor .insert-library h3,
+.konva-editor .insert-library .insert-heading {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 8px;
+  margin: 0 0 6px;
+  border-radius: var(--sv-radius-control);
+  background: var(--sv-surface-subtle);
+  color: var(--sv-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.konva-editor .insert-library .insert-heading:hover {
+  background: #eaf0ec;
+}
+
+.konva-editor .insert-heading span {
+  font-size: 15px;
+  color: var(--sv-primary);
+}
+
+.konva-editor .insert-mode {
+  margin: 4px 2px 8px;
+  font-size: 12px;
+  color: var(--sv-text-muted);
+}
+
+.konva-editor .insert-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-bottom: 6px;
+}
+
+.konva-editor .insert-grid button {
+  min-height: 54px;
+  padding: 6px 4px;
+  gap: 4px;
+  border-radius: var(--sv-radius-card);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  box-shadow: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.konva-editor .insert-grid svg {
+  width: 22px;
+  height: 20px;
+  stroke: var(--sv-primary);
+  stroke-width: 1.65;
+}
+
+.konva-editor .insert-library .insert-grid button:hover,
+.konva-editor .insert-library .insert-grid button:focus-visible {
+  background: var(--sv-primary-soft);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+}
+
+.konva-editor .insert-library .insert-more {
+  height: 30px;
+  min-height: 30px;
+  margin-bottom: 4px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface-subtle);
+  color: var(--sv-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.konva-editor .insert-library .insert-more:hover {
+  background: var(--sv-primary-soft);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. Property Panel (Unified Cards, Inputs, Presets, Mini Buttons)           */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .konva-property-panel {
+  padding: 10px;
+  font-size: 12.5px;
+}
+
+.konva-editor .konva-property-panel .konva-accordion-group,
+.konva-editor .konva-property-panel .konva-property-details {
+  border-radius: var(--sv-radius-card);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.konva-editor .konva-property-panel .konva-accordion-group > summary,
+.konva-editor .konva-property-panel .konva-property-details > summary {
+  padding: 8px 10px;
+  background: var(--sv-surface-subtle);
+  color: var(--sv-text);
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid #e6ece7;
+  border-radius: 0;
+}
+
+.konva-editor .konva-property-panel .konva-property-detail-grid {
+  padding: 10px;
+  gap: 8px;
+}
+
+.konva-editor .konva-property-panel label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sv-text-muted);
+  gap: 4px;
+}
+
+.konva-editor .konva-property-panel :is(input[type="text"], input[type="number"], input[type="search"], select) {
+  height: var(--sv-control-h);
+  min-height: var(--sv-control-h);
+  padding: 0 8px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font-size: 12.5px;
+  box-shadow: none;
+}
+
+.konva-editor .konva-property-panel input[readonly],
+.konva-editor .konva-property-panel input:disabled {
+  background: var(--sv-surface-subtle);
+  color: var(--sv-text-muted);
+}
+
+.konva-editor .konva-property-panel textarea {
+  padding: 6px 8px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.konva-editor .konva-property-panel :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--sv-primary-border);
+}
+
+/* Unified preset & mini buttons inside PropertyPanel */
+.konva-editor .konva-canvas-presets {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+.konva-editor .konva-property-panel .inspector-lock-toggle,
+.konva-editor .konva-property-panel .konva-mini-btn,
+.konva-editor .konva-property-panel button:not(.color-swatch) {
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  background: var(--sv-surface);
+  color: var(--sv-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.konva-editor .konva-property-panel .inspector-lock-toggle:hover:not(:disabled),
+.konva-editor .konva-property-panel .konva-mini-btn:hover:not(:disabled) {
+  background: var(--sv-surface-subtle);
+  border-color: var(--sv-border-hover);
+}
+
+.konva-editor .konva-property-panel .inspector-lock-toggle[aria-pressed="true"],
+.konva-editor .konva-property-panel .konva-mini-btn[aria-pressed="true"] {
+  background: var(--sv-primary-soft);
+  border-color: var(--sv-primary-border);
+  color: var(--sv-primary);
+  font-weight: 600;
+}
+
+.konva-editor .konva-empty-state {
+  padding: 12px 10px;
+  border-radius: var(--sv-radius-card);
+  border: 1px dashed var(--sv-border);
+  background: var(--sv-surface-subtle);
+  color: var(--sv-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 6. Review, Answer, Style, Footer — Consistent Radius & Borders             */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .editor-style-panel,
+.konva-editor .review-card,
+.konva-editor .review-choice-editor,
+.konva-editor .answer-authoring-section {
+  border-radius: var(--sv-radius-card);
+  border-color: var(--sv-border);
+}
+
+.konva-editor :is(.answer-authoring-panel, .review-panel, .konva-json-panel) :is(input[type="text"], input[type="number"], select) {
+  height: var(--sv-control-h);
+  min-height: var(--sv-control-h);
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  font-size: 12.5px;
+}
+
+.konva-editor :is(.answer-authoring-panel, .review-panel, .konva-json-panel) textarea {
+  border-radius: var(--sv-radius-control);
+  border: 1px solid var(--sv-border);
+  font-size: 12.5px;
+}
+
+.konva-editor :is(.answer-authoring-panel, .review-panel, .konva-json-panel) button {
+  border-radius: var(--sv-radius-control);
+  font-size: 12px;
+}
+
+.konva-editor .editor-workspace-footer {
+  background: var(--sv-surface);
+  border-top: 1px solid var(--sv-border);
+  font-size: 12px;
+  color: var(--sv-text-muted);
+}
+
+@media (pointer: coarse) {
+  .konva-editor .editor-toolbox {
+    --editor-header-control-height: 44px;
+  }
+  .konva-editor .insert-library .insert-heading,
+  .konva-editor .insert-library .insert-more {
+    min-height: 44px;
+    height: auto;
+  }
+}
