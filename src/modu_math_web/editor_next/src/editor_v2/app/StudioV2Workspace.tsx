@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { StudentLocale } from "@modu/student-renderer";
 import type { ProblemSummary } from "../../api/editorApi";
+import { useStudioLease } from "../../konva_editor/StudioEditLock";
+import { isConflictError } from "../adapters/mcpCommandBridge";
 import {
   STANDARD_CANVAS_SIZE,
   computeLocalPreview,
@@ -31,8 +33,10 @@ import { AdvancedPanelV2 } from "../features/advanced/AdvancedPanelV2";
 import { CatalogPanel } from "../features/catalog/CatalogPanel";
 import { I18nPanelV2 } from "../features/i18n/I18nPanelV2";
 import { LayersPanel } from "../features/layers/LayersPanel";
+import { ConflictBannerV2 } from "../features/persistence/ConflictBannerV2";
 import { PreviewPanel } from "../features/preview/PreviewPanel";
 import { ReviewPanelV2 } from "../features/review/ReviewPanelV2";
+import { SourceImagePanelV2 } from "../features/source-image/SourceImagePanelV2";
 import { RAIL_ITEMS, StudioShell } from "../shell/StudioShell";
 import { WidgetCatalogPanel } from "../widgets/WidgetCatalogPanel";
 import { WidgetInspectorPanel } from "../widgets/WidgetInspectorPanel";
@@ -74,6 +78,12 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
 
   const [saveState, setSaveState] = useState<SaveLifecycleState>("idle");
   const [saveMessage, setSaveMessage] = useState("");
+  const [conflictMessage, setConflictMessage] = useState("");
+
+  const studioWorkflowEnabled =
+    typeof document !== "undefined" &&
+    document.getElementById("root")?.dataset.studioWorkflow === "true";
+  const leaseState = useStudioLease(studioWorkflowEnabled ? bundle?.problemId ?? null : null);
 
   const activeDocument = history?.present ?? bundle?.document ?? null;
 
@@ -96,6 +106,7 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
     setSelectedIds([]);
     setSaveState("idle");
     setSaveMessage("");
+    setConflictMessage("");
     try {
       const loaded = await loadProblemBundle(problemId);
       setBundle(loaded);
@@ -181,10 +192,16 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
           : prev,
       );
       setSaveState("saved");
+      setConflictMessage("");
       setSaveMessage(`저장 완료 (패치 ${res.patches.length}건)`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "저장에 실패했습니다.";
-      setSaveState(message.includes("409") || message.includes("conflict") ? "conflict" : "error");
+      if (isConflictError(err)) {
+        setSaveState("conflict");
+        setConflictMessage(message);
+      } else {
+        setSaveState("error");
+      }
       setSaveMessage(message);
     }
   }, [bundle, activeDocument]);
@@ -348,6 +365,12 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
             onSelectIds={setSelectedIds}
             onDispatch={dispatchCommand}
           />
+        ) : activeRailTab === "source" ? (
+          <SourceImagePanelV2
+            problemId={bundle?.problemId ?? null}
+            hasInputPng={Boolean(activeSummary?.has_input_png)}
+            onSelectProblem={(id) => void openProblem(id)}
+          />
         ) : activeRailTab === "review" ? (
           <ReviewPanelV2 problemId={bundle?.problemId ?? null} />
         ) : activeRailTab === "i18n" ? (
@@ -410,6 +433,15 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
               </button>
             </div>
           </div>
+
+          <ConflictBannerV2
+            conflictMessage={conflictMessage}
+            lease={leaseState.lease}
+            onReloadLatest={() => {
+              if (bundle) void openProblem(bundle.problemId);
+            }}
+            onDismissConflict={() => setConflictMessage("")}
+          />
 
           {problemError ? (
             <div style={{ padding: 16 }}>

@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
-const [cmdBuild, histBuild, regBuild, convBuild] = await Promise.all([
+const [cmdBuild, histBuild, regBuild, convBuild, mcpBuild] = await Promise.all([
   build({ entryPoints: [fileURLToPath(new URL("../src/editor_v2/core/commands.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/editor_v2/core/history.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/editor_v2/widgets/registry.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/converters.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
+  build({ entryPoints: [fileURLToPath(new URL("../src/editor_v2/adapters/mcpCommandBridge.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
 ]);
 
 const { executeCommand } = await import(`data:text/javascript;base64,${Buffer.from(cmdBuild.outputFiles[0].text).toString("base64")}`);
@@ -16,6 +17,9 @@ const { canRedo, canUndo, commitHistory, createHistory, redoHistory, undoHistory
 );
 const { defaultWidgetRegistry } = await import(`data:text/javascript;base64,${Buffer.from(regBuild.outputFiles[0].text).toString("base64")}`);
 const { editorDocumentToProblemJson } = await import(`data:text/javascript;base64,${Buffer.from(convBuild.outputFiles[0].text).toString("base64")}`);
+const { commandToMcpPatches, validateMcpStageEnvelope, isConflictError } = await import(
+  `data:text/javascript;base64,${Buffer.from(mcpBuild.outputFiles[0].text).toString("base64")}`
+);
 
 function makeBaseDoc() {
   return {
@@ -140,4 +144,45 @@ test("Lossless round-trip preserves unsupported ProblemObject types when saving 
   assert.ok(saved.objects.some((o) => o.id === "fb_1" && o.type === "fraction_bar"));
   assert.ok(saved.objects.some((o) => o.id === "nl_1" && o.type === "number_line"));
   assert.ok(saved.objects.some((o) => o.id === table.id && o.type === "table"));
+});
+
+test("MCP command bridge converts V2 commands to LayoutPatch[] and enforces envelope + conflict guards", () => {
+  const baseProblem = {
+    id: "mcp_001",
+    title: "MCP 브리지 검증",
+    canvas: { width: 640, height: 640 },
+    objects: [],
+  };
+  const doc = makeBaseDoc();
+  const textShape = defaultWidgetRegistry.get("text").create({ x: 80, y: 90, idSeed: "m1" })[0];
+
+  const bridged = commandToMcpPatches(doc, baseProblem, {
+    type: "widget.insert",
+    shapes: [textShape],
+  });
+  assert.equal(bridged.ok, true);
+  assert.ok(bridged.patches.length > 0, "should produce layout patches for MCP/server");
+
+  const validIssues = validateMcpStageEnvelope({
+    editor_id: "mcp_001",
+    parent_revision: 1,
+    expected_version: "a".repeat(32),
+    actor_type: "mcp",
+    patches: bridged.patches,
+  });
+  assert.equal(validIssues.length, 0);
+
+  const invalidIssues = validateMcpStageEnvelope({
+    editor_id: "",
+    parent_revision: -1,
+    expected_version: 123,
+    patches: Array.from({ length: 81 }, () => ({ op: "update", target: "x", value: {} })),
+  });
+  assert.ok(invalidIssues.some((i) => i.code === "MISSING_EDITOR_ID"));
+  assert.ok(invalidIssues.some((i) => i.code === "INVALID_PARENT_REVISION"));
+  assert.ok(invalidIssues.some((i) => i.code === "TOO_MANY_PATCHES"));
+
+  assert.equal(isConflictError({ status: 409 }), true);
+  assert.equal(isConflictError(new Error("HTTP 409 Conflict")), true);
+  assert.equal(isConflictError(new Error("Network timeout")), false);
 });
