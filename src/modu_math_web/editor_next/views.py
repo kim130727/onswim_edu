@@ -129,6 +129,36 @@ def editor_konva(request: HttpRequest):
     )
 
 
+@require_GET
+@never_cache
+@csrf_protect
+def editor_v2(request: HttpRequest):
+    from modu_math_web.problem_bank.views import editor_enabled
+
+    user = getattr(request, "user", None)
+    if not settings.DEBUG and settings.PROBLEM_BANK_WEB_EDITOR and not (user and user.is_authenticated):
+        return teacher_workspace(request, editor_login=True)
+
+    styles, version = _editor_bundle("editor-v2.html", "editor-v2.js", "editor-v2.css")
+    bank_enabled = editor_enabled(request, allow_review_teacher=True)
+    hosted_studio = settings.STUDIO_HOSTED_WORKFLOW and bank_enabled
+    return render(
+        request,
+        "editor_next/editor_v2.html",
+        {
+            "editor_styles": styles,
+            "editor_asset_version": version,
+            "student_app_version": student_app_asset_version(),
+            "local_editor": settings.DEBUG,
+            "local_editor_login": local_editor_login_enabled(request),
+            "problem_bank_enabled": bank_enabled,
+            "hosted_studio": hosted_studio,
+            "linked_studio_editor": hosted_studio and bool(getattr(user, "review_teacher_identity", None)),
+            "studio_enabled": settings.DEBUG and bool(settings.STUDIO_DB_PATH or settings.STUDIO_POSTGRES_URL),
+        },
+    )
+
+
 def local_editor_login_enabled(request: HttpRequest) -> bool:
     port = os.environ.get("MODU_WEB_PORT", "8080")
     return (

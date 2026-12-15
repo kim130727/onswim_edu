@@ -25,9 +25,13 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
     rollupOptions: {
-      input: { editor: "index.html", teacher: "teacher.html" },
+      input: { editor: "index.html", teacher: "teacher.html", editorV2: "editor-v2.html" },
       output: {
-        entryFileNames: (chunk) => chunk.name === "teacher" ? "teacher.js" : "editor-konva.js",
+        entryFileNames: (chunk) => {
+          if (chunk.name === "teacher") return "teacher.js";
+          if (chunk.name === "editorV2") return "editor-v2.js";
+          return "editor-konva.js";
+        },
         chunkFileNames: "editor-konva-[name]-[hash].js",
         manualChunks(id) {
           if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/")) {
@@ -36,6 +40,7 @@ export default defineConfig({
         },
         assetFileNames: (assetInfo) => {
           if (assetInfo.names?.some((name) => name === "teacher.css")) return "teacher[extname]";
+          if (assetInfo.names?.some((name) => name === "editorV2.css" || name === "editor-v2.css")) return "editor-v2[extname]";
           if (assetInfo.names?.some((name) => name.endsWith(".css"))) return "editor-konva[extname]";
           return "editor-konva-[name][extname]";
         },

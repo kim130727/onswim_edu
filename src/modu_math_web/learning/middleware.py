@@ -30,10 +30,12 @@ class EditorAccessMiddleware:
     PROTECTED_PREFIXES = (
         "/api/editor/",
         "/editor-konva/",
+        "/editor-v2/",
     )
 
     COOKIE_ALLOWED_PREFIXES = (
         "/editor-konva/",
+        "/editor-v2/",
         "/api/editor/assets/",
     )
 
@@ -103,7 +105,7 @@ class EditorAccessMiddleware:
                             pass
 
             if user is None:
-                if request.path == "/editor-konva/":
+                if request.path in {"/editor-konva/", "/editor-v2/"}:
                     if settings.PROBLEM_BANK_WEB_EDITOR and request.method == "GET":
                         return self.get_response(request)
                     return HttpResponseRedirect("/teacher/")
