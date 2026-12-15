@@ -6,18 +6,33 @@ import {
   computeLocalPreview,
   fetchProblemCatalog,
   loadProblemBundle,
+  saveAndBuildProblem,
   type LoadedProblemBundle,
 } from "../adapters/problemAdapter";
 import { CanvasStageV2 } from "../canvas/CanvasStageV2";
+import { executeCommand, type StudioCommand } from "../core/commands";
+import {
+  canRedo,
+  canUndo,
+  commitHistory,
+  createHistory,
+  redoHistory,
+  undoHistory,
+  type HistoryState,
+} from "../core/history";
 import type {
   CenterViewMode,
   LeftRailTab,
   PreviewViewportPreset,
+  SaveLifecycleState,
   V2AccountInfo,
 } from "../core/types";
 import { CatalogPanel } from "../features/catalog/CatalogPanel";
 import { PreviewPanel } from "../features/preview/PreviewPanel";
 import { RAIL_ITEMS, StudioShell } from "../shell/StudioShell";
+import { WidgetCatalogPanel } from "../widgets/WidgetCatalogPanel";
+import { WidgetInspectorPanel } from "../widgets/WidgetInspectorPanel";
+import type { WidgetDefinition } from "../widgets/registry";
 
 const RECENT_STORAGE_KEY = "onswim_studio_v2_recent";
 
@@ -48,9 +63,15 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
   const [recentIds, setRecentIds] = useState<string[]>(() => loadRecentIds());
 
   const [bundle, setBundle] = useState<LoadedProblemBundle | null>(null);
+  const [history, setHistory] = useState<HistoryState | null>(null);
   const [loadingProblem, setLoadingProblem] = useState(false);
   const [problemError, setProblemError] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const [saveState, setSaveState] = useState<SaveLifecycleState>("idle");
+  const [saveMessage, setSaveMessage] = useState("");
+
+  const activeDocument = history?.present ?? bundle?.document ?? null;
 
   const refreshCatalog = useCallback(async (force = false) => {
     setCatalogLoading(true);
@@ -69,9 +90,12 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
     setLoadingProblem(true);
     setProblemError("");
     setSelectedIds([]);
+    setSaveState("idle");
+    setSaveMessage("");
     try {
       const loaded = await loadProblemBundle(problemId);
       setBundle(loaded);
+      setHistory(createHistory(loaded.document));
       setRecentIds((prev) => {
         const next = [problemId, ...prev.filter((id) => id !== problemId)].slice(0, 12);
         try {
@@ -88,6 +112,79 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
     }
   }, []);
 
+  const dispatchCommand = useCallback((command: StudioCommand, label: string) => {
+    setHistory((prev) => {
+      if (!prev) return prev;
+      const result = executeCommand(prev.present, command);
+      if (!result.ok) {
+        if (result.issues.length > 0) {
+          setSaveMessage(result.issues.map((i) => i.message).join(" / "));
+        }
+        return prev;
+      }
+      setSaveState("dirty");
+      setSaveMessage(label);
+      if (command.type === "widget.remove") {
+        setSelectedIds((sel) => sel.filter((id) => !result.changedIds.includes(id)));
+      } else if (command.type === "widget.insert" && result.changedIds.length > 0) {
+        setSelectedIds(result.changedIds);
+      }
+      return commitHistory(prev, result.document, label);
+    });
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setHistory((prev) => (prev ? undoHistory(prev) : prev));
+    setSaveState("dirty");
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setHistory((prev) => (prev ? redoHistory(prev) : prev));
+    setSaveState("dirty");
+  }, []);
+
+  const handleInsertWidget = useCallback(
+    (def: WidgetDefinition) => {
+      const shapes = def.create();
+      dispatchCommand({ type: "widget.insert", shapes }, `${def.label} 삽입`);
+    },
+    [dispatchCommand],
+  );
+
+  const handleSave = useCallback(async () => {
+    if (!bundle || !activeDocument) return;
+    setSaveState("saving");
+    setSaveMessage("저장 및 컴파일 중...");
+    try {
+      const res = await saveAndBuildProblem(
+        bundle.problemId,
+        activeDocument,
+        bundle.baseProblemJson,
+        { rebuild: true },
+      );
+      setBundle((prev) =>
+        prev
+          ? {
+              ...prev,
+              baseProblemJson: res.nextProblemJson,
+              document: activeDocument,
+              detail: {
+                ...prev.detail,
+                bank_revision: res.bankRevision ?? prev.detail.bank_revision,
+                bank_digest: res.bankDigest ?? prev.detail.bank_digest,
+              },
+            }
+          : prev,
+      );
+      setSaveState("saved");
+      setSaveMessage(`저장 완료 (패치 ${res.patches.length}건)`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "저장에 실패했습니다.";
+      setSaveState(message.includes("409") || message.includes("conflict") ? "conflict" : "error");
+      setSaveMessage(message);
+    }
+  }, [bundle, activeDocument]);
+
   useEffect(() => {
     void refreshCatalog(false);
   }, [refreshCatalog]);
@@ -100,16 +197,38 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
     }
   }, [openProblem]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedIds.length > 0) {
+        e.preventDefault();
+        dispatchCommand({ type: "widget.remove", ids: selectedIds }, "선택 삭제");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo, dispatchCommand, selectedIds]);
+
   const localPreviewContent = useMemo(() => {
-    if (!bundle) return null;
-    return computeLocalPreview(bundle.document, bundle.baseProblemJson, bundle.detail);
-  }, [bundle]);
+    if (!bundle || !activeDocument) return null;
+    return computeLocalPreview(activeDocument, bundle.baseProblemJson, bundle.detail);
+  }, [bundle, activeDocument]);
 
   const selectedShapes = useMemo(() => {
-    if (!bundle) return [];
+    if (!activeDocument) return [];
     const set = new Set(selectedIds);
-    return bundle.document.shapes.filter((s) => set.has(s.id));
-  }, [bundle, selectedIds]);
+    return activeDocument.shapes.filter((s) => set.has(s.id));
+  }, [activeDocument, selectedIds]);
 
   const locale: StudentLocale = bundle?.problemId.startsWith("uk/") ? "uk" : "ko";
   const railTitle = RAIL_ITEMS.find((r) => r.id === activeRailTab)?.label ?? "작업";
@@ -133,6 +252,24 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
         <>
           <button
             type="button"
+            className="v2-btn"
+            disabled={!history || !canUndo(history)}
+            onClick={handleUndo}
+            data-testid="v2-undo"
+          >
+            실행취소
+          </button>
+          <button
+            type="button"
+            className="v2-btn"
+            disabled={!history || !canRedo(history)}
+            onClick={handleRedo}
+            data-testid="v2-redo"
+          >
+            다시실행
+          </button>
+          <button
+            type="button"
             className={`v2-btn ${centerMode === "canvas" ? "v2-btn-active" : ""}`}
             onClick={() => setCenterMode("canvas")}
           >
@@ -143,7 +280,7 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
             className={`v2-btn ${centerMode === "split" ? "v2-btn-active" : ""}`}
             onClick={() => setCenterMode("split")}
           >
-            나란히 보기
+            나란히
           </button>
           <button
             type="button"
@@ -157,6 +294,15 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
       }
       topbarRight={
         <>
+          <button
+            type="button"
+            className="v2-btn v2-btn-primary"
+            disabled={!bundle || saveState === "saving"}
+            onClick={() => void handleSave()}
+            data-testid="v2-save-btn"
+          >
+            {saveState === "saving" ? "저장 중..." : "저장"}
+          </button>
           <a href="/editor-konva/" className="v2-btn">
             V1 에디터
           </a>
@@ -183,10 +329,10 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
             onSelectProblem={(id) => void openProblem(id)}
             onRefresh={() => void refreshCatalog(true)}
           />
+        ) : activeRailTab === "widgets" ? (
+          <WidgetCatalogPanel disabled={!bundle} onInsertWidget={handleInsertWidget} />
         ) : (
-          <div className="v2-empty">
-            {railTitle} 패널은 다음 단계에서 활성화됩니다.
-          </div>
+          <div className="v2-empty">{railTitle} 패널은 다음 단계에서 활성화됩니다.</div>
         )
       }
       centerContent={
@@ -241,16 +387,19 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
           ) : centerMode === "split" ? (
             <div className="v2-split-grid">
               <div className="v2-split-pane">
-                {bundle ? (
+                {activeDocument ? (
                   <CanvasStageV2
-                    shapes={bundle.document.shapes}
-                    canvasWidth={bundle.document.canvas.width}
-                    canvasHeight={bundle.document.canvas.height}
+                    shapes={activeDocument.shapes}
+                    canvasWidth={activeDocument.canvas.width}
+                    canvasHeight={activeDocument.canvas.height}
                     zoom={zoom}
                     showGrid={showGrid}
-                    interactive={false}
+                    interactive={true}
                     selectedIds={selectedIds}
                     onSelectIds={setSelectedIds}
+                    onMoveShape={(shapeId, dx, dy) =>
+                      dispatchCommand({ type: "widget.move", ids: [shapeId], dx, dy }, "객체 이동")
+                    }
                   />
                 ) : (
                   <div className="v2-empty">좌측 문제 탐색에서 문항을 선택하세요.</div>
@@ -278,16 +427,19 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
             </div>
           ) : (
             <div className="v2-stage-viewport">
-              {bundle ? (
+              {activeDocument ? (
                 <CanvasStageV2
-                  shapes={bundle.document.shapes}
-                  canvasWidth={bundle.document.canvas.width}
-                  canvasHeight={bundle.document.canvas.height}
+                  shapes={activeDocument.shapes}
+                  canvasWidth={activeDocument.canvas.width}
+                  canvasHeight={activeDocument.canvas.height}
                   zoom={zoom}
                   showGrid={showGrid}
-                  interactive={false}
+                  interactive={true}
                   selectedIds={selectedIds}
                   onSelectIds={setSelectedIds}
+                  onMoveShape={(shapeId, dx, dy) =>
+                    dispatchCommand({ type: "widget.move", ids: [shapeId], dx, dy }, "객체 이동")
+                  }
                 />
               ) : (
                 <div className="v2-empty">좌측 문제 탐색에서 문항을 선택하세요.</div>
@@ -298,52 +450,21 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
       }
       rightPanelTitle="선택 객체 속성"
       rightPanelContent={
-        !bundle ? (
-          <div className="v2-empty">문항을 선택하면 객체 속성이 표시됩니다.</div>
-        ) : selectedShapes.length === 0 ? (
-          <div>
-            <div className="v2-section-title">문항 요약</div>
-            <div className="v2-field">
-              <span className="v2-field-label">문제 ID</span>
-              <div>{bundle.problemId}</div>
-            </div>
-            <div className="v2-field">
-              <span className="v2-field-label">도형 / 교구 수</span>
-              <div>{bundle.document.shapes.length}개</div>
-            </div>
-            <div className="v2-field">
-              <span className="v2-field-label">캔버스 크기</span>
-              <div>
-                {bundle.document.canvas.width} × {bundle.document.canvas.height}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div>
-            <div className="v2-section-title">선택 객체 ({selectedShapes.length}개)</div>
-            {selectedShapes.map((shape) => (
-              <div key={shape.id} className="v2-alert">
-                <strong>{shape.type}</strong> · {shape.id}
-                <div style={{ fontSize: "0.75rem", color: "var(--v2-text-muted)", marginTop: 4 }}>
-                  x: {Math.round(shape.x)}, y: {Math.round(shape.y)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )
+        <WidgetInspectorPanel selectedShapes={selectedShapes} onDispatch={dispatchCommand} />
       }
       statusbarLeft={
         <>
-          <span>상태: 읽기 전용 탐색 (1단계)</span>
-          <span>·</span>
-          <span>문항 수: {problems.length.toLocaleString()}</span>
+          <span>저장 상태: {saveState}</span>
+          {saveMessage ? <span>· {saveMessage}</span> : null}
         </>
       }
       statusbarRight={
         <>
           <span>배율 {Math.round(zoom * 100)}%</span>
           <span>·</span>
-          <span>{bundle?.detail.bank_digest ? `digest ${bundle.detail.bank_digest.slice(0, 8)}` : "미선택"}</span>
+          <span>
+            {bundle?.detail.bank_digest ? `digest ${bundle.detail.bank_digest.slice(0, 8)}` : "미선택"}
+          </span>
         </>
       }
     />
