@@ -575,6 +575,27 @@ def resolve_problem_paths(problem_id: str) -> ProblemPaths:
     raise FileNotFoundError(f"problem not found: {safe_problem_id}")
 
 
+def resolve_problem_asset_location(problem_id: str) -> tuple[Path, str]:
+    """Resolve (base_dir, artifact_base) for a problem_id even when its .dsl.py lives only in the DB."""
+    safe_problem_id = validate_problem_id(problem_id)
+    _, relative_id, root = _split_problem_root(safe_problem_id)
+    target = (root / relative_id).resolve()
+    if target != root and root not in target.parents:
+        raise ValueError("invalid problem path")
+    if target.name.endswith(".dsl.py"):
+        base_dir = target.parent.resolve()
+        artifact_base = target.name[: -len(".dsl.py")]
+    elif target.exists() and target.is_dir():
+        base_dir = target.resolve()
+        artifact_base = "problem"
+    else:
+        base_dir = target.parent.resolve()
+        artifact_base = target.name
+    if base_dir != root and root not in base_dir.parents:
+        raise ValueError("invalid problem path")
+    return base_dir, artifact_base
+
+
 def _find_solvable_path(base_dir: Path, artifact_base: str) -> Path | None:
     canonical = base_dir / f"{artifact_base}{ARTIFACT_FILES['solvable']}"
     if canonical.exists():
@@ -683,7 +704,8 @@ def list_problem_directories(*, include_artifacts: bool = False) -> list[dict[st
                 solvable_path = _find_solvable_path(child, artifact_base)
                 problem.update(
                     {
-                        "has_input_png": (child / "input.png").exists(),
+                        "has_input_png": (child / "input.png").exists()
+                        or (child / f"{artifact_base}.png").exists(),
                         "has_semantic": (child / f"{artifact_base}{ARTIFACT_FILES['semantic']}").exists(),
                         "has_solvable": solvable_path is not None,
                         "has_layout": (child / f"{artifact_base}{ARTIFACT_FILES['layout']}").exists(),

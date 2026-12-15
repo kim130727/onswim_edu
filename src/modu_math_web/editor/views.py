@@ -22,6 +22,7 @@ from .services.problems import (
     format_problem_dsl,
     list_problem_directories,
     read_problem_detail,
+    resolve_problem_asset_location,
     resolve_problem_paths,
     save_problem_dsl,
 )
@@ -281,30 +282,92 @@ def student_preview(request: HttpRequest, problem_id: str) -> JsonResponse:
     return response
 
 
+_BANK_ASSET_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".svg")
+
+
+def _find_studio_source_blob_response(problem_id: str, artifact_base: str) -> HttpResponse | None:
+    try:
+        from django.db.models import Q
+        from modu_math_web.learning.models import StudioSourceProblem
+        from modu_math_web.problem_bank.source_images import read_source_blob
+
+        normalized = problem_id.strip().strip("/")
+        item = StudioSourceProblem.objects.filter(editor_id=normalized).first()
+        if item is None and artifact_base and artifact_base != "problem":
+            png_name = f"{artifact_base}.png"
+            candidates = list(
+                StudioSourceProblem.objects.filter(
+                    Q(source_reference__iendswith=f"/{png_name}")
+                    | Q(source_reference__iexact=png_name)
+                    | Q(title=artifact_base)
+                )[:5]
+            )
+            if len(candidates) == 1:
+                item = candidates[0]
+            elif len(candidates) > 1:
+                expected_rel = normalized.removesuffix(".dsl.py") + ".png"
+                expected_no_lang = expected_rel.split("/", 1)[1] if "/" in expected_rel else expected_rel
+                item = next(
+                    (
+                        c
+                        for c in candidates
+                        if c.source_reference in {expected_rel, expected_no_lang}
+                        or expected_rel.endswith("/" + c.source_reference.lstrip("/"))
+                    ),
+                    candidates[0],
+                )
+        if item is None or not item.image_hash:
+            return None
+        data = read_source_blob("source", item.image_hash)
+        response = HttpResponse(data, content_type="image/webp")
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+    except Exception:
+        return None
+
+
 @require_GET
-def problem_asset(_: HttpRequest, problem_id: str, filename: str) -> FileResponse | JsonResponse:
+def problem_asset(_: HttpRequest, problem_id: str, filename: str) -> FileResponse | HttpResponse | JsonResponse:
     try:
         if not filename or "/" in filename or "\\" in filename or filename in {".", ".."}:
             return _error("invalid asset filename", status=400)
-        paths = resolve_problem_paths(problem_id)
-        asset_path = (paths.base_dir / filename).resolve()
-        from modu_math.dsl.problem_store import consolidated
-        from .services.artifact_cache import artifact_key, get_artifacts
-        key = artifact_key(filename, paths.artifact_base)
-        if key and consolidated(paths.dsl_path):
-            value = get_artifacts(paths).get(key)
-            if value is None:
+        paths = None
+        try:
+            paths = resolve_problem_paths(problem_id)
+            base_dir = paths.base_dir.resolve()
+            artifact_base = paths.artifact_base
+        except FileNotFoundError:
+            if filename != "input.png" and not filename.lower().endswith(_BANK_ASSET_IMAGE_EXTENSIONS):
                 return _error("asset not found", status=404)
-            if key == "svg":
-                return HttpResponse(value, content_type="image/svg+xml")
-            if key == "solvable" and ".solvable.v" in filename:
-                version = filename.split(".solvable.", 1)[1].removesuffix(".json")
-                if value.get("schema") != "modu.solvable." + version:
+            base_dir, artifact_base = resolve_problem_asset_location(problem_id)
+
+        asset_path = (base_dir / filename).resolve()
+        if paths is not None:
+            from modu_math.dsl.problem_store import consolidated
+            from .services.artifact_cache import artifact_key, get_artifacts
+            key = artifact_key(filename, paths.artifact_base)
+            if key and consolidated(paths.dsl_path):
+                value = get_artifacts(paths).get(key)
+                if value is None:
                     return _error("asset not found", status=404)
-            return JsonResponse(value)
-        if asset_path.parent != paths.base_dir.resolve():
+                if key == "svg":
+                    return HttpResponse(value, content_type="image/svg+xml")
+                if key == "solvable" and ".solvable.v" in filename:
+                    version = filename.split(".solvable.", 1)[1].removesuffix(".json")
+                    if value.get("schema") != "modu.solvable." + version:
+                        return _error("asset not found", status=404)
+                return JsonResponse(value)
+        if asset_path.parent != base_dir:
             return _error("invalid asset path", status=400)
+        if (not asset_path.exists() or not asset_path.is_file()) and filename == "input.png" and artifact_base:
+            stem_candidate = (base_dir / f"{artifact_base}.png").resolve()
+            if stem_candidate.parent == base_dir and stem_candidate.exists() and stem_candidate.is_file():
+                asset_path = stem_candidate
         if not asset_path.exists() or not asset_path.is_file():
+            if filename == "input.png":
+                b2_response = _find_studio_source_blob_response(problem_id, artifact_base)
+                if b2_response is not None:
+                    return b2_response
             return _error("asset not found", status=404)
     except ValueError as exc:
         return _error(str(exc), status=400)

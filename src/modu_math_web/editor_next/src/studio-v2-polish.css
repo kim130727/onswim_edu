@@ -1047,3 +1047,74 @@
   cursor: col-resize !important;
   user-select: none !important;
 }
+
+/* Unified header divider, compact icon history, settings advanced tools, and Studio history disclosure */
+.konva-editor .editor-mode-divider {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--sv-border);
+  align-self: center;
+}
+
+.konva-editor .editor-toolbox .editor-workspace-header button.editor-history-icon-only {
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.konva-editor .editor-settings-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--sv-border);
+}
+
+.konva-editor .studio-revision-disclosure {
+  margin: 12px 10px 16px;
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-radius-card);
+  background: var(--sv-surface-subtle);
+  overflow: hidden;
+}
+
+.konva-editor .studio-revision-disclosure > summary {
+  cursor: pointer;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sv-text-muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.konva-editor .studio-revision-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.konva-editor .studio-revision-disclosure > summary::after {
+  content: "▾";
+  font-size: 11px;
+  transition: transform 0.15s ease;
+}
+
+.konva-editor .studio-revision-disclosure[open] > summary {
+  border-bottom: 1px solid var(--sv-border);
+  color: var(--sv-text);
+}
+
+.konva-editor .studio-revision-disclosure[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.konva-editor .studio-revision-disclosure-body {
+  padding: 8px;
+  background: var(--sv-surface);
+}

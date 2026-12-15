@@ -986,6 +986,38 @@ def test_problem_asset_serves_file_from_problem_folder(tmp_path: Path) -> None:
     assert b"".join(response.streaming_content) == b"png"
 
 
+def test_problem_asset_input_png_falls_back_to_stem_png_with_and_without_dsl_file(tmp_path: Path) -> None:
+    client = _setup_django(tmp_path)
+    unit_dir = tmp_path / "examples" / "problems" / "ko" / "unit_01"
+    unit_dir.mkdir(parents=True, exist_ok=True)
+
+    # Case 1: .dsl.py + <stem>.png on disk
+    (unit_dir / "P3_1_01_00040_02135.dsl.py").write_text("from modu_math.dsl import TextSlot\n", encoding="utf-8")
+    (unit_dir / "P3_1_01_00040_02135.png").write_bytes(b"stem-png-with-dsl")
+
+    res_with_dsl = client.get("/api/editor/assets/ko/unit_01/P3_1_01_00040_02135.dsl.py/input.png")
+    assert res_with_dsl.status_code == 200
+    assert b"".join(res_with_dsl.streaming_content) == b"stem-png-with-dsl"
+
+    # list_problem_directories(include_artifacts=True) also marks has_input_png=True for <stem>.png
+    res_list = client.get("/api/editor/problems/?artifacts=1")
+    assert res_list.status_code == 200
+    matched = [p for p in res_list.json()["problems"] if p["problem_id"] == "ko/unit_01/P3_1_01_00040_02135.dsl.py"]
+    assert matched and matched[0]["has_input_png"] is True
+
+    # Case 2: Problem Bank item where .dsl.py is in DB (not on disk), only <stem>.png is on disk
+    (unit_dir / "P3_1_01_00040_07646.png").write_bytes(b"stem-png-db-only")
+    (unit_dir / "secret.txt").write_text("nope", encoding="utf-8")
+
+    res_db_only = client.get("/api/editor/assets/ko/unit_01/P3_1_01_00040_07646.dsl.py/input.png")
+    assert res_db_only.status_code == 200
+    assert b"".join(res_db_only.streaming_content) == b"stem-png-db-only"
+
+    # Non-image files must remain blocked when .dsl.py does not exist on disk
+    res_non_image = client.get("/api/editor/assets/ko/unit_01/P3_1_01_00040_07646.dsl.py/secret.txt")
+    assert res_non_image.status_code == 404
+
+
 def test_layout_patch_updates_textboxslot_box_fields(tmp_path: Path) -> None:
     client = _setup_django(tmp_path)
     dsl_text = """

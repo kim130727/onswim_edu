@@ -269,6 +269,52 @@ def is_r2_screenshot(storage_path: str) -> bool:
     return storage_path.rsplit("/", 1)[-1].startswith("r2-")
 
 
+def is_b2_screenshot(storage_path: str) -> bool:
+    return storage_path.rsplit("/", 1)[-1].startswith("b2-")
+
+
+def _b2_screenshot_enabled() -> bool:
+    return os.environ.get("STORAGE_BACKEND", "local").strip().lower() in {"b2", "hybrid"}
+
+
+def _b2_screenshot_key(storage_path: str) -> str:
+    return f"review-screenshots/{storage_path.lstrip('/')}"
+
+
+def _convert_screenshot_to_webp(raw: bytes, extension: str) -> bytes:
+    if extension == "webp":
+        return raw
+    from io import BytesIO
+    from PIL import Image, ImageOps
+
+    with Image.open(BytesIO(raw)) as opened:
+        opened.load()
+        img = ImageOps.exif_transpose(opened)
+        if img.mode not in ("RGB", "RGBA"):
+            img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+        buf = BytesIO()
+        img.save(buf, format="WEBP", quality=88, method=4)
+        return buf.getvalue()
+
+
+def upload_b2_screenshot(storage_path: str, image: bytes, content_type: str = "image/webp") -> None:
+    from modu_math_web.problem_bank.source_images import put_source_blob
+
+    put_source_blob(_b2_screenshot_key(storage_path), image, mime=content_type)
+
+
+def download_b2_screenshot(storage_path: str) -> bytes:
+    from modu_math_web.problem_bank import object_storage as storage
+
+    return storage.bucket("CONTENT").get(_b2_screenshot_key(storage_path))
+
+
+def delete_b2_screenshot(storage_path: str) -> None:
+    from modu_math_web.problem_bank import object_storage as storage
+
+    storage.bucket("CONTENT").delete(_b2_screenshot_key(storage_path))
+
+
 def r2_screenshot_request(storage_path: str, method: str, image=None, content_type=None) -> bytes:
     url = os.environ.get("REVIEW_APP_URL", "").rstrip("/")
     token = os.environ.get("REVIEW_SCREENSHOT_R2_TOKEN", "").strip()
@@ -287,6 +333,8 @@ def r2_screenshot_request(storage_path: str, method: str, image=None, content_ty
 
 
 def download_review_screenshot(storage_path: str) -> bytes:
+    if is_b2_screenshot(storage_path):
+        return download_b2_screenshot(storage_path)
     if is_r2_screenshot(storage_path):
         return r2_screenshot_request(storage_path, "GET")
     return download_supabase_screenshot(storage_path)
@@ -295,6 +343,12 @@ def download_review_screenshot(storage_path: str) -> bytes:
 def delete_review_screenshots(storage_paths: list[str]) -> bool:
     legacy = []
     for path in storage_paths:
+        if is_b2_screenshot(path):
+            try:
+                delete_b2_screenshot(path)
+            except Exception:
+                return False
+            continue
         if not is_r2_screenshot(path):
             legacy.append(path)
             continue
@@ -1279,7 +1333,18 @@ def attach_review_screenshot(request, problem_id: str, *, db):
 
     reviewer_id = record["reviewer_id"]
     layout = "desktop" if container_width >= 960 else "tablet" if container_width >= 640 else "mobile"
-    prefix = "r2-" if os.environ.get("REVIEW_SCREENSHOT_R2_TOKEN", "").strip() else ""
+    use_b2 = _b2_screenshot_enabled()
+    content_type = image.content_type
+    if use_b2:
+        try:
+            raw = _convert_screenshot_to_webp(raw, extension)
+        except Exception:
+            return Response({"detail": "스크린샷 WebP 변환에 실패했습니다."}, status=400)
+        extension = "webp"
+        content_type = "image/webp"
+        prefix = "b2-"
+    else:
+        prefix = "r2-" if os.environ.get("REVIEW_SCREENSHOT_R2_TOKEN", "").strip() else ""
     storage_path = f"{reviewer_id}/{record_id}/{prefix}{uuid4()}.{extension}"
     db.execute(
         """insert into public.review_screenshots (
@@ -1287,15 +1352,17 @@ def attach_review_screenshot(request, problem_id: str, *, db):
                viewport_width, viewport_height, device_pixel_ratio, caption
            ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            returning id""",
-        (record_id, reviewer_id, storage_path, image.content_type, layout, container_width,
-         viewport_width, viewport_height, dpr, "웹 에디터 미리보기"),
+        (record_id, reviewer_id, storage_path, content_type, layout, container_width,
+         viewport_width, viewport_height, dpr, "웹 에디터 검토"),
     )
     screenshot_id = db.fetchone()["id"]
     try:
-        if prefix:
-            r2_screenshot_request(storage_path, "PUT", raw, image.content_type)
+        if use_b2:
+            upload_b2_screenshot(storage_path, raw, content_type)
+        elif prefix == "r2-":
+            r2_screenshot_request(storage_path, "PUT", raw, content_type)
         else:
-            upload_supabase_screenshot(storage_path, raw, image.content_type)
+            upload_supabase_screenshot(storage_path, raw, content_type)
     except RuntimeError as exc:
         raise ReviewScreenshotUploadError(str(exc)) from exc
     except (URLError, TimeoutError, OSError) as exc:

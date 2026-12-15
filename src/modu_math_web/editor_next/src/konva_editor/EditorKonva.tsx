@@ -65,7 +65,7 @@ import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/revie
 import { EditorRequestError } from "../api/editorApi";
 import { usePanelWidth } from "./PanelResizeHandle";
 import { EditorSaveFeedback, type SaveStatus } from "./EditorSaveFeedback";
-import { isStudioPreview, StudioWorkspaceNav, type StudioWorkspace } from "./StudioWorkspaceNav";
+import { isStudioPreview } from "./StudioWorkspaceNav";
 import { StudioRevisionPanel } from "./StudioRevisionPanel";
 import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioHubWorkspace } from "./StudioHubWorkspace";
@@ -2280,7 +2280,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         />
         <SidePanelButton
           active={activeSidePanel === "flow"}
-          label={ui("힌트 편집")}
+          label={ui("힌트")}
           onClick={() => setActiveSidePanel("flow")}
           icon="flow"
         />
@@ -2290,7 +2290,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onClick={() => setActiveSidePanel("json")}
           icon="json"
         />
-        <SidePanelButton active={activeSidePanel === "review"} label={ui("검토 기록")}
+        <SidePanelButton active={activeSidePanel === "review"} label={ui("검토")}
           onClick={() => setActiveSidePanel("review")} icon="review" />
         <SidePanelButton
           active={activeSidePanel === "source"}
@@ -2348,33 +2348,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           onAddBaseTenOne={() => addBaseTenModel("one")}
           onAddInteractiveWidget={addInteractiveWidget}
         />
-        {studioPreview && activeSidePanel === "review" && selectedProblemId !== initialProblem.id && (
-          <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId} hosted={hostedStudio}
-            editingVersion={studioEditingVersion} assetsEnabled={Boolean(studioCapabilities?.assets_enabled)}
-            onResume={resumeStudioDraft} onSaved={markStudioDraftSaved} onAttached={draft => {
-              if (studioEditingVersion !== null) {
-                studioDraftRef.current = draft;
-                studioAutosaveFailed.current = false;
-                setStudioEditingVersion(draft.version);
-              }
-            }} onCommitted={() => {
-              setStudioDraftProblem(null);
-              studioDraftRef.current = null;
-              setStudioEditingVersion(null);
-            }} readChanges={studioChanges} />
-        )}
-        {studioPreview && hostedStudio && activeSidePanel === "review" && studioCapabilities?.can_decide
-          && selectedProblemId.startsWith("uk/") && <StudioLocalePanel key={selectedProblemId} editorId={selectedProblemId} />}
-        {studioPreview && !hostedStudio && activeSidePanel === "review" && studioCapabilities?.can_decide
-          && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}
-        {studioPreview && !hostedStudio && activeSidePanel === "review" && studioCapabilities
-          && selectedProblemId !== initialProblem.id && <StudioTranslationPanel
-            key={`translation:${selectedProblemId}`} editorId={selectedProblemId} admin={studioCapabilities.can_decide}
-          />}
-        {studioPreview && !hostedStudio && activeSidePanel === "review" && studioEditingVersion !== null && studioCapabilities
-          && <StudioEditLock lock={studioLease} admin={studioCapabilities.can_decide} />}
-        {studioPreview && activeSidePanel === "review" && studioCapabilities?.can_review
-          && !studioCapabilities.can_decide && <StudioReviewQueue />}
         {activeSidePanel === "review" && (
           <ReviewPanel
             problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
@@ -2413,6 +2386,40 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               setStudentPreviewOpen(true);
             }}
           />
+        )}
+        {studioPreview && activeSidePanel === "review" && (
+          <details className="studio-revision-disclosure" open={studioEditingVersion !== null}>
+            <summary>{ui("버전 · 변경 이력 (Studio)")}</summary>
+            <div className="studio-revision-disclosure-body">
+              {selectedProblemId !== initialProblem.id && (
+                <StudioRevisionPanel key={selectedProblemId} editorId={selectedProblemId} hosted={hostedStudio}
+                  editingVersion={studioEditingVersion} assetsEnabled={Boolean(studioCapabilities?.assets_enabled)}
+                  onResume={resumeStudioDraft} onSaved={markStudioDraftSaved} onAttached={draft => {
+                    if (studioEditingVersion !== null) {
+                      studioDraftRef.current = draft;
+                      studioAutosaveFailed.current = false;
+                      setStudioEditingVersion(draft.version);
+                    }
+                  }} onCommitted={() => {
+                    setStudioDraftProblem(null);
+                    studioDraftRef.current = null;
+                    setStudioEditingVersion(null);
+                  }} readChanges={studioChanges} />
+              )}
+              {hostedStudio && studioCapabilities?.can_decide
+                && selectedProblemId.startsWith("uk/") && <StudioLocalePanel key={selectedProblemId} editorId={selectedProblemId} />}
+              {!hostedStudio && studioCapabilities?.can_decide
+                && selectedProblemId !== initialProblem.id && <StudioAssignmentsPanel key={`assignments:${selectedProblemId}`} editorId={selectedProblemId} />}
+              {!hostedStudio && studioCapabilities
+                && selectedProblemId !== initialProblem.id && <StudioTranslationPanel
+                  key={`translation:${selectedProblemId}`} editorId={selectedProblemId} admin={studioCapabilities.can_decide}
+                />}
+              {!hostedStudio && studioEditingVersion !== null && studioCapabilities
+                && <StudioEditLock lock={studioLease} admin={studioCapabilities.can_decide} />}
+              {studioCapabilities?.can_review
+                && !studioCapabilities.can_decide && <StudioReviewQueue />}
+            </div>
+          </details>
         )}
         {activeSidePanel === "answers" ? <AnswerReviewPanel key={selectedProblemId} authoring settings={activeReview}
           onAddBlank={addAnswerBlank}
@@ -2481,9 +2488,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const trialWithoutProblem = trialMode() && selectedProblemId === initialProblem.id;
   const canRetryBuildOnly = saveStatus === "error" && buildFailed && saveRetry.current !== null;
-  let previewLabel = ui("앱처럼 풀어보기");
+  let previewLabel = ui("미리보기");
   if (!studentPreviewOpen && needsPreviewBuild) {
-    previewLabel = saveStatus === "saved" || canRetryBuildOnly ? ui("화면 반영하고 풀어보기") : ui("저장하고 풀어보기");
+    previewLabel = saveStatus === "saved" || canRetryBuildOnly ? ui("반영 후 미리보기") : ui("저장 후 미리보기");
   }
   const retrySave = async () => {
     const retry = saveRetry.current;
@@ -2499,28 +2506,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   };
 
   const fullPageWorkspaceOpen = reviewAdminOpen || studioHubOpen;
-  const studioWorkspace: StudioWorkspace = studioHubOpen
-    ? "studio"
-    : reviewAdminOpen
-      ? "admin"
-      : activeSidePanel === "review" && !studentPreviewOpen
-        ? "review"
-        : "editor";
-  const selectStudioWorkspace = (workspace: StudioWorkspace) => {
-    if ((workspace === "admin" || workspace === "studio") && !canManageReviews) return;
-    setDrawingPreset(null);
-    setStudentPreviewOpen(false);
-    setReviewAdminOpen(workspace === "admin");
-    setStudioHubOpen(workspace === "studio");
-    if (workspace === "review") {
-      setInspectorOpen(true);
-      setActiveSidePanel("review");
-      setCompactPanel("properties");
-    } else {
-      if (activeSidePanel === "review" || workspace === "admin" || workspace === "studio") setActiveSidePanel("properties");
-      setCompactPanel(null);
-    }
-  };
 
   return (
     <div
@@ -2534,12 +2519,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         onCompactPanelChange={setCompactPanel}
         workspaceHeader={<>
           <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>{studioPreview ? ui("온쉼에듀 Studio") : ui("문제 스튜디오")}</strong></div>
-          {studioPreview && (
-            <StudioWorkspaceNav active={studioWorkspace} canManage={canManageReviews} onSelect={selectStudioWorkspace} />
-          )}
           {studioEditingVersion !== null && <div className="editor-layout-controls">
             <span className="studio-draft-notice" role="status">{studioNotice || ui("Studio 초안 편집 중")}</span>
-            <button type="button" onClick={() => void closeStudioDraft()}>{ui("Studio 초안 닫기")}</button>
+            <button type="button" onClick={() => void closeStudioDraft()}>{ui("초안 닫기")}</button>
           </div>}
           {linkedStudio && studioEditingVersion === null && selectedProblemId !== initialProblem.id && (
             <div className="editor-layout-controls">
@@ -2548,7 +2530,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           )}
           {!fullPageWorkspaceOpen && (
             <div className="editor-layout-controls editor-explorer-control" aria-label={ui("작업 영역 배치")}>
-              <button type="button" aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>{ui("문제 탐색")}</button>
+              <button type="button" title={ui("문제 탐색 패널 열기/닫기")} aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>{ui("탐색")}</button>
             </div>
           )}
           <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? ui("문제를 여는 중…") : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
@@ -2573,14 +2555,14 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         }
         inspectorControl={
           <div className="editor-layout-controls editor-view-controls">
-            <button type="button" className="editor-desktop-inspector" aria-pressed={inspectorOpen}
-              disabled={answerReviewMode || studentPreviewOpen || reviewAdminOpen} onClick={() => {
+            <button type="button" className="editor-desktop-inspector" title={ui("우측 도구 패널 열기/닫기")} aria-pressed={inspectorOpen}
+              disabled={answerReviewMode || studentPreviewOpen || fullPageWorkspaceOpen} onClick={() => {
                 setCompactPanel(null);
                 setInspectorOpen(value => !value);
-              }}>{ui("도구 패널")}</button>
-            {!answerReviewMode && !studentPreviewOpen && !reviewAdminOpen && (
-              <button type="button" className="editor-desktop-inspector" aria-pressed={canvasFocused}
-                onClick={toggleCanvasFocus}>{canvasFocused ? ui("패널 복원") : ui("캔버스 집중")}</button>
+              }}>{ui("도구")}</button>
+            {!answerReviewMode && !studentPreviewOpen && !fullPageWorkspaceOpen && (
+              <button type="button" className="editor-desktop-inspector" title={ui("캔버스 집중 모드 전환")} aria-pressed={canvasFocused}
+                onClick={toggleCanvasFocus}>{canvasFocused ? ui("복원") : ui("집중")}</button>
             )}
           </div>
         }
@@ -2659,10 +2641,21 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         answerReviewMode={answerReviewMode}
         studentPreviewMode={studentPreviewOpen}
         reviewAdminMode={reviewAdminOpen}
+        studioHubMode={studioHubOpen}
         studentPreviewLabel={previewLabel}
         studentPreviewSaving={needsPreviewBuild && saveRetry.current?.mode === "preview" && (saveStatus === "saving" || saveStatus === "building")}
         studentPreviewDisabled={trialWithoutProblem || !!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
         onAnswerReviewModeChange={changeAnswerReviewMode}
+        onStudioHubModeChange={studioPreview && canManageReviews ? (enabled) => {
+          if (enabled) {
+            setDrawingPreset(null);
+            setStudentPreviewOpen(false);
+            setReviewAdminOpen(false);
+            setStudioHubOpen(true);
+          } else {
+            setStudioHubOpen(false);
+          }
+        } : undefined}
         onReviewAdminModeChange={(enabled) => {
           if (enabled) {
             setDrawingPreset(null);
@@ -2911,7 +2904,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 setSourceActionError("");
                 setReviewAdminOpen(false);
                 setStudentPreviewOpen(false);
-                selectStudioWorkspace("editor");
+                setStudioHubOpen(false);
+                setDrawingPreset(null);
                 setCompactPanel(panel => panel === "explorer" ? null : panel);
                 if (source.editor_id) {
                   void openProblem(source.editor_id);

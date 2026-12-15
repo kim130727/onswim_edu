@@ -51,6 +51,7 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
     settings.PROBLEMS_ROOT = tmp_path
     monkeypatch.delenv("MODU_PROBLEM_BANK_REVIEW_READ_ONLY", raising=False)
     monkeypatch.delenv("REVIEW_SCREENSHOT_R2_TOKEN", raising=False)
+    monkeypatch.setenv("STORAGE_BACKEND", "local")
     source = "ko/길이와 시간/S3_초등_3_009171.dsl.py"
     problem = Problem.objects.create(problem_id="S3_초등_3_009171", language="ko")
     ProblemPublication.objects.create(problem=problem, source_path=source)
@@ -157,3 +158,21 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
     assert review_views.delete_review_screenshots([key, legacy])
     assert r2.call_args.args == (key, "DELETE")
     delete.assert_called_once_with([legacy])
+
+    # B2 backend converts PNG screenshots to WebP and stores/reads/deletes via B2
+    b2_put = MagicMock()
+    b2_get = MagicMock(return_value=b"RIFF\x04\x00\x00\x00WEBP")
+    b2_del = MagicMock()
+    monkeypatch.setenv("STORAGE_BACKEND", "b2")
+    monkeypatch.setattr(review_views, "upload_b2_screenshot", b2_put)
+    monkeypatch.setattr(review_views, "download_b2_screenshot", b2_get)
+    monkeypatch.setattr(review_views, "delete_b2_screenshot", b2_del)
+    db.fetchone.side_effect = [{"reviewer_id": reviewer_id}, None, {"total": 1}, {"id": 102}]
+    assert client.post(screenshot_url, attachment(), format="multipart").data == {"id": 102}
+    b2_key, b2_bytes, b2_mime = b2_put.call_args.args
+    assert b2_key.startswith(f"{reviewer_id}/42/b2-") and b2_key.endswith(".webp")
+    assert b2_mime == "image/webp"
+    assert b2_bytes[:4] == b"RIFF" and b2_bytes[8:12] == b"WEBP"
+    assert review_views.download_review_screenshot(b2_key) == b"RIFF\x04\x00\x00\x00WEBP"
+    assert review_views.delete_review_screenshots([b2_key])
+    b2_del.assert_called_once_with(b2_key)

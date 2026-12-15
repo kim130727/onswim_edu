@@ -31,7 +31,8 @@ export function SourceImageDockPanel({
   const [dragging, setDragging] = useState(false);
   const dragOrigin = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
-  // If no studioSource was passed directly, try finding one linked to this problemId.
+  // If no studioSource was passed directly, try finding one linked to this problemId
+  // (either by explicit editor_id link, or by matching imported source_reference/title stem).
   useEffect(() => {
     if (studioSource) {
       setResolvedStudioSource(studioSource);
@@ -41,10 +42,33 @@ export function SourceImageDockPanel({
     if (!problemId) return;
     let active = true;
     const controller = new AbortController();
-    void loadStudioSources({ q: problemId, page_size: 5 }, controller.signal)
+    const normalized = problemId.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+    const lastSeg = normalized.split("/").pop() ?? "";
+    const stem = lastSeg.endsWith(".dsl.py") ? lastSeg.slice(0, -".dsl.py".length) : lastSeg;
+    const queryText = stem && stem !== "problem" ? stem : normalized;
+    const expectedPng = normalized.endsWith(".dsl.py")
+      ? `${normalized.slice(0, -".dsl.py".length)}.png`
+      : `${normalized}.png`;
+    const expectedNoLang = expectedPng.includes("/") ? expectedPng.slice(expectedPng.indexOf("/") + 1) : expectedPng;
+
+    void loadStudioSources({ q: queryText, page_size: 10 }, controller.signal)
       .then((res) => {
         if (!active) return;
-        const match = (res.items ?? []).find((item) => item.editor_id === problemId) ?? null;
+        const items = res.items ?? [];
+        const match =
+          items.find((item) => item.editor_id === problemId) ??
+          items.find((item) => {
+            const ref = (item.source_reference || "").replace(/\\/g, "/").replace(/^\/+/, "");
+            return Boolean(ref) && (ref === expectedPng || ref === expectedNoLang || expectedPng.endsWith(`/${ref}`));
+          }) ??
+          (stem && stem !== "problem"
+            ? items.find(
+                (item) =>
+                  item.title === stem ||
+                  (item.source_reference || "").replace(/\\/g, "/").toLowerCase().endsWith(`/${stem.toLowerCase()}.png`),
+              )
+            : undefined) ??
+          null;
         if (match) setResolvedStudioSource(match);
       })
       .catch(() => undefined);
