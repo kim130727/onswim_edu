@@ -214,8 +214,60 @@ export function saveLocaleDraft(editorId: string, version: number, translations:
   return write<LocaleDraft>(`${prefix(editorId)}locale/`, { version, translations }, "PATCH");
 }
 
-export function loadStudioDraft(editorId: string, signal?: AbortSignal) {
-  return requestJson<StudioDraftState>(`${prefix(editorId)}draft/`, { signal });
+const STUDIO_CACHE_TTL_MS = 60_000;
+const STUDIO_CACHE_MAX = 64;
+const draftCache = new Map<string, { data: StudioDraftState; at: number }>();
+const historyCache = new Map<string, { data: StudioRevision[]; at: number }>();
+
+function pruneCache<T>(map: Map<string, { data: T; at: number }>) {
+  if (map.size <= STUDIO_CACHE_MAX) return;
+  const oldestKey = map.keys().next().value;
+  if (oldestKey !== undefined) map.delete(oldestKey);
+}
+
+export function getCachedStudioDraft(editorId: string): StudioDraftState | null {
+  const entry = draftCache.get(editorId);
+  if (!entry || Date.now() - entry.at > STUDIO_CACHE_TTL_MS) return null;
+  return entry.data;
+}
+
+export function setCachedStudioDraft(editorId: string, data: StudioDraftState): void {
+  draftCache.delete(editorId);
+  draftCache.set(editorId, { data, at: Date.now() });
+  pruneCache(draftCache);
+}
+
+export function getCachedStudioHistory(editorId: string): StudioRevision[] | null {
+  const entry = historyCache.get(editorId);
+  if (!entry || Date.now() - entry.at > STUDIO_CACHE_TTL_MS) return null;
+  return entry.data;
+}
+
+export function setCachedStudioHistory(editorId: string, items: StudioRevision[]): void {
+  historyCache.delete(editorId);
+  historyCache.set(editorId, { data: items, at: Date.now() });
+  pruneCache(historyCache);
+}
+
+export function invalidateStudioCache(editorId?: string): void {
+  if (editorId) {
+    draftCache.delete(editorId);
+    historyCache.delete(editorId);
+  } else {
+    draftCache.clear();
+    historyCache.clear();
+  }
+}
+
+export async function loadStudioDraft(
+  editorId: string,
+  signal?: AbortSignal,
+  options?: { summary?: boolean },
+) {
+  const suffix = options?.summary ? "draft/?summary=1" : "draft/";
+  const data = await requestJson<StudioDraftState>(`${prefix(editorId)}${suffix}`, { signal });
+  setCachedStudioDraft(editorId, data);
+  return data;
 }
 
 export function loadStudioDraftScore(editorId: string, signal?: AbortSignal) {
@@ -243,8 +295,10 @@ export function attachStudioAsset(editorId: string, version: string, form: FormD
   return requestJson<StudioDraft>(`${prefix(editorId)}draft-assets/`, { method: "POST", body: form });
 }
 
-export function loadStudioHistory(editorId: string, signal?: AbortSignal) {
-  return requestJson<{ items: StudioRevision[] }>(`${prefix(editorId)}revisions/`, { signal });
+export async function loadStudioHistory(editorId: string, signal?: AbortSignal) {
+  const res = await requestJson<{ items: StudioRevision[] }>(`${prefix(editorId)}revisions/`, { signal });
+  setCachedStudioHistory(editorId, res.items ?? []);
+  return res;
 }
 
 export function commitStudioDraft(editorId: string, version: string, reason: string) {
