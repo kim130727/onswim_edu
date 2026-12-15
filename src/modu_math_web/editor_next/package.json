@@ -21,6 +21,7 @@
     "test:anchors": "node --test scripts/text-anchor.test.mjs",
     "test:editor-ux": "node --test scripts/smart-snap.test.mjs scripts/editor-ux.test.mjs",
     "test:v2-core": "node --test scripts/studio-v2-core.test.mjs",
+    "test:v2-browser": "node scripts/studio-v2.browser.mjs",
     "test:review": "node --test scripts/answer-review.test.mjs",
     "test:avatars": "node --test scripts/avatar-colors.test.mjs scripts/watercolor-avatars.test.mjs",
     "preview:avatars": "node scripts/watercolor-preview.mjs",
