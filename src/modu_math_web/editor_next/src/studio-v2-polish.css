@@ -1118,3 +1118,44 @@
   padding: 8px;
   background: var(--sv-surface);
 }
+
+/* Global desktop editor compact control sizing (balanced height for 12-13px typography) */
+@media (min-width: 769px) {
+  .konva-editor .konva-side-content :where(button:not(.color-swatch):not(.swatch-button):not(.insert-shape-tile):not(.shape-picker-tile), select, input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"])) {
+    min-height: 32px;
+    border-radius: var(--sv-radius-control);
+  }
+
+  .konva-editor .konva-side-content .editor-review-panel button {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+
+  .konva-editor .konva-side-content .mm-review-note-suggestion-buttons button {
+    min-height: 27px;
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+
+  .konva-editor .konva-side-content .answer-review-panel .answer-save-bar button {
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+
+  .konva-editor .konva-side-content .answer-review-panel .answer-review-choice {
+    min-height: 32px;
+    padding: 4px 8px;
+  }
+
+  .konva-editor .konva-side-content .answer-review-panel .review-choice-main textarea {
+    min-height: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .konva-editor .konva-side-content .editor-review-panel .review-workflow-card {
+    padding: 10px;
+    border-radius: var(--sv-radius-card);
+  }
+}
