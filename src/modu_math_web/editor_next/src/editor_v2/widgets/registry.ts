@@ -382,11 +382,13 @@ export const BUILTIN_WIDGETS: WidgetDefinition[] = [
         height: 300,
         widget: {
           kind: "graph_2d",
-          title: "그래프",
-          chartType: "bar",
-          yAxis: { min: 0, max: 10, majorStep: 2 },
-          categories: ["가", "나", "다"],
-          series: [{ name: "수량", values: [4, 7, 5] }],
+          props: {
+            title: "그래프",
+            chartType: "bar",
+            yAxis: { min: 0, max: 10, majorStep: 2 },
+            categories: ["가", "나", "다"],
+            series: [{ name: "수량", values: [4, 7, 5] }],
+          },
         },
       },
     ],
@@ -408,8 +410,10 @@ export const BUILTIN_WIDGETS: WidgetDefinition[] = [
         height: 240,
         widget: {
           kind: "protractor_2d",
-          protractor: { radius: 110, initialAngle: 45 },
-          showBaseLine: true,
+          props: {
+            protractor: { radius: 110, initialAngle: 45 },
+            showBaseLine: true,
+          },
         },
       },
     ],
@@ -431,16 +435,18 @@ export const BUILTIN_WIDGETS: WidgetDefinition[] = [
         height: 320,
         widget: {
           kind: "voxel_3d",
-          gridCols: 3,
-          gridRows: 3,
-          maxLayers: 3,
-          initialBlocks: [
-            { x: 0, y: 0, z: 0 },
-            { x: 1, y: 0, z: 0 },
-            { x: 0, y: 0, z: 1 },
-          ],
-          cameraPreset: "isometric",
-          showViewButtons: true,
+          props: {
+            gridCols: 3,
+            gridRows: 3,
+            maxLayers: 3,
+            initialBlocks: [
+              { x: 0, y: 0, z: 0 },
+              { x: 1, y: 0, z: 0 },
+              { x: 0, y: 0, z: 1 },
+            ],
+            cameraPreset: "isometric",
+            showViewButtons: true,
+          },
         },
       },
     ],
@@ -462,14 +468,16 @@ export const BUILTIN_WIDGETS: WidgetDefinition[] = [
         height: 320,
         widget: {
           kind: "solid_3d",
-          solids: [
-            {
-              id: "solid_1",
-              shape: "cuboid",
-              dimensions: { w: 4, d: 3, h: 2 },
-              position: { x: 0, y: 0, z: 0 },
-            },
-          ],
+          props: {
+            solids: [
+              {
+                id: "solid_1",
+                shape: "cuboid",
+                dimensions: { w: 4, d: 3, h: 2 },
+                position: { x: 0, y: 0, z: 0 },
+              },
+            ],
+          },
         },
       },
     ],

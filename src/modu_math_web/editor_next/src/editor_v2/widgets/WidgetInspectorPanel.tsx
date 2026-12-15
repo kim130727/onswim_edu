@@ -1,3 +1,4 @@
+import { InteractiveWidgetInspector } from "../../konva_editor/InteractiveWidgetInspector";
 import type { EditorShape } from "../../types/editorShape";
 import type { AlignMode, ReorderDirection, StudioCommand } from "../core/commands";
 import { defaultWidgetRegistry } from "./registry";
@@ -329,9 +330,42 @@ export function WidgetInspectorPanel({ selectedShapes, onDispatch }: WidgetInspe
       ) : null}
 
       {shape.type === "interactiveWidget" ? (
-        <div className="v2-alert">
-          인터랙티브 교구 종류: <strong>{shape.widget.kind}</strong>
-        </div>
+        <InteractiveWidgetInspector
+          shape={shape}
+          onChangeWidget={(nextWidget) => update({ widget: nextWidget }, "인터랙티브 교구 설정 수정")}
+        />
+      ) : null}
+
+      {"fill" in shape || "stroke" in shape ? (
+        <>
+          <div className="v2-section-title">스타일</div>
+          <div className="v2-grid-2">
+            {"fill" in shape ? (
+              <label className="v2-field">
+                <span className="v2-field-label">채우기 색</span>
+                <input
+                  type="text"
+                  className="v2-input"
+                  disabled={locked}
+                  value={shape.fill ?? ""}
+                  onChange={(e) => update({ fill: e.target.value } as Partial<EditorShape>, "채우기 색 변경")}
+                />
+              </label>
+            ) : null}
+            {"stroke" in shape ? (
+              <label className="v2-field">
+                <span className="v2-field-label">선 색</span>
+                <input
+                  type="text"
+                  className="v2-input"
+                  disabled={locked}
+                  value={shape.stroke ?? ""}
+                  onChange={(e) => update({ stroke: e.target.value } as Partial<EditorShape>, "선 색 변경")}
+                />
+              </label>
+            ) : null}
+          </div>
+        </>
       ) : null}
 
       <div className="v2-section-title">레이어 순서</div>

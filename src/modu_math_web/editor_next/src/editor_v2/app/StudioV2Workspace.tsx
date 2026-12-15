@@ -27,8 +27,12 @@ import type {
   SaveLifecycleState,
   V2AccountInfo,
 } from "../core/types";
+import { AdvancedPanelV2 } from "../features/advanced/AdvancedPanelV2";
 import { CatalogPanel } from "../features/catalog/CatalogPanel";
+import { I18nPanelV2 } from "../features/i18n/I18nPanelV2";
+import { LayersPanel } from "../features/layers/LayersPanel";
 import { PreviewPanel } from "../features/preview/PreviewPanel";
+import { ReviewPanelV2 } from "../features/review/ReviewPanelV2";
 import { RAIL_ITEMS, StudioShell } from "../shell/StudioShell";
 import { WidgetCatalogPanel } from "../widgets/WidgetCatalogPanel";
 import { WidgetInspectorPanel } from "../widgets/WidgetInspectorPanel";
@@ -230,6 +234,11 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
     return activeDocument.shapes.filter((s) => set.has(s.id));
   }, [activeDocument, selectedIds]);
 
+  const activeSummary = useMemo(
+    () => problems.find((p) => p.problem_id === bundle?.problemId) ?? null,
+    [problems, bundle],
+  );
+
   const locale: StudentLocale = bundle?.problemId.startsWith("uk/") ? "uk" : "ko";
   const railTitle = RAIL_ITEMS.find((r) => r.id === activeRailTab)?.label ?? "작업";
 
@@ -331,6 +340,30 @@ export function StudioV2Workspace({ account }: StudioV2WorkspaceProps) {
           />
         ) : activeRailTab === "widgets" ? (
           <WidgetCatalogPanel disabled={!bundle} onInsertWidget={handleInsertWidget} />
+        ) : activeRailTab === "layers" ? (
+          <LayersPanel
+            document={activeDocument}
+            preservedObjects={bundle?.preservedObjects ?? []}
+            selectedIds={selectedIds}
+            onSelectIds={setSelectedIds}
+            onDispatch={dispatchCommand}
+          />
+        ) : activeRailTab === "review" ? (
+          <ReviewPanelV2 problemId={bundle?.problemId ?? null} />
+        ) : activeRailTab === "i18n" ? (
+          <I18nPanelV2
+            problemId={bundle?.problemId ?? null}
+            detail={bundle?.detail ?? null}
+            summary={activeSummary}
+            document={activeDocument}
+            onSwitchProblem={(id) => void openProblem(id)}
+          />
+        ) : activeRailTab === "advanced" ? (
+          <AdvancedPanelV2
+            detail={bundle?.detail ?? null}
+            document={activeDocument}
+            baseProblemJson={bundle?.baseProblemJson ?? null}
+          />
         ) : (
           <div className="v2-empty">{railTitle} 패널은 다음 단계에서 활성화됩니다.</div>
         )
