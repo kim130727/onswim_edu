@@ -188,10 +188,10 @@
   border-color: var(--sv-primary-border);
 }
 
-/* Fix uneven bloated 999px status pills -> crisp uniform 2-column grid */
+/* Fix uneven bloated 999px status pills -> auto-fill uniform grid */
 .konva-editor .review-filter-chips {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 5px;
   margin-top: 8px;
 }
@@ -355,13 +355,15 @@
 }
 
 .konva-editor .insert-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(76px, 92px));
+  justify-content: start;
   gap: 6px;
   padding-bottom: 6px;
 }
 
 .konva-editor .insert-grid button {
-  min-height: 54px;
+  width: 100%;
+  min-height: 56px;
   padding: 6px 4px;
   gap: 4px;
   border-radius: var(--sv-radius-card);
@@ -958,4 +960,62 @@
   background: var(--sv-surface-subtle);
   color: var(--sv-text-muted);
   font-size: 12px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 9. Smooth, Easy-to-Grab Panel Resize Handles                               */
+/* -------------------------------------------------------------------------- */
+
+.konva-editor .explorer-resizer,
+.konva-editor .inspector-resizer {
+  position: relative;
+  width: 8px;
+  z-index: 25;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  transition: background-color 0.12s ease;
+}
+
+.konva-editor .explorer-resizer::before,
+.konva-editor .inspector-resizer::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6px;
+  cursor: col-resize;
+}
+
+.konva-editor .explorer-resizer::after,
+.konva-editor .inspector-resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: #c5d1c8;
+  transition: background-color 0.12s ease, height 0.12s ease;
+}
+
+.konva-editor .explorer-resizer:hover,
+.konva-editor .explorer-resizer.active,
+.konva-editor .inspector-resizer:hover,
+.konva-editor .inspector-resizer.active {
+  background: rgba(43, 107, 79, 0.12);
+}
+
+.konva-editor .explorer-resizer:hover::after,
+.konva-editor .explorer-resizer.active::after,
+.konva-editor .inspector-resizer:hover::after,
+.konva-editor .inspector-resizer.active::after {
+  background: var(--sv-primary);
+  height: 52px;
+}
+
+.konva-editor-body.is-resizing-explorer,
+.konva-editor-body.is-resizing-explorer * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
