@@ -260,6 +260,9 @@ export function ReactStudentPreview({
   reviewHistoryVersion = 0,
   onScreenshotAttached,
   onClose,
+  localPreviewContent = null,
+  syncingPreview = false,
+  previewSyncVersion = 0,
 }: {
   problemId: string;
   theme: "light" | "dark";
@@ -281,10 +284,13 @@ export function ReactStudentPreview({
   reviewHistoryVersion?: number;
   onScreenshotAttached?: () => void;
   onClose: () => void;
+  localPreviewContent?: StudentProblemContent | null;
+  syncingPreview?: boolean;
+  previewSyncVersion?: number;
 }) {
   const ui = useUi();
-  const [problem, setProblem] = useState<StudentProblemContent | null>(null);
-  const [loadingProblem, setLoadingProblem] = useState(true);
+  const [problem, setProblem] = useState<StudentProblemContent | null>(() => localPreviewContent);
+  const [loadingProblem, setLoadingProblem] = useState(() => !localPreviewContent);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [viewport, setViewport] = useState<PreviewViewport>(initialViewport ?? "full");
@@ -436,11 +442,32 @@ export function ReactStudentPreview({
   }, [error, loadingProblem]);
 
   useEffect(() => {
+    if (syncingPreview && localPreviewContent) {
+      setProblem(localPreviewContent);
+      setLoadingProblem(false);
+    }
+  }, [localPreviewContent, syncingPreview]);
+
+  useEffect(() => {
     let cancelled = false;
-    setLoadingProblem(true);
     setError("");
     setAnswer(null);
     setGrading(null);
+    if (syncingPreview) {
+      if (localPreviewContent) {
+        setProblem(localPreviewContent);
+        setLoadingProblem(false);
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (localPreviewContent) {
+      setProblem((prev) => prev ?? localPreviewContent);
+      setLoadingProblem(false);
+    } else {
+      setLoadingProblem(true);
+    }
     void loadStudentPreview(problemId)
       .then((detail) => {
         if (!cancelled) {
@@ -450,15 +477,17 @@ export function ReactStudentPreview({
       })
       .catch((reason) => {
         if (!cancelled) {
-          setProblem(null);
           setLoadingProblem(false);
-          setError(`저장된 문제를 불러오지 못했습니다. ${String(reason)}`);
+          if (!localPreviewContent) {
+            setProblem(null);
+            setError(`저장된 문제를 불러오지 못했습니다. ${String(reason)}`);
+          }
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [problemId, attempt]);
+  }, [problemId, attempt, previewSyncVersion, syncingPreview]);
 
   const item = useMemo(
     () => (problem ? normalizeProblemContent(problem, problem.problem_id ?? problemId) : null),
@@ -470,7 +499,8 @@ export function ReactStudentPreview({
   const locale: StudentLocale = language.useLocale();
   const multiPanel = !item?.canvasSelect && item?.fields.length === 1 && item.fields[0].type === "multi_choice";
   const isLocked = submitting || grading?.correct === true;
-  const canSubmit = Boolean(item && !isLocked && isAnswerComplete(answer, item.fields));
+  const isAuthoritative = Boolean(problem?.revision);
+  const canSubmit = Boolean(item && isAuthoritative && !syncingPreview && !isLocked && isAnswerComplete(answer, item.fields));
 
   const handleSubmit = async (value = answer) => {
     if (!item || !problem || isLocked || submissionInProgress.current || !isAnswerComplete(value, item.fields)) return;
@@ -522,7 +552,11 @@ export function ReactStudentPreview({
       <header className="student-preview-header">
         <div className="student-preview-heading">
           <strong id="student-preview-title">{ui("앱처럼 풀어보기")}</strong>
-          <p>마지막으로 저장하고 화면 반영한 문제입니다. 풀이 기록은 저장하지 않습니다.</p>
+          <p>
+            {syncingPreview
+              ? ui("편집 내용을 저장하고 화면에 반영하는 중입니다. 미리보기는 즉시 확인할 수 있습니다.")
+              : "마지막으로 저장하고 화면 반영한 문제입니다. 풀이 기록은 저장하지 않습니다."}
+          </p>
         </div>
         <div className="student-preview-actions">
           <PreviewViewportTabs value={viewport} onChange={setViewport} panelId={panelId} />

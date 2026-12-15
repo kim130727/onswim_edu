@@ -1,6 +1,6 @@
 // Lucian UX/UI Prompt #026 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#026
 import { handleRadius, handleHitWidth } from "./editor_ux/touchHandles";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
 import { DirectHandles } from "./editor_ux/DirectHandles";
@@ -58,6 +58,99 @@ import {
   type SnapGuide,
   type SnapMarker,
 } from "./editor_ux/smartSnap";
+
+interface ProblemContentLayerHandlers {
+  setNodeRef: (shapeId: string, node: Konva.Node | null) => void;
+  selectShape: (shapeId: string, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
+  hoverEnter: (shapeId: string) => void;
+  hoverLeave: (shapeId: string) => void;
+  doubleClick: (shape: EditorShape, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
+  dragStart: (shapeId: string) => void;
+  dragMove: (shapeId: string, event: Konva.KonvaEventObject<DragEvent>) => void;
+  dragEnd: (shapeId: string, event: Konva.KonvaEventObject<DragEvent>) => void;
+  contextMenu: (shape: EditorShape, event: Konva.KonvaEventObject<MouseEvent>) => void;
+}
+
+interface ProblemContentLayerProps {
+  offsetX: number;
+  offsetY: number;
+  scale: number;
+  crop: { x: number; y: number; width: number; height: number };
+  hasInteractiveWidgets: boolean;
+  displayShapes: readonly EditorShape[];
+  selectedIdSet: ReadonlySet<string>;
+  activeTableCell: { shapeId: string; row: number; col: number } | null;
+  interactive: boolean;
+  answerReviewMode: boolean;
+  editorGroups: EditorGroupMap;
+  hasOnEditAid: boolean;
+  handlersRef: React.RefObject<ProblemContentLayerHandlers>;
+}
+
+const ProblemContentLayer = memo(function ProblemContentLayer({
+  offsetX,
+  offsetY,
+  scale,
+  crop,
+  hasInteractiveWidgets,
+  displayShapes,
+  selectedIdSet,
+  activeTableCell,
+  interactive,
+  answerReviewMode,
+  editorGroups,
+  hasOnEditAid,
+  handlersRef,
+}: ProblemContentLayerProps) {
+  return (
+    <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
+      <Rect
+        x={crop.x}
+        y={crop.y}
+        width={crop.width}
+        height={crop.height}
+        fill={hasInteractiveWidgets ? undefined : "#ffffff"}
+        stroke="#cbd5e1"
+        strokeWidth={1}
+        listening={false}
+      />
+      {displayShapes.map((shape) => {
+        const hasDoubleClick =
+          (shape.type === "image" && !shape.locked && hasOnEditAid && !findGroupForShape(editorGroups, shape.id)) ||
+          (shape.type === "interactiveWidget" && !answerReviewMode) ||
+          (shape.type === "table" && !answerReviewMode && !shape.locked) ||
+          (!answerReviewMode && Boolean(findGroupForShape(editorGroups, shape.id)));
+        return (
+          <ShapeRenderer
+            key={shape.id}
+            shape={shape}
+            isSelected={selectedIdSet.has(shape.id)}
+            scale={scale}
+            activeTableCell={
+              shape.type === "table" && activeTableCell?.shapeId === shape.id
+                ? { row: activeTableCell.row, col: activeTableCell.col }
+                : null
+            }
+            interactive={interactive}
+            nodeRef={(node) => handlersRef.current.setNodeRef(shape.id, node)}
+            onSelect={(event) => handlersRef.current.selectShape(shape.id, event)}
+            onHoverEnter={(id) => handlersRef.current.hoverEnter(id)}
+            onHoverLeave={(id) => handlersRef.current.hoverLeave(id)}
+            onDoubleClick={
+              hasDoubleClick
+                ? (event) => handlersRef.current.doubleClick(shape, event)
+                : undefined
+            }
+            onDragStart={() => handlersRef.current.dragStart(shape.id)}
+            onDragMove={(event) => handlersRef.current.dragMove(shape.id, event)}
+            onDragEnd={(event) => handlersRef.current.dragEnd(shape.id, event)}
+            onContextMenu={(event) => handlersRef.current.contextMenu(shape, event)}
+          />
+        );
+      })}
+    </Layer>
+  );
+});
 
 interface KonvaStageProps {
   width: number;
@@ -1169,6 +1262,49 @@ export function KonvaStage({
     onChangeShapes(grouped.map((shape) => ({ ...shape, flowBlock: undefined })));
   };
 
+  const contentLayerHandlersRef = useRef<ProblemContentLayerHandlers>(null!);
+  contentLayerHandlersRef.current = {
+    setNodeRef: (shapeId, node) => {
+      shapeRefs.current[shapeId] = node;
+    },
+    selectShape: (shapeId, event) => selectShape(shapeId, event),
+    hoverEnter: (shapeId) => setHoveredShapeId(shapeId),
+    hoverLeave: (shapeId) => setHoveredShapeId((cur) => (cur === shapeId ? null : cur)),
+    doubleClick: (shape, event) => {
+      if (shape.type === "image" && !shape.locked && onEditAid && !findGroupForShape(editorGroups, shape.id)) {
+        const aid = readVisualAid(shape.src);
+        if (!aid) return;
+        event.cancelBubble = true;
+        onSelectShapes([shape.id]);
+        onEditAid(aid, shape.id);
+        return;
+      }
+      if (shape.type === "interactiveWidget" && !answerReviewMode) {
+        event.cancelBubble = true;
+        onSelectShapes([shape.id]);
+        setInteractingWidgetId(shape.id);
+        return;
+      }
+      if (shape.type === "table" && !answerReviewMode && !shape.locked) {
+        event.cancelBubble = true;
+        onSelectShapes([shape.id]);
+        const hit = hitTableCellFromEvent(shape, event) ?? { row: 1, col: 1 };
+        openTableCellEditor(shape, hit.row, hit.col);
+        return;
+      }
+      const gid = findGroupForShape(editorGroups, shape.id);
+      if (gid && !answerReviewMode) {
+        event.cancelBubble = true;
+        setIsolatedGroupId(gid);
+        onSelectShapes([shape.id]);
+      }
+    },
+    dragStart: (shapeId) => startShapeDrag(shapeId),
+    dragMove: (shapeId, event) => moveSelectedShapes(shapeId, event),
+    dragEnd: (shapeId, event) => finishSelectedDrag(shapeId, event),
+    contextMenu: (shape, event) => openShapeContextMenu(shape, event),
+  };
+
   return (
     <div className={`konva-stage-wrap presentation-layout${drawingPreset ? " drawing" : ""}${presentationPanel ? " presentation-with-panel" : ""}${answerReviewMode ? " presentation-review" : ""}${hideReviewCanvas ? " presentation-canvas-hidden" : ""}`} ref={wrapRef}>
       {promptShapes.length > 0 ? <div className="konva-question-preview" role="region" aria-label="문제 지문">
@@ -1586,66 +1722,22 @@ export function KonvaStage({
         }}
         onPointerCancel={cancelConstruction}
       >
-        {/* Layer 1: Problem Content Graphics (pure authored problem content only) */}
-        <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
-          <Rect x={crop.x} y={crop.y} width={crop.width} height={crop.height} fill={hasInteractiveWidgets ? undefined : "#ffffff"} stroke="#cbd5e1" strokeWidth={1} listening={false} />
-          {displayShapes.map((shape) => (
-            <ShapeRenderer
-              key={shape.id}
-              shape={shape}
-              isSelected={selectedIdSet.has(shape.id)}
-              scale={scale}
-              activeTableCell={
-                shape.type === "table" && activeTableCell?.shapeId === shape.id
-                  ? { row: activeTableCell.row, col: activeTableCell.col }
-                  : null
-              }
-              interactive={!answerReviewMode && !isPanMode && !drawingPreset}
-              nodeRef={(node) => {
-                shapeRefs.current[shape.id] = node;
-              }}
-              onSelect={(event) => selectShape(shape.id, event)}
-              onHoverEnter={(id) => setHoveredShapeId(id)}
-              onHoverLeave={(id) => setHoveredShapeId((cur) => (cur === id ? null : cur))}
-              onDoubleClick={
-                shape.type === "image" && !shape.locked && onEditAid && !findGroupForShape(editorGroups, shape.id)
-                  ? event => {
-                      const aid = readVisualAid(shape.src);
-                      if (!aid) return;
-                      event.cancelBubble = true;
-                      onSelectShapes([shape.id]);
-                      onEditAid(aid, shape.id);
-                    }
-                  : shape.type === "interactiveWidget" && !answerReviewMode
-                  ? (event) => {
-                      event.cancelBubble = true;
-                      onSelectShapes([shape.id]);
-                      setInteractingWidgetId(shape.id);
-                    }
-                  : shape.type === "table" && !answerReviewMode && !shape.locked
-                    ? (event) => {
-                        event.cancelBubble = true;
-                        onSelectShapes([shape.id]);
-                        const hit = hitTableCellFromEvent(shape, event) ?? { row: 1, col: 1 };
-                        openTableCellEditor(shape, hit.row, hit.col);
-                      }
-                    : (() => {
-                        const gid = findGroupForShape(editorGroups, shape.id);
-                        if (!gid || answerReviewMode) return undefined;
-                        return (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
-                          event.cancelBubble = true;
-                          setIsolatedGroupId(gid);
-                          onSelectShapes([shape.id]);
-                        };
-                      })()
-              }
-              onDragStart={() => startShapeDrag(shape.id)}
-              onDragMove={(event) => moveSelectedShapes(shape.id, event)}
-              onDragEnd={(event) => finishSelectedDrag(shape.id, event)}
-              onContextMenu={(event) => openShapeContextMenu(shape, event)}
-            />
-          ))}
-        </Layer>
+        {/* Layer 1: Problem Content Graphics (memoized so hover/snap/overlay updates skip shape rerenders) */}
+        <ProblemContentLayer
+          offsetX={offsetX}
+          offsetY={offsetY}
+          scale={scale}
+          crop={crop}
+          hasInteractiveWidgets={hasInteractiveWidgets}
+          displayShapes={displayShapes}
+          selectedIdSet={selectedIdSet}
+          activeTableCell={activeTableCell}
+          interactive={!answerReviewMode && !isPanMode && !drawingPreset}
+          answerReviewMode={answerReviewMode}
+          editorGroups={editorGroups}
+          hasOnEditAid={Boolean(onEditAid)}
+          handlersRef={contentLayerHandlersRef}
+        />
 
         {/* Layer 2: Editor-only Overlays, Selection, Handles, Smart Snap Guides & Grid */}
         <EditorOverlayLayer

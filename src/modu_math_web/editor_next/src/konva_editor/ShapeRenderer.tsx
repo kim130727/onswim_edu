@@ -767,19 +767,57 @@ function estimatePlainTextWidth(text: string, fontSize: number): number {
   return Math.max(fontSize, text.length * fontSize * 0.62);
 }
 
+const MAX_LATEX_IMAGE_CACHE = 500;
+const latexImageCache = new Map<string, HTMLImageElement>();
+const MAX_LOADED_IMAGE_CACHE = 200;
+const loadedImageCache = new Map<string, HTMLImageElement>();
+
+function readLruImage(cache: Map<string, HTMLImageElement>, key: string): HTMLImageElement | null {
+  const cached = cache.get(key);
+  if (!cached) return null;
+  cache.delete(key);
+  cache.set(key, cached);
+  return cached;
+}
+
+function writeLruImage(cache: Map<string, HTMLImageElement>, key: string, img: HTMLImageElement, maxSize: number): void {
+  cache.delete(key);
+  cache.set(key, img);
+  while (cache.size > maxSize) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
+
 function useRenderedLatexImage(latex: string, enabled: boolean, color = "#111827"): HTMLImageElement | null {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const normalized = latex.trim();
+  const cacheKey = enabled && normalized ? `${color}\0${normalized}` : "";
+  const [image, setImage] = useState<HTMLImageElement | null>(() =>
+    cacheKey ? readLruImage(latexImageCache, cacheKey) : null,
+  );
 
   useEffect(() => {
     let cancelled = false;
+    if (!enabled || !normalized) {
+      setImage(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+    const cached = readLruImage(latexImageCache, cacheKey);
+    if (cached) {
+      setImage(cached);
+      return () => {
+        cancelled = true;
+      };
+    }
     setImage(null);
-    if (!enabled) return () => {
-      cancelled = true;
-    };
     renderLatexToSvgDataUrl(latex, color).then((dataUrl) => {
       if (cancelled || !dataUrl) return;
       const nextImage = new window.Image();
       nextImage.onload = () => {
+        writeLruImage(latexImageCache, cacheKey, nextImage, MAX_LATEX_IMAGE_CACHE);
         if (!cancelled) setImage(nextImage);
       };
       nextImage.onerror = () => {
@@ -790,17 +828,24 @@ function useRenderedLatexImage(latex: string, enabled: boolean, color = "#111827
     return () => {
       cancelled = true;
     };
-  }, [color, enabled, latex]);
+  }, [cacheKey, color, enabled, latex, normalized]);
 
   return image;
 }
 
 function useLoadedImage(src: string): HTMLImageElement | null {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [image, setImage] = useState<HTMLImageElement | null>(() =>
+    src ? readLruImage(loadedImageCache, src) : null,
+  );
 
   useEffect(() => {
     if (!src) {
       setImage(null);
+      return;
+    }
+    const cached = readLruImage(loadedImageCache, src);
+    if (cached) {
+      setImage(cached);
       return;
     }
     const resolvedSrc = isAvatarUri(src)
@@ -810,7 +855,10 @@ function useLoadedImage(src: string): HTMLImageElement | null {
         : src;
     const nextImage = new window.Image();
     nextImage.crossOrigin = "anonymous";
-    nextImage.onload = () => setImage(nextImage);
+    nextImage.onload = () => {
+      writeLruImage(loadedImageCache, src, nextImage, MAX_LOADED_IMAGE_CACHE);
+      setImage(nextImage);
+    };
     nextImage.onerror = () => setImage(null);
     nextImage.src = resolvedSrc;
     return () => {

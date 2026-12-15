@@ -54,6 +54,7 @@ import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
+import { buildLocalStudentPreviewContent } from "./localStudentPreview";
 import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
 import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/reviewApi";
@@ -190,6 +191,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   );
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
+  const [previewSyncVersion, setPreviewSyncVersion] = useState(0);
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [studioHubOpen, setStudioHubOpen] = useState(false);
@@ -326,6 +328,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   ), [previewArtifacts.layout]);
   const effectiveTutorFlow = draftTutorFlow ?? previewArtifacts.renderer?.tutor_flow ?? [];
   const activeReview = useMemo(() => draftReview ?? reviewSettings(previewArtifacts.semantic, answerBindingOptions, answerChoiceReviews, answerPresentationMode), [draftReview, previewArtifacts.semantic, answerBindingOptions, answerChoiceReviews, answerPresentationMode]);
+  const localPreviewContent = useMemo(
+    () =>
+      studentPreviewOpen && selectedProblemId !== initialProblem.id
+        ? buildLocalStudentPreviewContent(selectedProblemId, document, previewArtifacts, activeReview)
+        : null,
+    [activeReview, document, previewArtifacts, selectedProblemId, studentPreviewOpen],
+  );
   const canvasChoiceCandidates = useMemo(
     () => detectCanvasChoiceCandidates(document.shapes, activeReview.answers),
     [document.shapes, activeReview.answers],
@@ -2622,8 +2631,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           if (trialWithoutProblem) return;
           setDrawingPreset(null);
           if (studioEditingVersion !== null) {
-            if (!needsPreviewBuild) setStudentPreviewOpen(true);
-            else void studioAutosaveRef.current(true).then(saved => { if (saved) setStudentPreviewOpen(true); });
+            setStudentPreviewOpen(true);
+            if (needsPreviewBuild) {
+              void studioAutosaveRef.current(true).then((saved) => {
+                if (saved) setPreviewSyncVersion((v) => v + 1);
+              });
+            }
             return;
           }
           if (linkedStudio && needsPreviewBuild) {
@@ -2634,7 +2647,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             saveRetry.current = { mode: "preview" };
             void retrySave();
           } else if (needsPreviewBuild) {
-            void buildCurrentProblem(undefined, true);
+            // Optimistic local-first preview: open immediately from client state
+            // while saving & building asynchronously in the background.
+            setStudentPreviewOpen(true);
+            void buildCurrentProblem(undefined, false).then((built) => {
+              if (built) setPreviewSyncVersion((v) => v + 1);
+            });
           } else {
             setStudentPreviewOpen(true);
           }
@@ -2894,6 +2912,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 setReviewSavedError("");
               }}
               saving={reviewSaving || saveStatus === "saving" || saveStatus === "building"}
+              localPreviewContent={localPreviewContent}
+              syncingPreview={saveStatus === "saving" || saveStatus === "building"}
+              previewSyncVersion={previewSyncVersion}
               externalReviewStatus={reviewSavedNotice}
               externalReviewError={reviewSavedError}
               onUnifiedSave={() => saveAllChanges()}

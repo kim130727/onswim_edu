@@ -18,25 +18,73 @@ declare global {
 }
 
 let mathJaxLoadPromise: Promise<void> | null = null;
+const MAX_LATEX_SVG_CACHE = 500;
+const latexSvgCache = new Map<string, string>();
+const inFlightLatexRenders = new Map<string, Promise<string>>();
+
+function latexCacheKey(normalizedLatex: string, color: string): string {
+  return `${color}\0${normalizedLatex}`;
+}
+
+export function getCachedLatexSvgDataUrl(latex: string, color = "#111827"): string | null {
+  const normalizedLatex = latex.trim();
+  if (!normalizedLatex) return "";
+  const key = latexCacheKey(normalizedLatex, color);
+  const cached = latexSvgCache.get(key);
+  if (cached === undefined) return null;
+  latexSvgCache.delete(key);
+  latexSvgCache.set(key, cached);
+  return cached;
+}
+
+function storeLatexSvgCache(key: string, dataUrl: string): void {
+  latexSvgCache.delete(key);
+  latexSvgCache.set(key, dataUrl);
+  while (latexSvgCache.size > MAX_LATEX_SVG_CACHE) {
+    const oldest = latexSvgCache.keys().next().value;
+    if (oldest === undefined) break;
+    latexSvgCache.delete(oldest);
+  }
+}
 
 export async function renderLatexToSvgDataUrl(latex: string, color = "#111827"): Promise<string> {
   const normalizedLatex = latex.trim();
   if (!normalizedLatex) return "";
 
-  await loadMathJax();
-  const mathJax = window.MathJax;
-  if (!mathJax?.tex2svgPromise) return fallbackSvgDataUrl(normalizedLatex, color);
-
-  try {
-    const container = await mathJax.tex2svgPromise(normalizedLatex, { display: false });
-    const svg = container.querySelector("svg");
-    if (!svg) return fallbackSvgDataUrl(normalizedLatex, color);
-    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    svg.setAttribute("style", `color: ${color};`);
-    return svgToDataUrl(svg.outerHTML);
-  } catch {
-    return fallbackSvgDataUrl(normalizedLatex, color);
+  const key = latexCacheKey(normalizedLatex, color);
+  const cached = latexSvgCache.get(key);
+  if (cached !== undefined) {
+    latexSvgCache.delete(key);
+    latexSvgCache.set(key, cached);
+    return cached;
   }
+
+  const pending = inFlightLatexRenders.get(key);
+  if (pending) return pending;
+
+  const task = (async () => {
+    await loadMathJax();
+    const mathJax = window.MathJax;
+    if (!mathJax?.tex2svgPromise) return fallbackSvgDataUrl(normalizedLatex, color);
+
+    try {
+      const container = await mathJax.tex2svgPromise(normalizedLatex, { display: false });
+      const svg = container.querySelector("svg");
+      if (!svg) return fallbackSvgDataUrl(normalizedLatex, color);
+      svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      svg.setAttribute("style", `color: ${color};`);
+      const dataUrl = svgToDataUrl(svg.outerHTML);
+      storeLatexSvgCache(key, dataUrl);
+      return dataUrl;
+    } catch {
+      return fallbackSvgDataUrl(normalizedLatex, color);
+    }
+  })().finally(() => {
+    inFlightLatexRenders.delete(key);
+  });
+
+  inFlightLatexRenders.set(key, task);
+  return task;
 }
 
 function loadMathJax(): Promise<void> {
