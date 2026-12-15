@@ -211,7 +211,7 @@ export function getCachedSourceBlobUrl(url: string): string | null {
   return cached;
 }
 
-export async function loadSourceBlobUrl(url: string, signal?: AbortSignal): Promise<string> {
+export async function loadSourceBlobUrl(url: string, _signal?: AbortSignal): Promise<string> {
   if (!url) return "";
   const cached = getCachedSourceBlobUrl(url);
   if (cached) return cached;
@@ -219,10 +219,10 @@ export async function loadSourceBlobUrl(url: string, signal?: AbortSignal): Prom
   const pending = inFlightBlobFetches.get(url);
   if (pending) return pending;
 
+  // Do not abort shared cached fetches on component unmount so tab switches hit LRU cache in 0ms.
   const task = fetch(url, {
     credentials: "same-origin",
     headers: editorAuthHeaders(),
-    signal,
   })
     .then(async (res) => {
       if (!res.ok) throw new EditorRequestError(res.status, `이미지 로드 실패 (HTTP ${res.status})`);
@@ -245,4 +245,13 @@ export async function loadSourceBlobUrl(url: string, signal?: AbortSignal): Prom
 
   inFlightBlobFetches.set(url, task);
   return task;
+}
+
+export function prefetchSourceImage(thumbnailUrl?: string | null, imageUrl?: string | null): void {
+  if (thumbnailUrl && !getCachedSourceBlobUrl(thumbnailUrl)) {
+    void loadSourceBlobUrl(thumbnailUrl).catch(() => undefined);
+  }
+  if (imageUrl && !getCachedSourceBlobUrl(imageUrl)) {
+    void loadSourceBlobUrl(imageUrl).catch(() => undefined);
+  }
 }

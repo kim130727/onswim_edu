@@ -55,9 +55,10 @@ import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
 import { ReactStudentPreview } from "./ReactStudentPreview";
 import { buildLocalStudentPreviewContent } from "./localStudentPreview";
-import { claimStudioSource, linkStudioSource, type StudioSourceItem } from "../api/sourceApi";
+import { claimStudioSource, linkStudioSource, prefetchSourceImage, type StudioSourceItem } from "../api/sourceApi";
 import { StudioSourceExplorer } from "./StudioSourceExplorer";
 import { SourceImageComparePanel } from "./SourceImageComparePanel";
+import { SourceImageDockPanel } from "./SourceImageDockPanel";
 import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
 import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/reviewApi";
@@ -116,7 +117,7 @@ const EditorPlaygroundModal = lazy(() =>
 const StudioAdminPanels = lazy(() => import("./StudioAdminPanels"));
 
 const initialProblem = sampleProblem as ProblemJson;
-type SidePanelTab = "insert" | "properties" | "answers" | "flow" | "json" | "review";
+type SidePanelTab = "insert" | "properties" | "answers" | "flow" | "json" | "review" | "source";
 type CachedProblemRequest = { expiresAt: number; promise: Promise<ProblemDetailResponse> };
 
 export type EditorAccountProps = {
@@ -197,6 +198,33 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [previewSyncVersion, setPreviewSyncVersion] = useState(0);
   const [studentPreviewViewport, setStudentPreviewViewport] = useState<PreviewViewport>("full");
   const [activeSourceProblem, setActiveSourceProblem] = useState<StudioSourceItem | null>(null);
+  const [activeProblemHasInputPng, setActiveProblemHasInputPng] = useState(false);
+
+  useEffect(() => {
+    if (activeSourceProblem) {
+      prefetchSourceImage(activeSourceProblem.thumbnail_url, activeSourceProblem.image_url);
+    }
+  }, [activeSourceProblem]);
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedProblemId || selectedProblemId === initialProblem.id) {
+      setActiveProblemHasInputPng(false);
+      return;
+    }
+    void listProblems()
+      .then((res) => {
+        if (!active) return;
+        const found = res.problems.find((p) => p.problem_id === selectedProblemId);
+        setActiveProblemHasInputPng(Boolean(found?.has_input_png));
+      })
+      .catch(() => {
+        if (active) setActiveProblemHasInputPng(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedProblemId]);
   const [showSourceComparePanel, setShowSourceComparePanel] = useState(true);
   const [sourceActionBusy, setSourceActionBusy] = useState(false);
   const [sourceActionError, setSourceActionError] = useState("");
@@ -2264,8 +2292,22 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         />
         <SidePanelButton active={activeSidePanel === "review"} label={ui("검토 기록")}
           onClick={() => setActiveSidePanel("review")} icon="review" />
+        <SidePanelButton
+          active={activeSidePanel === "source"}
+          label={ui("원본")}
+          onClick={() => setActiveSidePanel("source")}
+          icon="source"
+          hasDot={Boolean(activeSourceProblem || activeProblemHasInputPng)}
+        />
       </div>
       <div className="konva-side-content">
+        {activeSidePanel === "source" && (
+          <SourceImageDockPanel
+            problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
+            hasInputPng={activeProblemHasInputPng}
+            studioSource={activeSourceProblem}
+          />
+        )}
         <InsertPanel hidden={activeSidePanel !== "insert"}
           onPick={() => {
             setDrawingPreset(null);
@@ -3155,11 +3197,13 @@ function SidePanelButton({
   active,
   label,
   icon,
+  hasDot = false,
   onClick,
 }: {
   active: boolean;
   label: string;
   icon: SidePanelTab;
+  hasDot?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -3168,12 +3212,13 @@ function SidePanelButton({
       role="tab"
       aria-label={label}
       aria-selected={active}
-      title={label}
+      title={hasDot ? `${label} (있음)` : label}
       className={active ? "konva-side-tab active" : "konva-side-tab"}
       onClick={onClick}
     >
       <SidePanelIcon icon={icon} />
       <span>{label}</span>
+      {hasDot ? <span className="konva-side-tab-dot" aria-hidden="true" /> : null}
     </button>
   );
 }
@@ -3181,6 +3226,7 @@ function SidePanelButton({
 function SidePanelIcon({ icon }: { icon: SidePanelTab }) {
   if (icon === "insert") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>;
   if (icon === "review") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4" /></svg>;
+  if (icon === "source") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="m21 15-4.5-4.5L9 18" /></svg>;
   if (icon === "answers") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></svg>;
   if (icon === "properties") {
     return (

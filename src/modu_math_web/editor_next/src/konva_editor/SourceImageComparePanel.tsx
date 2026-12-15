@@ -33,8 +33,12 @@ export function SourceImageComparePanel({
   onOpenLinkedProblem: (editorId: string) => void;
   onHide: () => void;
 }) {
-  const [blobUrl, setBlobUrl] = useState<string | null>(() => getCachedSourceBlobUrl(source.image_url));
-  const [loading, setLoading] = useState(() => !getCachedSourceBlobUrl(source.image_url));
+  const [blobUrl, setBlobUrl] = useState<string | null>(
+    () => getCachedSourceBlobUrl(source.image_url) ?? getCachedSourceBlobUrl(source.thumbnail_url),
+  );
+  const [loading, setLoading] = useState(
+    () => !getCachedSourceBlobUrl(source.image_url) && !getCachedSourceBlobUrl(source.thumbnail_url),
+  );
   const [loadError, setLoadError] = useState("");
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -42,33 +46,55 @@ export function SourceImageComparePanel({
   const dragOriginRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
   useEffect(() => {
+    let active = true;
     setZoom(1);
     setPan({ x: 0, y: 0 });
-    const cached = getCachedSourceBlobUrl(source.image_url);
-    if (cached) {
-      setBlobUrl(cached);
+    const cachedFull = getCachedSourceBlobUrl(source.image_url);
+    if (cachedFull) {
+      setBlobUrl(cachedFull);
       setLoading(false);
       setLoadError("");
       return;
     }
-    const controller = new AbortController();
-    setLoading(true);
+    const cachedThumb = getCachedSourceBlobUrl(source.thumbnail_url);
+    if (cachedThumb) {
+      setBlobUrl(cachedThumb);
+      setLoading(false);
+    } else {
+      setBlobUrl(null);
+      setLoading(true);
+    }
     setLoadError("");
-    void loadSourceBlobUrl(source.image_url, controller.signal)
+
+    // Progressive load: show fast thumbnail first, then upgrade to full-res seamlessly.
+    if (source.thumbnail_url && !cachedThumb) {
+      void loadSourceBlobUrl(source.thumbnail_url)
+        .then((thumbUrl) => {
+          if (active) {
+            setBlobUrl((prev) => prev ?? thumbUrl);
+            setLoading(false);
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    void loadSourceBlobUrl(source.image_url)
       .then((nextUrl) => {
-        if (!controller.signal.aborted) {
+        if (active) {
           setBlobUrl(nextUrl);
           setLoading(false);
         }
       })
       .catch((reason) => {
-        if (!controller.signal.aborted) {
+        if (active && !cachedThumb) {
           setLoadError(String(reason));
           setLoading(false);
         }
       });
-    return () => controller.abort();
-  }, [source.image_url]);
+    return () => {
+      active = false;
+    };
+  }, [source.image_url, source.thumbnail_url]);
 
   const adjustZoom = (delta: number) => {
     setZoom((prev) => Math.max(0.5, Math.min(3.0, Math.round((prev + delta) * 100) / 100)));

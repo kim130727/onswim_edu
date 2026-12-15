@@ -376,6 +376,11 @@ function ProblemTree({
                   title={lightTitle}
                 />}
                 <span className="problem-file-name">{problemDisplayName(problem)}</span>
+                {problem.has_input_png ? (
+                  <span className="problem-source-pill" title={ui("원본 이미지 있음")}>
+                    {ui("원본")}
+                  </span>
+                ) : null}
               </button>
               {hasVotes && (
                 <ReviewTrafficLight
