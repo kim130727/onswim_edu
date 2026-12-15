@@ -186,6 +186,22 @@ async function studioRootCall(path: string, method = "GET", body?: object) {
   return data;
 }
 
+async function studioBinaryCall(path: string): Promise<{ data: string; mimeType: string }> {
+  const url = new URL(path, studioEndpoint!);
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { Authorization: `Token ${studioToken}` },
+    signal: AbortSignal.timeout(30_000),
+    redirect: "error",
+  });
+  if (!response.ok) {
+    throw new Error(`Studio binary API error ${response.status}`);
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim() || "image/webp";
+  return { data: bytes.toString("base64"), mimeType };
+}
+
 if (studioEndpoint) {
   const revision = z.number().int().safe().positive();
   const version = z.string().regex(/^[a-f0-9]{32}$/);
@@ -250,6 +266,86 @@ if (studioEndpoint) {
   tool("studio_submit_revision", "Validate and submit your revision for human review.", {
     ...editorId, revision,
   }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/submit/`, "POST", {}));
+
+  // Source image authoring & AI dataset tools (Stages 4-5)
+  const sourceId = z.number().int().positive();
+  const sourceStatus = z.enum(["all", "unwritten", "unreviewed", "needs_fix", "done"]);
+
+  tool("studio_list_unwritten_problems", "List unwritten (or filtered) source problem images queued for authoring.", {
+    status: sourceStatus.optional(),
+    grade: z.string().max(64).optional(),
+    unit: z.string().max(128).optional(),
+    language: z.enum(["ko", "uk", "en"]).optional(),
+    q: z.string().max(200).optional(),
+    page: z.number().int().min(1).optional(),
+    page_size: z.number().int().min(1).max(100).optional(),
+  }, ({ status = "unwritten", grade, unit, language, q, page = 1, page_size = 30 }) => {
+    const params = new URLSearchParams({ status, page: String(page), page_size: String(page_size) });
+    if (grade) params.set("grade", grade);
+    if (unit) params.set("unit", unit);
+    if (language) params.set("language", language);
+    if (q) params.set("q", q);
+    return studioRootCall(`sources/?${params.toString()}`);
+  });
+
+  tool("studio_source_stats", "Read overall authoring progress counts (unwritten, unreviewed, needs_fix, done).", {
+    language: z.enum(["ko", "uk", "en"]).optional(),
+    grade: z.string().max(64).optional(),
+  }, ({ language, grade }) => {
+    const params = new URLSearchParams();
+    if (language) params.set("language", language);
+    if (grade) params.set("grade", grade);
+    const qs = params.toString();
+    return studioRootCall(`sources/stats/${qs ? `?${qs}` : ""}`);
+  });
+
+  tool("studio_get_source_image", "Download the authoring WebP image of a source problem for Vision AI inspection.", {
+    source_id: sourceId,
+  }, async ({ source_id }) => {
+    const meta = await studioRootCall(`sources/${source_id}/`) as { image_hash?: string };
+    if (!meta.image_hash) throw new Error("Source problem has no image hash.");
+    return studioBinaryCall(`sources/blobs/source/${meta.image_hash}.webp`);
+  });
+
+  tool("studio_claim_source_task", "Claim a source problem image task to prevent concurrent edits by humans or other agents.", {
+    source_id: sourceId,
+    lease_minutes: z.number().int().min(5).max(240).optional(),
+    work_state: z.enum(["claimed", "in_progress", "mcp_running"]).optional(),
+  }, ({ source_id, lease_minutes = 30, work_state = "mcp_running" }) =>
+    studioRootCall(`sources/${source_id}/claim/`, "POST", { lease_minutes, work_state }));
+
+  tool("studio_release_source_task", "Release a claimed source problem task back to the unwritten queue on abort or failure.", {
+    source_id: sourceId,
+  }, ({ source_id }) => studioRootCall(`sources/${source_id}/release/`, "POST", {}));
+
+  tool("studio_create_problem_from_source", "Create a new authored problem from an unwritten source image and link them atomically.", {
+    source_id: sourceId,
+    problem_id: id.optional(),
+    title: z.string().max(255).optional(),
+  }, ({ source_id, problem_id, title }) =>
+    studioRootCall(`sources/${source_id}/create/`, "POST", {
+      ...(problem_id ? { problem_id } : {}),
+      ...(title ? { title } : {}),
+    }));
+
+  tool("studio_link_source_problem", "Link an existing authored editor_id to a source problem image.", {
+    source_id: sourceId,
+    ...editorId,
+  }, ({ source_id, editor_id }) => studioRootCall(`sources/${source_id}/link/`, "POST", { editor_id }));
+
+  tool("studio_export_ai_dataset", "Export linked source images and authoring metadata for AI quality evaluation and Few-shot datasets.", {
+    status: sourceStatus.optional(),
+    only_linked: z.boolean().optional(),
+    grade: z.string().max(64).optional(),
+    limit: z.number().int().min(1).max(500).optional(),
+    offset: z.number().int().nonnegative().optional(),
+  }, ({ status, only_linked, grade, limit = 50, offset = 0 }) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (status) params.set("status", status);
+    if (only_linked !== undefined) params.set("only_linked", only_linked ? "true" : "false");
+    if (grade) params.set("grade", grade);
+    return studioRootCall(`sources/ai-dataset/?${params.toString()}`);
+  });
 }
 
 await server.connect(new StdioServerTransport());

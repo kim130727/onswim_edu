@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from hashlib import sha256
+import os
 from pathlib import PurePosixPath
 import re
 
@@ -404,3 +405,156 @@ def studio_source_blob(request, kind: str, digest: str):
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_source_create(request, source_id: int):
+    """Create a blank authored problem from an unwritten source image and link them atomically."""
+    now = timezone.now()
+    with transaction.atomic():
+        item = (
+            StudioSourceProblem.objects.select_for_update()
+            .select_related("assigned_to", "claimed_by")
+            .filter(pk=source_id)
+            .first()
+        )
+        if item is None:
+            raise NotFound("Source problem not found.")
+        if item.editor_id:
+            return Response(
+                {
+                    "detail": f"Source problem is already linked to {item.editor_id}.",
+                    "editor_id": item.editor_id,
+                    "source": _serialize_source(item),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        if (
+            item.claimed_by_id
+            and item.claimed_by_id != request.user.pk
+            and item.claim_expires_at
+            and item.claim_expires_at > now
+        ):
+            return Response(
+                {
+                    "detail": f"Already claimed by {item.claimed_by.get_username()}.",
+                    "claimed_by": item.claimed_by.get_username(),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        raw_id = str(request.data.get("problem_id") or "").strip().strip("/")
+        title = str(request.data.get("title") or item.title or f"source_{item.pk}").strip()[:255]
+        lang = item.language if item.language in {"ko", "uk", "en"} else "ko"
+        if not raw_id:
+            safe_stem = re.sub(r"[^a-zA-Z0-9가-힣_-]+", "_", title).strip("_") or f"source_{item.pk}"
+            raw_id = f"{lang}/drafts/{safe_stem}_s{item.pk}.dsl.py"
+        if not raw_id.endswith(".dsl.py"):
+            raw_id = f"{raw_id}.dsl.py"
+        try:
+            editor_id = validate_problem_id(raw_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        stem = PurePosixPath(editor_id).name.removesuffix(".dsl.py")
+        if os.environ.get("PROBLEM_BANK_DATABASE_URL") or os.environ.get("MODU_PROBLEM_BANK_DB"):
+            from modu_math_web.problem_bank.editor_core import build_new_problem_artifacts
+            from modu_math_web.problem_bank.views import repository
+
+            artifacts, dsl_source = build_new_problem_artifacts(stem, title)
+            created = repository().create_problem(
+                editor_id=editor_id,
+                problem_id=stem,
+                language=lang,
+                source_path=f"examples/problems/{editor_id}",
+                title=title,
+                problem_type="authored",
+                artifacts=artifacts,
+                dsl_source=dsl_source,
+            )
+            created_editor_id = created["editor_id"]
+        else:
+            from .services.problems import create_blank_problem
+
+            created_detail = create_blank_problem(editor_id, title=title)
+            created_editor_id = created_detail["problem_id"]
+
+        item.editor_id = created_editor_id
+        if item.authoring_status == "unwritten":
+            item.authoring_status = "unreviewed"
+        item.work_state = "in_progress"
+        item.claimed_by = request.user
+        item.claimed_at = now
+        item.claim_expires_at = now + timedelta(minutes=DEFAULT_CLAIM_MINUTES)
+        item.save(
+            update_fields=(
+                "editor_id",
+                "authoring_status",
+                "work_state",
+                "claimed_by",
+                "claimed_at",
+                "claim_expires_at",
+                "updated_at",
+            )
+        )
+
+    return Response(
+        {
+            "editor_id": created_editor_id,
+            "source": _serialize_source(item),
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_sources_ai_dataset(request):
+    """Export structured source-image + authoring-status records for AI evaluation & improvement."""
+    qs = StudioSourceProblem.objects.select_related("assigned_to", "claimed_by")
+    status_filter = (request.GET.get("status") or "").strip()
+    if status_filter and status_filter != "all":
+        qs = qs.filter(authoring_status=status_filter)
+    only_linked = (request.GET.get("only_linked") or "").strip().lower() in {"1", "true", "yes"}
+    if only_linked:
+        qs = qs.exclude(editor_id__isnull=True).exclude(editor_id="")
+    grade = (request.GET.get("grade") or "").strip()
+    if grade:
+        qs = qs.filter(grade=grade)
+
+    limit = _bounded_int(request.GET.get("limit"), 50, 1, 500)
+    offset = _bounded_int(request.GET.get("offset"), 0, 0, 100_000)
+    total = qs.count()
+    rows = list(qs.order_by("-updated_at", "-id")[offset : offset + limit])
+
+    return Response(
+        {
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "items": [
+                {
+                    "source_id": item.pk,
+                    "editor_id": item.editor_id,
+                    "title": item.title,
+                    "subject": item.subject,
+                    "grade": item.grade,
+                    "semester": item.semester,
+                    "unit": item.unit,
+                    "language": item.language,
+                    "authoring_status": item.authoring_status,
+                    "image_hash": item.image_hash,
+                    "image_url": _blob_url("source", item.image_hash),
+                    "thumbnail_url": _blob_url("thumb", item.thumbnail_hash),
+                    "image_width": item.image_width,
+                    "image_height": item.image_height,
+                    "compression_mode": item.compression_mode,
+                    "license_status": item.license_status,
+                    "source_reference": item.source_reference,
+                    "updated_at": item.updated_at.isoformat(),
+                }
+                for item in rows
+            ],
+        }
+    )

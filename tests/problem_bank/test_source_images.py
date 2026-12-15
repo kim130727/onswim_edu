@@ -213,3 +213,31 @@ def test_studio_source_api_import_cache_claim_and_link(tmp_path, monkeypatch, se
     assert linked.status_code == 200
     assert linked.data["editor_id"] == "ko/drafts/G3-1001.dsl.py"
     assert linked.data["authoring_status"] == "unreviewed"
+
+    # Atomic create-from-source for MCP / manual authoring
+    png2 = _make_clean_math_png(label="API-2")
+    upload2 = SimpleUploadedFile("G3-1002.png", png2, content_type="image/png")
+    resp2 = admin_api.post(
+        "/api/editor/studio/sources/import/",
+        {"files": [upload2], "grade": "초등 3학년", "unit": "덧셈과 뺄셈"},
+        format="multipart",
+    )
+    assert resp2.status_code == 201
+    source2_id = resp2.data["created"][0]["id"]
+
+    settings.PROBLEMS_ROOT = tmp_path / "problems"
+    (tmp_path / "problems").mkdir(parents=True, exist_ok=True)
+    created_problem = a_api.post(f"/api/editor/studio/sources/{source2_id}/create/", {}, format="json")
+    assert created_problem.status_code == 201
+    assert created_problem.data["editor_id"].endswith(".dsl.py")
+    assert created_problem.data["source"]["authoring_status"] == "unreviewed"
+
+    # Re-creating on an already-linked source returns 409
+    duplicate_create = a_api.post(f"/api/editor/studio/sources/{source2_id}/create/", {}, format="json")
+    assert duplicate_create.status_code == 409
+
+    # AI dataset export returns linked items
+    dataset = a_api.get("/api/editor/studio/sources/ai-dataset/?only_linked=true")
+    assert dataset.status_code == 200
+    assert dataset.data["total"] == 2
+    assert all(item["editor_id"] for item in dataset.data["items"])
