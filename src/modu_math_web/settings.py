@@ -22,7 +22,13 @@ def _load_dotenv(path: Path) -> None:
             os.environ[key] = value
 
 
-_load_dotenv(BASE_DIR / ".env")
+from modu_math_web.test_safety import assert_local_test_resources, running_tests  # noqa: E402
+
+if running_tests():
+    # Never read real connection strings from .env during tests.
+    assert_local_test_resources()
+else:
+    _load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("MODU_MATH_WEB_SECRET_KEY", "dev-secret-key")
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() in {"1", "true", "yes"}
