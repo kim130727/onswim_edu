@@ -331,9 +331,20 @@ async function loadWorkspace(client: SupabaseClient, userId: string): Promise<Wo
   const collaborative: Record<string, CollaborativeStatus> = {};
   let workflowLoaded = false;
   try {
-    const collabRes = await client.rpc("review_collaborative_status", { target_build_id: build.build_id });
-    if (collabRes && !collabRes.error && Array.isArray(collabRes.data)) {
-      for (const row of collabRes.data as CollaborativeStatus[]) {
+    const collabPageSize = 500;
+    let collabOk = true;
+    for (let start = 0; ; start += collabPageSize) {
+      const collabRes = await client
+        .rpc("review_collaborative_status", { target_build_id: build.build_id })
+        .order("problem_key", { ascending: true })
+        .order("language", { ascending: true })
+        .range(start, start + collabPageSize - 1);
+      if (!collabRes || collabRes.error || !Array.isArray(collabRes.data)) {
+        collabOk = false;
+        break;
+      }
+      const rows = collabRes.data as CollaborativeStatus[];
+      for (const row of rows) {
         collaborative[itemKey(row)] = {
           problem_key: row.problem_key,
           language: row.language,
@@ -345,6 +356,9 @@ async function loadWorkspace(client: SupabaseClient, userId: string): Promise<Wo
           workflow_note: row.workflow_note || "",
         };
       }
+      if (rows.length < collabPageSize) break;
+    }
+    if (collabOk) {
       workflowLoaded = build.items.every((item: BuildItem) => Boolean(collaborative[itemKey(item)]));
     }
   } catch {

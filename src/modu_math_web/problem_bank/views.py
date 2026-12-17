@@ -515,7 +515,13 @@ def editor(request, problem_id, operation="detail"):
             )
         if operation == "answer-review" and request.method == "POST":
             data = from_request(request)
-            saved = apply_answer_review(repo, editor_id, data.get("review", {}))
+            saved = apply_answer_review(
+                repo,
+                editor_id,
+                data.get("review", {}),
+                expected_revision=data.get("expected_revision"),
+                expected_digest=data.get("expected_digest"),
+            )
             publish_if_changed(saved)
             return reply(
                 {
@@ -527,7 +533,13 @@ def editor(request, problem_id, operation="detail"):
             )
         if operation == "tutor-flow" and request.method == "POST":
             data = from_request(request)
-            saved = apply_tutor_flow(repo, editor_id, data.get("tutor_flow", []))
+            saved = apply_tutor_flow(
+                repo,
+                editor_id,
+                data.get("tutor_flow", []),
+                expected_revision=data.get("expected_revision"),
+                expected_digest=data.get("expected_digest"),
+            )
             publish_if_changed(saved)
             return reply(
                 {

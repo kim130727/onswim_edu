@@ -71,6 +71,16 @@ def review_store():
                 target_autocommit = read_only_mode
                 if connection.autocommit != target_autocommit:
                     connection.autocommit = target_autocommit
+            if not read_only_mode:
+                connection.execute("set local statement_timeout = '5000'")
+        except psycopg.OperationalError:
+            _discard_connection()
+            connection = _get_connection(database_url)
+            if hasattr(connection, "autocommit"):
+                target_autocommit = read_only_mode
+                if connection.autocommit != target_autocommit:
+                    connection.autocommit = target_autocommit
+        try:
             with connection.cursor() as cursor:
                 if not read_only_mode:
                     cursor.execute("set local statement_timeout = '5000'")

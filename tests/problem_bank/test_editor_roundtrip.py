@@ -451,3 +451,99 @@ def test_fail_fast_integrity_guard_blocks_corrupted_artifacts(bank_problem):
     }
     with pytest.raises(ValueError, match="solvable.answer must be an object"):
         verify_compiled_artifacts(bad_answer, require_answer_sync=True)
+
+
+def test_new_problem_and_add_delete_pass_validate_layout_json(bank_problem):
+    from modu_math.layout.validate import validate_layout_json
+
+    repo, editor_id = bank_problem
+    validate_layout_json(repo.get(editor_id)["artifacts"]["layout"])
+
+    _apply_and_save(
+        repo,
+        editor_id,
+        [
+            {
+                "target": "added_box",
+                "op": "add",
+                "value": {
+                    "kind": "rect",
+                    "region_id": "region.body",
+                    "content": {"x": 50, "y": 150, "width": 120, "height": 80, "fill": "#fff", "stroke": "#000"},
+                },
+            }
+        ],
+    )
+    after_add = repo.get(editor_id)["artifacts"]["layout"]
+    validate_layout_json(after_add)
+    body_region = next(r for r in after_add["regions"] if r["id"] == "region.body")
+    assert "added_box" in body_region["slot_ids"]
+
+    _apply_and_save(repo, editor_id, [{"target": "added_box", "op": "delete"}])
+    after_del = repo.get(editor_id)["artifacts"]["layout"]
+    validate_layout_json(after_del)
+    body_region_del = next(r for r in after_del["regions"] if r["id"] == "region.body")
+    assert "added_box" not in body_region_del["slot_ids"]
+
+
+def test_occ_conflict_on_stale_answer_review_and_tutor_flow(bank_problem):
+    from modu_math_web.problem_bank.repository import Conflict
+
+    repo, editor_id = bank_problem
+    with pytest.raises(Conflict):
+        apply_answer_review(
+            repo,
+            editor_id,
+            {"mode": "panel_input", "show_canvas": True, "status": "verified", "note": "", "answers": [{"value": "42"}], "choices": []},
+            expected_revision=999,
+            expected_digest="stale",
+        )
+    with pytest.raises(Conflict):
+        apply_tutor_flow(
+            repo,
+            editor_id,
+            [{"id": "s1", "title": "1단계", "prompt": "확인"}],
+            expected_revision=999,
+            expected_digest="stale",
+        )
+
+
+def test_learning_boolean_ox_numeric_minus_and_grouped_choice_schema():
+    from types import SimpleNamespace
+    from modu_math_web.learning.math_answers import same_math_notation
+    from modu_math_web.learning.models import answer_matches
+    from modu_math_web.learning.services.assignment_content import input_schema
+
+    # Boolean O/X must grade true when client sends "true" / "false" strings
+    assert answer_matches({"value": True}, "true") is True
+    assert answer_matches({"value": True}, "O") is True
+    assert answer_matches({"value": True}, "false") is False
+    assert answer_matches({"value": False}, "false") is True
+    assert answer_matches({"value": False}, "X") is True
+
+    # Numeric expected -5 must match keypad Unicode minus "−5"
+    assert same_math_notation(-5, "−5") is True
+    assert answer_matches({"value": -5}, "−5") is True
+
+    # grouped_choice must produce choice fields with group labels and options
+    fake_problem = SimpleNamespace(
+        answer={
+            "presentation": {"mode": "choice", "review": {"mode": "grouped_choice"}},
+            "choice_groups": [
+                {"id": "group.1", "label": "(1)번 문제", "choices": ["가 물병", "나 물병"], "correct_index": 0},
+                {"id": "group.2", "label": "(2)번 문제", "choices": ["다 물병", "라 물병"], "correct_index": 1},
+            ],
+            "choices": [],
+            "answer_key": [{"id": "group.1", "value": "가 물병"}, {"id": "group.2", "value": "라 물병"}],
+            "unit": "",
+        },
+        semantic_data={},
+    )
+    schema = input_schema(fake_problem)
+    assert len(schema["fields"]) == 2
+    assert schema["fields"][0]["type"] == "choice"
+    assert schema["fields"][0]["label"] == "(1)번 문제"
+    assert [c["label"] for c in schema["fields"][0]["choices"]] == ["가 물병", "나 물병"]
+    assert schema["fields"][1]["type"] == "choice"
+    assert [c["label"] for c in schema["fields"][1]["choices"]] == ["다 물병", "라 물병"]
+

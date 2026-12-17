@@ -80,12 +80,34 @@ function normalizeText(value: unknown): string {
   return "";
 }
 
+function normalizeMathSymbols(text: string): string {
+  return text
+    .replace(/[−–—]/g, "-")
+    .replace(/[×·]/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/⁄/g, "/")
+    .replace(/>=/g, "≥")
+    .replace(/<=/g, "≤")
+    .replace(/!=/g, "≠");
+}
+
 function parseNumericToken(raw: unknown): number | null {
-  const s = normalizeText(raw).replace(/,/g, "");
+  const s = normalizeMathSymbols(normalizeText(raw)).replace(/,/g, "");
   if (!s) return null;
   if (/^[+-]?\d+(\.\d+)?$/.test(s)) {
     const n = Number(s);
     return Number.isFinite(n) ? n : null;
+  }
+  const mixed = s.match(/^([+-]?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (mixed) {
+    const whole = Number(mixed[1]);
+    const num = Number(mixed[2]);
+    const den = Number(mixed[3]);
+    if (den !== 0) {
+      const sign = whole < 0 ? -1 : 1;
+      const val = sign * (Math.abs(whole) + num / den);
+      if (Number.isFinite(val)) return val;
+    }
   }
   const frac = s.match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
   if (frac) {
@@ -97,7 +119,16 @@ function parseNumericToken(raw: unknown): number | null {
 }
 
 function valuesMatch(expected: unknown, submitted: unknown): boolean {
-  if (normalizeText(expected) === normalizeText(submitted)) return true;
+  const normExp = normalizeText(expected);
+  const normSub = normalizeText(submitted);
+  if (normExp === normSub) return true;
+  if (typeof expected === "boolean") {
+    const subBool = normSub === "true" || normSub === "o" ? true : normSub === "false" || normSub === "x" ? false : null;
+    if (subBool !== null) return subBool === expected;
+  }
+  const symExp = normalizeMathSymbols(normExp).replace(/\s*([+*/<>=≤≥≠!%()-])\s*/g, "$1");
+  const symSub = normalizeMathSymbols(normSub).replace(/\s*([+*/<>=≤≥≠!%()-])\s*/g, "$1");
+  if (symExp && symExp === symSub) return true;
   const a = parseNumericToken(expected);
   const b = parseNumericToken(submitted);
   if (a !== null && b !== null && Math.abs(a - b) < 1e-9) return true;
@@ -161,14 +192,19 @@ export function gradeStaticAnswer(answer: Record<string, unknown> | undefined, s
     }
   }
 
+  const targetType =
+    answer.target && typeof answer.target === "object"
+      ? (answer.target as Record<string, unknown>).type
+      : undefined;
   const isMultiChoice =
-    review.mode === "choice_multi" ||
-    (choicesById.size > 0 && answerKey.length > 1 && answerKey.every((k) => {
-      if (!k || typeof k !== "object") return false;
-      const rec = k as Record<string, unknown>;
-      return (typeof rec.id === "string" && choicesById.has(rec.id)) ||
-        (typeof rec.slot_id === "string" && choicesById.has(rec.slot_id));
-    }));
+    review.mode !== "grouped_choice" &&
+    (targetType === "multiple_choice_set" ||
+      (choicesById.size > 0 && answerKey.length > 1 && answerKey.every((k) => {
+        if (!k || typeof k !== "object") return false;
+        const rec = k as Record<string, unknown>;
+        return (typeof rec.id === "string" && choicesById.has(rec.id)) ||
+          (typeof rec.slot_id === "string" && choicesById.has(rec.slot_id));
+      })));
 
   // 1. Keyed choice matching (single choice, multi choice, canvas_select)
   if (answerKey.length > 0 && (answerKey.length === 1 || isMultiChoice || review.mode === "canvas_select")) {
@@ -249,13 +285,17 @@ export function gradeStaticAnswer(answer: Record<string, unknown> | undefined, s
   }
   if (candidates.some((c) => valuesMatch(c, submitted))) return true;
 
-  // 4. Fallback: 1-based choice number matching integer expected value
+  // 4. Fallback: choice id submitted against integer position or choice text/value
   const expectedVal = answer.value;
-  if (typeof expectedVal === "number" && Number.isInteger(expectedVal)) {
-    const subChoice = unwrapSubmittedChoice(submitted);
-    if (typeof subChoice === "string" && choicesById.has(subChoice)) {
+  const subChoice = unwrapSubmittedChoice(submitted);
+  if (typeof subChoice === "string" && choicesById.has(subChoice)) {
+    if (typeof expectedVal === "number" && Number.isInteger(expectedVal)) {
       const idx = orderedIds.indexOf(subChoice);
       if (idx + 1 === expectedVal) return true;
+    }
+    const chosen = choicesById.get(subChoice)!;
+    for (const key of ["value", "text", "label"]) {
+      if (key in chosen && valuesMatch(expectedVal, chosen[key])) return true;
     }
   }
 

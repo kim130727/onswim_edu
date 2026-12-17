@@ -511,6 +511,29 @@ export function displaySubmittedAnswer(
     if (value.length === 0) return emptyLabel;
     return value.map((v, i) => mapSingle(v, i)).join(", ");
   }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const rec = value as Record<string, unknown>;
+    if (Array.isArray(rec.answer_key) && rec.answer_key.length > 0) {
+      const extracted = rec.answer_key.map((entry) => {
+        if (entry && typeof entry === "object") {
+          const item = entry as Record<string, unknown>;
+          return item.value ?? item.id ?? "";
+        }
+        return entry;
+      });
+      return extracted.map((v, i) => mapSingle(v, i)).join(", ");
+    }
+    if ("value" in rec) {
+      return displaySubmittedAnswer(item, rec.value, emptyLabel);
+    }
+    if ("answer" in rec) {
+      return displaySubmittedAnswer(item, rec.answer, emptyLabel);
+    }
+    if ("choice_id" in rec || "id" in rec) {
+      return mapSingle(rec.choice_id ?? rec.id, 0);
+    }
+    return emptyLabel;
+  }
   const str = String(value);
   return str.trim() ? mapSingle(value, 0) : emptyLabel;
 }

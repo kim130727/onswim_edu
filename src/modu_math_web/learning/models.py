@@ -81,7 +81,23 @@ def _answer_choice_id(key, choices):
     return None
 
 
+def _as_bool(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        token = _normalized(value)
+        if token in {"true", "o", "○", "◯", "〇"}:
+            return True
+        if token in {"false", "x", "×", "✕", "✖"}:
+            return False
+    return None
+
+
 def _answer_value_matches(expected, submitted):
+    if isinstance(expected, bool):
+        sub_bool = _as_bool(submitted)
+        if sub_bool is not None:
+            return sub_bool is expected
     return _normalized(expected) == _normalized(submitted) or same_math_notation(expected, submitted)
 
 
@@ -172,7 +188,7 @@ def answer_matches(answer: dict[str, Any], submitted: Any) -> bool:
 
     normalized_submitted = _normalized(submitted)
     if any(
-        normalized_submitted == _normalized(candidate) or same_math_notation(candidate, submitted)
+        _answer_value_matches(candidate, submitted)
         for candidate in candidates
     ):
         return True

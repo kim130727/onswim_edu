@@ -403,7 +403,7 @@ class MasteryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         if visible.count() == attempts.count():
             return queryset
         metrics = {}
-        for attempt in visible.select_related("problem", "assignment_item").order_by(
+        for attempt in visible.select_related("problem", "problem__tagging", "assignment_item").order_by(
             "created_at"
         ):
             concepts = (
@@ -519,7 +519,10 @@ class DiagnosticHistoryView(APIView):
 
     def get(self, request):
         service = DiagnosticService(request.user)
-        limit = int(request.query_params.get("limit", 50))
+        try:
+            limit = max(1, min(200, int(request.query_params.get("limit", 50))))
+        except (TypeError, ValueError):
+            return Response({"detail": "limit must be an integer."}, status=400)
         return Response(service.get_history(limit=limit))
 
 
@@ -530,6 +533,9 @@ class RecommendationsView(APIView):
 
     def get(self, request):
         service = ProblemRecommendationService(request.user)
-        limit = int(request.query_params.get("limit", 10))
+        try:
+            limit = max(1, min(100, int(request.query_params.get("limit", 10))))
+        except (TypeError, ValueError):
+            return Response({"detail": "limit must be an integer."}, status=400)
         language = request.query_params.get("language", "ko")
         return Response(service.get_recommendations(limit=limit, language=language))

@@ -436,6 +436,11 @@ def compile_layout_patches(baseline, patches):
         if op == "delete":
             before_len = len(slots)
             slots = [slot for slot in slots if slot.get("id") != target]
+            for region in layout.get("regions") or []:
+                if isinstance(region, dict) and isinstance(region.get("slot_ids"), list):
+                    region["slot_ids"] = [sid for sid in region["slot_ids"] if sid != target]
+            if isinstance(layout.get("reading_order"), list):
+                layout["reading_order"] = [sid for sid in layout["reading_order"] if sid != target]
             if len(slots) != before_len:
                 applied.append({"target": target, "op": "delete", "fields": []})
             continue
@@ -448,13 +453,28 @@ def compile_layout_patches(baseline, patches):
             if not isinstance(region_id, str) or not isinstance(slot_ids, list):
                 raise ValueError("Layer patch requires region_id and slot_ids")
             order_index = {sid: idx for idx, sid in enumerate(slot_ids) if isinstance(sid, str)}
-            region_slots = [slot for slot in slots if slot.get("region_id") == region_id]
+            target_region = next(
+                (r for r in (layout.get("regions") or []) if isinstance(r, dict) and r.get("id") == region_id),
+                None,
+            )
+            region_member_ids = set(
+                target_region.get("slot_ids") or []
+                if isinstance(target_region, dict) and isinstance(target_region.get("slot_ids"), list)
+                else []
+            )
+            def _in_region(slot: dict) -> bool:
+                return slot.get("region_id") == region_id or slot.get("id") in region_member_ids
+            region_slots = [slot for slot in slots if _in_region(slot)]
             region_slots.sort(key=lambda slot: order_index.get(slot.get("id", ""), len(order_index)))
             reordered = iter(region_slots)
             slots = [
-                next(reordered) if slot.get("region_id") == region_id else slot
+                next(reordered) if _in_region(slot) else slot
                 for slot in slots
             ]
+            if isinstance(target_region, dict) and isinstance(target_region.get("slot_ids"), list):
+                existing_region_ids = [sid for sid in target_region["slot_ids"] if isinstance(sid, str)]
+                existing_region_ids.sort(key=lambda sid: order_index.get(sid, len(order_index)))
+                target_region["slot_ids"] = existing_region_ids
             applied.append({"target": target, "op": "layer", "fields": ["region_id", "slot_ids"]})
             continue
 
@@ -504,11 +524,18 @@ def compile_layout_patches(baseline, patches):
             new_slot = {
                 "id": target,
                 "kind": kind,
+                "prompt": str(value.get("prompt") or ""),
                 "region_id": region_id,
                 "content": content,
             }
             slots = [slot for slot in slots if slot.get("id") != target]
             slots.append(new_slot)
+            for region in layout.get("regions") or []:
+                if isinstance(region, dict) and region.get("id") == region_id:
+                    r_slots = region.setdefault("slot_ids", [])
+                    if isinstance(r_slots, list) and target not in r_slots:
+                        r_slots.append(target)
+                    break
             applied.append({"target": target, "op": "add", "fields": sorted(content.keys())})
             continue
 
@@ -591,14 +618,24 @@ def compile_layout_patches(baseline, patches):
     return compiled, applied
 
 
-def apply_answer_review(repository, editor_id, review: dict):
-    """Persist answer review settings into the SQLite problem revision."""
+def apply_answer_review(
+    repository,
+    editor_id,
+    review: dict,
+    *,
+    expected_revision: int | None = None,
+    expected_digest: str | None = None,
+):
+    """Persist answer review settings into the problem bank revision."""
     current = repository.get(editor_id)
+    if expected_revision is not None and expected_digest is not None:
+        if current["revision"] != expected_revision or current["digest"] != expected_digest:
+            raise Conflict("Revision has changed. Reopen the problem and review the diff.")
     compiled = compile_answer_review(current["artifacts"], review)
     return repository.save(
         current["editor_id"],
-        current["revision"],
-        current["digest"],
+        expected_revision if expected_revision is not None else current["revision"],
+        expected_digest if expected_digest is not None else current["digest"],
         compiled,
         [{"op": "answer_review", "review": review}],
         "editor",
@@ -648,14 +685,24 @@ def compile_answer_review(baseline, review):
     return compiled
 
 
-def apply_tutor_flow(repository, editor_id, tutor_flow: list):
-    """Persist tutor flow steps into the SQLite problem revision."""
+def apply_tutor_flow(
+    repository,
+    editor_id,
+    tutor_flow: list,
+    *,
+    expected_revision: int | None = None,
+    expected_digest: str | None = None,
+):
+    """Persist tutor flow steps into the problem bank revision."""
     current = repository.get(editor_id)
+    if expected_revision is not None and expected_digest is not None:
+        if current["revision"] != expected_revision or current["digest"] != expected_digest:
+            raise Conflict("Revision has changed. Reopen the problem and review the diff.")
     compiled = compile_tutor_flow(current["artifacts"], tutor_flow)
     return repository.save(
         current["editor_id"],
-        current["revision"],
-        current["digest"],
+        expected_revision if expected_revision is not None else current["revision"],
+        expected_digest if expected_digest is not None else current["digest"],
         compiled,
         [{"op": "tutor_flow", "steps": len(tutor_flow)}],
         "editor",
@@ -699,13 +746,32 @@ def build_new_problem_artifacts(problem_id: str, title: str):
         "problem_id": problem_id,
         "canvas": {"width": 720, "height": 540},
         "regions": [
-            {"id": "region.header", "x": 24, "y": 16, "width": 672, "height": 84},
-            {"id": "region.body", "x": 24, "y": 112, "width": 672, "height": 404},
+            {
+                "id": "region.header",
+                "role": "stem",
+                "flow": "vertical",
+                "slot_ids": ["slot.title"],
+                "x": 24,
+                "y": 16,
+                "width": 672,
+                "height": 84,
+            },
+            {
+                "id": "region.body",
+                "role": "diagram",
+                "flow": "free",
+                "slot_ids": [],
+                "x": 24,
+                "y": 112,
+                "width": 672,
+                "height": 404,
+            },
         ],
         "slots": [
             {
                 "id": "slot.title",
                 "kind": "text",
+                "prompt": "",
                 "region_id": "region.header",
                 "content": {
                     "text": clean_title,

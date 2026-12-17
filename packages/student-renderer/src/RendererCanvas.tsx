@@ -1334,7 +1334,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         className={`modu-student-canvas-square${metrics.overflowX ? " is-overflow-x" : ""}`}
         style={{
           width: metrics.overflowX ? "100%" : squareSide,
-          height: squareSide,
+          height: Math.max(squareSide, metrics.canvasHeight),
           background: metrics.background,
         }}
       >

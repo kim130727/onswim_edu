@@ -164,7 +164,7 @@ export function ReviewWorkflowControls({
             onClick={() => onAction("reopen")}
           >{ui("상태 되돌리기")}</button>
         )}
-        {status === "approved" && (
+        {isAdmin && status === "approved" && (
           <>
             <button
               type="button"
@@ -1212,7 +1212,12 @@ function ReviewAdmin({ onChange, onUnauthorized }: { onChange: () => void; onUna
   const groups = new Map<string, NonNullable<typeof data>["items"]>();
   for (const item of data?.items ?? []) {
     const key = `${item.language.toUpperCase()} · ${item.grade ? `${item.grade}학년` : ui("학년 미지정")} · ${item.category || ui("단원 미지정")}`;
-    groups.set(key, [...(groups.get(key) ?? []), item]);
+    let bucket = groups.get(key);
+    if (!bucket) {
+      bucket = [];
+      groups.set(key, bucket);
+    }
+    bucket.push(item);
   }
   const groupItems = group === ALL_GROUPS ? (data?.items ?? []) : (groups.get(group) ?? []);
   const query = search.trim().toLowerCase();

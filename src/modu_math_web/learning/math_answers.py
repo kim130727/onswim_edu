@@ -29,6 +29,8 @@ def math_input_type(value):
 
 
 def same_math_notation(expected, submitted):
+    if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+        expected = str(expected)
     if not isinstance(expected, str) or not isinstance(submitted, str):
         return False
     kind = math_input_type(expected)

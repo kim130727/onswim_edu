@@ -236,6 +236,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const studioDraftRef = useRef<StudioDraft | null>(null);
   const studioAutosaveRef = useRef<(manual?: boolean, override?: Omit<StudioChanges, "patches">) => Promise<boolean>>(async () => false);
   const studioAutosaveBusy = useRef(false);
+  const studioSaveInFlightRef = useRef<Promise<boolean> | null>(null);
+  const saveJsonInFlightRef = useRef(false);
   const studioAutosaveFailed = useRef(false);
   useEffect(() => () => setStudioDraftProblem(null), []);
   const [verticalArithModalOpen, setVerticalArithModalOpen] = useState(false);
@@ -484,7 +486,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         prefetchTimerRef.current = null;
       }
       if (saveStatus === "saving" || saveStatus === "building") return;
-      if ((draftReview || studioEditingVersion) && saveStatus === "unsaved"
+      if ((saveStatus === "unsaved" || Boolean(draftReview) || Boolean(draftTutorFlow))
         && !window.confirm(ui("저장하지 않은 수정 내용이 있습니다. 수정 내용을 버리고 다른 문제를 열까요?"))) return;
       if (problemId === selectedProblemId && openingProblemId === null) return;
       const requestSequence = ++problemRequestSequenceRef.current;
@@ -1586,9 +1588,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       return;
     }
     if (prevSavedRevision != null) {
-      void checkoutRevision(prevSavedRevision);
+      if (saveStatus === "unsaved" || draftReview || draftTutorFlow) {
+        setMessage(ui("저장하지 않은 변경이 있어 이전 저장 버전으로 되돌릴 수 없습니다. 먼저 저장하거나 상단 버전 선택을 이용해 주세요."));
+        return;
+      }
+      if (window.confirm(`저장 버전 v${prevSavedRevision}(으)로 되돌릴까요?`)) {
+        void checkoutRevision(prevSavedRevision);
+      }
     }
-  }, [checkoutRevision, document, prevSavedRevision, undoStack]);
+  }, [checkoutRevision, document, draftReview, draftTutorFlow, prevSavedRevision, saveStatus, undoStack]);
 
   const handleRedo = useCallback(() => {
     if (redoStack.length > 0) {
@@ -1604,9 +1612,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       return;
     }
     if (nextSavedRevision != null) {
-      void checkoutRevision(nextSavedRevision);
+      if (saveStatus === "unsaved" || draftReview || draftTutorFlow) {
+        setMessage(ui("저장하지 않은 변경이 있어 다음 저장 버전으로 전환할 수 없습니다. 먼저 저장하거나 상단 버전 선택을 이용해 주세요."));
+        return;
+      }
+      if (window.confirm(`저장 버전 v${nextSavedRevision}(으)로 전환할까요?`)) {
+        void checkoutRevision(nextSavedRevision);
+      }
     }
-  }, [checkoutRevision, document, nextSavedRevision, redoStack]);
+  }, [checkoutRevision, document, draftReview, draftTutorFlow, nextSavedRevision, redoStack, saveStatus]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1772,8 +1786,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   }, []);
 
   const saveJson = useCallback(async (reviewOverride?: AnswerReviewSettings) => {
+    if (saveJsonInFlightRef.current) return false;
     setBuildFailed(false);
-    const nextProblem = editorDocumentToProblemJson(document, baseProblemJson);
+    const sentDocument = document;
+    const nextProblem = editorDocumentToProblemJson(sentDocument, baseProblemJson);
     if (selectedProblemId === initialProblem.id) {
       setMessage("Sample problem is local only. Open a real problem before saving to DSL.");
       setSaveStatus("error");
@@ -1788,21 +1804,31 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       return true;
     }
 
+    saveJsonInFlightRef.current = true;
     setSaveStatus("saving");
     setMessage(`Saving ${selectedProblemId}...`);
     try {
       const savedParts: string[] = [];
+      let latestRevision: number | undefined;
+      let latestRevisions: ProblemRevisionSummary[] | undefined;
+      const recordRevisionMeta = (resp: unknown) => {
+        const meta = resp as Partial<ProblemDetailResponse> | null | undefined;
+        if (typeof meta?.bank_revision === "number") latestRevision = meta.bank_revision;
+        if (Array.isArray(meta?.bank_revisions)) latestRevisions = meta.bank_revisions;
+      };
       // Save layout first so answer propagation can resolve newly edited slot
       // identities and translated source text from the effective layout.
       if (patches.length) {
         const response = await applyLayoutPatches(selectedProblemId, patches, { format: false, fast: true });
         problemLoadCacheRef.current.delete(selectedProblemId);
+        recordRevisionMeta(response);
         setBaseProblemJson(nextProblem);
         savedParts.push(`${response.applied.length} layout patch(es)`);
       }
       if (reviewToSave) {
         const response = await saveAnswerReview(selectedProblemId, reviewToSave);
         problemLoadCacheRef.current.delete(selectedProblemId);
+        recordRevisionMeta(response);
         savedParts.push(ui("정답 검수"));
         const synced = response.sync_results?.filter((result) => result.status === "success").length ?? 0;
         const failed = response.sync_results?.filter((result) => result.status !== "success").length ?? 0;
@@ -1812,16 +1838,21 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       if (draftTutorFlow) {
         const response = await saveTutorFlow(selectedProblemId, draftTutorFlow, { format: false, build: false });
         problemLoadCacheRef.current.delete(selectedProblemId);
+        recordRevisionMeta(response);
         setDraftTutorFlow(response.tutor_flow);
         savedParts.push("tutor flow");
       }
-      setSaveStatus("saved");
+      if (typeof latestRevision === "number") setBankRevision(latestRevision);
+      if (latestRevisions) setBankRevisions(latestRevisions);
+      setSaveStatus(prevDocumentRef.current === sentDocument ? "saved" : "unsaved");
       setMessage(`Saved ${savedParts.join(" and ")} for ${selectedProblemId}. Build to refresh artifacts.`);
       return true;
     } catch (error) {
       setSaveStatus("error");
       setMessage(`Could not save ${selectedProblemId}: ${String(error)}`);
       return false;
+    } finally {
+      saveJsonInFlightRef.current = false;
     }
   }, [baseProblemJson, document, draftTutorFlow, draftReview, selectedProblemId]);
 
@@ -2201,7 +2232,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       setMessage(String(error));
     }
   };
-  const markStudioDraftSaved = (draft: StudioDraft, changes: StudioChanges) => {
+  const markStudioDraftSaved = (draft: StudioDraft, changes: StudioChanges, sentDocument?: EditorDocument) => {
     if (studioEditingVersion === null) return;
     const baseline = problemDetailToCanonicalProblem(studioDetail(draft));
     setBaseProblemJson(baseline);
@@ -2213,7 +2244,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     studioAutosaveFailed.current = false;
     setStudioEditingVersion(draft.version);
     setStudioNotice("");
-    setSaveStatus("saved");
+    const hasNewEdits = sentDocument !== undefined && prevDocumentRef.current !== sentDocument;
+    setSaveStatus(hasNewEdits ? "unsaved" : "saved");
   };
   const studioChanges = (): StudioChanges => ({
     patches: problemJsonToLayoutPatches(baseProblemJson, editorDocumentToProblemJson(document, baseProblemJson)),
@@ -2221,29 +2253,39 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     ...(draftTutorFlow ? { tutor_flow: draftTutorFlow } : {}),
   });
   studioAutosaveRef.current = async (manual = false, override) => {
+    if (studioSaveInFlightRef.current) {
+      if (!manual) return false;
+      await studioSaveInFlightRef.current;
+    }
     const draft = studioDraftRef.current;
     if (!draft || studioAutosaveBusy.current || (!manual && studioAutosaveFailed.current)) return false;
+    const sentDocument = prevDocumentRef.current;
     const changes = { ...studioChanges(), ...override };
     if (!changes.patches.length && !changes.answer_review && !changes.tutor_flow) return true;
     studioAutosaveBusy.current = true;
-    try {
-      const saved = await saveStudioDraft(selectedProblemId, {
-        draft, approved_revision: draft.parent_revision, approved: draft.artifacts,
-      }, changes);
-      if (studioDraftRef.current?.version === draft.version) {
-        markStudioDraftSaved(saved, changes);
-        setStudioNotice(manual ? ui("Studio 초안을 저장했습니다.") : ui("Studio 초안이 자동 저장됐습니다."));
+    const run = (async () => {
+      try {
+        const saved = await saveStudioDraft(selectedProblemId, {
+          draft, approved_revision: draft.parent_revision, approved: draft.artifacts,
+        }, changes);
+        if (studioDraftRef.current?.version === draft.version) {
+          markStudioDraftSaved(saved, changes, sentDocument);
+          setStudioNotice(manual ? ui("Studio 초안을 저장했습니다.") : ui("Studio 초안이 자동 저장됐습니다."));
+        }
+        return true;
+      } catch (error) {
+        if (studioDraftRef.current?.version === draft.version) {
+          studioAutosaveFailed.current = true;
+          setStudioNotice(`Studio 초안을 저장하지 못했습니다. ${String(error)}`);
+        }
+        return false;
+      } finally {
+        studioAutosaveBusy.current = false;
+        studioSaveInFlightRef.current = null;
       }
-      return true;
-    } catch (error) {
-      if (studioDraftRef.current?.version === draft.version) {
-        studioAutosaveFailed.current = true;
-        setStudioNotice(`Studio 초안을 저장하지 못했습니다. ${String(error)}`);
-      }
-      return false;
-    } finally {
-      studioAutosaveBusy.current = false;
-    }
+    })();
+    studioSaveInFlightRef.current = run;
+    return run;
   };
   useEffect(() => {
     if (studioEditingVersion === null) return;

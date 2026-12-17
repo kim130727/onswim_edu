@@ -493,6 +493,7 @@ export async function saveTutorFlow(
   tutorFlow: TutorRendererStep[],
   options: { format?: boolean; build?: boolean } = {},
 ): Promise<TutorFlowSaveResponse> {
+  const revision = trialRevisions.get(problemId);
   const response = await requestJson<TutorFlowSaveResponse & { bank_revision?: number; bank_digest?: string }>(
     encodedProblemPath(problemId, "/tutor-flow/"),
     {
@@ -502,6 +503,7 @@ export async function saveTutorFlow(
         tutor_flow: tutorFlow,
         format: options.format ?? false,
         build: options.build ?? true,
+        ...revision,
       }),
     },
   );
@@ -532,11 +534,12 @@ export async function checkoutProblemRevision(
 }
 
 export async function saveAnswerReview(problemId: string, review: import("../konva_editor/answerReview").AnswerReviewSettings): Promise<{ ok: boolean; sync_results: AnswerReviewSyncResult[] }> {
+  const revision = trialRevisions.get(problemId);
   const response = await requestJson<{ ok: boolean; sync_results: AnswerReviewSyncResult[]; bank_revision?: number; bank_digest?: string }>(
     encodedProblemPath(problemId, "/answer-review/"),
     {
       method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ review, propagate: true }),
+      body: JSON.stringify({ review, propagate: true, ...revision }),
     },
   );
   rememberTrialRevision(problemId, response);

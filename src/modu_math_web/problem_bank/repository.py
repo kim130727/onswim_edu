@@ -150,6 +150,14 @@ class Repository:
                                SELECT original.* FROM seed.{table} AS original JOIN missing USING(editor_id){order}""")
             return count
 
+    def get_metadata(self, editor_id: str) -> dict | None:
+        with self.connection() as db:
+            row = db.execute(
+                "SELECT editor_id, problem_id, language, source_path, title, problem_type, current_revision FROM problems WHERE editor_id = ?",
+                (editor_id,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+
     def get(self, editor_id, revision=None, *, db=None):
         if db is None:
             with self.connection() as connection:

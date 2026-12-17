@@ -108,19 +108,29 @@ def linked_review_bank(request):
     return None
 
 
+def _savepoint(db):
+    from contextlib import nullcontext
+
+    conn = getattr(db, "connection", None)
+    if conn is not None and callable(getattr(conn, "transaction", None)):
+        return conn.transaction()
+    return nullcontext()
+
+
 def ensure_workflow_state_table(db):
     try:
-        db.execute(
-            """create table if not exists public.review_problem_states (
-                problem_key text not null,
-                language text not null,
-                status text not null check (status in ('open', 'fixed_pending_deploy', 'approved')),
-                updated_by text not null default '',
-                updated_at timestamptz not null default clock_timestamp(),
-                note text not null default '' check (char_length(note) <= 1000),
-                primary key (problem_key, language)
-            )"""
-        )
+        with _savepoint(db):
+            db.execute(
+                """create table if not exists public.review_problem_states (
+                    problem_key text not null,
+                    language text not null,
+                    status text not null check (status in ('open', 'fixed_pending_deploy', 'approved')),
+                    updated_by text not null default '',
+                    updated_at timestamptz not null default clock_timestamp(),
+                    note text not null default '' check (char_length(note) <= 1000),
+                    primary key (problem_key, language)
+                )"""
+            )
         return True
     except Exception:
         return False
@@ -128,8 +138,9 @@ def ensure_workflow_state_table(db):
 
 def fetch_workflow_states(db):
     try:
-        db.execute("select problem_key, language, status, updated_by, updated_at, note from public.review_problem_states")
-        return {(row["problem_key"], row["language"]): row for row in db.fetchall()}
+        with _savepoint(db):
+            db.execute("select problem_key, language, status, updated_by, updated_at, note from public.review_problem_states")
+            return {(row["problem_key"], row["language"]): row for row in db.fetchall()}
     except Exception:
         return {}
 
@@ -151,13 +162,14 @@ VERDICT_LABELS = {
 
 def fetch_workflow_state(db, problem_key: str, language: str) -> dict | None:
     try:
-        db.execute(
-            """select problem_key, language, status, updated_by, updated_at, note
-               from public.review_problem_states
-               where problem_key = %s and language = %s""",
-            (problem_key, language),
-        )
-        return db.fetchone()
+        with _savepoint(db):
+            db.execute(
+                """select problem_key, language, status, updated_by, updated_at, note
+                   from public.review_problem_states
+                   where problem_key = %s and language = %s""",
+                (problem_key, language),
+            )
+            return db.fetchone()
     except Exception:
         return None
 
@@ -384,18 +396,19 @@ def purge_approved_screenshots_batch(db, limit: int = 50) -> int:
     if not has_review_screenshots_table(db):
         return 0
     try:
-        db.execute(
-            """select s.id, s.storage_path
-               from public.review_screenshots s
-               join public.review_assignments a on a.id = s.review_id
-               join public.review_problem_states st
-                 on st.problem_key = a.problem_key and st.language = a.language
-               where st.status = 'approved'
-               order by s.id asc
-               limit %s""",
-            (limit,),
-        )
-        rows = db.fetchall()
+        with _savepoint(db):
+            db.execute(
+                """select s.id, s.storage_path
+                   from public.review_screenshots s
+                   join public.review_assignments a on a.id = s.review_id
+                   join public.review_problem_states st
+                     on st.problem_key = a.problem_key and st.language = a.language
+                   where st.status = 'approved'
+                   order by s.id asc
+                   limit %s""",
+                (limit,),
+            )
+            rows = db.fetchall()
     except Exception:
         return 0
     if not rows:
@@ -419,7 +432,8 @@ def ensure_can_review_all_column(db, *, create_missing=True):
     if not create_missing:
         return False
     try:
-        db.execute("alter table public.review_reviewers add column if not exists can_review_all boolean not null default false")
+        with _savepoint(db):
+            db.execute("alter table public.review_reviewers add column if not exists can_review_all boolean not null default false")
         return True
     except Exception:
         return False
@@ -449,9 +463,6 @@ def review_summary(request, *, db):
                 if allowed is None or key in allowed:
                     sources[key] = row["editor_id"]
     states = fetch_workflow_states(db)
-    # Clean up screenshots for problems that were auto-approved by reviewers
-    if not identity and not review_read_only():
-        purge_approved_screenshots_batch(db, limit=50)
     db.execute(f"""select item.problem_key, item.language,
            count(*) filter (where assignment.submitted_at is not null and assignment.verdict = 'fail') as fail,
            count(*) filter (where assignment.submitted_at is not null and assignment.verdict = 'improve') as improve,
@@ -667,7 +678,7 @@ def problem_reviews(request, problem_id, *, db):
         return Response({
             "published": published,
             "ready": bool(published and version == published["version"]),
-            "read_only": bool(linked),
+            "read_only": bool(linked) or review_read_only(),
             "records": records,
             "workflow_status": state["status"] if state else "open",
             "workflow_updated_by": state["updated_by"] if state else "",
@@ -679,8 +690,13 @@ def problem_reviews(request, problem_id, *, db):
     if action in ("mark_fixed", "approve", "reopen", "reopen_unreviewed", "reopen_improve"):
         if not ensure_workflow_state_table(db):
             return Response({"detail": "review_problem_states 테이블 생성 권한이 없습니다. 마이그레이션 SQL을 적용해 주세요."}, status=503)
-        if action == "approve" and not is_admin(request.user):
-            return Response({"detail": "최종 확정은 관리자만 실행할 수 있습니다."}, status=403)
+        current_state = fetch_workflow_state(db, *identity)
+        current_status = current_state["status"] if current_state else "open"
+        if (
+            action in ("approve", "reopen_unreviewed", "reopen_improve")
+            or current_status == "approved"
+        ) and not is_admin(request.user):
+            return Response({"detail": "최종 확정 및 확정 해제 작업은 관리자만 실행할 수 있습니다."}, status=403)
         if action == "approve":
             db.execute(
                 """select id from public.review_assignments
@@ -757,11 +773,6 @@ def problem_reviews(request, problem_id, *, db):
                         "insert into public.review_reviewers (id, display_name) values (%s, %s) on conflict (id) do nothing",
                         (reviewer_id, display_name),
                     )
-            if reviewer_id is None:
-                db.execute("select id from public.review_reviewers where active = true order by display_name, id limit 1")
-                fallback_reviewer = db.fetchone()
-                if fallback_reviewer:
-                    reviewer_id = fallback_reviewer["id"]
             if reviewer_id is not None:
                 db.execute(
                     """insert into public.review_assignments
@@ -814,6 +825,10 @@ def problem_reviews(request, problem_id, *, db):
             return Response({"detail": "검토 메모는 4,000자 이하로 입력해 주세요."}, status=400)
         if not published:
             return Response({"detail": "최신 테스트 배포에 등록된 문항만 검토를 저장할 수 있습니다."}, status=409)
+        current_state = fetch_workflow_state(db, *identity)
+        current_status = current_state["status"] if current_state else "open"
+        if current_status == "approved":
+            return Response({"detail": "최종 확정된 문항은 판정을 변경할 수 없습니다. 관리자가 확정을 해제한 뒤 진행해 주세요."}, status=409)
 
         reviewer_id = None
         user_email = (getattr(request.user, "email", "") or "").strip().lower()
@@ -834,6 +849,10 @@ def problem_reviews(request, problem_id, *, db):
             return Response({
                 "detail": "현재 에디터 계정과 연결된 검토자 계정이 없습니다. [검토 관리]에서 같은 이메일의 검토자 계정을 연결해 주세요.",
             }, status=409)
+        db.execute("select active from public.review_reviewers where id = %s", (reviewer_id,))
+        reviewer_row = db.fetchone()
+        if not reviewer_row or not reviewer_row["active"]:
+            return Response({"detail": "비활성화된 검토자 계정입니다. 관리자에게 문의해 주세요."}, status=403)
 
         db.execute(
             """insert into public.review_assignments
@@ -844,6 +863,7 @@ def problem_reviews(request, problem_id, *, db):
                do update set
                  draft_verdict = excluded.draft_verdict,
                  draft_note = excluded.draft_note,
+                 draft_version = public.review_assignments.draft_version + 1,
                  verdict = excluded.verdict,
                  note = excluded.note,
                  tested_build_id = excluded.tested_build_id,
@@ -863,6 +883,20 @@ def problem_reviews(request, problem_id, *, db):
                 published["build_id"],
             ),
         )
+        if current_status == "fixed_pending_deploy" and ensure_workflow_state_table(db):
+            transitioned = "approved" if verdict == "pass" else "open"
+            db.execute(
+                """insert into public.review_problem_states (problem_key, language, status, updated_by, updated_at, note)
+                   values (%s, %s, %s, %s, clock_timestamp(), %s)
+                   on conflict (problem_key, language) do update set
+                     status = excluded.status,
+                     updated_by = excluded.updated_by,
+                     updated_at = clock_timestamp(),
+                     note = excluded.note""",
+                (*identity, transitioned, request.user.get_username(), cleaned_note[:1000]),
+            )
+            if transitioned == "approved":
+                purge_problem_screenshots(db, *identity)
         return Response(
             {"ok": True, "summary": _problem_review_summary(db, identity, published)},
             status=201,
@@ -950,9 +984,23 @@ def review_admin(request, *, db):
         db.execute(f"""select * from public.review_build_items where build_id = ({LATEST_BUILD})
                     order by language, grade, category, problem_key""")
         build_items = db.fetchall()
-        states = fetch_workflow_states(db)
-        fixed_keys = [k for k, v in states.items() if v["status"] == "fixed_pending_deploy"]
-        approved_count = sum(1 for v in states.values() if v["status"] == "approved")
+        fixed_pending_count = 0
+        approved_count = 0
+        try:
+            with _savepoint(db):
+                db.execute(
+                    """select
+                         count(*) filter (where status = 'fixed_pending_deploy') as fixed_pending_count,
+                         count(*) filter (where status = 'approved') as approved_count
+                       from public.review_problem_states"""
+                )
+                counts_row = db.fetchone()
+                if counts_row:
+                    fixed_pending_count = int(counts_row["fixed_pending_count"] or 0)
+                    approved_count = int(counts_row["approved_count"] or 0)
+        except Exception:
+            fixed_pending_count = 0
+            approved_count = 0
         db.execute("""select a.id, r.display_name as reviewer_name, a.batch, a.problem_key, a.language,
                           a.title, a.verdict, a.note, a.tested_build_id, a.opened_at, a.submitted_at,
                           a.original_review_id
@@ -964,7 +1012,7 @@ def review_admin(request, *, db):
         return Response({
             "reviewers": reviewers,
             "items": build_items,
-            "fixed_pending_count": len(fixed_keys),
+            "fixed_pending_count": fixed_pending_count,
             "approved_count": approved_count,
             "activity": activity,
         })
@@ -1431,6 +1479,11 @@ def _screenshot_extension(content_type: str, storage_path: str) -> str:
 @permission_classes([IsTeacherOrAdmin])
 @with_review_store
 def export_review_for_ai(request, problem_id: str, *, db):
+    if not settings.DEBUG:
+        return Response(
+            {"detail": "AI 수정용 로컬 내보내기는 로컬 개발 환경에서만 사용할 수 있습니다."},
+            status=403,
+        )
     problem = author_problem(request, problem_id)
     paths = resolve_problem_paths(problem_id)
     identity = (problem.problem_id, problem.language)

@@ -329,8 +329,12 @@ def _workflow_source(request, editor_id, *, edit=True):
     identity = getattr(user, "review_teacher_identity", None)
     if not admin and not identity:
         raise NotFound()
-    rows = _run(repository().editor_catalog)
-    bank_row = next((row for row in rows if row["editor_id"] == key), None)
+    repo = repository()
+    if callable(getattr(repo, "get_metadata", None)):
+        bank_row = _run(repo.get_metadata, key)
+    else:
+        rows = _run(repo.editor_catalog)
+        bank_row = next((row for row in rows if row["editor_id"] == key), None)
     if bank_row is None:
         raise NotFound()
     if not admin:

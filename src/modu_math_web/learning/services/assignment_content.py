@@ -100,6 +100,37 @@ def input_schema(problem):
             )
         elif isinstance(choice, str):
             safe_choices.append({"label": choice, "value": index + 1})
+    review = (answer.get("presentation") or {}).get("review") or {}
+    choice_groups = answer.get("choice_groups") or review.get("groups") or []
+    if (
+        review.get("mode") == "grouped_choice" or bool(answer.get("choice_groups"))
+    ) and isinstance(choice_groups, list) and choice_groups:
+        grouped_fields = []
+        for index, group in enumerate(choice_groups):
+            if not isinstance(group, dict):
+                continue
+            raw_opts = group.get("choices") or []
+            opts = [
+                {"label": str(opt), "value": str(opt)}
+                for opt in raw_opts
+                if opt is not None and str(opt).strip()
+            ]
+            field_obj = {
+                "id": f"field-{index + 1}",
+                "type": "choice" if opts else "text",
+                "choices": opts,
+            }
+            group_label = str(group.get("label") or "").strip()
+            if group_label:
+                field_obj["label"] = group_label
+            grouped_fields.append(field_obj)
+        if grouped_fields:
+            return with_math_input_formats({
+                "fields": grouped_fields,
+                "multiple": len(grouped_fields) > 1,
+                "unit": str(answer.get("unit") or ""),
+            }, answer)
+
     fields = []
     choice_set = is_multi_choice_set(answer)
     if choice_set and safe_choices:

@@ -360,14 +360,20 @@ class AssignmentViewSet(viewsets.GenericViewSet):
         return Response(
             [
                 recipient_result(r, teacher=True, detail=True)
-                for r in assignment.recipients.select_related("student__user")
+                for r in assignment.recipients.select_related("student__user").prefetch_related(
+                    "attempts", "progress"
+                )
             ]
         )
 
     @action(detail=True, methods=["get"])
     def results(self, request, pk=None):
         assignment = self.get_object()
-        recipients = list(assignment.recipients.select_related("student__user"))
+        recipients = list(
+            assignment.recipients.select_related("student__user").prefetch_related(
+                "attempts", "progress"
+            )
+        )
         rows = [recipient_result(r, teacher=True) for r in recipients]
         last = [latest_attempts(r) for r in recipients]
         items = []
@@ -616,10 +622,13 @@ class EditorSessionView(APIView):
     def post(self, request):
         from django.conf import settings
 
+        token_key = getattr(request.auth, "key", None)
+        if not token_key:
+            return Response({"detail": "토큰 인증이 필요합니다."}, status=401)
         response = Response(status=204)
         response.set_signed_cookie(
             "modu_editor_session",
-            request.auth.key,
+            token_key,
             salt="modu.editor.session.v1",
             path="/",
             max_age=3600,

@@ -290,6 +290,18 @@ class PostgresRepository:
             "patches": json.loads(row_data["patches"]),
         }
 
+    def get_metadata(self, editor_id: str) -> dict | None:
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT editor_id, problem_id, language, source_path, title, problem_type, current_revision
+                       FROM problem_bank.problems
+                       WHERE editor_id = %s""",
+                    (editor_id,),
+                )
+                row = cur.fetchone()
+                return dict(row) if row is not None else None
+
     def get_editor_detail(self, editor_id):
         """Fetch current problem artifacts, DSL source, and revision summaries in minimal RTTs."""
         backend = storage.mode()
@@ -621,6 +633,12 @@ class PostgresRepository:
     def checkout_revision(self, editor_id: str, target_revision: int):
         with self.connection(write=True) as conn:
             with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT current_revision FROM problem_bank.problems WHERE editor_id = %s FOR UPDATE",
+                    (editor_id,),
+                )
+                if not cur.fetchone():
+                    raise FileNotFoundError("Problem not found")
                 cur.execute(
                     "SELECT 1 FROM problem_bank.revisions WHERE editor_id = %s AND revision = %s",
                     (editor_id, int(target_revision)),

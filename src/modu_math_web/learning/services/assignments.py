@@ -257,8 +257,16 @@ def _student_item_content(item):
 
 def recipient_result(recipient, *, teacher=False, detail=False):
     assignment = recipient.assignment
-    latest = latest_attempts(recipient)
-    total = assignment.items.count()
+    all_attempts = list(recipient.attempts.all())
+    all_items = list(assignment.items.all())
+    latest = {}
+    attempt_counts = {}
+    for attempt in sorted(all_attempts, key=lambda a: (a.submitted_at, a.pk)):
+        item_id = attempt.assignment_item_id
+        if item_id is not None:
+            latest[item_id] = attempt
+            attempt_counts[item_id] = attempt_counts.get(item_id, 0) + 1
+    total = len(all_items)
     visible = teacher or released(recipient)
     now = timezone.now()
     result = {
@@ -286,13 +294,14 @@ def recipient_result(recipient, *, teacher=False, detail=False):
             student_id=recipient.student_id,
             username=recipient.student.user.get_username(),
         )
+    all_progress = list(recipient.progress.all()) if (visible or detail) else []
     if visible:
         hints_by_item = {}
-        for attempt in recipient.attempts.all():
+        for attempt in all_attempts:
             hints_by_item[attempt.assignment_item_id] = max(
                 hints_by_item.get(attempt.assignment_item_id, 0), attempt.hint_count
             )
-        for progress in recipient.progress.all():
+        for progress in all_progress:
             hints_by_item[progress.item_id] = max(
                 hints_by_item.get(progress.item_id, 0), progress.hint_count
             )
@@ -300,14 +309,14 @@ def recipient_result(recipient, *, teacher=False, detail=False):
         result.update(
             correct=correct,
             accuracy=correct / total if total else 0,
-            elapsed_ms=sum(a.elapsed_ms for a in recipient.attempts.all()),
+            elapsed_ms=sum(a.elapsed_ms for a in all_attempts),
             hint_count=sum(hints_by_item.values()),
             wrong_item_ids=[key for key, a in latest.items() if not a.is_correct],
         )
     if detail:
-        progress = {p.item_id: p for p in recipient.progress.all()}
+        progress = {p.item_id: p for p in all_progress}
         result["items"] = []
-        for item in assignment.items.all():
+        for item in all_items:
             data = {
                 "id": item.pk,
                 "position": item.position,
@@ -324,9 +333,7 @@ def recipient_result(recipient, *, teacher=False, detail=False):
                     if item.pk in progress
                     else []
                 ),
-                "attempt_count": recipient.attempts.filter(
-                    assignment_item=item
-                ).count(),
+                "attempt_count": attempt_counts.get(item.pk, 0),
             }
             attempt = latest.get(item.pk)
             if attempt:
