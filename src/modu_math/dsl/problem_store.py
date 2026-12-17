@@ -22,7 +22,7 @@ def location(path: Path) -> tuple[Path, str, Path] | None:
         if parent.name in LANGUAGES:
             relative = path.relative_to(parent)
             canonical = parent.parent / "ko" / relative
-            if not canonical.is_file():
+            if parent.name != "ko" and not canonical.is_file():
                 found = list((parent.parent / "ko").rglob(relative.name))
                 if found:
                     canonical = found[0]

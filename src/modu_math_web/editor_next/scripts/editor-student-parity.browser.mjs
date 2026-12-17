@@ -33,14 +33,16 @@ async function checkTextFits(locator, expectedText) {
   assert.ok(fits, `Text exceeds its canvas box: ${text}`);
 }
 
-async function waitForSideKeypad(page, layoutSelector, subjectSelector) {
+async function waitForResponsiveKeypad(page, layoutSelector, subjectSelector) {
   await page.waitForFunction(({ layoutSelector, subjectSelector }) => {
     const layout = document.querySelector(layoutSelector);
     const subject = layout?.querySelector(subjectSelector)?.getBoundingClientRect();
     const keypad = layout?.querySelector('.modu-math-keypad')?.getBoundingClientRect();
     if (!subject || !keypad) return false;
-    const { left, right } = layout.getBoundingClientRect();
+    const { left, right, width, bottom } = layout.getBoundingClientRect();
     if (subject.left < left - 1 || keypad.right > right + 1) return false;
+    const breakpoint = 36 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (width < breakpoint) return keypad.top >= subject.bottom && keypad.bottom <= bottom + 1;
     return keypad.left >= subject.right && Math.abs(keypad.top - subject.top) <= 1;
   }, { layoutSelector, subjectSelector });
 }
@@ -114,16 +116,27 @@ try {
   await page.getByRole('button', { name: '앱처럼 풀어보기', exact: true }).click();
   const options = preview.locator('[data-canvas-text-box="slot.options.text"]');
   const expectedOptions = '<보기>    325,   532,   334,   985,   415';
-  await checkTextFits(options, expectedOptions);
+  async function checkAuthoredOptions() {
+    // Some bank revisions split the options into two authored text boxes.
+    await options.waitFor();
+    const second = preview.locator('[data-canvas-text-box]').filter({ hasText: /^985,   415$/ });
+    if (await second.count()) {
+      await checkTextFits(options, '<보기>    325,   532,   334,');
+      await checkTextFits(second, '985,   415');
+    } else {
+      await checkTextFits(options, expectedOptions);
+    }
+  }
+  await checkAuthoredOptions();
   const canvas = '.react-student-preview .modu-student-canvas-root';
   const frame = '.modu-student-canvas-frame';
   const firstSlot = preview.getByTestId('renderer-input-slot-0');
   await firstSlot.click();
-  await waitForSideKeypad(page, canvas, frame);
-  await checkTextFits(options, expectedOptions);
+  await waitForResponsiveKeypad(page, canvas, frame);
+  await checkAuthoredOptions();
   const tabletTab = preview.getByRole('tab', { name: '태블릿', exact: true });
   await tabletTab.click();
-  await waitForSideKeypad(page, canvas, frame);
+  await waitForResponsiveKeypad(page, canvas, frame);
   await tabletTab.press('ArrowRight');
   assert.equal(await preview.getByRole('tab', { name: '모바일', exact: true }).getAttribute('aria-selected'), 'true');
   await page.waitForFunction(() => {
@@ -134,7 +147,7 @@ try {
       && scroll.scrollWidth === scroll.clientWidth && keypad
       && Math.abs(keypad.bottom - scroll.getBoundingClientRect().bottom) <= 1;
   });
-  await checkTextFits(options, expectedOptions);
+  await checkAuthoredOptions();
   await preview.locator('.modu-math-keypad').getByRole('button', { name: '3', exact: true }).click();
   assert.equal(await firstSlot.inputValue(), '3');
   assert.equal(await preview.locator('.modu-math-keypad').getAttribute('aria-label'), '답 1 · 수학 키패드');
@@ -154,18 +167,25 @@ try {
   const submit = preview.getByTestId('preview-submit-btn');
   const reset = preview.getByRole('button', { name: '초기화', exact: true });
   const scroll = preview.locator('.student-preview-scroll');
+  const settle = () => preview.evaluate(async node => {
+    await Promise.allSettled(node.getAnimations({ subtree: true })
+      .filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished));
+  });
+  await settle();
   const submitTop = (await submit.boundingBox()).y;
   const resetTop = (await reset.boundingBox()).y;
   assert.ok(await scroll.evaluate((node) => {
     node.scrollTop = node.scrollHeight;
     return node.scrollTop > 0;
   }), 'The problem can scroll with the keypad open');
+  await settle();
   assert.equal((await submit.boundingBox()).y, submitTop);
   assert.equal((await reset.boundingBox()).y, resetTop);
   const scrollBounds = await scroll.boundingBox();
   assert.ok(submitTop >= scrollBounds.y + scrollBounds.height);
   await preview.getByTestId('renderer-input-slot-1').press('Enter');
   await checkInlineFeedback(preview, '맞았어요!');
+  await settle();
   assert.equal((await submit.boundingBox()).y, submitTop);
   await reset.click();
   await page.waitForFunction(() => {
@@ -178,6 +198,7 @@ try {
   await preview.getByTestId('renderer-input-slot-1').fill('334');
   await submit.click();
   await checkInlineFeedback(preview, '다시 생각해 볼까요?');
+  await settle();
   assert.equal((await submit.boundingBox()).y, submitTop);
 
   await page.setViewportSize({ width: 280, height: 640 });
@@ -219,7 +240,7 @@ try {
   });
   await page.getByTestId('assignment-answer-0').click();
   const answer = '.student-preview-standalone .modu-keypad-layout';
-  await waitForSideKeypad(page, answer, '.modu-answer-panel');
+  await waitForResponsiveKeypad(page, answer, '.modu-answer-panel');
   await page.setViewportSize({ width: 390, height: 750 });
   await page.waitForFunction(() => {
     const keypad = document.querySelector('.modu-math-keypad')?.getBoundingClientRect();

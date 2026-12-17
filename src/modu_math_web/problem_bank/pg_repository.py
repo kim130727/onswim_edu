@@ -11,10 +11,12 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 
+from . import bank_objects, object_storage as storage
 from .repository import Conflict, digest, encode
 
 _PG_CATALOG_CACHE_LOCK = threading.Lock()
 _PG_CATALOG_CACHE: dict[str, tuple[tuple[int, int], list[dict]]] = {}
+_PG_THREAD_LOCAL = threading.local()
 
 
 def _iso_utc(value) -> str:
@@ -30,26 +32,88 @@ class PostgresRepository:
         if not database_url:
             raise ValueError("PROBLEM_BANK_DATABASE_URL is required")
         self.database_url = database_url
+        self._dsl_cache: dict[tuple[str, str], bytes] = {}
+        self.last_content_source: str | None = None
         if initialize:
             self.ensure_schema()
 
-    @contextmanager
-    def connection(self, *, write: bool = False):
-        with psycopg.connect(
+    def _borrow_connection(self):
+        key = (self.database_url, psycopg.connect)
+        in_use = getattr(_PG_THREAD_LOCAL, "in_use", False)
+        cached = getattr(_PG_THREAD_LOCAL, "conn", None)
+        cached_key = getattr(_PG_THREAD_LOCAL, "conn_key", None)
+        if not in_use and cached is not None and cached_key == key and not cached.closed:
+            _PG_THREAD_LOCAL.in_use = True
+            return cached, True
+        if not in_use and cached is not None and not cached.closed:
+            try:
+                cached.close()
+            except Exception:
+                pass
+            _PG_THREAD_LOCAL.conn = None
+            _PG_THREAD_LOCAL.conn_key = None
+        conn = psycopg.connect(
             self.database_url,
             row_factory=dict_row,
             connect_timeout=10,
-            autocommit=False,
-        ) as conn:
+            autocommit=True,
+        )
+        if not in_use:
+            _PG_THREAD_LOCAL.conn = conn
+            _PG_THREAD_LOCAL.conn_key = key
+            _PG_THREAD_LOCAL.in_use = True
+            return conn, True
+        return conn, False
+
+    @staticmethod
+    def _discard_cached_connection():
+        cached = getattr(_PG_THREAD_LOCAL, "conn", None)
+        _PG_THREAD_LOCAL.conn = None
+        _PG_THREAD_LOCAL.conn_key = None
+        if cached is not None and not cached.closed:
             try:
-                yield conn
-                if write:
-                    conn.commit()
-                else:
+                cached.close()
+            except Exception:
+                pass
+
+    @contextmanager
+    def connection(self, *, write: bool = False):
+        conn, is_cached = self._borrow_connection()
+        try:
+            if hasattr(conn, "autocommit"):
+                target_autocommit = not write
+                if conn.autocommit != target_autocommit:
+                    conn.autocommit = target_autocommit
+            yield conn
+            if write:
+                conn.commit()
+            elif not getattr(conn, "autocommit", False):
+                conn.rollback()
+        except psycopg.OperationalError:
+            if is_cached:
+                self._discard_cached_connection()
+            else:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+            raise
+        except Exception:
+            try:
+                if not conn.closed and not getattr(conn, "autocommit", False):
                     conn.rollback()
             except Exception:
-                conn.rollback()
-                raise
+                if is_cached:
+                    self._discard_cached_connection()
+            raise
+        finally:
+            if is_cached:
+                _PG_THREAD_LOCAL.in_use = False
+            elif not conn.closed:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
     def ensure_schema(self) -> None:
         ddl = Path(__file__).with_name("schema_pg.sql").read_text(encoding="utf-8")
@@ -114,16 +178,81 @@ class PostgresRepository:
                 )
                 return [dict(row) for row in cur.fetchall()]
 
+    def _dsl_bytes(self, cur, editor_id: str, artifacts_digest: str) -> bytes | None:
+        cur.execute(
+            """
+            SELECT f.path, f.digest
+            FROM problem_bank.problem_files pf
+            JOIN problem_bank.source_files f USING (path)
+            WHERE pf.editor_id = %s AND f.path LIKE '%%.dsl.py'
+            ORDER BY f.path
+            LIMIT 1
+            """,
+            (editor_id,),
+        )
+        dsl_meta = cur.fetchone()
+        if not dsl_meta:
+            return None
+        cached = self._dsl_cache.get((editor_id, dsl_meta["digest"]))
+        if cached is not None:
+            return cached
+        payload = bank_objects.read(artifacts_digest, dsl_meta["digest"])
+        if payload is not None:
+            _, dsl_bytes = payload
+            self._dsl_cache[(editor_id, dsl_meta["digest"])] = dsl_bytes
+            return dsl_bytes
+        cur.execute(
+            "SELECT bytes FROM problem_bank.source_files WHERE path = %s",
+            (dsl_meta["path"],),
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        raw = bytes(row["bytes"]) if isinstance(row["bytes"], memoryview) else row["bytes"]
+        self._dsl_cache[(editor_id, dsl_meta["digest"])] = raw
+        return raw
+
     def get(self, editor_id, revision=None, *, cur=None):
         if cur is None:
             with self.connection() as conn:
                 with conn.cursor() as cursor:
                     return self.get(editor_id, revision, cur=cursor)
+        backend = storage.mode()
+        if backend == "local":
+            cur.execute(
+                """
+                SELECT p.*, r.revision, r.digest, r.artifacts, r.patches, r.created_at
+                FROM problem_bank.problems p
+                JOIN problem_bank.revisions r ON p.editor_id = r.editor_id
+                WHERE p.editor_id = %s AND r.revision = coalesce(%s, p.current_revision)
+                """,
+                (editor_id, revision),
+            )
+            row = cur.fetchone()
+            if row is None:
+                raise FileNotFoundError("Problem or revision not found")
+            self.last_content_source = "database-local"
+            return {
+                **dict(row),
+                "created_at": _iso_utc(row["created_at"]),
+                "artifacts": json.loads(row["artifacts"]),
+                "patches": json.loads(row["patches"]),
+            }
+
         cur.execute(
             """
-            SELECT p.*, r.revision, r.digest, r.artifacts, r.patches, r.created_at
+            SELECT p.*, r.revision, r.digest, r.patches, r.created_at,
+                   dsl.digest AS dsl_digest
             FROM problem_bank.problems p
             JOIN problem_bank.revisions r ON p.editor_id = r.editor_id
+            LEFT JOIN LATERAL (
+                SELECT f.digest
+                FROM problem_bank.problem_files pf
+                JOIN problem_bank.source_files f USING (path)
+                WHERE pf.editor_id = p.editor_id AND f.path LIKE '%%.dsl.py'
+                ORDER BY f.path
+                LIMIT 1
+            ) dsl ON true
             WHERE p.editor_id = %s AND r.revision = coalesce(%s, p.current_revision)
             """,
             (editor_id, revision),
@@ -131,32 +260,227 @@ class PostgresRepository:
         row = cur.fetchone()
         if row is None:
             raise FileNotFoundError("Problem or revision not found")
+        row_data = dict(row)
+        dsl_digest = row_data.pop("dsl_digest", None)
+        payload = bank_objects.read(row_data["digest"], dsl_digest) if dsl_digest else None
+        if payload is not None:
+            artifacts, dsl_bytes = payload
+            self._dsl_cache[(editor_id, dsl_digest)] = dsl_bytes
+            self.last_content_source = "b2"
+        else:
+            if backend == "b2":
+                raise storage.StorageError("Bank payload unavailable")
+            cur.execute(
+                """
+                SELECT artifacts
+                FROM problem_bank.revisions
+                WHERE editor_id = %s AND revision = %s
+                """,
+                (editor_id, row_data["revision"]),
+            )
+            fallback = cur.fetchone()
+            if fallback is None:
+                raise FileNotFoundError("Problem or revision not found")
+            artifacts = json.loads(fallback["artifacts"])
+            self.last_content_source = "database-fallback"
         return {
-            **dict(row),
-            "created_at": _iso_utc(row["created_at"]),
-            "artifacts": json.loads(row["artifacts"]),
-            "patches": json.loads(row["patches"]),
+            **row_data,
+            "created_at": _iso_utc(row_data["created_at"]),
+            "artifacts": artifacts,
+            "patches": json.loads(row_data["patches"]),
+        }
+
+    def get_editor_detail(self, editor_id):
+        """Fetch current problem artifacts, DSL source, and revision summaries in minimal RTTs."""
+        backend = storage.mode()
+        use_local = backend == "local"
+        with self.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT p.*, r.revision, r.digest, r.patches, r.created_at,
+                           CASE WHEN %s THEN r.artifacts ELSE NULL END AS artifacts,
+                           dsl.path AS dsl_path,
+                           dsl.digest AS dsl_digest,
+                           dsl.encoding AS dsl_encoding,
+                           CASE WHEN %s THEN dsl.bytes ELSE NULL END AS dsl_bytes,
+                           hist.revisions AS history_revisions
+                    FROM problem_bank.problems p
+                    JOIN problem_bank.revisions r
+                        ON p.editor_id = r.editor_id AND r.revision = p.current_revision
+                    LEFT JOIN LATERAL (
+                        SELECT f.path, f.digest, f.encoding, f.bytes
+                        FROM problem_bank.problem_files pf
+                        JOIN problem_bank.source_files f USING (path)
+                        WHERE pf.editor_id = p.editor_id AND f.path LIKE '%%.dsl.py'
+                        ORDER BY f.path
+                        LIMIT 1
+                    ) dsl ON true
+                    LEFT JOIN LATERAL (
+                        SELECT coalesce(
+                            json_agg(
+                                json_build_object(
+                                    'revision', hr.revision,
+                                    'created_at', to_char(hr.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+                                    'reason', coalesce(hr.reason, '')
+                                ) ORDER BY hr.revision DESC
+                            ),
+                            '[]'::json
+                        ) AS revisions
+                        FROM problem_bank.revisions hr
+                        WHERE hr.editor_id = p.editor_id
+                    ) hist ON true
+                    WHERE p.editor_id = %s
+                    """,
+                    (use_local, use_local, editor_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise FileNotFoundError("Problem or revision not found")
+                row_data = dict(row)
+                raw_artifacts = row_data.pop("artifacts", None)
+                dsl_path = row_data.pop("dsl_path", None)
+                dsl_digest = row_data.pop("dsl_digest", None)
+                dsl_encoding = row_data.pop("dsl_encoding", None)
+                raw_dsl_bytes = row_data.pop("dsl_bytes", None)
+                history_revisions = row_data.pop("history_revisions", None) or []
+
+                if use_local:
+                    artifacts = json.loads(raw_artifacts)
+                    dsl_bytes = (
+                        bytes(raw_dsl_bytes)
+                        if isinstance(raw_dsl_bytes, memoryview)
+                        else raw_dsl_bytes
+                    )
+                    self.last_content_source = "database-local"
+                else:
+                    payload = (
+                        bank_objects.read(row_data["digest"], dsl_digest)
+                        if dsl_digest
+                        else None
+                    )
+                    if payload is not None:
+                        artifacts, dsl_bytes = payload
+                        self._dsl_cache[(editor_id, dsl_digest)] = dsl_bytes
+                        self.last_content_source = "b2"
+                    else:
+                        if backend == "b2":
+                            raise storage.StorageError("Bank payload unavailable")
+                        cur.execute(
+                            """
+                            SELECT r.artifacts,
+                                   (SELECT f.bytes FROM problem_bank.source_files f WHERE f.path = %s) AS dsl_bytes
+                            FROM problem_bank.revisions r
+                            WHERE r.editor_id = %s AND r.revision = %s
+                            """,
+                            (dsl_path, editor_id, row_data["revision"]),
+                        )
+                        fallback = cur.fetchone()
+                        if fallback is None:
+                            raise FileNotFoundError("Problem or revision not found")
+                        artifacts = json.loads(fallback["artifacts"])
+                        fb_dsl = fallback["dsl_bytes"]
+                        dsl_bytes = bytes(fb_dsl) if isinstance(fb_dsl, memoryview) else fb_dsl
+                        if dsl_digest and dsl_bytes is not None:
+                            self._dsl_cache[(editor_id, dsl_digest)] = dsl_bytes
+                        self.last_content_source = "database-fallback"
+
+        revisions = [
+            {
+                "revision": int(item["revision"]),
+                "created_at": str(item["created_at"]),
+                "reason": str(item.get("reason") or ""),
+            }
+            for item in history_revisions
+        ]
+        return {
+            **row_data,
+            "created_at": _iso_utc(row_data["created_at"]),
+            "artifacts": artifacts,
+            "patches": json.loads(row_data["patches"]),
+            "_editor_dsl": (
+                {"bytes": dsl_bytes, "encoding": dsl_encoding}
+                if dsl_bytes is not None and dsl_encoding
+                else None
+            ),
+            "_editor_revisions": revisions,
         }
 
     def sources(self, editor_id):
         with self.connection() as conn:
             with conn.cursor() as cur:
+                backend = storage.mode()
+                if backend == "local":
+                    cur.execute(
+                        """
+                        SELECT f.path, f.digest, f.encoding, f.bytes
+                        FROM problem_bank.problem_files p
+                        JOIN problem_bank.source_files f USING (path)
+                        WHERE p.editor_id = %s
+                        ORDER BY f.path
+                        """,
+                        (editor_id,),
+                    )
+                    result = []
+                    for row in cur.fetchall():
+                        item = dict(row)
+                        if isinstance(item["bytes"], memoryview):
+                            item["bytes"] = bytes(item["bytes"])
+                        result.append(item)
+                    return result
+
                 cur.execute(
                     """
-                    SELECT f.path, f.digest, f.encoding, f.bytes
-                    FROM problem_bank.problem_files p
+                    SELECT f.path, f.digest, f.encoding, r.digest AS rev_digest
+                    FROM problem_bank.problem_files pf
                     JOIN problem_bank.source_files f USING (path)
-                    WHERE p.editor_id = %s
+                    JOIN problem_bank.problems p ON p.editor_id = pf.editor_id
+                    JOIN problem_bank.revisions r
+                        ON r.editor_id = p.editor_id AND r.revision = p.current_revision
+                    WHERE pf.editor_id = %s
                     ORDER BY f.path
                     """,
                     (editor_id,),
                 )
+                rows = cur.fetchall()
                 result = []
-                for row in cur.fetchall():
-                    item = dict(row)
-                    if isinstance(item["bytes"], memoryview):
-                        item["bytes"] = bytes(item["bytes"])
+                fallback_paths = []
+                for row in rows:
+                    item = {
+                        "path": row["path"],
+                        "digest": row["digest"],
+                        "encoding": row["encoding"],
+                        "bytes": None,
+                    }
+                    if row["path"].endswith(".dsl.py"):
+                        cached = self._dsl_cache.get((editor_id, row["digest"]))
+                        if cached is not None:
+                            item["bytes"] = cached
+                        else:
+                            payload = bank_objects.read(row["rev_digest"], row["digest"])
+                            if payload is not None:
+                                _, dsl_bytes = payload
+                                self._dsl_cache[(editor_id, row["digest"])] = dsl_bytes
+                                item["bytes"] = dsl_bytes
+                            elif backend == "b2":
+                                raise storage.StorageError("Bank payload unavailable")
+                            else:
+                                fallback_paths.append(row["path"])
+                    else:
+                        fallback_paths.append(row["path"])
                     result.append(item)
+                if fallback_paths:
+                    cur.execute(
+                        "SELECT path, bytes FROM problem_bank.source_files WHERE path = ANY(%s)",
+                        (fallback_paths,),
+                    )
+                    by_path = {
+                        r["path"]: bytes(r["bytes"]) if isinstance(r["bytes"], memoryview) else r["bytes"]
+                        for r in cur.fetchall()
+                    }
+                    for item in result:
+                        if item["bytes"] is None:
+                            item["bytes"] = by_path[item["path"]]
                 return result
 
     def assets(self, editor_id):
@@ -327,6 +651,12 @@ class PostgresRepository:
                     )
                 if current["digest"] == candidate_digest:
                     return current
+                if storage.mode() != "local":
+                    dsl_bytes = self._dsl_bytes(cur, editor_id, current["digest"])
+                    if dsl_bytes is not None:
+                        bank_objects.write(raw, dsl_bytes)
+                    elif storage.mode() == "b2":
+                        raise storage.StorageError("Bank payload unavailable")
                 cur.execute(
                     "SELECT coalesce(max(revision), 0) AS max_rev FROM problem_bank.revisions WHERE editor_id = %s",
                     (editor_id,),
@@ -382,6 +712,8 @@ class PostgresRepository:
                 )
                 if cur.fetchone():
                     raise Conflict(f"Problem already exists: {editor_id}")
+                if storage.mode() != "local":
+                    bank_objects.write(raw, dsl_bytes)
                 cur.execute(
                     """
                     INSERT INTO problem_bank.problems

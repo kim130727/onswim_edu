@@ -1,6 +1,6 @@
 // Lucian UX/UI Prompt #026 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#026
 import { handleRadius, handleHitWidth } from "./editor_ux/touchHandles";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
 import { DirectHandles } from "./editor_ux/DirectHandles";
@@ -59,6 +59,99 @@ import {
   type SnapMarker,
 } from "./editor_ux/smartSnap";
 
+interface ProblemContentLayerHandlers {
+  setNodeRef: (shapeId: string, node: Konva.Node | null) => void;
+  selectShape: (shapeId: string, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
+  hoverEnter: (shapeId: string) => void;
+  hoverLeave: (shapeId: string) => void;
+  doubleClick: (shape: EditorShape, event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => void;
+  dragStart: (shapeId: string) => void;
+  dragMove: (shapeId: string, event: Konva.KonvaEventObject<DragEvent>) => void;
+  dragEnd: (shapeId: string, event: Konva.KonvaEventObject<DragEvent>) => void;
+  contextMenu: (shape: EditorShape, event: Konva.KonvaEventObject<MouseEvent>) => void;
+}
+
+interface ProblemContentLayerProps {
+  offsetX: number;
+  offsetY: number;
+  scale: number;
+  crop: { x: number; y: number; width: number; height: number };
+  hasInteractiveWidgets: boolean;
+  displayShapes: readonly EditorShape[];
+  selectedIdSet: ReadonlySet<string>;
+  activeTableCell: { shapeId: string; row: number; col: number } | null;
+  interactive: boolean;
+  answerReviewMode: boolean;
+  editorGroups: EditorGroupMap;
+  hasOnEditAid: boolean;
+  handlersRef: React.RefObject<ProblemContentLayerHandlers>;
+}
+
+const ProblemContentLayer = memo(function ProblemContentLayer({
+  offsetX,
+  offsetY,
+  scale,
+  crop,
+  hasInteractiveWidgets,
+  displayShapes,
+  selectedIdSet,
+  activeTableCell,
+  interactive,
+  answerReviewMode,
+  editorGroups,
+  hasOnEditAid,
+  handlersRef,
+}: ProblemContentLayerProps) {
+  return (
+    <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
+      <Rect
+        x={crop.x}
+        y={crop.y}
+        width={crop.width}
+        height={crop.height}
+        fill={hasInteractiveWidgets ? undefined : "#ffffff"}
+        stroke="#cbd5e1"
+        strokeWidth={1}
+        listening={false}
+      />
+      {displayShapes.map((shape) => {
+        const hasDoubleClick =
+          (shape.type === "image" && !shape.locked && hasOnEditAid && !findGroupForShape(editorGroups, shape.id)) ||
+          (shape.type === "interactiveWidget" && !answerReviewMode) ||
+          (shape.type === "table" && !answerReviewMode && !shape.locked) ||
+          (!answerReviewMode && Boolean(findGroupForShape(editorGroups, shape.id)));
+        return (
+          <ShapeRenderer
+            key={shape.id}
+            shape={shape}
+            isSelected={selectedIdSet.has(shape.id)}
+            scale={scale}
+            activeTableCell={
+              shape.type === "table" && activeTableCell?.shapeId === shape.id
+                ? { row: activeTableCell.row, col: activeTableCell.col }
+                : null
+            }
+            interactive={interactive}
+            nodeRef={(node) => handlersRef.current.setNodeRef(shape.id, node)}
+            onSelect={(event) => handlersRef.current.selectShape(shape.id, event)}
+            onHoverEnter={(id) => handlersRef.current.hoverEnter(id)}
+            onHoverLeave={(id) => handlersRef.current.hoverLeave(id)}
+            onDoubleClick={
+              hasDoubleClick
+                ? (event) => handlersRef.current.doubleClick(shape, event)
+                : undefined
+            }
+            onDragStart={() => handlersRef.current.dragStart(shape.id)}
+            onDragMove={(event) => handlersRef.current.dragMove(shape.id, event)}
+            onDragEnd={(event) => handlersRef.current.dragEnd(shape.id, event)}
+            onContextMenu={(event) => handlersRef.current.contextMenu(shape, event)}
+          />
+        );
+      })}
+    </Layer>
+  );
+});
+
 interface KonvaStageProps {
   width: number;
   height: number;
@@ -110,6 +203,7 @@ interface KonvaStageProps {
   onDuplicateShapes?: () => void;
   onToggleLockShapes?: () => void;
   onDeleteShapes?: () => void;
+  onDeleteShapeById?: (shapeId: string) => void;
   onSnapTelemetry?: (info: { badge?: string; guides: number; markers: number }) => void;
   onTutorOverlaySelect?: (overlayIndex: number | null) => void;
   onTutorOverlayChange?: (overlayIndex: number, patch: Partial<TutorRendererOverlay>) => void;
@@ -169,6 +263,7 @@ export function KonvaStage({
   onDuplicateShapes,
   onToggleLockShapes,
   onDeleteShapes,
+  onDeleteShapeById,
   onSnapTelemetry,
   onTutorOverlaySelect,
   onTutorOverlayChange,
@@ -486,9 +581,8 @@ export function KonvaStage({
     canvasPresentation?.viewport ?? contentCrop(renderedShapes, width, height),
   ), [canvasPresentation, height, renderedShapes, width]);
 
-  // The stage is keyed by problem. Start with the whole page, including legacy
-  // artwork outside its bounds. Never reframe an edit when its shapes change.
-  const initialFrame = () => {
+  // Keep a stable edit frame even when dragging changes the content bounds.
+  const pageFrame = () => {
     const bounds = contentCrop(renderedShapes, width, height, 0);
     const x = Math.min(0, bounds.x);
     const y = Math.min(0, bounds.y);
@@ -496,16 +590,54 @@ export function KonvaStage({
     const bottom = Math.max(height, bounds.y + bounds.height);
     return { width, height, crop: toSquareCrop({ x, y, width: right - x, height: bottom - y }), fit: false };
   };
+  const hasVisibleShapes = renderedShapes.some(shape => shape.visible !== false);
+  const initialFrame = () => {
+    const page = pageFrame();
+    if (hasVisibleShapes) {
+      return {
+        width,
+        height,
+        crop: fittedCrop,
+        fit: true,
+        populated: true,
+        fromPresentation: Boolean(canvasPresentation?.viewport),
+      };
+    }
+    return { ...page, populated: false, fromPresentation: false };
+  };
+  const userToggledFitRef = useRef(false);
   const [editFrame, setEditFrame] = useState(initialFrame);
-  if (editFrame.width !== width || editFrame.height !== height) setEditFrame(initialFrame());
+  if (
+    editFrame.width !== width
+    || editFrame.height !== height
+    || (!userToggledFitRef.current && !editFrame.populated && hasVisibleShapes)
+    || (!userToggledFitRef.current && editFrame.fit && Boolean(canvasPresentation?.viewport) && !editFrame.fromPresentation)
+  ) {
+    setEditFrame(initialFrame());
+  }
   const [fitReview, setFitReview] = useState(true);
   const fitContent = answerReviewMode ? fitReview : editFrame.fit;
   const crop = answerReviewMode
     ? fitReview ? fittedCrop : toSquareCrop({ x: 0, y: 0, width, height })
     : editFrame.crop;
   const fitView = (toContent: boolean) => {
-    if (answerReviewMode) setFitReview(toContent);
-    else setEditFrame(toContent ? { width, height, crop: fittedCrop, fit: true } : initialFrame());
+    if (answerReviewMode) {
+      setFitReview(toContent);
+    } else {
+      userToggledFitRef.current = true;
+      setEditFrame(
+        toContent
+          ? {
+              width,
+              height,
+              crop: fittedCrop,
+              fit: true,
+              populated: hasVisibleShapes,
+              fromPresentation: Boolean(canvasPresentation?.viewport),
+            }
+          : { ...pageFrame(), populated: hasVisibleShapes, fromPresentation: false },
+      );
+    }
     setZoom(null);
     setPanOffset({ x: 0, y: 0 });
   };
@@ -1132,6 +1264,49 @@ export function KonvaStage({
     onChangeShapes(grouped.map((shape) => ({ ...shape, flowBlock: undefined })));
   };
 
+  const contentLayerHandlersRef = useRef<ProblemContentLayerHandlers>(null!);
+  contentLayerHandlersRef.current = {
+    setNodeRef: (shapeId, node) => {
+      shapeRefs.current[shapeId] = node;
+    },
+    selectShape: (shapeId, event) => selectShape(shapeId, event),
+    hoverEnter: (shapeId) => setHoveredShapeId(shapeId),
+    hoverLeave: (shapeId) => setHoveredShapeId((cur) => (cur === shapeId ? null : cur)),
+    doubleClick: (shape, event) => {
+      if (shape.type === "image" && !shape.locked && onEditAid && !findGroupForShape(editorGroups, shape.id)) {
+        const aid = readVisualAid(shape.src);
+        if (!aid) return;
+        event.cancelBubble = true;
+        onSelectShapes([shape.id]);
+        onEditAid(aid, shape.id);
+        return;
+      }
+      if (shape.type === "interactiveWidget" && !answerReviewMode) {
+        event.cancelBubble = true;
+        onSelectShapes([shape.id]);
+        setInteractingWidgetId(shape.id);
+        return;
+      }
+      if (shape.type === "table" && !answerReviewMode && !shape.locked) {
+        event.cancelBubble = true;
+        onSelectShapes([shape.id]);
+        const hit = hitTableCellFromEvent(shape, event) ?? { row: 1, col: 1 };
+        openTableCellEditor(shape, hit.row, hit.col);
+        return;
+      }
+      const gid = findGroupForShape(editorGroups, shape.id);
+      if (gid && !answerReviewMode) {
+        event.cancelBubble = true;
+        setIsolatedGroupId(gid);
+        onSelectShapes([shape.id]);
+      }
+    },
+    dragStart: (shapeId) => startShapeDrag(shapeId),
+    dragMove: (shapeId, event) => moveSelectedShapes(shapeId, event),
+    dragEnd: (shapeId, event) => finishSelectedDrag(shapeId, event),
+    contextMenu: (shape, event) => openShapeContextMenu(shape, event),
+  };
+
   return (
     <div className={`konva-stage-wrap presentation-layout${drawingPreset ? " drawing" : ""}${presentationPanel ? " presentation-with-panel" : ""}${answerReviewMode ? " presentation-review" : ""}${hideReviewCanvas ? " presentation-canvas-hidden" : ""}`} ref={wrapRef}>
       {promptShapes.length > 0 ? <div className="konva-question-preview" role="region" aria-label="문제 지문">
@@ -1156,32 +1331,62 @@ export function KonvaStage({
                 setEditingPromptId(null);
               };
               return (
-                <div className="presentation-prompt-item is-editing" key={shape.id}>
-                  <span className="presentation-role-badge">{roleLabel}</span>
-                  <div className="presentation-prompt-rich-wrap">
-                    <RichMathTextEditor
-                      value={editingPromptText}
-                      onChange={setEditingPromptText}
-                      singleLine
-                      autoFocus
-                      placeholder={`${roleLabel}을 입력하세요`}
-                      onCommit={commit}
-                      onCancel={() => setEditingPromptId(null)}
-                    />
+                <div className="presentation-prompt-row" key={shape.id}>
+                  <div className="presentation-prompt-item is-editing">
+                    <span className="presentation-role-badge">{roleLabel}</span>
+                    <div className="presentation-prompt-rich-wrap">
+                      <RichMathTextEditor
+                        value={editingPromptText}
+                        onChange={setEditingPromptText}
+                        singleLine
+                        autoFocus
+                        placeholder={`${roleLabel}을 입력하세요`}
+                        onCommit={commit}
+                        onCancel={() => setEditingPromptId(null)}
+                      />
+                    </div>
                   </div>
+                  {onDeleteShapeById ? (
+                    <button
+                      type="button"
+                      className="presentation-prompt-delete-btn"
+                      title={ui("문제 지문 삭제")}
+                      aria-label={ui("문제 지문 삭제")}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setEditingPromptId(null);
+                        onDeleteShapeById(shape.id);
+                      }}
+                    >
+                      {ui("삭제")}
+                    </button>
+                  ) : null}
                 </div>
               );
             }
             return (
-              <button type="button" className="presentation-prompt-item" key={shape.id}
-                onClick={() => {
-                  onEditPresentationShape?.(shape.id);
-                  setEditingPromptId(shape.id);
-                  setEditingPromptText(shape.text);
-                }}>
-                <span className="presentation-role-badge">{roleLabel}</span>
-                <span>{shape.type === "text" ? <InlineMathText text={shape.text} /> : ""}</span>
-              </button>
+              <div className="presentation-prompt-row" key={shape.id}>
+                <button type="button" className="presentation-prompt-item"
+                  onClick={() => {
+                    onEditPresentationShape?.(shape.id);
+                    setEditingPromptId(shape.id);
+                    setEditingPromptText(shape.text);
+                  }}>
+                  <span className="presentation-role-badge">{roleLabel}</span>
+                  <span>{shape.type === "text" ? <InlineMathText text={shape.text} /> : ""}</span>
+                </button>
+                {onDeleteShapeById ? (
+                  <button
+                    type="button"
+                    className="presentation-prompt-delete-btn"
+                    title={ui("문제 지문 삭제")}
+                    aria-label={ui("문제 지문 삭제")}
+                    onClick={() => onDeleteShapeById(shape.id)}
+                  >
+                    {ui("삭제")}
+                  </button>
+                ) : null}
+              </div>
             );
           }) : null}
       </div> : null}
@@ -1549,66 +1754,22 @@ export function KonvaStage({
         }}
         onPointerCancel={cancelConstruction}
       >
-        {/* Layer 1: Problem Content Graphics (pure authored problem content only) */}
-        <Layer x={offsetX} y={offsetY} scaleX={scale} scaleY={scale}>
-          <Rect x={crop.x} y={crop.y} width={crop.width} height={crop.height} fill={hasInteractiveWidgets ? undefined : "#ffffff"} stroke="#cbd5e1" strokeWidth={1} listening={false} />
-          {displayShapes.map((shape) => (
-            <ShapeRenderer
-              key={shape.id}
-              shape={shape}
-              isSelected={selectedIdSet.has(shape.id)}
-              scale={scale}
-              activeTableCell={
-                shape.type === "table" && activeTableCell?.shapeId === shape.id
-                  ? { row: activeTableCell.row, col: activeTableCell.col }
-                  : null
-              }
-              interactive={!answerReviewMode && !isPanMode && !drawingPreset}
-              nodeRef={(node) => {
-                shapeRefs.current[shape.id] = node;
-              }}
-              onSelect={(event) => selectShape(shape.id, event)}
-              onHoverEnter={(id) => setHoveredShapeId(id)}
-              onHoverLeave={(id) => setHoveredShapeId((cur) => (cur === id ? null : cur))}
-              onDoubleClick={
-                shape.type === "image" && !shape.locked && onEditAid && !findGroupForShape(editorGroups, shape.id)
-                  ? event => {
-                      const aid = readVisualAid(shape.src);
-                      if (!aid) return;
-                      event.cancelBubble = true;
-                      onSelectShapes([shape.id]);
-                      onEditAid(aid, shape.id);
-                    }
-                  : shape.type === "interactiveWidget" && !answerReviewMode
-                  ? (event) => {
-                      event.cancelBubble = true;
-                      onSelectShapes([shape.id]);
-                      setInteractingWidgetId(shape.id);
-                    }
-                  : shape.type === "table" && !answerReviewMode && !shape.locked
-                    ? (event) => {
-                        event.cancelBubble = true;
-                        onSelectShapes([shape.id]);
-                        const hit = hitTableCellFromEvent(shape, event) ?? { row: 1, col: 1 };
-                        openTableCellEditor(shape, hit.row, hit.col);
-                      }
-                    : (() => {
-                        const gid = findGroupForShape(editorGroups, shape.id);
-                        if (!gid || answerReviewMode) return undefined;
-                        return (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
-                          event.cancelBubble = true;
-                          setIsolatedGroupId(gid);
-                          onSelectShapes([shape.id]);
-                        };
-                      })()
-              }
-              onDragStart={() => startShapeDrag(shape.id)}
-              onDragMove={(event) => moveSelectedShapes(shape.id, event)}
-              onDragEnd={(event) => finishSelectedDrag(shape.id, event)}
-              onContextMenu={(event) => openShapeContextMenu(shape, event)}
-            />
-          ))}
-        </Layer>
+        {/* Layer 1: Problem Content Graphics (memoized so hover/snap/overlay updates skip shape rerenders) */}
+        <ProblemContentLayer
+          offsetX={offsetX}
+          offsetY={offsetY}
+          scale={scale}
+          crop={crop}
+          hasInteractiveWidgets={hasInteractiveWidgets}
+          displayShapes={displayShapes}
+          selectedIdSet={selectedIdSet}
+          activeTableCell={activeTableCell}
+          interactive={!answerReviewMode && !isPanMode && !drawingPreset}
+          answerReviewMode={answerReviewMode}
+          editorGroups={editorGroups}
+          hasOnEditAid={Boolean(onEditAid)}
+          handlersRef={contentLayerHandlersRef}
+        />
 
         {/* Layer 2: Editor-only Overlays, Selection, Handles, Smart Snap Guides & Grid */}
         <EditorOverlayLayer
@@ -1920,10 +2081,23 @@ export function KonvaStage({
         <div className="konva-answer-prompt-preview" role="region" aria-label="정답 선택 영역">
           <strong>정답 선택 영역</strong>
           {answerPromptShapes.map((shape) => (
-            <button type="button" className="presentation-prompt-item" key={shape.id}
-              onClick={() => onEditPresentationShape?.(shape.id)}>
-              {shape.type === "text" ? shape.text : ""}
-            </button>
+            <div className="presentation-prompt-row" key={shape.id}>
+              <button type="button" className="presentation-prompt-item"
+                onClick={() => onEditPresentationShape?.(shape.id)}>
+                {shape.type === "text" ? shape.text : ""}
+              </button>
+              {onDeleteShapeById ? (
+                <button
+                  type="button"
+                  className="presentation-prompt-delete-btn"
+                  title={ui("정답 안내 지문 삭제")}
+                  aria-label={ui("정답 안내 지문 삭제")}
+                  onClick={() => onDeleteShapeById(shape.id)}
+                >
+                  {ui("삭제")}
+                </button>
+              ) : null}
+            </div>
           ))}
           <div className="answer-review-choices">
             {answerChoices.map((choice) => (

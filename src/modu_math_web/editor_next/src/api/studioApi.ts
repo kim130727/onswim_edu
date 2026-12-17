@@ -11,8 +11,38 @@ export type StudioChanges = {
   tutor_flow?: TutorRendererStep[];
 };
 export type StudioDraft = { version: string; parent_revision: number; artifacts: StudioArtifacts };
-export type StudioDraftState = { approved_revision: number; approved: StudioArtifacts; draft: StudioDraft | null };
+export type StudioDraftState = {
+  approved_revision: number;
+  approved: StudioArtifacts;
+  draft: StudioDraft | null;
+  score?: StudioDraftScoreResponse;
+};
 export type StudioRevisionStatus = "committed" | "submitted" | "approved" | "rejected";
+export type StudioScoreDeduction = { code: string; points: number; message: string; slot_id?: string };
+export type StudioAutoScore = {
+  auto_score: number;
+  passed: boolean;
+  deductions: StudioScoreDeduction[];
+  metrics?: Record<string, unknown>;
+};
+export type StudioRevisionScore = {
+  revision_id: number;
+  auto_score: number;
+  auto_breakdown?: StudioAutoScore;
+  deductions?: StudioScoreDeduction[];
+  human_score: number | null;
+  human_rubric: Record<string, number> | null;
+  issue_tags: string[];
+  actor_type: "human" | "mcp";
+};
+export type StudioDraftScoreResponse = {
+  editor_id: string;
+  approved_revision: number;
+  approved_score: StudioAutoScore;
+  draft_version: string | null;
+  draft_score: StudioAutoScore | null;
+  score_delta: number;
+};
 export type StudioRevision = {
   revision: number;
   status: StudioRevisionStatus;
@@ -20,6 +50,10 @@ export type StudioRevision = {
   rejection_reason?: string;
   approved_base?: number;
   can_rebase?: boolean;
+  auto_score?: number | null;
+  human_score?: number | null;
+  issue_tags?: string[];
+  actor_type?: "human" | "mcp";
 };
 export type StudioSubmission = { editor_id: string; revision: number; reason: string };
 export type StudioComparison = {
@@ -29,6 +63,9 @@ export type StudioComparison = {
   can_decide: boolean;
   approved: StudioArtifacts;
   candidate: StudioArtifacts;
+  approved_score?: StudioRevisionScore;
+  candidate_score?: StudioRevisionScore;
+  score_delta?: { auto: number; human: number | null };
 };
 export type StudioRole = "editor" | "reviewer";
 export type StudioGrant = { id: number; user_id: number; user__username: string; role: StudioRole };
@@ -43,6 +80,14 @@ export type StudioCatalogItem = {
 };
 export type StudioUnit = { unit: string; label: string };
 export type StudioStats = {
+  storage_unavailable?: boolean;
+  objects?: {
+    CONTENT: number; PUBLISHED: number; total: number; limit: number; warning: boolean;
+    images: number; revisions: number; last: string; failures: string[]; sync: number;
+    audit?: { ts: number; CONTENT_missing: number; PUBLISHED_missing: number; CONTENT_corrupt?: number;
+      PUBLISHED_corrupt?: number; CONTENT_unreferenced_candidates: number; PUBLISHED_unreferenced_candidates: number };
+    published: number; pending: number; download: number;
+  };
   problems: number; revisions: number; drafts: number; submitted: number; approvals: number; rejected: number;
   deltas: number; revision_bytes: number; draft_bytes: number; approved_bytes: number;
   total_bytes?: number; db_warning_threshold_mb?: number; storage_warning?: boolean;
@@ -169,8 +214,72 @@ export function saveLocaleDraft(editorId: string, version: number, translations:
   return write<LocaleDraft>(`${prefix(editorId)}locale/`, { version, translations }, "PATCH");
 }
 
-export function loadStudioDraft(editorId: string, signal?: AbortSignal) {
-  return requestJson<StudioDraftState>(`${prefix(editorId)}draft/`, { signal });
+const STUDIO_CACHE_TTL_MS = 60_000;
+const STUDIO_CACHE_MAX = 64;
+const draftCache = new Map<string, { data: StudioDraftState; at: number }>();
+const historyCache = new Map<string, { data: StudioRevision[]; at: number }>();
+
+function pruneCache<T>(map: Map<string, { data: T; at: number }>) {
+  if (map.size <= STUDIO_CACHE_MAX) return;
+  const oldestKey = map.keys().next().value;
+  if (oldestKey !== undefined) map.delete(oldestKey);
+}
+
+export function getCachedStudioDraft(editorId: string): StudioDraftState | null {
+  const entry = draftCache.get(editorId);
+  if (!entry || Date.now() - entry.at > STUDIO_CACHE_TTL_MS) return null;
+  return entry.data;
+}
+
+export function setCachedStudioDraft(editorId: string, data: StudioDraftState): void {
+  draftCache.delete(editorId);
+  draftCache.set(editorId, { data, at: Date.now() });
+  pruneCache(draftCache);
+}
+
+export function getCachedStudioHistory(editorId: string): StudioRevision[] | null {
+  const entry = historyCache.get(editorId);
+  if (!entry || Date.now() - entry.at > STUDIO_CACHE_TTL_MS) return null;
+  return entry.data;
+}
+
+export function setCachedStudioHistory(editorId: string, items: StudioRevision[]): void {
+  historyCache.delete(editorId);
+  historyCache.set(editorId, { data: items, at: Date.now() });
+  pruneCache(historyCache);
+}
+
+export function invalidateStudioCache(editorId?: string): void {
+  if (editorId) {
+    draftCache.delete(editorId);
+    historyCache.delete(editorId);
+  } else {
+    draftCache.clear();
+    historyCache.clear();
+  }
+}
+
+export async function loadStudioDraft(
+  editorId: string,
+  signal?: AbortSignal,
+  options?: { summary?: boolean },
+) {
+  const suffix = options?.summary ? "draft/?summary=1" : "draft/";
+  const data = await requestJson<StudioDraftState>(`${prefix(editorId)}${suffix}`, { signal });
+  setCachedStudioDraft(editorId, data);
+  return data;
+}
+
+export function loadStudioDraftScore(editorId: string, signal?: AbortSignal) {
+  return requestJson<StudioDraftScoreResponse>(`${prefix(editorId)}draft-score/`, { signal });
+}
+
+export function recordStudioRevisionScore(
+  editorId: string,
+  revision: number,
+  payload: { human_score?: number | null; human_rubric?: Record<string, number> | null; issue_tags?: string[]; review_ref_id?: number | null },
+) {
+  return write<StudioRevisionScore>(`${prefix(editorId)}revisions/${revision}/score/`, payload);
 }
 
 export function saveStudioDraft(editorId: string, state: StudioDraftState, changes: StudioChanges) {
@@ -186,8 +295,10 @@ export function attachStudioAsset(editorId: string, version: string, form: FormD
   return requestJson<StudioDraft>(`${prefix(editorId)}draft-assets/`, { method: "POST", body: form });
 }
 
-export function loadStudioHistory(editorId: string, signal?: AbortSignal) {
-  return requestJson<{ items: StudioRevision[] }>(`${prefix(editorId)}revisions/`, { signal });
+export async function loadStudioHistory(editorId: string, signal?: AbortSignal) {
+  const res = await requestJson<{ items: StudioRevision[] }>(`${prefix(editorId)}revisions/`, { signal });
+  setCachedStudioHistory(editorId, res.items ?? []);
+  return res;
 }
 
 export function commitStudioDraft(editorId: string, version: string, reason: string) {

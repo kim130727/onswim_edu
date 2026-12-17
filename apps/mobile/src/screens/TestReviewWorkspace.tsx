@@ -62,13 +62,8 @@ function buildReviewAnswerGuide(
   }
 
   const orderInsensitive = Boolean(answer.order_insensitive || answer.accept_any_order || answer.unordered);
-  const rawList = Array.isArray(answer.values)
-    ? answer.values
-    : Array.isArray(answer.answers)
-      ? answer.answers
-      : Array.isArray(answer.choice_ids)
-        ? answer.choice_ids
-        : null;
+  const rawList = [answer.values, answer.answers, answer.choice_ids, answer.value, answer.answer_key]
+    .find((candidate): candidate is unknown[] => Array.isArray(candidate) && candidate.length > 0);
 
   if (rawList && rawList.length > 0) {
     return {
@@ -105,6 +100,41 @@ function buildReviewAnswerGuide(
 const verdicts = { fail: "불량", improve: "개선 필요", pass: "합격" } as const;
 type Verdict = keyof typeof verdicts;
 
+const ISSUE_TAG_OPTIONS = [
+  { id: "overlap", label: "요소 겹침" },
+  { id: "mobile_clip", label: "모바일 잘림" },
+  { id: "text_math", label: "지문·수식 오류" },
+  { id: "answer_grading", label: "정답·채점 오류" },
+  { id: "input_ux", label: "입력 UX 불편" },
+  { id: "visual_mismatch", label: "원본 그림 불일치" },
+] as const;
+type IssueTagId = (typeof ISSUE_TAG_OPTIONS)[number]["id"];
+
+const RUBRIC_ITEMS = [
+  { key: "content_accuracy", label: "지문·수식 정확성" },
+  { key: "visual_layout", label: "시각·배치 가독성" },
+  { key: "mobile_ux", label: "모바일 입력 UX" },
+  { key: "answer_grading", label: "채점 정확성" },
+] as const;
+type RubricKey = (typeof RUBRIC_ITEMS)[number]["key"];
+type RubricScores = Partial<Record<RubricKey, number>>;
+
+function computeHumanScore(rubric: RubricScores): number | null {
+  const values = RUBRIC_ITEMS.map((item) => rubric[item.key]).filter((v): v is number => typeof v === "number" && v >= 1 && v <= 5);
+  if (values.length === 0) return null;
+  return Math.round((values.reduce((acc, v) => acc + v, 0) / (values.length * 5)) * 100);
+}
+
+interface PreviousReviewContext {
+  previous_id: number;
+  verdict: Verdict | null;
+  human_score: number | null;
+  rubric_scores: RubricScores | null;
+  issue_tags: string[] | null;
+  note: string | null;
+  submitted_at: string | null;
+}
+
 type WorkflowStatus = ReviewWorkflowStatus;
 type TrafficLightState = ReviewLightState;
 type FilterKey = "all" | TrafficLightState | "my_done";
@@ -140,6 +170,12 @@ interface Assignment {
   draft_verdict: Verdict | null;
   draft_note: string;
   verdict: Verdict | null;
+  draft_issue_tags?: string[] | null;
+  draft_rubric_scores?: RubricScores | null;
+  draft_human_score?: number | null;
+  issue_tags?: string[] | null;
+  rubric_scores?: RubricScores | null;
+  human_score?: number | null;
 }
 
 interface BuildItem {
@@ -1032,6 +1068,15 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
   }, [assignment.id, assignment.draft_version, initialVerdict, assignment.draft_note, readOnly]);
   const [verdict, setVerdict] = useState<Verdict | null>(() => restoredDraft ? restoredDraft.verdict : initialVerdict);
   const [note, setNote] = useState(() => restoredDraft ? restoredDraft.note : assignment.draft_note);
+  const [issueTags, setIssueTags] = useState<IssueTagId[]>(() => {
+    const raw = assignment.draft_issue_tags?.length ? assignment.draft_issue_tags : (assignment.issue_tags ?? []);
+    return raw.filter((tag): tag is IssueTagId => ISSUE_TAG_OPTIONS.some((opt) => opt.id === tag));
+  });
+  const [rubricScores, setRubricScores] = useState<RubricScores>(() => (
+    assignment.draft_rubric_scores ?? assignment.rubric_scores ?? {}
+  ));
+  const [previousContext, setPreviousContext] = useState<PreviousReviewContext | null>(null);
+  const humanScore = useMemo(() => computeHumanScore(rubricScores), [rubricScores]);
   const [problemState, setProblemState] = useState<"loading" | "loaded" | "error" | "mismatch" | "access">("loading");
   const [dirty, setDirty] = useState(() => Boolean(restoredDraft));
   const [submitting, setSubmitting] = useState(false);
@@ -1054,8 +1099,13 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
   const conflictRef = useRef(false);
   const verdictRef = useRef(verdict);
   const noteRef = useRef(note);
+  const issueTagsRef = useRef(issueTags);
+  const rubricScoresRef = useRef(rubricScores);
+  const autoFilledPassRef = useRef(false);
   verdictRef.current = verdict;
   noteRef.current = note;
+  issueTagsRef.current = issueTags;
+  rubricScoresRef.current = rubricScores;
   const mounted = useRef(false);
   const loaded = useRef<StudentProblemContent | undefined>(undefined);
   const api = useMemo(() => new StaticStudentApiClient({ key: assignment.problem_key, language: assignment.language,
@@ -1091,6 +1141,14 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
         }
         if (active) setScreenshots(rows);
       });
+      if (assignment.original_review_id) {
+        void Promise.resolve(client.rpc("review_previous_context", { assignment_id: assignment.id }))
+          .then((res) => {
+            if (!active || !res || res.error || !Array.isArray(res.data) || res.data.length === 0) return;
+            setPreviousContext(res.data[0] as PreviousReviewContext);
+          })
+          .catch(() => { /* Optional when migration is not applied yet. */ });
+      }
     }
     return () => {
       active = false;
@@ -1196,12 +1254,23 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
     const startSeq = editSeq.current;
     const currentVerdict = verdictRef.current;
     const currentNote = noteRef.current;
+    const currentTags = issueTagsRef.current;
+    const currentRubric = rubricScoresRef.current;
+    const currentHumanScore = computeHumanScore(currentRubric);
+    const hasStructuredScore = currentTags.length > 0 || currentHumanScore !== null;
     const task = (async () => {
       try {
-        const { data, error } = await client.rpc("review_save", {
+        const payload: Record<string, unknown> = {
           assignment_id: assignment.id, expected_version: version.current, selected_verdict: currentVerdict,
           review_note: currentNote, submitted_build: submit ? buildId : null,
-        });
+        };
+        if (hasStructuredScore) {
+          payload.p_issue_tags = currentTags;
+          payload.p_rubric_scores = currentHumanScore !== null ? currentRubric : null;
+          payload.p_human_score = currentHumanScore;
+          payload.p_viewport_width = typeof window !== "undefined" ? Math.round(window.innerWidth) : null;
+        }
+        const { data, error } = await client.rpc("review_save", payload);
         if (!mounted.current) return false;
         if (error) {
           const changed = ["review_draft_changed", "review_already_submitted", "review_already_approved"].includes(error.message);
@@ -1326,6 +1395,31 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
         {collab?.workflow_note && <small>{ui("수정 메모: ")}{collab.workflow_note}</small>}
       </section>
     )}
+    {previousContext && (
+      <details className="test-review-card test-review-previous-card" open>
+        <summary className="test-review-previous-summary">
+          <strong>{ui("이전 검토 기록 (수정 전)")}</strong>
+          <span className="test-review-score-pill">
+            {previousContext.verdict ? ui(verdicts[previousContext.verdict]) : ui("판정 없음")}
+            {previousContext.human_score !== null ? ` · ${previousContext.human_score}점` : ""}
+            {previousContext.human_score !== null && humanScore !== null
+              ? ` → 현재 ${humanScore}점 (${humanScore - previousContext.human_score >= 0 ? "+" : ""}${humanScore - previousContext.human_score})`
+              : ""}
+          </span>
+        </summary>
+        <div className="test-review-previous-body">
+          {previousContext.issue_tags && previousContext.issue_tags.length > 0 && (
+            <div className="test-review-tag-chips" aria-label={ui("이전 결함 태그")}>
+              {previousContext.issue_tags.map((tag) => {
+                const opt = ISSUE_TAG_OPTIONS.find((item) => item.id === tag);
+                return <span key={tag} className="test-review-tag-badge">{ui(opt ? opt.label : tag)}</span>;
+              })}
+            </div>
+          )}
+          {previousContext.note && <p className="test-review-previous-note">{previousContext.note}</p>}
+        </div>
+      </details>
+    )}
     {counterpart && available && problemState === "loaded" && <LanguageComparison locale={locale}
       comparisonKey={`review.${userId}.${assignment.problem_key}`}
       load={async () => {
@@ -1386,9 +1480,102 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
           <legend>{ui("문항 판정")}</legend>
           <div className="test-review-verdicts">{Object.entries(verdicts).map(([value, label]) => <label key={value} data-verdict={value}>
             <input type="radio" name="verdict" checked={verdict === value} disabled={readOnly || submitting || conflict || advancePending} onChange={() => {
-              updateDraft(value as Verdict, noteRef.current);
+              const prev = verdictRef.current;
+              const next = value as Verdict;
+              if (next === "pass" && computeHumanScore(rubricScoresRef.current) === null) {
+                const defaultPassRubric: RubricScores = {
+                  content_accuracy: 5,
+                  visual_layout: 5,
+                  mobile_ux: 5,
+                  answer_grading: 5,
+                };
+                autoFilledPassRef.current = true;
+                rubricScoresRef.current = defaultPassRubric;
+                setRubricScores(defaultPassRubric);
+              } else if (
+                next !== "pass"
+                && (autoFilledPassRef.current || (prev === "pass" && computeHumanScore(rubricScoresRef.current) === 100))
+              ) {
+                autoFilledPassRef.current = false;
+                rubricScoresRef.current = {};
+                setRubricScores({});
+              }
+              updateDraft(next, noteRef.current);
             }} /><span className="test-review-dot" aria-hidden="true" />{ui(label)}
           </label>)}</div>
+          <div className="test-review-structured-eval" aria-label={ui("결함 태그 및 간편 채점")}>
+            <div className="test-review-eval-block">
+              <div className="test-review-eval-head">
+                <strong>{ui("결함 유형 태그")}</strong>
+                <small>{ui("해당하는 항목을 모두 선택하세요 (선택)")}</small>
+              </div>
+              <div className="test-review-tag-chips">
+                {ISSUE_TAG_OPTIONS.map((opt) => {
+                  const selected = issueTags.includes(opt.id);
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`test-review-tag-chip${selected ? " is-selected" : ""}`}
+                      aria-pressed={selected}
+                      disabled={readOnly || submitting || conflict || advancePending}
+                      onClick={() => {
+                        if (readOnly) return;
+                        editSeq.current += 1;
+                        setIssueTags((prev) => (
+                          prev.includes(opt.id) ? prev.filter((id) => id !== opt.id) : [...prev, opt.id]
+                        ));
+                        setDirty(true);
+                      }}
+                    >
+                      {ui(opt.label)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="test-review-eval-block">
+              <div className="test-review-eval-head">
+                <strong>{ui("4항목 간편 채점")}</strong>
+                <span className="test-review-score-pill" data-testid="review-human-score">
+                  {humanScore !== null ? `${humanScore} / 100점` : ui("미채점")}
+                </span>
+              </div>
+              <div className="test-review-rubric-grid">
+                {RUBRIC_ITEMS.map((item) => {
+                  const currentVal = rubricScores[item.key] ?? 0;
+                  return (
+                    <div key={item.key} className="test-review-rubric-row">
+                      <span className="test-review-rubric-label">{ui(item.label)}</span>
+                      <div className="test-review-rubric-buttons" role="group" aria-label={ui(item.label)}>
+                        {[1, 2, 3, 4, 5].map((scoreVal) => (
+                          <button
+                            key={scoreVal}
+                            type="button"
+                            className={`test-review-rubric-btn${currentVal === scoreVal ? " is-selected" : ""}`}
+                            aria-pressed={currentVal === scoreVal}
+                            disabled={readOnly || submitting || conflict || advancePending}
+                            onClick={() => {
+                              if (readOnly) return;
+                              editSeq.current += 1;
+                              autoFilledPassRef.current = false;
+                              setRubricScores((prev) => ({
+                                ...prev,
+                                [item.key]: prev[item.key] === scoreVal ? undefined : scoreVal,
+                              }));
+                              setDirty(true);
+                            }}
+                          >
+                            {scoreVal}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
           <div className="test-review-screenshots">
             <div className="test-review-screenshots-head">
               <div>

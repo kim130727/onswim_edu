@@ -37,6 +37,10 @@ interface ReviewRecord {
   note: string | null;
   submitted_at: string | null;
   original_review_id: number | null;
+  human_score?: number | null;
+  issue_tags?: string[];
+  rubric_scores?: Record<string, number> | null;
+  viewport_width?: number | null;
   editor_notes: { id: number; editor_name: string; note: string; created_at: string }[];
   screenshots?: ReviewScreenshot[];
 }

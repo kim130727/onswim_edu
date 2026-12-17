@@ -33,11 +33,20 @@ from modu_math_web.problem_bank.editor_core import (
     compile_answer_review, compile_layout_patches, compile_tutor_flow, validate,
 )
 from modu_math_web.problem_bank.repository import Conflict, encode
+from modu_math_web.problem_bank.object_storage import StorageError, StorageQuotaExceededError
 from modu_math_web.problem_bank.revision_delta import make_delta
 from modu_math_web.problem_bank.studio_merge import StudioMergeConflict, merge_layout_revision
 from modu_math_web.problem_bank.studio_assets import StudioAssetStore
 from modu_math_web.problem_bank.studio_revisions import RevisionIntegrityError, StudioRevisionStore
 from modu_math_web.problem_bank.studio_postgres import PostgresStudioRevisionStore, is_local_studio_database
+from modu_math_web.problem_bank.scoring import (
+    VALID_ACTOR_TYPES,
+    VALID_ISSUE_TAGS,
+    compute_human_score,
+    normalize_issue_tags,
+    normalize_rubric,
+    score_artifacts,
+)
 
 from .services.problems import validate_problem_id
 from .services.student_preview import preview_from_artifacts
@@ -71,6 +80,31 @@ class DraftPatch(serializers.Serializer):
 class DraftCommit(serializers.Serializer):
     expected_version = serializers.CharField(max_length=32)
     reason = serializers.CharField(max_length=1000)
+    issue_tags = serializers.ListField(
+        child=serializers.ChoiceField(choices=VALID_ISSUE_TAGS),
+        max_length=12,
+        required=False,
+        default=list,
+    )
+    actor_type = serializers.ChoiceField(choices=VALID_ACTOR_TYPES, required=False, default="human")
+    review_ref_id = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
+
+
+class RevisionScoreInput(serializers.Serializer):
+    human_score = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+    human_rubric = serializers.DictField(required=False, allow_null=True)
+    issue_tags = serializers.ListField(
+        child=serializers.ChoiceField(choices=VALID_ISSUE_TAGS),
+        max_length=12,
+        required=False,
+    )
+    review_ref_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+
+
+class ImprovementExamplesQuery(serializers.Serializer):
+    issue_tag = serializers.ChoiceField(choices=VALID_ISSUE_TAGS, required=False)
+    min_delta = serializers.IntegerField(min_value=-100, max_value=100, default=10)
+    limit = serializers.IntegerField(min_value=1, max_value=50, default=10)
 
 
 class ReviewDecision(serializers.Serializer):
@@ -336,6 +370,10 @@ def _values(serializer, data):
 def _run(action, *args, **kwargs):
     try:
         return action(*args, **kwargs)
+    except StorageQuotaExceededError as exc:
+        raise StudioUnavailable(str(exc)) from exc
+    except StorageError as exc:
+        raise StudioUnavailable("콘텐츠 저장소 오류입니다. 저장 상태를 확인하고 다시 시도하세요.") from exc
     except (Conflict, RevisionIntegrityError) as exc:
         raise StudioConflict(str(exc)) from exc
     except FileNotFoundError as exc:
@@ -361,12 +399,26 @@ def _can_write_draft(request, publication):
         raise StudioConflict("Another editor or tab temporarily holds the Studio edit lock.")
 
 
-def _draft_response(store, editor_id, author):
+def _draft_response(store, editor_id, author, *, summary=False):
     revision, approved = _run(store.get_approved, editor_id)
     draft = _run(store.get_draft, editor_id, author)
+    approved_computed = score_artifacts(approved)
+    draft_computed = score_artifacts(draft["artifacts"]) if draft else None
     if draft:
         draft["artifacts"] = _bundle(draft["artifacts"])
-    return {"approved_revision": revision, "approved": _bundle(approved), "draft": draft}
+    return {
+        "approved_revision": revision,
+        "approved": None if summary else _bundle(approved),
+        "draft": draft,
+        "score": {
+            "editor_id": editor_id,
+            "approved_revision": revision,
+            "approved_score": approved_computed,
+            "draft_version": draft["version"] if draft else None,
+            "draft_score": draft_computed,
+            "score_delta": (draft_computed["auto_score"] - approved_computed["auto_score"]) if draft_computed else 0,
+        },
+    }
 
 
 @api_view(["GET", "PATCH"])
@@ -403,7 +455,8 @@ def studio_draft(request, editor_id):
         # the content and version accepted by this write.
         return Response({"version": version, "parent_revision": parent, "artifacts": _bundle(artifacts)})
     _ensure_hosted_baseline(store, editor_id)
-    return Response(_draft_response(store, editor_id, author))
+    summary = request.query_params.get("summary") in {"1", "true"}
+    return Response(_draft_response(store, editor_id, author, summary=summary))
 
 
 @api_view(["GET", "POST"])
@@ -470,6 +523,22 @@ def studio_revision_asset(request, editor_id, revision, name):
     return response
 
 
+def _ensure_revision_score(store, editor_id, revision_id, artifacts, *, actor_type="human", issue_tags=None, review_ref_id=None):
+    existing = _run(store.get_revision_score, revision_id)
+    if existing is not None:
+        return existing
+    computed = score_artifacts(artifacts)
+    return _run(
+        store.record_revision_score,
+        revision_id,
+        auto_score=computed["auto_score"],
+        auto_breakdown=computed,
+        issue_tags=issue_tags,
+        actor_type=actor_type,
+        review_ref_id=review_ref_id,
+    )
+
+
 @api_view(["GET", "POST"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_revisions(request, editor_id):
@@ -480,9 +549,43 @@ def studio_revisions(request, editor_id):
         _can_write_draft(request, source.publication)
         values = _values(DraftCommit, request.data)
         cfg = StudioSettings.current()
-        revision = _run(store.commit, editor_id, author, checkpoint_interval=cfg.snapshot_interval, **values)
-        _audit(request.user, "revision.commit", editor_id=editor_id, revision=revision, detail={"reason": values["reason"]})
-        return Response({"revision": revision}, status=201)
+        draft = _run(store.get_draft, editor_id, author)
+        parent_id = draft["parent_revision"] if draft else None
+        revision = _run(
+            store.commit,
+            editor_id,
+            author,
+            expected_version=values["expected_version"],
+            reason=values["reason"],
+            checkpoint_interval=cfg.snapshot_interval,
+        )
+        if parent_id is not None:
+            parent_art = _run(store.get_revision, editor_id, parent_id)
+            _ensure_revision_score(store, editor_id, parent_id, parent_art)
+        committed_art = _run(store.get_revision, editor_id, revision)
+        computed = score_artifacts(committed_art)
+        recorded = _run(
+            store.record_revision_score,
+            revision,
+            auto_score=computed["auto_score"],
+            auto_breakdown=computed,
+            issue_tags=values.get("issue_tags") or [],
+            actor_type=values.get("actor_type") or "human",
+            review_ref_id=values.get("review_ref_id"),
+        )
+        _audit(
+            request.user,
+            "revision.commit",
+            editor_id=editor_id,
+            revision=revision,
+            detail={
+                "reason": values["reason"],
+                "auto_score": computed["auto_score"],
+                "actor_type": values.get("actor_type") or "human",
+                "issue_tags": values.get("issue_tags") or [],
+            },
+        )
+        return Response({"revision": revision, "auto_score": computed["auto_score"], "score": recorded}, status=201)
     page = _values(Page, request.query_params)
     items = _run(store.revision_history, editor_id, author=author, reviewer=reviewer, **page)
     return Response({"items": [{**item, "can_rebase": item["author"] == author} for item in items]})
@@ -497,6 +600,26 @@ def studio_comparison(request, editor_id, revision):
         store.revision_for_user, editor_id, revision, author=_author(request), reviewer=reviewer,
     )
     approved_revision, approved = _run(store.get_approved, editor_id)
+    approved_score = _run(store.get_revision_score, approved_revision) or {
+        "revision_id": approved_revision,
+        **score_artifacts(approved),
+        "human_score": None,
+        "human_rubric": None,
+        "issue_tags": [],
+        "actor_type": "human",
+    }
+    candidate_score = _run(store.get_revision_score, revision) or {
+        "revision_id": revision,
+        **score_artifacts(candidate),
+        "human_score": None,
+        "human_rubric": None,
+        "issue_tags": [],
+        "actor_type": "human",
+    }
+    before_auto = int(approved_score["auto_score"])
+    after_auto = int(candidate_score["auto_score"])
+    before_human = approved_score.get("human_score")
+    after_human = candidate_score.get("human_score")
     return Response({
         "revision": revision,
         "status": item["status"],
@@ -506,7 +629,85 @@ def studio_comparison(request, editor_id, revision):
         "approved": _bundle(approved),
         "candidate": _bundle(candidate),
         "changes": make_delta(_bundle(approved), _bundle(candidate)),
+        "approved_score": approved_score,
+        "candidate_score": candidate_score,
+        "score_delta": {
+            "auto": after_auto - before_auto,
+            "human": (after_human - before_human) if (before_human is not None and after_human is not None) else None,
+        },
     })
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_draft_score(request, editor_id):
+    store = _store(hosted=True)
+    editor_id, _, _ = _workflow_source(request, editor_id, edit=False)
+    author = _author(request)
+    approved_revision, approved = _run(store.get_approved, editor_id)
+    approved_computed = score_artifacts(approved)
+    draft = _run(store.get_draft, editor_id, author)
+    if draft is None:
+        return Response({
+            "editor_id": editor_id,
+            "approved_revision": approved_revision,
+            "approved_score": approved_computed,
+            "draft_version": None,
+            "draft_score": None,
+            "score_delta": 0,
+        })
+    draft_computed = score_artifacts(draft["artifacts"])
+    return Response({
+        "editor_id": editor_id,
+        "approved_revision": approved_revision,
+        "approved_score": approved_computed,
+        "draft_version": draft["version"],
+        "draft_score": draft_computed,
+        "score_delta": draft_computed["auto_score"] - approved_computed["auto_score"],
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_record_revision_score(request, editor_id, revision):
+    store = _store(hosted=True)
+    editor_id, _, reviewer = _workflow_source(request, editor_id, edit=False)
+    _, artifacts = _run(
+        store.revision_for_user, editor_id, revision, author=_author(request), reviewer=reviewer,
+    )
+    values = _values(RevisionScoreInput, request.data)
+    rubric = normalize_rubric(values.get("human_rubric")) if "human_rubric" in values else None
+    human_score = values.get("human_score")
+    if human_score is None and rubric is not None:
+        human_score = compute_human_score(rubric)
+    tags = normalize_issue_tags(values.get("issue_tags")) if "issue_tags" in values else None
+    existing = _run(store.get_revision_score, revision)
+    computed = score_artifacts(artifacts) if existing is None else None
+    recorded = _run(
+        store.record_revision_score,
+        revision,
+        auto_score=computed["auto_score"] if computed else None,
+        auto_breakdown=computed if computed else None,
+        human_score=human_score,
+        human_rubric=rubric,
+        issue_tags=tags,
+        review_ref_id=values.get("review_ref_id"),
+    )
+    return Response(recorded)
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_improvement_examples(request):
+    store = _store(hosted=True)
+    query = _values(ImprovementExamplesQuery, request.query_params)
+    items = _run(
+        store.find_improvement_examples,
+        issue_tag=query.get("issue_tag"),
+        min_delta=query["min_delta"],
+        limit=query["limit"],
+    )
+    return Response({"items": items})
 
 
 @api_view(["GET"])
@@ -840,6 +1041,24 @@ def studio_admin_stats(request):
     store = _store()
     _administrator(request)
     summary = _run(store.storage_summary)
+    from modu_math_web.problem_bank.object_storage import mode, ledger, usage
+    if mode() != "local":
+        from contextlib import closing
+        from django.db.models import Sum
+        from modu_math_web.learning.services.content_gateway import projections, eligible
+        try:
+            with closing(ledger()) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                stats = usage(db)
+            current = projections()
+            summary["objects"] = {
+                **stats,
+                "published": current.count(),
+                "pending": eligible().exclude(pk__in=current.values("problem_id")).count(),
+                "download": current.aggregate(n=Sum("size"))["n"] or 0,
+            }
+        except Exception:
+            summary["storage_unavailable"] = True
     cfg = StudioSettings.current()
     total_bytes = int(summary.get("revision_bytes", 0)) + int(summary.get("approved_bytes", 0))
     threshold_bytes = cfg.db_warning_threshold_mb * 1024 * 1024

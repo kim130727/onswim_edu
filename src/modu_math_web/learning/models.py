@@ -525,5 +525,28 @@ from .platform_models import (  # noqa: E402,F401
     StudioReleaseRecord,
     StudioScopeAssignment,
     StudioSettings,
+    StudioSourceProblem,
     StudioTranslationLink,
 )
+
+
+class PublishedObject(models.Model):
+    """Verified public projection for one applied Studio build."""
+    release = models.ForeignKey(StudioReleaseRecord, on_delete=models.PROTECT)
+    problem = models.ForeignKey(Problem, on_delete=models.CASCADE)
+    revision = models.CharField(max_length=100)
+    storage_key = models.CharField(max_length=256)
+    sha256 = models.CharField(max_length=64)
+    size = models.PositiveIntegerField()
+    grade = models.PositiveSmallIntegerField(default=0)
+    semester = models.PositiveSmallIntegerField(default=0)
+    unit = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    active = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["problem", "release"], name="unique_problem_release_object"),
+            models.UniqueConstraint(fields=["problem"], condition=models.Q(active=True), name="single_active_projection"),
+        ]
+        indexes = [models.Index(fields=["active", "grade", "semester", "unit"])]

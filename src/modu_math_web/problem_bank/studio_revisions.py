@@ -6,8 +6,10 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
+from .object_storage import externalize, resolve
 from .repository import Conflict, digest, encode
 from .revision_delta import apply_delta, make_delta
+from .scoring import VALID_ACTOR_TYPES, compute_human_score, normalize_issue_tags, normalize_rubric
 
 _APPLICATION_ID = 0x4F535354
 _CHECKPOINT_INTERVAL = 5
@@ -37,11 +39,17 @@ class StudioRevisionStore:
             except FileExistsError:
                 pass
             else:
-                schema = self._schema("schema_studio.sql") + self._schema("schema_studio_v2.sql")
+                schema = (
+                    self._schema("schema_studio.sql")
+                    + "\n"
+                    + self._schema("schema_studio_v2.sql")
+                    + "\n"
+                    + self._schema("schema_studio_v3.sql")
+                )
                 with closing(sqlite3.connect(self.path)) as db:
                     db.executescript(
                         f"BEGIN IMMEDIATE;\n{schema}\n"
-                        f"PRAGMA application_id={_APPLICATION_ID}; PRAGMA user_version=2; COMMIT;"
+                        f"PRAGMA application_id={_APPLICATION_ID}; PRAGMA user_version=3; COMMIT;"
                     )
         with closing(sqlite3.connect(f"{self.path.as_uri()}?mode=ro", uri=True)) as db:
             if db.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION_ID:
@@ -50,9 +58,20 @@ class StudioRevisionStore:
         if version == 1 and initialize:
             self._backup_v1()
             with closing(sqlite3.connect(f"{self.path.as_uri()}?mode=rw", uri=True)) as db:
-                db.executescript(f"BEGIN IMMEDIATE;\n{self._schema('schema_studio_v2.sql')}\nPRAGMA user_version=2; COMMIT;")
-        elif version != 2:
+                db.executescript(
+                    f"BEGIN IMMEDIATE;\n{self._schema('schema_studio_v2.sql')}\n"
+                    f"{self._schema('schema_studio_v3.sql')}\nPRAGMA user_version=3; COMMIT;"
+                )
+        elif version == 2 and initialize:
+            self._backup_v1()
+            with closing(sqlite3.connect(f"{self.path.as_uri()}?mode=rw", uri=True)) as db:
+                db.executescript(
+                    f"BEGIN IMMEDIATE;\n{self._schema('schema_studio_v3.sql')}\nPRAGMA user_version=3; COMMIT;"
+                )
+            version = 3
+        elif version not in (2, 3):
             raise ValueError("Studio database schema needs explicit initialization or upgrade")
+        self._has_scores_table = version >= 3
 
     @staticmethod
     def _schema(name):
@@ -101,14 +120,15 @@ class StudioRevisionStore:
                         continue
                     raise Conflict(f"The problem already has an approved baseline: {editor_id}")
                 raw = encode(artifacts)
+                stored = externalize(editor_id, raw, "revisions")
                 revision = db.execute(
                     """INSERT INTO studio_revisions (editor_id, author, reason, digest, payload)
                        VALUES (?, ?, ?, ?, ?) RETURNING id""",
-                    (editor_id, actor, reason, digest(raw.encode()), raw),
+                    (editor_id, actor, reason, digest(raw.encode()), stored),
                 ).fetchone()["id"]
                 db.execute(
                     "INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
-                    (revision, actor, reason, raw),
+                    (revision, actor, reason, stored),
                 )
                 revisions[editor_id] = revision
         return revisions
@@ -131,7 +151,7 @@ class StudioRevisionStore:
                    ON CONFLICT (editor_id, author) DO UPDATE SET
                        version=excluded.version, parent_id=excluded.parent_id,
                        approved_base_id=excluded.approved_base_id, payload=excluded.payload""",
-                (editor_id, author, version, parent_revision, approved_base, raw),
+                (editor_id, author, version, parent_revision, approved_base, externalize(editor_id, raw, "drafts")),
             )
             return version
 
@@ -143,7 +163,7 @@ class StudioRevisionStore:
                     "version": draft["version"],
                     "parent_revision": draft["parent_id"],
                     "approved_base": draft["approved_base_id"],
-                    "artifacts": json.loads(draft["payload"]),
+                    "artifacts": json.loads(resolve(draft["payload"])),
                 }
         return None
 
@@ -160,11 +180,11 @@ class StudioRevisionStore:
                 raise Conflict("The approved revision changed while you were editing")
             parent = self._revision(db, editor_id, draft["parent_id"])
             before = self._restore(db, parent)
-            after = json.loads(draft["payload"])
+            raw = resolve(draft["payload"])
+            after = json.loads(raw)
             patch = make_delta(before, after)
             if patch is None:
                 raise Conflict("The draft has no changes")
-            raw = draft["payload"]
             delta = encode(patch)
             depth = parent["depth"] + 1
             if depth >= max(1, int(checkpoint_interval)) or len(delta.encode()) >= len(raw.encode()):
@@ -176,7 +196,7 @@ class StudioRevisionStore:
                    (editor_id, parent_id, approved_base_id, author, reason, depth, digest, payload)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
                 (editor_id, parent["id"], draft["approved_base_id"], author, reason, depth,
-                 digest(raw.encode()), payload),
+                 digest(raw.encode()), externalize(editor_id, payload, "revisions")),
             ).fetchone()["id"]
             db.execute("DELETE FROM studio_drafts WHERE editor_id=? AND author=?", (editor_id, author))
             return revision
@@ -208,7 +228,7 @@ class StudioRevisionStore:
             raw = encode(self._restore(db, item))
             db.execute(
                 "INSERT INTO studio_approvals (revision_id, reviewer, reason, snapshot) VALUES (?, ?, ?, ?)",
-                (revision, reviewer, reason, raw),
+                (revision, reviewer, reason, externalize(editor_id, raw, "revisions")),
             )
 
     def reject(self, editor_id, revision, *, reviewer, reason):
@@ -237,16 +257,192 @@ class StudioRevisionStore:
 
     def revision_history(self, editor_id, *, author, reviewer=False, offset=0, limit=25):
         with self._connection() as db:
-            return [dict(row) for row in db.execute(
-                f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
-                           r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
-                           x.reason AS rejection_reason
-                    FROM studio_revisions r {_REVIEW_JOINS}
-                    WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
-                                              OR (? AND s.revision_id IS NOT NULL))
-                    ORDER BY r.id DESC LIMIT ? OFFSET ?""",
-                (editor_id, author, reviewer, limit, offset),
-            )]
+            if getattr(self, "_has_scores_table", True):
+                rows = [dict(row) for row in db.execute(
+                    f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
+                               r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
+                               x.reason AS rejection_reason,
+                               sc.auto_score, sc.human_score, sc.issue_tags, sc.actor_type
+                        FROM studio_revisions r {_REVIEW_JOINS}
+                        LEFT JOIN studio_revision_scores sc ON sc.revision_id=r.id
+                        WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
+                                                  OR (? AND s.revision_id IS NOT NULL))
+                        ORDER BY r.id DESC LIMIT ? OFFSET ?""",
+                    (editor_id, author, reviewer, limit, offset),
+                )]
+            else:
+                rows = [dict(row) for row in db.execute(
+                    f"""SELECT r.id AS revision, r.approved_base_id AS approved_base, r.author,
+                               r.reason, r.digest AS sha256, r.created_at, {_STATUS} AS status,
+                               x.reason AS rejection_reason
+                        FROM studio_revisions r {_REVIEW_JOINS}
+                        WHERE r.editor_id=? AND (r.author=? OR a.revision_id IS NOT NULL
+                                                  OR (? AND s.revision_id IS NOT NULL))
+                        ORDER BY r.id DESC LIMIT ? OFFSET ?""",
+                    (editor_id, author, reviewer, limit, offset),
+                )]
+            for row in rows:
+                raw_tags = row.get("issue_tags")
+                row["issue_tags"] = json.loads(raw_tags) if isinstance(raw_tags, str) else (raw_tags or [])
+                row["actor_type"] = row.get("actor_type") or "human"
+                row.setdefault("auto_score", None)
+                row.setdefault("human_score", None)
+            return rows
+
+    def record_revision_score(
+        self,
+        revision_id,
+        *,
+        auto_score=None,
+        auto_breakdown=None,
+        human_score=None,
+        human_rubric=None,
+        issue_tags=None,
+        actor_type="human",
+        review_ref_id=None,
+    ):
+        if not getattr(self, "_has_scores_table", True):
+            return None
+        if actor_type not in VALID_ACTOR_TYPES:
+            raise ValueError(f"Unsupported actor_type: {actor_type}")
+        rubric = normalize_rubric(human_rubric)
+        if human_score is None and rubric is not None:
+            human_score = compute_human_score(rubric)
+        if human_score is not None and (type(human_score) is not int or not 0 <= human_score <= 100):
+            raise ValueError("human_score must be an integer between 0 and 100")
+        if auto_score is not None and (type(auto_score) is not int or not 0 <= auto_score <= 100):
+            raise ValueError("auto_score must be an integer between 0 and 100")
+        tags = normalize_issue_tags(issue_tags) if issue_tags is not None else None
+
+        with self._connection(write=True) as db:
+            rev = db.execute("SELECT id FROM studio_revisions WHERE id=?", (revision_id,)).fetchone()
+            if not rev:
+                raise FileNotFoundError("Studio revision not found")
+            existing = db.execute(
+                "SELECT * FROM studio_revision_scores WHERE revision_id=?", (revision_id,)
+            ).fetchone()
+            final_auto = auto_score if auto_score is not None else (existing["auto_score"] if existing else 0)
+            final_breakdown = (
+                encode(auto_breakdown) if auto_breakdown is not None
+                else (existing["auto_breakdown"] if existing else "{}")
+            )
+            final_human = human_score if human_score is not None else (existing["human_score"] if existing else None)
+            final_rubric = (
+                encode(rubric) if rubric is not None
+                else (existing["human_rubric"] if existing else None)
+            )
+            final_tags = (
+                encode(tags) if tags is not None
+                else (existing["issue_tags"] if existing else "[]")
+            )
+            final_actor = actor_type if existing is None else (existing["actor_type"] or actor_type)
+            final_ref = review_ref_id if review_ref_id is not None else (existing["review_ref_id"] if existing else None)
+            db.execute(
+                """INSERT INTO studio_revision_scores
+                   (revision_id, auto_score, auto_breakdown, human_score, human_rubric, issue_tags, actor_type, review_ref_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (revision_id) DO UPDATE SET
+                       auto_score=excluded.auto_score,
+                       auto_breakdown=excluded.auto_breakdown,
+                       human_score=excluded.human_score,
+                       human_rubric=excluded.human_rubric,
+                       issue_tags=excluded.issue_tags,
+                       actor_type=excluded.actor_type,
+                       review_ref_id=excluded.review_ref_id""",
+                (revision_id, final_auto, final_breakdown, final_human, final_rubric, final_tags, final_actor, final_ref),
+            )
+        return self.get_revision_score(revision_id)
+
+    @staticmethod
+    def _decode_score_row(row):
+        if not row:
+            return None
+        data = dict(row)
+        data["auto_breakdown"] = json.loads(data["auto_breakdown"]) if isinstance(data.get("auto_breakdown"), str) else {}
+        data["human_rubric"] = json.loads(data["human_rubric"]) if isinstance(data.get("human_rubric"), str) else None
+        data["issue_tags"] = json.loads(data["issue_tags"]) if isinstance(data.get("issue_tags"), str) else []
+        return data
+
+    def get_revision_score(self, revision_id):
+        if not getattr(self, "_has_scores_table", True):
+            return None
+        with self._connection() as db:
+            row = db.execute(
+                "SELECT * FROM studio_revision_scores WHERE revision_id=?", (revision_id,)
+            ).fetchone()
+            return self._decode_score_row(row)
+
+    def find_improvement_examples(self, *, issue_tag=None, min_delta=10, limit=10):
+        """Find Before (low score) -> After (high score) revision pairs for MCP learning/benchmarking."""
+        if not getattr(self, "_has_scores_table", True):
+            return []
+        limit = max(1, min(int(limit), 50))
+        min_delta = int(min_delta)
+        if issue_tag:
+            issue_tag = normalize_issue_tags([issue_tag])[0]
+        with self._connection() as db:
+            rows = db.execute(
+                """SELECT
+                       after_r.id AS after_revision,
+                       after_r.editor_id,
+                       after_r.parent_id AS before_revision,
+                       after_r.reason,
+                       after_r.author,
+                       after_r.created_at,
+                       before_s.auto_score AS before_auto_score,
+                       after_s.auto_score AS after_auto_score,
+                       before_s.human_score AS before_human_score,
+                       after_s.human_score AS after_human_score,
+                       after_s.issue_tags AS after_issue_tags,
+                       before_s.issue_tags AS before_issue_tags,
+                       after_s.actor_type
+                   FROM studio_revisions after_r
+                   JOIN studio_revision_scores after_s ON after_s.revision_id = after_r.id
+                   JOIN studio_revision_scores before_s ON before_s.revision_id = after_r.parent_id
+                   WHERE after_r.parent_id IS NOT NULL
+                   ORDER BY
+                       (COALESCE(after_s.human_score, after_s.auto_score) - COALESCE(before_s.human_score, before_s.auto_score)) DESC,
+                       after_r.id DESC
+                   LIMIT 200"""
+            ).fetchall()
+
+            results = []
+            for row in rows:
+                before_eff = row["before_human_score"] if row["before_human_score"] is not None else row["before_auto_score"]
+                after_eff = row["after_human_score"] if row["after_human_score"] is not None else row["after_auto_score"]
+                delta = int(after_eff) - int(before_eff)
+                if delta < min_delta:
+                    continue
+                after_tags = json.loads(row["after_issue_tags"]) if isinstance(row["after_issue_tags"], str) else []
+                before_tags = json.loads(row["before_issue_tags"]) if isinstance(row["before_issue_tags"], str) else []
+                tags = list(dict.fromkeys([*before_tags, *after_tags]))
+                if issue_tag and issue_tag not in tags:
+                    continue
+                before_row = self._revision(db, row["editor_id"], row["before_revision"])
+                after_row = self._revision(db, row["editor_id"], row["after_revision"])
+                before_art = self._restore(db, before_row)
+                after_art = self._restore(db, after_row)
+                diff = make_delta(
+                    {k: before_art[k] for k in ("layout", "solvable", "semantic") if k in before_art},
+                    {k: after_art[k] for k in ("layout", "solvable", "semantic") if k in after_art},
+                )
+                results.append({
+                    "editor_id": row["editor_id"],
+                    "before_revision": row["before_revision"],
+                    "after_revision": row["after_revision"],
+                    "before_auto_score": row["before_auto_score"],
+                    "after_auto_score": row["after_auto_score"],
+                    "before_human_score": row["before_human_score"],
+                    "after_human_score": row["after_human_score"],
+                    "score_delta": delta,
+                    "issue_tags": tags,
+                    "actor_type": row["actor_type"],
+                    "reason": row["reason"],
+                    "diff": diff,
+                })
+                if len(results) >= limit:
+                    break
+            return results
 
     def review_queue(self, *, editor_ids=None, offset=0, limit=25):
         scope, params = self._queue_scope(editor_ids)
@@ -469,6 +665,7 @@ class StudioRevisionStore:
 
     @staticmethod
     def _checked_payload(row, raw):
+        raw = resolve(raw)
         if digest(raw.encode()) != row["digest"]:
             raise RevisionIntegrityError(f"Revision {row['id']} failed SHA-256 verification")
         return json.loads(raw)
@@ -481,7 +678,7 @@ class StudioRevisionStore:
             if parent["depth"] != row["depth"] - 1:
                 raise ValueError("Invalid delta depth")
             before = self._restore(db, parent)
-            after = apply_delta(before, json.loads(row["payload"]))
+            after = apply_delta(before, json.loads(resolve(row["payload"])))
             return self._checked_payload(row, encode(after))
         except RevisionIntegrityError:
             raise

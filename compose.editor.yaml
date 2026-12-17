@@ -11,6 +11,9 @@ services:
       DJANGO_ALLOWED_HOSTS: onswimeditor.kim130727.workers.dev,localhost,127.0.0.1
       DJANGO_CSRF_TRUSTED_ORIGINS: https://onswimeditor.kim130727.workers.dev
       MODU_PROBLEM_BANK_WEB_EDITOR: "true"
+      B2_STATE_DIR: /app/data/problem-bank/objects
+    volumes:
+      - ./data/problem-bank/objects:/app/data/problem-bank/objects
     ports:
       - "127.0.0.1:8090:8000"
 

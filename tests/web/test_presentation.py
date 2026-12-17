@@ -169,7 +169,7 @@ def test_new_text_choices_replace_blank_template_placeholders():
     assert updated['answer'] == solvable['answer']
 
 
-def test_new_problem_edit_build_and_reopen_keep_presentation(tmp_path):
+def test_new_problem_edit_build_and_reopen_keep_presentation(tmp_path, db):
     client = _setup_django(tmp_path)
     created = client.post('/api/editor/problems/create/',
                           data=json.dumps({"problem_id": "presentation-new"}), content_type='application/json')

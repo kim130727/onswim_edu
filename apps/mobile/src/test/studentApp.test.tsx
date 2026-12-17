@@ -19,6 +19,27 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     vi.unstubAllEnvs();
   });
 
+  it("loads one public projection without credentials and rejects a changed version", async () => {
+    vi.stubEnv("VITE_CONTENT_GATEWAY", "true");
+    const api = new StudentApiClient("https://backend.example.test");
+    const version = `studio:3:${"b".repeat(64)}`;
+    const hash = "a".repeat(64);
+    let revision = version;
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async url =>
+      new Response(JSON.stringify(String(url).includes("manifest")
+        ? { schemaVersion: 1, problems: [{ id: 7, version, hash }] }
+        : { id: 7, revision, prompt: "Approved" })));
+    expect(await api.getStudentProblem(7, { scope: "public" })).toMatchObject({ revision });
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      "https://backend.example.test/api/v1/content/manifest/?id=7",
+      `https://backend.example.test/api/v1/content/problems/7/?hash=${hash}`,
+    ]);
+    expect(fetcher.mock.calls[1][1]?.credentials).toBe("omit");
+    revision = "changed";
+    await expect(api.getStudentProblem(7, { scope: "public" })).rejects.toMatchObject({ status: 409 });
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+
   it("reads approved public detail without sending the session, and keeps class detail and grading on Django", async () => {
     vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "true");
     vi.stubEnv("VITE_STATIC_MODE", "false");
@@ -94,6 +115,28 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("routes public practice through the gateway even without static snapshots", async () => {
+    vi.stubEnv("VITE_CONTENT_GATEWAY", "true");
+    vi.stubEnv("VITE_STUDIO_PUBLIC_SNAPSHOT", "false");
+    const api = new StudentApiClient("https://backend.example.test");
+    const version = `studio:1:${"b".repeat(64)}`;
+    const hash = "a".repeat(64);
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async url =>
+      new Response(JSON.stringify(String(url).includes("/manifest/")
+        ? { schemaVersion: 1, problems: [{ id: 7, version, hash }] }
+        : { id: 7, revision: version, prompt: "넓이를 구하세요." })));
+    render(<PracticeLearningScreen api={api} locale="ko" onBack={() => {}}
+      initialContext={{
+        problemId: 7, list: [], index: 0, page: 1, totalCount: 1, scope: "public",
+        classroomId: null, grade: null, category: null, goalDone: 0, goalTarget: 5,
+      }} />);
+    expect(await screen.findByText("넓이를 구하세요.")).toBeVisible();
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      "https://backend.example.test/api/v1/content/manifest/?id=7",
+      `https://backend.example.test/api/v1/content/problems/7/?hash=${hash}`,
+    ]);
   });
 
   it("replaces a failed practice load with an error and retries the same problem", async () => {

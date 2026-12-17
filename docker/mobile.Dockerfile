@@ -1,7 +1,9 @@
 FROM node:20-alpine AS student-builder
 
 ARG VITE_API_BASE_URL=same-origin
+ARG VITE_CONTENT_GATEWAY=false
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_CONTENT_GATEWAY=${VITE_CONTENT_GATEWAY}
 
 WORKDIR /build
 COPY packages/student-renderer/ /build/packages/student-renderer/

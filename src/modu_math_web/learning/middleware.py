@@ -139,6 +139,7 @@ class EditorAccessMiddleware:
         from modu_math_web.problem_bank.views import editor_enabled
 
         bank_route = request.path.startswith("/api/editor/problem-bank/editor/")
+        asset_route = request.path.startswith("/api/editor/assets/")
         if not settings.DEBUG and (bank_route or request.path.endswith("/publication/")) and editor_enabled(
             request, allow_review_teacher=bank_route,
         ):
@@ -149,8 +150,12 @@ class EditorAccessMiddleware:
         try:
             paths = resolve_problem_paths(problem_id)
         except (ValueError, FileNotFoundError):
+            if asset_route and editor_enabled(request, allow_review_teacher=True):
+                return None
             return JsonResponse({"detail": "문제를 찾을 수 없습니다."}, status=404)
         if not user or not user.is_authenticated or not may_author(user, paths):
+            if asset_route and editor_enabled(request, allow_review_teacher=True):
+                return None
             return JsonResponse({"detail": "문제를 찾을 수 없습니다."}, status=404)
         return None
 
@@ -194,8 +199,14 @@ class EditorAccessMiddleware:
                         ),
                         "artifacts": {},
                     }, status=503)
-        if request.path.startswith(
-            ("/api/editor/", "/api/v1/problems/", "/api/v1/student/")
+        if (
+            request.path.startswith(
+                ("/api/editor/", "/api/v1/problems/", "/api/v1/student/")
+            )
+            and not (
+                request.path.startswith("/api/editor/studio/sources/blobs/")
+                and "immutable" in response.get("Cache-Control", "")
+            )
         ):
             response["Cache-Control"] = "private, no-store"
         return response

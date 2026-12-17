@@ -257,7 +257,25 @@ try {
     assert.equal(title, problems[23].problem_id);
   });
   assert.deepEqual(errors, []);
-  console.log(`Compact editor passed: seven viewports, drawers, full tool groups, touch drawing, and review. Screenshots: ${output}`);
+  const desktop = await browser.newPage({ viewport: { width: 1920, height: 900 } });
+  await desktop.route("**/api/editor/**", route => route.fulfill({ json: { problems: [], items: {} } }));
+  await desktop.goto(base, { waitUntil: "domcontentloaded" });
+  const toolbar = desktop.locator(".editor-toolbox");
+  await toolbar.waitFor();
+  for (const width of [1920, 1440, 1024]) {
+    await desktop.setViewportSize({ width, height: 900 });
+    const controls = await toolbar.locator(".editor-workspace-header button:visible, .editor-insert-row button.icon-button:visible")
+      .evaluateAll(buttons => buttons.map(button => ({
+        height: button.offsetHeight,
+        radius: parseFloat(getComputedStyle(button).borderRadius),
+      })));
+    assert.ok(controls.length > 5);
+    assert.ok(controls.every(({ height, radius }) => height >= 30 && height <= 36 && radius >= 10),
+      `Desktop button geometry at ${width}px: ${JSON.stringify(controls)}`);
+    assert.ok(await desktop.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await toolbar.screenshot({ path: join(output, `toolbar-${width}.png`) });
+  }
+  console.log(`Compact editor passed: ten viewports, desktop toolbar, drawers, touch drawing, and review. Screenshots: ${output}`);
 } finally {
   await browser.close();
 }

@@ -3,7 +3,7 @@ from __future__ import annotations
 from django.urls import path
 from modu_math_web.problem_bank import views as bank_views
 
-from . import review_views, studio_views, views
+from . import review_views, studio_source_views, studio_views, views
 
 urlpatterns = [
     path("studio/capabilities/", studio_views.studio_capabilities),
@@ -22,7 +22,19 @@ urlpatterns = [
     path("studio/admin/problem-groups/<int:group_id>/members/", studio_views.studio_problem_group_members),
     path("studio/admin/problem-groups/<int:group_id>/members/<int:publication_id>/", studio_views.studio_remove_problem_group_member),
     path("studio/review-queue/", studio_views.studio_review_queue),
+    path("studio/sources/", studio_source_views.studio_sources_list),
+    path("studio/sources/stats/", studio_source_views.studio_sources_stats),
+    path("studio/sources/ai-dataset/", studio_source_views.studio_sources_ai_dataset),
+    path("studio/sources/import/", studio_source_views.studio_sources_import),
+    path("studio/sources/blobs/<str:kind>/<str:digest>.webp", studio_source_views.studio_source_blob),
+    path("studio/sources/<int:source_id>/", studio_source_views.studio_source_detail),
+    path("studio/sources/<int:source_id>/claim/", studio_source_views.studio_source_claim),
+    path("studio/sources/<int:source_id>/release/", studio_source_views.studio_source_release),
+    path("studio/sources/<int:source_id>/create/", studio_source_views.studio_source_create),
+    path("studio/sources/<int:source_id>/link/", studio_source_views.studio_source_link),
+    path("studio/improvement-examples/", studio_views.studio_improvement_examples),
     path("studio/problems/<path:editor_id>/draft/", studio_views.studio_draft),
+    path("studio/problems/<path:editor_id>/draft-score/", studio_views.studio_draft_score),
     path("studio/problems/<path:editor_id>/edit-lease/", studio_views.studio_edit_lease),
     path("studio/problems/<path:editor_id>/retention-preview/", studio_views.studio_retention_preview),
     path("studio/problems/<path:editor_id>/draft-preview/", studio_views.studio_draft_preview),
@@ -33,6 +45,7 @@ urlpatterns = [
     path("studio/problems/<path:editor_id>/assignments/<int:assignment_id>/", studio_views.studio_revoke_assignment),
     path("studio/problems/<path:editor_id>/revisions/", studio_views.studio_revisions),
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/comparison/", studio_views.studio_comparison),
+    path("studio/problems/<path:editor_id>/revisions/<int:revision>/score/", studio_views.studio_record_revision_score),
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/preview/", studio_views.studio_comparison_preview),
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/assets/<str:name>/", studio_views.studio_revision_asset),
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/submit/", studio_views.studio_submit),

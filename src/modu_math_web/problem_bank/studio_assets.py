@@ -1,5 +1,6 @@
 """Local content-addressed files used by immutable Studio revisions."""
 
+from .object_storage import bucket, mode, verified
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -60,10 +61,18 @@ class StudioAssetStore:
                 destination.hardlink_to(staged)
             except FileExistsError:
                 self.verify(metadata)
+            if mode() != "local":
+                verified(bucket("CONTENT"), "studio/assets/" + metadata["sha256"], destination.read_bytes(), content_type)
             return metadata
 
     def verify(self, metadata):
         path = self._path(metadata["sha256"])
+        if not path.exists() and mode() != "local":
+            from .object_storage import LocalStorageAdapter, StorageError
+            data = bucket("CONTENT").get("studio/assets/" + metadata["sha256"])
+            if sha256(data).hexdigest() != metadata["sha256"]:
+                raise StorageError("Corrupt Studio asset")
+            LocalStorageAdapter(self.root).put(path.relative_to(self.root).as_posix(), data)
         checksum = sha256()
         with path.open("rb") as source:
             content_type = _mime(source.read(16))

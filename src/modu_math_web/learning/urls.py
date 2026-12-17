@@ -48,7 +48,11 @@ router.register(
     "admin/problem-tags", ProblemTaggingViewSet, basename="admin-problem-tag"
 )
 
+from .services import content_gateway
+
 urlpatterns = [
+    path("content/manifest/", content_gateway.manifest_view),
+    path("content/problems/<int:pk>/", content_gateway.problem_view),
     path("health/", HealthCheckView.as_view(), name="health-check"),
     path("auth/editor-session/", EditorSessionView.as_view(), name="editor-session"),
     path("auth/me/", CurrentUserView.as_view(), name="current-user"),

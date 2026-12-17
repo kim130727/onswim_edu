@@ -727,3 +727,33 @@ def test_repeated_release_fetches_and_renders_only_changed_problems(tmp_path, pr
     assert not fetches
     detail = tmp_path / "cache-restored" / "static-data" / "problems" / f"{pk}.json"
     assert json.loads(detail.read_bytes())["_answer"] == problem["semantic"]["answer"]
+
+
+@pytest.mark.django_db
+def test_publish_applied_release_to_private_gateway(tmp_path, problem, monkeypatch, client):
+    from modu_math_web.problem_bank import object_storage
+
+    monkeypatch.setenv("STORAGE_BACKEND", "hybrid")
+    monkeypatch.setenv("B2_STATE_DIR", str(tmp_path / "mirror"))
+    stores = {role: object_storage.MockStorageAdapter() for role in ("CONTENT", "PUBLISHED")}
+    monkeypatch.setattr(object_storage, "remote", lambda role, window: stores[role])
+    studio = StudioRevisionStore(tmp_path / "studio.sqlite", initialize=True)
+    studio.seed_approved(EDITOR_ID, problem, actor="admin", reason="Test approval")
+    live = Problem.objects.create(problem_id="stable", grade=3)
+    ProblemPublication.objects.create(problem=live, source_path=EDITOR_ID, visibility="public", status="published")
+    output = tmp_path / "release"
+    call_command("build_studio_release", studio_db=studio.path, output=output, build_id="gateway-test",
+                 require_complete=True, apply_to_local_db=True)
+    version = validate_release(output)["version"]
+    with pytest.raises(CommandError):
+        call_command("publish_content", str(output), expected_version="0" * 64)
+    assert not stores["PUBLISHED"].data
+    call_command("publish_content", str(output), expected_version=version)
+    assert stores["PUBLISHED"].exists(f"manifests/{version}/root.json")
+    info = client.get(f"/api/v1/content/manifest/?id={live.pk}").json()["problems"][0]
+    response = client.get(f"/api/v1/content/problems/{live.pk}/?hash={info['hash']}")
+    live.refresh_from_db()
+    assert response.json()["revision"] == live.content_revision
+    assert not {"_answer", "answer", "dsl", "owner_name", "solvable_data"} & response.json().keys()
+    assert digest(response.content) == info["hash"]
+    assert not set(stores["PUBLISHED"].data).intersection(stores["CONTENT"].data)

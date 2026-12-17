@@ -172,9 +172,40 @@ async function studioCall(editorId: string, path: string, method = "GET", body?:
   return data;
 }
 
+async function studioRootCall(path: string, method = "GET", body?: object) {
+  const url = new URL(path, studioEndpoint!);
+  const response = await fetch(url, {
+    method,
+    headers: { Authorization: `Token ${studioToken}`, "Content-Type": "application/json", Accept: "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(30_000),
+    redirect: "error",
+  });
+  const data = await response.json() as { detail?: string; error?: string };
+  if (!response.ok) throw new Error(data.detail ?? data.error ?? `Studio API error ${response.status}`);
+  return data;
+}
+
+async function studioBinaryCall(path: string): Promise<{ data: string; mimeType: string }> {
+  const url = new URL(path, studioEndpoint!);
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { Authorization: `Token ${studioToken}` },
+    signal: AbortSignal.timeout(30_000),
+    redirect: "error",
+  });
+  if (!response.ok) {
+    throw new Error(`Studio binary API error ${response.status}`);
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim() || "image/webp";
+  return { data: bytes.toString("base64"), mimeType };
+}
+
 if (studioEndpoint) {
   const revision = z.number().int().safe().positive();
   const version = z.string().regex(/^[a-f0-9]{32}$/);
+  const issueTag = z.enum(["overlap", "mobile_clip", "text_math", "answer_grading", "input_ux", "visual_mismatch"]);
   tool("studio_read_draft", "Read the signed-in editor's private Studio draft and approved baseline.", editorId,
     ({ editor_id }) => studioCall(editor_id, "draft/"));
   tool("studio_stage_layout", "Save component layout changes to a private Studio draft using its expected version.", {
@@ -189,18 +220,132 @@ if (studioEndpoint) {
   }, ({ editor_id, ...changes }) => studioCall(editor_id, "draft/", "PATCH", changes));
   tool("studio_preview_draft", "Render the saved draft with the common student renderer contract.", editorId,
     ({ editor_id }) => studioCall(editor_id, "draft-preview/"));
+  tool("studio_score_draft", "Compute deterministic auto_score, deductions, and score_delta against the approved baseline.", editorId,
+    ({ editor_id }) => studioCall(editor_id, "draft-score/"));
   tool("studio_revision_history", "List your Studio revisions and visible approvals with pagination.", {
     ...editorId, ...pagination,
   }, ({ editor_id, limit = 25, offset = 0 }) => studioCall(editor_id, `revisions/?limit=${limit}&offset=${offset}`));
   tool("studio_commit_draft", "Create an immutable Studio revision from the specified private draft.", {
-    ...editorId, expected_version: version, reason: z.string().trim().min(1).max(1000),
-  }, ({ editor_id, ...commit }) => studioCall(editor_id, "revisions/", "POST", commit));
-  tool("studio_compare_revision", "Compare a visible Studio revision to the currently approved revision.", {
+    ...editorId,
+    expected_version: version,
+    reason: z.string().trim().min(1).max(1000),
+    issue_tags: z.array(issueTag).max(12).optional(),
+    review_ref_id: z.number().int().positive().optional(),
+  }, ({ editor_id, ...commit }) => studioCall(editor_id, "revisions/", "POST", { ...commit, actor_type: "mcp" }));
+  tool("studio_compare_revision", "Compare a visible Studio revision to the currently approved revision, including Before/After scores.", {
     ...editorId, revision,
   }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/comparison/`));
+  tool("studio_get_revision", "Read a visible Studio revision through the authorized comparison API.", {
+    ...editorId, revision,
+  }, async ({ editor_id, revision }) => {
+    const result = await studioCall(editor_id, `revisions/${revision}/comparison/`) as { candidate?: unknown; status?: string };
+    return { revision, status: result.status, artifacts: result.candidate };
+  });
+  tool("studio_record_score", "Record human review score, 4-item rubric, or issue tags on a visible Studio revision.", {
+    ...editorId,
+    revision,
+    human_score: z.number().int().min(0).max(100).optional(),
+    human_rubric: z.object({
+      content_accuracy: z.number().int().min(1).max(5).optional(),
+      visual_layout: z.number().int().min(1).max(5).optional(),
+      mobile_ux: z.number().int().min(1).max(5).optional(),
+      answer_grading: z.number().int().min(1).max(5).optional(),
+    }).strict().optional(),
+    issue_tags: z.array(issueTag).max(12).optional(),
+    review_ref_id: z.number().int().positive().optional(),
+  }, ({ editor_id, revision, ...payload }) => studioCall(editor_id, `revisions/${revision}/score/`, "POST", payload));
+  tool("studio_search_fix_examples", "Find past Before(low-score) -> After(high-score) improvement pairs and diffs for similar issues.", {
+    issue_tag: issueTag.optional(),
+    min_delta: z.number().int().min(-100).max(100).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }, ({ issue_tag, min_delta = 10, limit = 10 }) => {
+    const params = new URLSearchParams({ min_delta: String(min_delta), limit: String(limit) });
+    if (issue_tag) params.set("issue_tag", issue_tag);
+    return studioRootCall(`improvement-examples/?${params.toString()}`);
+  });
   tool("studio_submit_revision", "Validate and submit your revision for human review.", {
     ...editorId, revision,
   }, ({ editor_id, revision }) => studioCall(editor_id, `revisions/${revision}/submit/`, "POST", {}));
+
+  // Source image authoring & AI dataset tools (Stages 4-5)
+  const sourceId = z.number().int().positive();
+  const sourceStatus = z.enum(["all", "unwritten", "unreviewed", "needs_fix", "done"]);
+
+  tool("studio_list_unwritten_problems", "List unwritten (or filtered) source problem images queued for authoring.", {
+    status: sourceStatus.optional(),
+    grade: z.string().max(64).optional(),
+    unit: z.string().max(128).optional(),
+    language: z.enum(["ko", "uk", "en"]).optional(),
+    q: z.string().max(200).optional(),
+    page: z.number().int().min(1).optional(),
+    page_size: z.number().int().min(1).max(100).optional(),
+  }, ({ status = "unwritten", grade, unit, language, q, page = 1, page_size = 30 }) => {
+    const params = new URLSearchParams({ status, page: String(page), page_size: String(page_size) });
+    if (grade) params.set("grade", grade);
+    if (unit) params.set("unit", unit);
+    if (language) params.set("language", language);
+    if (q) params.set("q", q);
+    return studioRootCall(`sources/?${params.toString()}`);
+  });
+
+  tool("studio_source_stats", "Read overall authoring progress counts (unwritten, unreviewed, needs_fix, done).", {
+    language: z.enum(["ko", "uk", "en"]).optional(),
+    grade: z.string().max(64).optional(),
+  }, ({ language, grade }) => {
+    const params = new URLSearchParams();
+    if (language) params.set("language", language);
+    if (grade) params.set("grade", grade);
+    const qs = params.toString();
+    return studioRootCall(`sources/stats/${qs ? `?${qs}` : ""}`);
+  });
+
+  tool("studio_get_source_image", "Download the authoring WebP image of a source problem for Vision AI inspection.", {
+    source_id: sourceId,
+  }, async ({ source_id }) => {
+    const meta = await studioRootCall(`sources/${source_id}/`) as { image_hash?: string };
+    if (!meta.image_hash) throw new Error("Source problem has no image hash.");
+    return studioBinaryCall(`sources/blobs/source/${meta.image_hash}.webp`);
+  });
+
+  tool("studio_claim_source_task", "Claim a source problem image task to prevent concurrent edits by humans or other agents.", {
+    source_id: sourceId,
+    lease_minutes: z.number().int().min(5).max(240).optional(),
+    work_state: z.enum(["claimed", "in_progress", "mcp_running"]).optional(),
+  }, ({ source_id, lease_minutes = 30, work_state = "mcp_running" }) =>
+    studioRootCall(`sources/${source_id}/claim/`, "POST", { lease_minutes, work_state }));
+
+  tool("studio_release_source_task", "Release a claimed source problem task back to the unwritten queue on abort or failure.", {
+    source_id: sourceId,
+  }, ({ source_id }) => studioRootCall(`sources/${source_id}/release/`, "POST", {}));
+
+  tool("studio_create_problem_from_source", "Create a new authored problem from an unwritten source image and link them atomically.", {
+    source_id: sourceId,
+    problem_id: id.optional(),
+    title: z.string().max(255).optional(),
+  }, ({ source_id, problem_id, title }) =>
+    studioRootCall(`sources/${source_id}/create/`, "POST", {
+      ...(problem_id ? { problem_id } : {}),
+      ...(title ? { title } : {}),
+    }));
+
+  tool("studio_link_source_problem", "Link an existing authored editor_id to a source problem image.", {
+    source_id: sourceId,
+    ...editorId,
+  }, ({ source_id, editor_id }) => studioRootCall(`sources/${source_id}/link/`, "POST", { editor_id }));
+
+  tool("studio_export_ai_dataset", "Export linked source images and authoring metadata for AI quality evaluation and Few-shot datasets.", {
+    status: sourceStatus.optional(),
+    only_linked: z.boolean().optional(),
+    grade: z.string().max(64).optional(),
+    limit: z.number().int().min(1).max(500).optional(),
+    offset: z.number().int().nonnegative().optional(),
+  }, ({ status, only_linked, grade, limit = 50, offset = 0 }) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (status) params.set("status", status);
+    if (only_linked !== undefined) params.set("only_linked", only_linked ? "true" : "false");
+    if (grade) params.set("grade", grade);
+    return studioRootCall(`sources/ai-dataset/?${params.toString()}`);
+  });
 }
 
 await server.connect(new StdioServerTransport());

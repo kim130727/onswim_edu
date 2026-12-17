@@ -176,6 +176,7 @@ class Command(BaseCommand):
                         "title": student_payload.get("title") or problem_id,
                         "grade": str(student_payload["grade"]) if student_payload["grade"] is not None else None,
                         "category": cat,
+                        "studio_revision_id": problem.studio_approved_revision,
                     })
                 (problems_dir / f"{pk}.json").write_text(
                     json.dumps(

@@ -415,3 +415,99 @@ class AssignmentProgress(models.Model):
                 fields=("recipient", "item"), name="assignment_progress_item_uniq"
             ),
         ]
+
+
+class StudioSourceProblem(models.Model):
+    """Pre-authoring source image record linked to an authored problem after creation."""
+
+    AUTHORING_STATUSES = [
+        ("unwritten", "미작성"),
+        ("unreviewed", "미검토"),
+        ("needs_fix", "수정"),
+        ("done", "완료"),
+    ]
+    WORK_STATES = [
+        ("idle", "Idle"),
+        ("claimed", "Claimed"),
+        ("in_progress", "In Progress"),
+        ("mcp_running", "MCP Running"),
+        ("build_failed", "Build Failed"),
+    ]
+    LICENSE_STATUSES = [
+        ("unverified", "Unverified"),
+        ("internal", "Internal"),
+        ("licensed", "Licensed"),
+        ("public", "Public"),
+        ("restricted", "Restricted"),
+    ]
+
+    editor_id = models.CharField(max_length=512, null=True, blank=True, db_index=True)
+    title = models.CharField(max_length=255, default="", blank=True)
+    subject = models.CharField(max_length=64, default="수학", blank=True)
+    grade = models.CharField(max_length=64, default="", blank=True)
+    semester = models.CharField(max_length=32, default="", blank=True)
+    unit = models.CharField(max_length=128, default="", blank=True)
+    language = models.CharField(max_length=16, default="ko")
+
+    image_key = models.CharField(max_length=256)
+    thumbnail_key = models.CharField(max_length=256)
+    image_hash = models.CharField(max_length=64, unique=True)
+    thumbnail_hash = models.CharField(max_length=64, default="", blank=True)
+    original_hash = models.CharField(max_length=64, default="", blank=True, db_index=True)
+    compression_mode = models.CharField(max_length=16, default="lossless")
+    image_width = models.PositiveIntegerField(default=0)
+    image_height = models.PositiveIntegerField(default=0)
+    image_size = models.PositiveIntegerField(default=0)
+    thumbnail_size = models.PositiveIntegerField(default=0)
+
+    source_reference = models.CharField(max_length=512, default="", blank=True)
+    license_status = models.CharField(max_length=32, choices=LICENSE_STATUSES, default="unverified")
+    authoring_status = models.CharField(max_length=24, choices=AUTHORING_STATUSES, default="unwritten")
+    work_state = models.CharField(max_length=24, choices=WORK_STATES, default="idle")
+
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="assigned_source_problems",
+    )
+    claimed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="claimed_source_problems",
+    )
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    claim_expires_at = models.DateTimeField(null=True, blank=True)
+
+    # Reserved for multi-problem page splitting without future schema migrations.
+    parent_source = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="cropped_children",
+    )
+    crop_box = models.JSONField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=("authoring_status", "grade", "unit", "id"),
+                name="studio_src_status_filter_idx",
+            ),
+            models.Index(
+                fields=("language", "authoring_status", "-id"),
+                name="studio_src_lang_status_idx",
+            ),
+            models.Index(
+                fields=("subject", "grade", "semester", "unit"),
+                name="studio_src_curriculum_idx",
+            ),
+        ]
+        ordering = ("-id",)

@@ -15,6 +15,16 @@ class ReviewStoreUnavailable(Exception):
 _thread_local = threading.local()
 
 
+@contextmanager
+def review_read_mode(enabled: bool):
+    prev = getattr(_thread_local, "review_read_only", False)
+    _thread_local.review_read_only = enabled
+    try:
+        yield
+    finally:
+        _thread_local.review_read_only = prev
+
+
 def _get_connection(database_url: str):
     cached = getattr(_thread_local, "review_conn", None)
     cached_key = getattr(_thread_local, "review_conn_key", None)
@@ -26,7 +36,12 @@ def _get_connection(database_url: str):
             cached.close()
         except Exception:
             pass
-    conn = psycopg.connect(database_url, row_factory=dict_row, connect_timeout=5)
+    conn = psycopg.connect(database_url, row_factory=dict_row, connect_timeout=5, autocommit=True)
+    try:
+        conn.execute("set statement_timeout = '5000'")
+    except Exception:
+        conn.close()
+        raise
     _thread_local.review_conn = conn
     _thread_local.review_conn_key = key
     return conn
@@ -48,19 +63,27 @@ def review_store():
     database_url = os.environ.get("REVIEW_DATABASE_URL")
     if not database_url:
         raise ReviewStoreUnavailable("REVIEW_DATABASE_URL is not configured")
+    read_only_mode = bool(getattr(_thread_local, "review_read_only", False))
     try:
         connection = _get_connection(database_url)
         try:
+            if hasattr(connection, "autocommit"):
+                target_autocommit = read_only_mode
+                if connection.autocommit != target_autocommit:
+                    connection.autocommit = target_autocommit
             with connection.cursor() as cursor:
-                cursor.execute("set local statement_timeout = '5000'")
+                if not read_only_mode:
+                    cursor.execute("set local statement_timeout = '5000'")
                 yield cursor
-            connection.commit()
+            if not read_only_mode and not getattr(connection, "autocommit", False):
+                connection.commit()
         except psycopg.OperationalError:
             _discard_connection()
             raise
         except Exception:
             try:
-                connection.rollback()
+                if not connection.closed and not getattr(connection, "autocommit", False):
+                    connection.rollback()
             except Exception:
                 _discard_connection()
             raise

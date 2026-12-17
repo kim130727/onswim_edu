@@ -129,6 +129,10 @@ export class StudentApiClient {
     return publicProblemSnapshotEnabled();
   }
 
+  get usesContentGateway(): boolean {
+    return import.meta.env.VITE_CONTENT_GATEWAY === "true";
+  }
+
   get currentUser(): AuthUser | null {
     return this.user;
   }
@@ -365,6 +369,24 @@ export class StudentApiClient {
   async getStudentProblem(
     problemId: number, options?: { scope: "public" | "class"; live?: boolean },
   ): Promise<StudentProblemContent> {
+    if (this.usesContentGateway && options?.scope === "public") {
+      const options = { cache: "no-store", credentials: "omit" } as const;
+      const manifest = await this.request<{
+        schemaVersion: number; problems: { id: number; version: string; hash: string }[];
+      }>(`/api/v1/content/manifest/?id=${problemId}`, options, { auth: false });
+      const item = manifest.problems?.[0];
+      if (manifest.schemaVersion !== 1 || item?.id !== problemId ||
+          !/^studio:[1-9]\d*:[a-f0-9]{64}$/.test(item.version) || !/^[a-f0-9]{64}$/.test(item.hash)) {
+        throw new ApiError(409, "Invalid published revision");
+      }
+      const content = await this.request<StudentProblemContent>(
+        `/api/v1/content/problems/${problemId}/?hash=${item.hash}`, options, { auth: false },
+      );
+      if (content.id !== problemId || content.revision !== item.version || "answer" in content || "_answer" in content) {
+        throw new ApiError(409, "Published revision changed");
+      }
+      return content;
+    }
     if (this.usesPublicProblemSnapshot && options?.scope === "public" && !options.live) {
       const published = await this.getPublishedProblem(problemId);
       if (published) return published;

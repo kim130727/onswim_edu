@@ -1,10 +1,17 @@
 import { language, useUi } from "../editorLanguage";
-import { ProgressButton, ReviewNoteSuggestions } from "@modu/student-renderer";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  captureProblemViewScreenshot,
+  MAX_REVIEW_SCREENSHOT_BYTES,
+  MAX_REVIEW_SCREENSHOTS,
+  ProgressButton,
+  ReviewNoteSuggestions,
+} from "@modu/student-renderer";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { EditorRequestError } from "../api/editorApi";
 import { editorAuthHeaders, sessionToken, storeToken } from "../auth/session";
 import { ApiError, TeacherApi } from "../teacher/api";
 import {
+  attachReviewScreenshot,
   editReview,
   exportReviewForAi,
   getCachedReviewHistory,
@@ -483,7 +490,163 @@ function ReviewHistoryPanel({
   const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
   const [editingRecordNote, setEditingRecordNote] = useState("");
   const [reload, setReload] = useState(0);
+  const [pendingShots, setPendingShots] = useState<Array<{
+    id: string;
+    blob: Blob;
+    extension: "webp" | "png";
+    previewUrl: string;
+    containerWidth: number;
+    viewportWidth: number;
+    viewportHeight: number;
+    devicePixelRatio: number;
+  }>>([]);
+  const [capturingShot, setCapturingShot] = useState(false);
+  const shotFileInputRef = useRef<HTMLInputElement | null>(null);
   const lastVersionRef = useRef({ refreshVersion, reload });
+
+  useEffect(() => {
+    setPendingShots((prev) => {
+      prev.forEach((shot) => URL.revokeObjectURL(shot.previewUrl));
+      return [];
+    });
+  }, [problemId]);
+
+  const removePendingShot = (id: string) => {
+    setPendingShots((prev) => {
+      const target = prev.find((shot) => shot.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((shot) => shot.id !== id);
+    });
+  };
+
+  const addBlobAsPendingShot = (
+    blob: Blob,
+    extension: "webp" | "png",
+    dims?: { containerWidth: number; viewportWidth: number; viewportHeight: number; devicePixelRatio: number },
+  ) => {
+    if (blob.size > MAX_REVIEW_SCREENSHOT_BYTES) {
+      setError(ui("스크린샷이 1.5MiB를 초과했습니다."));
+      return;
+    }
+    const dpr = Math.min(6, Math.max(0.5, dims?.devicePixelRatio ?? (window.devicePixelRatio || 1)));
+    const cw = Math.max(1, Math.min(10000, Math.round(dims?.containerWidth ?? window.innerWidth)));
+    const vw = Math.max(1, Math.min(10000, Math.round(dims?.viewportWidth ?? window.innerWidth)));
+    const vh = Math.max(1, Math.min(10000, Math.round(dims?.viewportHeight ?? window.innerHeight)));
+    const previewUrl = URL.createObjectURL(blob);
+    setPendingShots((prev) => {
+      if (prev.length >= MAX_REVIEW_SCREENSHOTS) {
+        URL.revokeObjectURL(previewUrl);
+        setError(ui("스크린샷은 최대 3장까지 첨부할 수 있습니다."));
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          blob,
+          extension,
+          previewUrl,
+          containerWidth: cw,
+          viewportWidth: vw,
+          viewportHeight: vh,
+          devicePixelRatio: dpr,
+        },
+      ];
+    });
+    setError("");
+  };
+
+  async function captureCurrentEditorScreen() {
+    if (capturingShot || busy || pendingShots.length >= MAX_REVIEW_SCREENSHOTS) return;
+    setCapturingShot(true);
+    setError("");
+    try {
+      const target = (
+        document.querySelector(".konvajs-content")
+        ?? document.querySelector(".editor-source-workspace")
+      ) as HTMLElement | null;
+      if (!target) {
+        throw new Error(ui("캡처할 편집 화면을 찾지 못했습니다."));
+      }
+      const { toCanvas } = await import("html-to-image");
+      await document.fonts.ready;
+      const rect = target.getBoundingClientRect();
+      const shot = await captureProblemViewScreenshot(target, toCanvas, {
+        width: Math.max(1, Math.round(rect.width)),
+        height: Math.max(1, Math.round(rect.height)),
+        backgroundColor: getComputedStyle(target).backgroundColor || "#ffffff",
+      });
+      addBlobAsPendingShot(shot.blob, shot.extension === "png" ? "png" : "webp", {
+        containerWidth: shot.containerWidth,
+        viewportWidth: shot.viewportWidth,
+        viewportHeight: shot.viewportHeight,
+        devicePixelRatio: shot.devicePixelRatio,
+      });
+      setStatus(ui("현재 화면을 캡처했습니다. 저장을 누르면 검토 기록에 함께 첨부됩니다."));
+    } catch (reason) {
+      setError((reason instanceof Error ? reason.message : String(reason)).replace(/^HTTP \d+: /, ""));
+    } finally {
+      setCapturingShot(false);
+    }
+  }
+
+  async function handleShotFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    for (const file of Array.from(files)) {
+      if (file.type !== "image/png" && file.type !== "image/webp") {
+        setError(ui("PNG 또는 WebP 이미지만 첨부할 수 있습니다."));
+        continue;
+      }
+      addBlobAsPendingShot(file, file.type === "image/webp" ? "webp" : "png");
+    }
+    if (shotFileInputRef.current) shotFileInputRef.current.value = "";
+  }
+
+  function handleNotePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type === "image/png" || item.type === "image/webp") {
+        const file = item.getAsFile();
+        if (file) {
+          event.preventDefault();
+          addBlobAsPendingShot(file, item.type === "image/webp" ? "webp" : "png");
+          setStatus(ui("클립보드 스크린샷을 첨부 대기열에 추가했습니다."));
+        }
+      }
+    }
+  }
+
+  async function uploadPendingShotsToLatestRecord(): Promise<number> {
+    if (pendingShots.length === 0) return 0;
+    const fresh = await loadReviewHistory(problemId, { force: true });
+    const latestRecord = fresh.records.find(
+      (record) => record.submitted_at && record.version === fresh.published?.version,
+    );
+    if (!latestRecord) {
+      setError(ui("스크린샷을 첨부할 최신 배포 버전의 검토 기록을 찾지 못했습니다."));
+      return 0;
+    }
+    let uploaded = 0;
+    for (const shot of pendingShots) {
+      const form = new FormData();
+      form.set("image", shot.blob, `editor-review.${shot.extension}`);
+      form.set("review_id", String(latestRecord.id));
+      form.set("container_width", String(shot.containerWidth));
+      form.set("viewport_width", String(shot.viewportWidth));
+      form.set("viewport_height", String(shot.viewportHeight));
+      form.set("device_pixel_ratio", String(shot.devicePixelRatio));
+      await attachReviewScreenshot(problemId, form);
+      uploaded += 1;
+    }
+    setPendingShots((prev) => {
+      prev.forEach((shot) => URL.revokeObjectURL(shot.previewUrl));
+      return [];
+    });
+    setReload((value) => value + 1);
+    onChange();
+    return uploaded;
+  }
 
   const changeReviewNote = (note: string) => {
     setReviewNote(note);
@@ -622,11 +785,36 @@ function ReviewHistoryPanel({
 
   async function saveVerdict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if ((!canSaveVerdict && !hasUnsavedChanges) || busy) return;
+    if ((!canSaveVerdict && !hasUnsavedChanges && pendingShots.length === 0) || busy) return;
+    if (!canSaveVerdict && !hasUnsavedChanges && pendingShots.length > 0) {
+      setBusy(true);
+      setError("");
+      setStatus("");
+      try {
+        const count = await uploadPendingShotsToLatestRecord();
+        if (count > 0) setStatus(ui(`스크린샷 ${count}장을 최근 검토 기록에 첨부했습니다.`));
+      } catch (reason) {
+        setError(reviewAccessError(reason));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (onUnifiedSave) {
       setError("");
       setStatus("");
-      await onUnifiedSave();
+      const saved = await onUnifiedSave();
+      if (saved && pendingShots.length > 0) {
+        setBusy(true);
+        try {
+          const count = await uploadPendingShotsToLatestRecord();
+          if (count > 0) setStatus(ui(`검토와 스크린샷 ${count}장을 저장했습니다.`));
+        } catch (reason) {
+          setError(reviewAccessError(reason));
+        } finally {
+          setBusy(false);
+        }
+      }
       return;
     }
     if (!verdict || !canSaveVerdict) return;
@@ -643,6 +831,9 @@ function ReviewHistoryPanel({
         }
       }
       const result = await editReview(problemId, { action: "verdict", verdict, note: reviewNote.trim() });
+      if (pendingShots.length > 0) {
+        await uploadPendingShotsToLatestRecord();
+      }
       setVerdict(null);
       setReviewNote("");
       setStatus(savedAndBuilt ? ui("저장·화면 반영 및 검토 저장 완료") : ui("검토 저장 완료"));
@@ -713,12 +904,52 @@ function ReviewHistoryPanel({
             value={reviewNote}
             required={Boolean(verdict && verdict !== "pass")}
             readOnly={busy}
-            placeholder={ui("어디에서 어떤 조작을 했을 때 어떤 결과가 나왔는지 적어 주세요.")}
+            placeholder={ui("수정 의견이나 오류 내용을 적어 주세요. (Ctrl+V로 스크린샷 붙여넣기 가능)")}
             onChange={(event) => changeReviewNote(event.target.value)}
+            onPaste={handleNotePaste}
           />
         </label>
+        <div className="editor-review-shot-bar">
+          <button
+            type="button"
+            disabled={busy || capturingShot || pendingShots.length >= MAX_REVIEW_SCREENSHOTS}
+            onClick={() => void captureCurrentEditorScreen()}
+          >
+            {capturingShot ? ui("화면 캡처 중…") : ui("현재 화면 캡처")}
+            {` (${pendingShots.length}/${MAX_REVIEW_SCREENSHOTS})`}
+          </button>
+          <button
+            type="button"
+            disabled={busy || capturingShot || pendingShots.length >= MAX_REVIEW_SCREENSHOTS}
+            onClick={() => shotFileInputRef.current?.click()}
+          >
+            {ui("이미지 첨부")}
+          </button>
+          <input
+            ref={shotFileInputRef}
+            type="file"
+            accept="image/png,image/webp"
+            multiple
+            hidden
+            onChange={(event) => void handleShotFiles(event.target.files)}
+          />
+        </div>
+        {pendingShots.length > 0 && (
+          <div className="editor-review-pending-shots" aria-label={ui("첨부 대기 스크린샷")}>
+            {pendingShots.map((shot, idx) => (
+              <div key={shot.id} className="editor-review-pending-shot">
+                <img src={shot.previewUrl} alt={ui(`첨부 대기 스크린샷 ${idx + 1}`)} />
+                <button
+                  type="button"
+                  aria-label={ui("스크린샷 제거")}
+                  onClick={() => removePendingShot(shot.id)}
+                >×</button>
+              </div>
+            ))}
+          </div>
+        )}
         <ReviewNoteSuggestions locale={locale} value={reviewNote} disabled={busy} onChange={changeReviewNote} />
-        <ProgressButton type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges) || busy}
+        <ProgressButton type="submit" className="editor-review-primary" disabled={(!canSaveVerdict && !hasUnsavedChanges && pendingShots.length === 0) || busy}
             busy={busy} done={displayStatus.includes(ui("검토 저장 완료")) && !displayError} busyLabel={ui("저장 중…")} doneLabel={ui("검토 저장 완료")}>{ui("저장하고 화면 반영")}</ProgressButton>
       </form>
     )}
@@ -737,13 +968,32 @@ function ReviewHistoryPanel({
         return <article key={record.id} className="editor-review-record">
           <header>
             <strong className="editor-review-verdict-badge" data-verdict={record.verdict ?? undefined}>{record.verdict ? ui(verdictLabels[record.verdict]) : ui("재검토 대기")}</strong>
+            {record.human_score !== null && record.human_score !== undefined && (
+              <strong className="editor-review-verdict-badge" data-verdict="pass">{record.human_score}점</strong>
+            )}
             <span>{record.display_name}{record.original_review_id ? ` · 재검토 #${record.original_review_id}` : ""}</span>
           </header>
           <div className="editor-review-record-meta">
             <small>#{record.id} · <code title={record.version}>{record.version.slice(0, 12)}</code>
-              {record.version === data.published?.version ? ui(" · 현재 테스트 버전") : ui(" · 이전 테스트 버전")}</small>
+              {record.version === data.published?.version ? ui(" · 현재 테스트 버전") : ui(" · 이전 테스트 버전")}
+              {record.viewport_width ? ` · ${record.viewport_width}px` : ""}</small>
             {record.submitted_at && <small><time dateTime={record.submitted_at}>{dateFormat.format(new Date(record.submitted_at))}</time> · {record.tested_build_id}</small>}
           </div>
+          {record.issue_tags && record.issue_tags.length > 0 && (
+            <div className="editor-review-record-meta" aria-label={ui("결함 태그")}>
+              {record.issue_tags.map((tag) => {
+                const tagLabels: Record<string, string> = {
+                  overlap: "요소 겹침",
+                  mobile_clip: "모바일 잘림",
+                  text_math: "지문·수식 오류",
+                  answer_grading: "정답·채점 오류",
+                  input_ux: "입력 UX 불편",
+                  visual_mismatch: "원본 그림 불일치",
+                };
+                return <small key={tag}>#{ui(tagLabels[tag] ?? tag)}</small>;
+              })}
+            </div>
+          )}
           {editingRecordId === record.id ? (
             <div className="editor-review-edit-note">
               <label>{ui("검토의견 보강 · 수정")}<textarea

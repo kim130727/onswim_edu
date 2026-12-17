@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import "./editor-compact.css";
+import "./studio-v2-polish.css";
 import App from "./App";
 import { isLocalAutoLoginPaused, requestLocalAutoLogin, sessionToken } from "./auth/session";
 

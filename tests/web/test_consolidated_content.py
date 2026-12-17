@@ -174,6 +174,6 @@ def test_learning_sync_renders_consolidated_source(content):
     from django.core.management import call_command
     from modu_math_web.learning.models import Problem
     root, _, _ = content
-    call_command("sync_problems", root=root, verbosity=0)
+    call_command("sync_problems", root=root, no_problem_bank=True, verbosity=0)
     assert Problem.objects.count() == 2
     assert Problem.objects.get(problem_id="sample", language="uk").renderer_data["elements"]

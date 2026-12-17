@@ -992,6 +992,20 @@ input {
   cursor: default;
   opacity: 0.6;
 }
+.student-preview-answer-list[data-multi="true"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+}
+.student-preview-answer-list[data-multi="true"] .student-preview-answer-item {
+  min-height: 48px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.student-preview-answer-item[aria-pressed="true"] {
+  background: var(--mm-color-primary-soft);
+  border-color: var(--mm-color-primary);
+  color: var(--mm-color-primary-hover);
+}
 .student-preview-answer-label {
   flex: none;
   font-size: 12px;
@@ -3568,8 +3582,41 @@ input {
 .konva-editor .editor-document-name { flex: 1 1 70px; max-width: 260px; padding-left: 8px; }
 .konva-editor .editor-document-name strong { font-size: 12px; }
 .konva-editor .editor-action-row .toolbar-spacer { display: none; }
-.konva-editor .editor-action-row .answer-review-toggle { margin-left: auto; padding: 2px; }
-.konva-editor .editor-action-row .answer-review-toggle button { height: 26px; padding: 0 10px; font-size: 11px; }
+.konva-editor .editor-action-row .answer-review-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--mm-color-bg-subtle);
+}
+.konva-editor .editor-action-row .answer-review-toggle button {
+  box-sizing: border-box;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  background: transparent;
+  color: var(--mm-color-text-secondary);
+  border: 0;
+  border-radius: 8px;
+}
+.konva-editor .editor-action-row .answer-review-toggle button:hover:not(:disabled) {
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-primary-hover);
+}
+.konva-editor .editor-action-row .answer-review-toggle button[aria-pressed="true"] {
+  background: var(--mm-btn-primary-bg);
+  color: var(--mm-btn-primary-text);
+  box-shadow: none;
+}
 .konva-editor .editor-action-row button.u438-b { min-height: 0; }
 .konva-editor .editor-action-row .answer-review-toggle .u438-b { box-shadow: none; transform: none; }
 .konva-editor .editor-action-row button.icon-button,

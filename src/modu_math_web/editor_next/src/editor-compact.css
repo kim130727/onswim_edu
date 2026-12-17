@@ -163,6 +163,52 @@
   font-size: 12px;
 }
 
+/* Keep the full touch target on hybrid laptops and tablets. */
+@media (min-width: 768px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .konva-editor .editor-toolbox {
+    --editor-header-control-height: 36px;
+  }
+
+  .konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row)
+    :is(button, .editor-teacher-link, select, .editor-header-settings > summary) {
+    min-height: var(--editor-header-control-height);
+    border-radius: 12px;
+  }
+
+  .konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row)
+    :is(button:not(.primary), .editor-teacher-link, select, .editor-header-settings > summary) {
+    border-color: var(--mm-color-border-subtle);
+  }
+
+  .konva-editor .editor-toolbox :is(.studio-workspace-nav, .answer-review-toggle) {
+    padding: 3px;
+    gap: 3px;
+    background: var(--mm-color-bg-subtle);
+    border-radius: 14px;
+  }
+
+  .konva-editor .editor-toolbox .editor-workspace-header :is(.studio-workspace-nav, .answer-review-toggle) > button {
+    height: 30px;
+    min-height: 30px;
+    background: transparent;
+    border-color: transparent;
+    border-radius: 11px;
+  }
+
+  .konva-editor .editor-toolbox .editor-workspace-header .studio-workspace-nav > button[aria-pressed="true"],
+  .konva-editor .editor-toolbox .editor-header-commands .answer-review-toggle > button.active {
+    color: var(--mm-color-primary-hover);
+    background: var(--mm-color-bg-surface);
+    box-shadow: 0 1px 4px rgba(20, 55, 40, .12);
+  }
+
+  .konva-editor .editor-toolbox :is(.editor-workspace-header, .editor-insert-row)
+    button:not(.primary):not(:disabled):hover {
+    background: var(--mm-color-primary-soft);
+    color: var(--mm-color-primary-hover);
+  }
+}
+
 @media (width < 1100px) {
   .editor-header-history .editor-history-label { display: none; }
   .editor-header-context .review-traffic-prefix { display: none; }
@@ -324,6 +370,18 @@
   .konva-editor .editor-workspace-header .answer-review-toggle,
   .konva-editor .editor-insert-row .editor-tool-content {
     flex-basis: 100%;
+  }
+  .konva-editor .editor-workspace-header .answer-review-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    box-sizing: border-box;
+  }
+  .konva-editor .editor-workspace-header .answer-review-toggle button {
+    height: auto;
+    min-height: 48px;
+    padding: 6px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .konva-editor .editor-toolbox > :is(.editor-workspace-header, .editor-insert-row) :is(button, .editor-teacher-link) {
@@ -578,6 +636,7 @@
 }
 
 @media (min-width: 768px) and (any-pointer: coarse) and ((height > 500px) or (width >= 1024px)) {
+  .konva-editor .editor-workspace-header .answer-review-toggle button { height: 48px; }
   .konva-editor .review-canvas-toolbar button,
   .konva-editor .konva-side-panel [role="tab"] { min-height: 40px; }
   .konva-editor .review-canvas-toolbar { height: 48px; }

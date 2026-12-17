@@ -26,6 +26,27 @@ export function StudioStoragePanel() {
       <button type="button" onClick={() => { setError(""); setRetry(value => value + 1); }}>다시 확인</button>
     </>}
     {stats && <>
+      {stats.storage_unavailable && <p role="alert">객체 저장소의 사용량을 확인할 수 없습니다.</p>}
+      {stats.objects && <>
+        <h4>비공개 콘텐츠 저장소</h4>
+        {stats.objects.warning && <p role="alert">용량 경고 기준에 도달했습니다. 업로드 한도는 {number.format(stats.objects.limit)}바이트입니다.</p>}
+        <dl className="studio-storage-values">
+          <div><dt>전체 사용량</dt><dd>{number.format(stats.objects.total)}바이트 · 무료 10GB의 {(stats.objects.total / 1e8).toFixed(2)}%</dd></div>
+          <div><dt>원본 / 배포 (바이트)</dt><dd>{number.format(stats.objects.CONTENT)} / {number.format(stats.objects.PUBLISHED)}</dd></div>
+          <div><dt>리비전 파일 / 이미지</dt><dd>{stats.objects.revisions}개 / {number.format(stats.objects.images)}바이트</dd></div>
+          <div><dt>배포 완료 / 대기</dt><dd>{stats.objects.published}개 / {stats.objects.pending}개</dd></div>
+          <div><dt>전체 1회 다운로드 예상</dt><dd>{number.format(stats.objects.download)}바이트</dd></div>
+          <div><dt>버전 집계</dt><dd>{new Date(stats.objects.sync * 1000).toLocaleString()}</dd></div>
+          <div><dt>무결성 검사</dt><dd>{stats.objects.audit ? <>
+            {new Date(stats.objects.audit.ts * 1000).toLocaleString()} · 누락 {stats.objects.audit.CONTENT_missing + stats.objects.audit.PUBLISHED_missing}개 ·
+            미참조 후보 {stats.objects.audit.CONTENT_unreferenced_candidates + stats.objects.audit.PUBLISHED_unreferenced_candidates}개 ·
+            {stats.objects.audit.CONTENT_corrupt === undefined ? "해시 미검사" :
+              `손상 ${stats.objects.audit.CONTENT_corrupt + (stats.objects.audit.PUBLISHED_corrupt ?? 0)}개`}
+          </> : "검사 기록 없음"}</dd></div>
+          <div><dt>최근 업로드</dt><dd><code style={{overflowWrap:"anywhere"}}>{stats.objects.last || "없음"}</code></dd></div>
+          <div><dt>최근 업로드·검증 실패</dt><dd style={{overflowWrap:"anywhere"}}>{stats.objects.failures.join(", ") || "기록 없음"}</dd></div>
+        </dl>
+      </>}
       {stats.storage_warning && (
         <p role="alert" className="studio-storage-warning">
           ⚠ 경고: 저장 용량이 설정된 경고 기준({number.format(stats.db_warning_threshold_mb ?? 500)}MB)을 초과했습니다.

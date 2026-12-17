@@ -80,9 +80,12 @@ class Command(BaseCommand):
                         or not re.fullmatch(r"[0-9a-f]{64}", item["version"])
                         or type(item["static_id"]) is not int or item["static_id"] < 1):
                     raise ValueError
+                studio_revision_id = item.get("studio_revision_id")
+                if studio_revision_id is not None and (type(studio_revision_id) is not int or studio_revision_id < 1):
+                    raise ValueError
                 keys.add(identity)
                 rows.append((build_id, *identity, item["version"], item["static_id"], item["title"],
-                             item.get("grade"), item.get("category")))
+                             item.get("grade"), item.get("category"), studio_revision_id))
         except (URLError, TimeoutError, TypeError, KeyError, ValueError) as exc:
             raise CommandError("The expected Cloudflare review manifest could not be verified.") from exc
 
@@ -91,14 +94,15 @@ class Command(BaseCommand):
                 db.execute("insert into public.review_builds (id) values (%s) on conflict do nothing returning id", (build_id,))
                 registered = bool(db.fetchone())
                 if not registered:
-                    db.execute("""select build_id, problem_key, language, version, static_id, title, grade, category
+                    db.execute("""select build_id, problem_key, language, version, static_id, title, grade, category,
+                                         studio_revision_id
                                   from public.review_build_items where build_id = %s""", (build_id,))
                     if set(rows) != {tuple(row.values()) for row in db.fetchall()}:
                         raise CommandError("This build ID was registered with different content. Use a new build ID.")
                 else:
                     db.executemany("""insert into public.review_build_items
-                        (build_id, problem_key, language, version, static_id, title, grade, category)
-                        values (%s, %s, %s, %s, %s, %s, %s, %s)""", rows)
+                        (build_id, problem_key, language, version, static_id, title, grade, category, studio_revision_id)
+                        values (%s, %s, %s, %s, %s, %s, %s, %s, %s)""", rows)
         except ReviewStoreUnavailable as exc:
             raise CommandError(str(exc)) from exc
         if record is not None:
