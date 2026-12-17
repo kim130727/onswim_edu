@@ -265,6 +265,131 @@ def _default_region_id(layout: dict) -> str:
     return "region.body"
 
 
+_CLEARABLE_OPTIONAL_FIELDS = {
+    "interaction",
+    "input_style",
+    "flow_block",
+    "opacity",
+    "stroke_dasharray",
+    "max_width",
+    "semantic_role",
+    "semantic_role_source",
+}
+
+_RENDERABLE_SLOT_KINDS = {
+    "text",
+    "text_box",
+    "label",
+    "rect",
+    "line",
+    "circle",
+    "polygon",
+    "path",
+    "image",
+    "icon",
+    "avatar",
+    "blank",
+    "choice",
+    "interactive_widget",
+}
+
+
+def _shift_slot_geometry(slot: dict, dx: float, dy: float) -> list[str]:
+    """Shift a slot's absolute geometry by (dx, dy) in place."""
+    content = slot.get("content")
+    if not isinstance(content, dict):
+        return []
+    changed: list[str] = []
+    for key, delta in (("x", dx), ("y", dy), ("cx", dx), ("cy", dy), ("x1", dx), ("y1", dy), ("x2", dx), ("y2", dy)):
+        val = content.get(key)
+        if delta and isinstance(val, (int, float)) and isfinite(val):
+            content[key] = round(val + delta, 3)
+            changed.append(key)
+    points = content.get("points")
+    if isinstance(points, list) and (dx or dy):
+        shifted = []
+        valid = True
+        for pt in points:
+            if isinstance(pt, (list, tuple)) and len(pt) == 2 and all(isinstance(v, (int, float)) for v in pt):
+                shifted.append([round(pt[0] + dx, 3), round(pt[1] + dy, 3)])
+            else:
+                valid = False
+                break
+        if valid and shifted:
+            content["points"] = shifted
+            changed.append("points")
+    return changed
+
+
+def verify_compiled_artifacts(compiled: dict, *, require_answer_sync: bool = False) -> None:
+    """Fail-fast integrity guard before persisting edited problem bank artifacts."""
+    layout = compiled.get("layout")
+    renderer = compiled.get("renderer")
+    if not isinstance(layout, dict) or not isinstance(renderer, dict):
+        raise ValueError("Compiled artifacts must include layout and renderer objects")
+
+    slots = layout.get("slots")
+    if not isinstance(slots, list):
+        raise ValueError("Compiled layout.slots must be a list")
+
+    elements = renderer.get("elements")
+    if not isinstance(elements, list):
+        raise ValueError("Compiled renderer.elements must be a list")
+
+    rendered_refs: set[str] = set()
+    for el in elements:
+        if not isinstance(el, dict):
+            continue
+        for ref_key in ("source_ref", "slot_id", "id"):
+            ref_val = el.get(ref_key)
+            if isinstance(ref_val, str) and ref_val:
+                rendered_refs.add(ref_val)
+        refs = el.get("refs")
+        if isinstance(refs, dict):
+            slot_ref = refs.get("layout_slot_id")
+            if isinstance(slot_ref, str) and slot_ref:
+                rendered_refs.add(slot_ref)
+
+    for slot in slots:
+        if not isinstance(slot, dict):
+            raise ValueError("Layout slot must be an object")
+        slot_id = slot.get("id")
+        kind = slot.get("kind")
+        content = slot.get("content")
+        if not isinstance(slot_id, str) or not slot_id or not isinstance(kind, str) or not kind:
+            raise ValueError("Layout slot requires non-empty id and kind")
+        if not isinstance(content, dict):
+            raise ValueError(f"Layout slot {slot_id} requires a content object")
+        if isinstance(content.get("content"), dict):
+            raise ValueError(
+                f"Layout slot {slot_id} has invalid nested content.content structure"
+            )
+        if kind not in _RENDERABLE_SLOT_KINDS or content.get("visible") is False:
+            continue
+        if kind in {"text", "text_box", "label"} and not str(content.get("text", "")).strip():
+            continue
+        if slot_id not in rendered_refs:
+            raise ValueError(
+                f"Layout slot {slot_id} ({kind}) did not produce any renderer element; save aborted to prevent data loss"
+            )
+
+    if require_answer_sync:
+        layout_review = layout.get("answer_review")
+        expected_mode = layout_review.get("mode") if isinstance(layout_review, dict) else None
+        for artifact_name in ("semantic", "solvable"):
+            artifact = compiled.get(artifact_name)
+            if not isinstance(artifact, dict) or not isinstance(artifact.get("answer"), dict):
+                raise ValueError(
+                    f"Compiled {artifact_name}.answer must be an object after answer_review update"
+                )
+            presentation = artifact["answer"].get("presentation")
+            review_meta = presentation.get("review") if isinstance(presentation, dict) else None
+            if expected_mode and (not isinstance(review_meta, dict) or review_meta.get("mode") != expected_mode):
+                raise ValueError(
+                    f"Compiled {artifact_name}.answer.presentation.review.mode does not match saved review mode ({expected_mode})"
+                )
+
+
 def apply_editor_patches(repository, editor_id, revision, expected_digest, patches):
     """Apply full web-editor layout patches (add, update, delete, canvas) to SQLite."""
     current = repository.get(editor_id)
@@ -315,12 +440,60 @@ def compile_layout_patches(baseline, patches):
                 applied.append({"target": target, "op": "delete", "fields": []})
             continue
 
+        if op == "layer":
+            if not isinstance(value, dict):
+                raise ValueError(f"Layer patch for {target} requires a value dict")
+            region_id = value.get("region_id")
+            slot_ids = value.get("slot_ids")
+            if not isinstance(region_id, str) or not isinstance(slot_ids, list):
+                raise ValueError("Layer patch requires region_id and slot_ids")
+            order_index = {sid: idx for idx, sid in enumerate(slot_ids) if isinstance(sid, str)}
+            region_slots = [slot for slot in slots if slot.get("region_id") == region_id]
+            region_slots.sort(key=lambda slot: order_index.get(slot.get("id", ""), len(order_index)))
+            reordered = iter(region_slots)
+            slots = [
+                next(reordered) if slot.get("region_id") == region_id else slot
+                for slot in slots
+            ]
+            applied.append({"target": target, "op": "layer", "fields": ["region_id", "slot_ids"]})
+            continue
+
+        if op == "group":
+            if not isinstance(value, dict):
+                raise ValueError(f"Group patch for {target} requires a value dict")
+            groups = list(layout.get("groups") or [])
+            groups = [g for g in groups if isinstance(g, dict) and g.get("id") != target]
+            groups.append({"id": target, **deepcopy(value)})
+            layout["groups"] = groups
+            applied.append({"target": target, "op": "group", "fields": sorted(value.keys())})
+            continue
+
+        if op == "ungroup":
+            groups = list(layout.get("groups") or [])
+            before_len = len(groups)
+            groups = [g for g in groups if not (isinstance(g, dict) and g.get("id") == target)]
+            if len(groups) != before_len:
+                layout["groups"] = groups
+                applied.append({"target": target, "op": "ungroup", "fields": []})
+            continue
+
         if op == "add":
             if not isinstance(value, dict):
                 raise ValueError(f"Add patch for {target} requires a value dict")
             kind = _slot_kind_from_patch(value)
             region_id = value.get("region_id") or fallback_region
-            normalized_value, _ = _normalize_slot_patch(kind, value)
+            raw_fields: dict = {}
+            nested_content = value.get("content")
+            if isinstance(nested_content, dict):
+                for k, v in nested_content.items():
+                    if v is not None:
+                        raw_fields[k] = v
+            for k, v in value.items():
+                if k in {"id", "kind", "type", "region_id", "content"}:
+                    continue
+                if v is not None:
+                    raw_fields[k] = v
+            normalized_value, _ = _normalize_slot_patch(kind, raw_fields)
             if kind == "polygon" and "d" in normalized_value and "points" not in normalized_value:
                 kind = "path"
             content = {
@@ -343,10 +516,37 @@ def compile_layout_patches(baseline, patches):
             if not isinstance(value, dict):
                 raise ValueError(f"Update patch for {target} requires a value dict")
             found = next((slot for slot in slots if slot.get("id") == target), None)
+            has_move_delta = (
+                "move_dx" in value or "move_dy" in value
+            ) and set(value).issubset({"move_dx", "move_dy"})
+            if has_move_delta:
+                dx = float(value.get("move_dx") or 0)
+                dy = float(value.get("move_dy") or 0)
+                if not (isfinite(dx) and isfinite(dy)):
+                    raise ValueError("move_dx and move_dy must be finite numbers")
+                move_targets = (
+                    [found]
+                    if found is not None
+                    else [slot for slot in slots if str(slot.get("id", "")).startswith(f"{target}.")]
+                )
+                if not move_targets:
+                    raise ValueError(f"Layout slot not found: {target}")
+                for target_slot in move_targets:
+                    changed_fields = _shift_slot_geometry(target_slot, dx, dy)
+                    if changed_fields:
+                        applied.append(
+                            {"target": target_slot["id"], "op": "update", "fields": sorted(changed_fields)}
+                        )
+                continue
             if found is None:
                 raise ValueError(f"Layout slot not found: {target}")
             slot_kind = found.get("kind")
-            normalized_value, _ = _normalize_slot_patch(slot_kind, value)
+            raw_update = (
+                {**value["content"], **{k: v for k, v in value.items() if k != "content"}}
+                if isinstance(value.get("content"), dict)
+                else value
+            )
+            normalized_value, _ = _normalize_slot_patch(slot_kind, raw_update)
             content = found.setdefault("content", {})
             if slot_kind == "polygon":
                 if "points" in normalized_value:
@@ -362,6 +562,11 @@ def compile_layout_patches(baseline, patches):
                         changed.append(key)
                     continue
                 if key in {"id", "kind", "type"}:
+                    continue
+                if item is None and key in _CLEARABLE_OPTIONAL_FIELDS:
+                    if key in content:
+                        content.pop(key, None)
+                        changed.append(key)
                     continue
                 if content.get(key) != item:
                     content[key] = item
@@ -382,6 +587,7 @@ def compile_layout_patches(baseline, patches):
         "renderer": renderer,
         "svg": "",
     }
+    verify_compiled_artifacts(compiled)
     return compiled, applied
 
 
@@ -403,54 +609,43 @@ def apply_answer_review(repository, editor_id, review: dict):
 def compile_answer_review(baseline, review):
     if not isinstance(review, dict):
         raise ValueError("Expected review settings object")
-    layout = deepcopy(baseline["layout"])
-    solvable = deepcopy(baseline["solvable"])
-    layout["answer_review"] = deepcopy(review)
+    from modu_math_web.editor.services.answer_review import (
+        apply_answer_review as apply_canonical_answer_review,
+        normalize_review,
+    )
 
-    mode = review.get("mode")
-    if mode in ("choice", "canvas_select"):
-        choices = review.get("choices") or []
-        correct_indices = [
-            idx for idx, item in enumerate(choices) if isinstance(item, dict) and item.get("correct")
-        ]
-        solvable["answer_type"] = "choice"
-        if len(correct_indices) == 1:
-            solvable["answer"] = correct_indices[0]
-        elif correct_indices:
-            solvable["answer"] = correct_indices
-    elif mode in ("short_answer", "canvas_slots", "ox"):
-        answers = review.get("answers") or []
-        values = [
-            str(item.get("value", "")).strip()
-            for item in answers
-            if isinstance(item, dict)
-        ]
-        if len(values) == 1:
-            solvable["answer"] = values[0]
-        elif values:
-            solvable["answer"] = values
-        if review.get("accept_any_order") is True:
-            solvable["accept_any_order"] = True
-        elif "accept_any_order" in solvable:
-            solvable["accept_any_order"] = False
-    elif mode == "grouped_choice":
-        groups = review.get("groups") or []
-        solvable["answer"] = [
-            int(g.get("correct_index", -1))
-            for g in groups
-            if isinstance(g, dict)
-        ]
+    normalized_review = normalize_review(review)
+    layout = deepcopy(baseline["layout"])
+    semantic = deepcopy(baseline["semantic"])
+    solvable = deepcopy(baseline["solvable"])
+
+    if isinstance(semantic, dict) and not isinstance(semantic.get("answer"), dict):
+        semantic["answer"] = {}
+    if isinstance(solvable, dict) and not isinstance(solvable.get("answer"), dict):
+        solvable["answer"] = (
+            deepcopy(semantic["answer"])
+            if isinstance(semantic, dict) and isinstance(semantic.get("answer"), dict)
+            else {}
+        )
+
+    semantic, solvable = apply_canonical_answer_review(
+        semantic, solvable, normalized_review
+    )
+    layout["answer_review"] = deepcopy(normalized_review)
 
     renderer = compile_renderer_json(layout)
     if "tutor_flow" in baseline.get("renderer", {}):
         renderer["tutor_flow"] = baseline["renderer"]["tutor_flow"]
-    return {
+    compiled = {
         **baseline,
+        "semantic": semantic,
         "solvable": solvable,
         "layout": layout,
         "renderer": renderer,
         "svg": "",
     }
+    verify_compiled_artifacts(compiled, require_answer_sync=True)
+    return compiled
 
 
 def apply_tutor_flow(repository, editor_id, tutor_flow: list):
@@ -479,18 +674,25 @@ def compile_tutor_flow(baseline, tutor_flow):
 def build_new_problem_artifacts(problem_id: str, title: str):
     """Build initial artifacts and minimal DSL source for a newly created SQLite problem."""
     clean_title = (title or problem_id).strip() or problem_id
+    default_answer = {
+        "value": "",
+        "answer_key": [],
+        "choices": [],
+        "blanks": [],
+        "unit": "",
+    }
     semantic = {
         "schema": "modu.semantic.v1",
         "problem_id": problem_id,
         "problem_type": "authored",
         "prompt": clean_title,
-        "answer": "",
+        "answer": deepcopy(default_answer),
     }
     solvable = {
         "schema": "modu.solvable.v1.2",
         "problem_id": problem_id,
         "answer_type": "short_answer",
-        "answer": "",
+        "answer": deepcopy(default_answer),
     }
     layout = {
         "schema": "modu.layout.v1",

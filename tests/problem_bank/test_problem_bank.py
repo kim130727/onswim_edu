@@ -371,3 +371,85 @@ def test_snapshot_excludes_private_data_and_preserves_older_release(tmp_path):
         install_snapshot(destination, cache)
     assert (cache / "current.json").read_bytes() == expected_pointer
     assert (installed / "static-data/problems/1.json").exists()
+
+
+def test_compile_layout_patches_unwraps_nested_add_content_and_supports_layer_group(trial):
+    from modu_math_web.problem_bank.editor_core import compile_layout_patches
+
+    repo, path = trial
+    baseline = repo.get(path)["artifacts"]
+    region_id = baseline["layout"]["regions"][0]["id"]
+    patches = [
+        {
+            "op": "add",
+            "target": "konva_digit_5",
+            "value": {
+                "kind": "text",
+                "region_id": region_id,
+                "content": {
+                    "text": "5",
+                    "x": 120,
+                    "y": 180,
+                    "font_size": 32,
+                    "fill": "#0F172A",
+                    "anchor": "middle",
+                    "opacity": None,
+                },
+            },
+        },
+        {
+            "op": "group",
+            "target": "group_box_1",
+            "value": {"slot_ids": ["konva_digit_5"]},
+        },
+        {
+            "op": "layer",
+            "target": region_id,
+            "value": {"region_id": region_id, "slot_ids": ["konva_digit_5"]},
+        },
+    ]
+    compiled, applied = compile_layout_patches(baseline, patches)
+    assert len(applied) == 3
+    added = next(s for s in compiled["layout"]["slots"] if s["id"] == "konva_digit_5")
+    assert added["kind"] == "text"
+    assert "content" not in added["content"]
+    assert added["content"]["text"] == "5"
+    assert added["content"]["x"] == 120
+    assert any(
+        el.get("source_ref") == "konva_digit_5" and el.get("text") == "5"
+        for el in compiled["renderer"]["elements"]
+    )
+    assert any(g.get("id") == "group_box_1" for g in compiled["layout"].get("groups", []))
+
+    compiled2, _ = compile_layout_patches(compiled, [{"op": "ungroup", "target": "group_box_1"}])
+    assert not any(g.get("id") == "group_box_1" for g in compiled2["layout"].get("groups", []))
+
+
+def test_compile_answer_review_preserves_canvas_select_and_recovers_scalar_solvable(trial):
+    from modu_math_web.problem_bank.editor_core import compile_answer_review
+
+    repo, path = trial
+    baseline = repo.get(path)["artifacts"]
+    # Simulate previously corrupted scalar solvable.answer (e.g. int 1)
+    baseline["solvable"]["answer"] = 1
+    review = {
+        "mode": "canvas_select",
+        "show_canvas": True,
+        "status": "verified",
+        "note": "",
+        "answers": [{"value": "50 × 60 = 3000"}],
+        "choices": [
+            {"id": "choice.1", "label": "1", "text": "50 × 60 = 300", "correct": False, "sourceRefs": ["slot.b1"]},
+            {"id": "choice.2", "label": "2", "text": "50 × 60 = 3000", "correct": True, "sourceRefs": ["slot.b2"]},
+        ],
+    }
+    compiled = compile_answer_review(baseline, review)
+    for key in ("semantic", "solvable"):
+        ans = compiled[key]["answer"]
+        assert isinstance(ans, dict)
+        assert ans["presentation"]["mode"] == "canvas_select"
+        assert ans["presentation"]["review"]["mode"] == "canvas_select"
+        assert len(ans["choices"]) == 2
+        assert ans["choices"][1]["source_refs"] == ["slot.b2"]
+        assert ans["value"] == "50 × 60 = 3000"
+
