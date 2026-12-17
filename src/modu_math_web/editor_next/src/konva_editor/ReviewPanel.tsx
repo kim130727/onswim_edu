@@ -252,6 +252,7 @@ export function ProblemReviewModal({
   problemId,
   problemLabel,
   summary,
+  isAdmin = false,
   refreshVersion,
   onChange,
   onClose,
@@ -259,6 +260,7 @@ export function ProblemReviewModal({
   problemId: string;
   problemLabel: string;
   summary?: ReviewSummary | null;
+  isAdmin?: boolean;
   refreshVersion: number;
   onChange: () => void;
   onClose: () => void;
@@ -296,6 +298,7 @@ export function ProblemReviewModal({
             <ReviewHistoryPanel
               key={problemId}
               problemId={problemId}
+              isAdmin={isAdmin}
               refreshVersion={refreshVersion}
               onChange={onChange}
               onUnauthorized={requireSignIn}

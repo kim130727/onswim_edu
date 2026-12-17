@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import React, { Component, Suspense, lazy, type ReactNode } from "react";
 import { asRecord, readNumber } from "../presentation";
 import type { RendererElement } from "../types";
 import { Protractor2DWidget } from "./protractor/Protractor2DWidget";
@@ -24,6 +24,40 @@ function widgetSpecFromElement(element: RendererElement): InteractiveWidgetSpec 
   const spec = raw as InteractiveWidgetSpec;
   if (typeof spec.kind !== "string" || !spec.kind) return null;
   return spec;
+}
+
+class WidgetErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="status"
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "grid",
+            placeItems: "center",
+            padding: 8,
+            fontSize: 12,
+            color: "var(--mm-color-text-secondary, #52627a)",
+            background: "var(--mm-color-surface-subtle, #f8fafc)",
+            border: "1px dashed var(--mm-color-border-subtle, #cbd5e1)",
+            borderRadius: 8,
+          }}
+        >
+          교구를 표시할 수 없습니다.
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export const InteractiveWidgetHost: React.FC<InteractiveWidgetHostProps> = ({
@@ -96,7 +130,9 @@ export const InteractiveWidgetHost: React.FC<InteractiveWidgetHostProps> = ({
         touchAction: "none",
       }}
     >
-      <Suspense fallback={null}>{renderWidget()}</Suspense>
+      <WidgetErrorBoundary>
+        <Suspense fallback={null}>{renderWidget()}</Suspense>
+      </WidgetErrorBoundary>
     </div>
   );
 };

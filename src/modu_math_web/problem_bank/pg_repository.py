@@ -290,6 +290,17 @@ class PostgresRepository:
             "patches": json.loads(row_data["patches"]),
         }
 
+    def create_feature_request(self, editor_id: str | None, category: str, description: str) -> int:
+        with self.connection(write=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """INSERT INTO problem_bank.feature_requests(editor_id, category, description)
+                       VALUES (%s, %s, %s) RETURNING id""",
+                    (editor_id, category, description),
+                )
+                row = cur.fetchone()
+                return int(row["id"])
+
     def get_metadata(self, editor_id: str) -> dict | None:
         with self.connection() as conn:
             with conn.cursor() as cur:

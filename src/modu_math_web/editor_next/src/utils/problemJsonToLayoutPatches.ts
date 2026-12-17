@@ -184,14 +184,17 @@ function updateValue(baseObject: ProblemObject, object: ProblemObject): Record<s
         move_dx: 0,
         move_dy: 0,
       };
-    case "interactive_widget":
-      return {
+    case "interactive_widget": {
+      const fields: Record<string, unknown> = {
         x: round(object.x),
         y: round(object.y),
         width: round(object.props.width),
         height: round(object.props.height),
         widget: object.props.widget,
       };
+      appendAnswerSlotFields(fields, object.props);
+      return fields;
+    }
   }
 }
 
@@ -214,17 +217,9 @@ function addValue(object: ProblemObject): Record<string, unknown> {
         };
       }
       if (object.props.shape === "ellipse") {
-        const radius = Math.min(object.props.width, object.props.height) / 2;
         return {
           kind: "circle",
-          content: {
-            cx: round(object.x + object.props.width / 2),
-            cy: round(object.y + object.props.height / 2),
-            r: round(radius),
-            fill: object.props.fill ?? "none",
-            stroke: object.props.stroke ?? "#111827",
-            stroke_width: round(object.props.strokeWidth ?? 1),
-          },
+          content: basicShapeFields(object),
         };
       }
       return {
@@ -258,17 +253,20 @@ function addValue(object: ProblemObject): Record<string, unknown> {
         kind: "rect",
         content: tableOuterFields(object),
       };
-    case "interactive_widget":
+    case "interactive_widget": {
+      const fields: Record<string, unknown> = {
+        x: round(object.x),
+        y: round(object.y),
+        width: round(object.props.width),
+        height: round(object.props.height),
+        widget: object.props.widget,
+      };
+      appendAnswerSlotFields(fields, object.props);
       return {
         kind: "interactive_widget",
-        content: {
-          x: round(object.x),
-          y: round(object.y),
-          width: round(object.props.width),
-          height: round(object.props.height),
-          widget: object.props.widget,
-        },
+        content: fields,
       };
+    }
     default:
       return {
         kind: "text_box",

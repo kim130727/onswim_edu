@@ -218,11 +218,7 @@ def rpc(repo, action, data):
             raise ValueError(
                 "Expected a supported category and a description up to 4000 characters"
             )
-        with repo.connection(write=True) as db:
-            feature_id = db.execute(
-                "INSERT INTO feature_requests(editor_id,category,description) VALUES (?,?,?)",
-                (editor_id, category, description),
-            ).lastrowid
+        feature_id = repo.create_feature_request(editor_id, category, description)
         return {"id": feature_id}
 
     if action in {

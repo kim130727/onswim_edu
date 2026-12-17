@@ -109,6 +109,8 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
   }, [spec.solids, overlayMode]);
 
   const frustumSize = cameraFraming.frustumSize;
+  const frustumSizeRef = useRef<number>(frustumSize);
+  frustumSizeRef.current = frustumSize;
   const cameraTargetRef = useRef<THREE.Vector3>(cameraFraming.target);
   cameraTargetRef.current = cameraFraming.target;
 
@@ -132,7 +134,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
     scene.add(rootGroup);
     rootGroupRef.current = rootGroup;
 
-    const camera = createOrthoCamera(w, h, frustumSize);
+    const camera = createOrthoCamera(w, h, frustumSizeRef.current);
     applyCameraOrbit(camera, anglesRef.current, cameraTargetRef.current, 24);
 
     let rafId = 0;
@@ -149,7 +151,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
           targetAnglesRef.current = null;
         }
       }
-      updateOrthoCameraAspect(camera, container.clientWidth || w, container.clientHeight || h, frustumSize);
+      updateOrthoCameraAspect(camera, container.clientWidth || w, container.clientHeight || h, frustumSizeRef.current);
       applyCameraOrbit(camera, anglesRef.current, cameraTargetRef.current, 24);
       renderer.render(scene, camera);
     };
@@ -161,7 +163,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
         const nw = Math.max(120, container.clientWidth || 360);
         const nh = Math.max(120, container.clientHeight || 220);
         renderer.setSize(nw, nh, false);
-        updateOrthoCameraAspect(camera, nw, nh, frustumSize);
+        updateOrthoCameraAspect(camera, nw, nh, frustumSizeRef.current);
       });
       ro.observe(container);
     }
@@ -173,7 +175,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
       renderer.dispose();
       rootGroupRef.current = null;
     };
-  }, [frustumSize]);
+  }, []);
 
   // Rebuild solid meshes when solids, overlayMode, or unitCubesOn changes
   useEffect(() => {

@@ -279,7 +279,14 @@ export function extractInputSlots(
 
   const slots: InputSlot[] = [];
   for (const element of rendererVisibleElements(rawElements)) {
-    if (bindings && !Object.prototype.hasOwnProperty.call(bindings, String(element.id ?? ""))) {
+    const interaction = asRecord(element.interaction);
+    const isCarryInput =
+      interaction.role === "carry" || interaction.include_in_submission === false;
+    if (
+      bindings &&
+      !isCarryInput &&
+      !Object.prototype.hasOwnProperty.call(bindings, String(element.id ?? ""))
+    ) {
       continue;
     }
     const type = String(element.type ?? "");

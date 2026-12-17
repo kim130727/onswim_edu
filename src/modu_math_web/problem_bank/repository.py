@@ -150,6 +150,15 @@ class Repository:
                                SELECT original.* FROM seed.{table} AS original JOIN missing USING(editor_id){order}""")
             return count
 
+    def create_feature_request(self, editor_id: str | None, category: str, description: str) -> int:
+        with self.connection(write=True) as db:
+            return int(
+                db.execute(
+                    "INSERT INTO feature_requests(editor_id,category,description) VALUES (?,?,?)",
+                    (editor_id, category, description),
+                ).lastrowid
+            )
+
     def get_metadata(self, editor_id: str) -> dict | None:
         with self.connection() as db:
             row = db.execute(

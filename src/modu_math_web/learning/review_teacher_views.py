@@ -45,7 +45,7 @@ class ReviewTeacherLoginView(APIView):
             if not is_manager(user) or user.is_staff or user.is_superuser:
                 return Response({"detail": "연동된 교사 계정의 권한을 확인해 주세요."}, status=403)
             token, _ = Token.objects.get_or_create(user=user)
-            if token.created + REVIEW_TEACHER_TOKEN_LIFETIME <= timezone.now():
+            if token.created + (REVIEW_TEACHER_TOKEN_LIFETIME / 2) <= timezone.now():
                 token.delete()
                 token = Token.objects.create(user=user)
         response = Response({"token": token.key, "user": {

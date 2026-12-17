@@ -1148,6 +1148,7 @@ function rendererElementToProblemObject(
             height: y2 - y1,
             stroke: stringValue(attrs.stroke, "#111827"),
             strokeWidth: numberValue(attrs["stroke-width"], 1),
+            strokeDasharray: stringValue(attrs["stroke-dasharray"], ""),
             transform: stringValue(attrs.transform, ""),
             ...regionProps,
             ...elementAnswerProps,
@@ -1172,6 +1173,7 @@ function rendererElementToProblemObject(
             fill: stringValue(attrs.fill, "none"),
             stroke: stringValue(attrs.stroke, "#111827"),
             strokeWidth: numberValue(attrs["stroke-width"], 1),
+            strokeDasharray: stringValue(attrs["stroke-dasharray"], ""),
             transform: stringValue(attrs.transform, ""),
             ...regionProps,
             ...elementAnswerProps,
@@ -1635,12 +1637,20 @@ function sourceId(element: RendererElement): string {
 function polygonElementToPathObject(
   id: string,
   rawPoints: unknown,
-  style: { fill: string; stroke: string; strokeWidth: number; strokeDasharray?: string; transform?: string },
+  style: {
+    fill: string;
+    stroke: string;
+    strokeWidth: number;
+    strokeDasharray?: string;
+    transform?: string;
+    [key: string]: unknown;
+  },
 ): ProblemObject[] {
   const points = parsePolygonPoints(rawPoints);
   if (points.length < 2) return [];
   const d = polygonPointsToPathData(points);
   const path = localizePathData(d);
+  const { fill, stroke, strokeWidth, strokeDasharray, transform, ...extraProps } = style;
   return [
     {
       id,
@@ -1651,11 +1661,12 @@ function polygonElementToPathObject(
         d: path.d,
         width: path.width,
         height: path.height,
-        fill: style.fill,
-        stroke: style.stroke,
-        strokeWidth: style.strokeWidth,
-        strokeDasharray: style.strokeDasharray,
-        transform: style.transform ?? "",
+        fill,
+        stroke,
+        strokeWidth,
+        strokeDasharray,
+        transform: transform ?? "",
+        ...extraProps,
       },
     },
   ];

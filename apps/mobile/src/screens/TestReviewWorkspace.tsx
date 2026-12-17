@@ -1204,7 +1204,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
     } finally {
       if (mounted.current) setCapturing(false);
     }
-  }, [assignment.id, capturing, client, conflict, screenshots.length, submitting, userId]);
+  }, [assignment.id, capturing, client, conflict, readOnly, screenshots.length, submitting, userId]);
 
   const handleDeleteScreenshot = useCallback(async (shot: ReviewScreenshotRecord) => {
     if (readOnly || deletingScreenshotId !== null || submitting || conflict) return;
@@ -1224,7 +1224,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
     } finally {
       if (mounted.current) setDeletingScreenshotId(null);
     }
-  }, [client, conflict, deletingScreenshotId, submitting]);
+  }, [client, conflict, deletingScreenshotId, readOnly, submitting]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -1323,7 +1323,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
 
     inFlightSave.current = task;
     return task;
-  }, [assignment.id, buildId, canSubmit, client, isBlueFixCheck, submitting]);
+  }, [assignment.id, buildId, canSubmit, client, isBlueFixCheck, readOnly, submitting]);
 
   const updateDraft = useCallback((nextVerdict: Verdict | null, nextNote: string) => {
     editSeq.current += 1;
