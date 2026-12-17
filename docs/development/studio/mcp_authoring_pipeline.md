@@ -1,0 +1,75 @@
+# MCP 문항 자동 작성 · 검토 · 배포 프로세스 (End-to-End)
+
+원본 문제 이미지를 Backblaze B2와 Studio DB에 등록한 뒤, MCP(`@modu/problem-bank-mcp`)가 표준 작성 API와 렌더링 자가 수정 루프를 거쳐 **웹에디터 → 검토앱(Before/After 렌더링 DB 축적) → 교육앱(B2 Published)**까지 연결하는 표준 프로세스입니다.
+
+---
+
+## 1. 전체 흐름도
+
+```mermaid
+flowchart TD
+    S1["1. 원본 이미지 등록<br/>B2 Content + StudioSourceProblem"] --> S2["2. 작업 선점 및 유사 사례 조회<br/>studio_claim_source_task<br/>studio_export_ai_dataset / studio_list_render_diff_pairs"]
+    S2 --> S3["3. 표준 작성 API로 초안 생성<br/>studio_create_problem_from_source<br/>studio_author_problem (JSON ProblemAuthorSpec)"]
+    S3 --> S4{"4. 자동 채점 & 미리보기 검증<br/>auto_score / deductions / studio_preview_draft"}
+    S4 -->|"결함 발견 (최대 2~3회)"| S3
+    S4 -->|"기준 통과"| S5["5. 리비전 커밋 및 검토 제출<br/>studio_commit_draft -> studio_submit_revision"]
+    S5 --> S6["6. 웹에디터 확인 & 검토앱 검증<br/>Before/After review_render_snapshots 자동 축적"]
+    S6 -->|"수정 필요 (fail/improve)"| S2
+    S6 -->|"최종 승인 (approved)"| S7["7. 릴리스 반영<br/>B2 Published + 교육앱/학생앱 배포"]
+    S7 -->|"승인 골든 셋 + Render Diff DB 환류"| S2
+```
+
+---
+
+## 2. 단계별 표준 프로세스
+
+### Stage 1. 원본 이미지 등록 (B2 + Studio DB)
+- **경로**: 웹 업로드 `POST /api/editor/studio/sources/import/` 또는 CLI `python manage.py import_source_images`
+- **저장 위치**:
+  - 원본 WebP + 썸네일: **Backblaze B2 (`B2_CONTENT_BUCKET`)**
+  - 메타데이터(학년·학기·단원·해시·상태 `unwritten`): **Django/Studio DB (`StudioSourceProblem`)**
+
+### Stage 2. 작업 선점 및 모범/수정 사례 조회 (RAG / Few-shot)
+1. `studio_list_unwritten_problems`: 미작성(`unwritten`) 문항 조회
+2. `studio_claim_source_task`: 동시 편집 방지를 위한 작업 임대(lease) 선점
+3. `studio_get_source_image`: Vision AI 분석용 원본 WebP 이미지 다운로드
+4. **참고 DB 조회**:
+   - `studio_export_ai_dataset(only_linked=true, status="done", include_render_pairs=true)`: 동일 학년·유형의 **승인된 골든 셋** 조회
+   - `studio_list_render_diff_pairs(layout_type="mobile", same_layout_only=true)`: 과거 검토앱에서 축적된 **Before → After 실측 렌더링 수정 사례** 조회
+
+### Stage 3. 표준 작성 API 호출 (`studio_author_problem`)
+1. `studio_create_problem_from_source`: 원본 이미지와 `editor_id`를 원자적으로 연결
+2. `studio_author_problem` (`POST /api/editor/studio/problems/<editor_id>/author/`):
+   - 임의 Python 코드를 실행하지 않고, 선언형 JSON 스펙(`ProblemAuthorSpec`: `title`, `prompt`, `canvas`, `regions`, `slots`, `answer`)만 전달합니다.
+   - 서버가 `modu_math.dsl` 컴파일러로 `layout`, `renderer`, `semantic`, `solvable`, `svg`를 생성하고 `schema/` JSON Schema 계약을 검증한 뒤 **Studio Draft(DB)**에 저장합니다.
+   - 저장 즉시 **웹에디터에서 해당 문항과 B2 원본 이미지를 나란히 열어 확인**할 수 있습니다.
+
+### Stage 4. 렌더링 기반 자가 수정 루프 (Self-Correction)
+- `studio_author_problem` 응답에 포함된 `draft_score` (`auto_score`, `deductions`)와 `studio_preview_draft` 결과를 확인합니다.
+- 겹침·여백 부족·라벨 쏠림·답안 누락 등 감점 항목이 있으면:
+  - 미세 배치 조정: `studio_stage_layout`
+  - 구조/도형/선택지 수정: `studio_author_problem` 재호출
+- **최대 2~3회 반복**하여 기준 점수를 충족한 뒤 다음 단계로 넘어갑니다.
+
+### Stage 5. 리비전 커밋 · 검토 제출 · Before/After 렌더링 DB 축적
+1. `studio_commit_draft`: 검증된 초안을 불변 Studio 리비전으로 커밋 (`actor_type="mcp"` 또는 `"ai"`)
+2. `studio_submit_revision`: 사람 검토 대기열에 제출
+3. **웹에디터 & 검토앱(`apps/mobile`, `VITE_TEST_REVIEW_MODE=true`) 검증**:
+   - 검토자가 실제 기기(PC/태블릿/모바일)에서 문항을 확인합니다.
+   - 검토 제출(`before` / `after`) 및 스크린샷 캡처(`manual`) 시 `@modu/student-renderer`의 `captureProblemRenderSnapshot`이 실측 좌표·겹침·넘침·정제된 도형 SVG를 `public.review_render_snapshots`에 자동 저장합니다.
+   - 수정 전 검토(`original_review_id`)와 수정 후 확인이 완료되면 `public.review_render_diff_pairs` 뷰에 **Before/After 학습 쌍**이 자동으로 생성됩니다.
+
+### Stage 6. 최종 승인 및 B2 Published · 교육앱 반영
+- **승인 가드**: MCP는 최종 승인 권한을 갖지 않으며, 관리자/검토자의 승인(`approved`)을 거쳐야 합니다.
+- 승인된 리비전은 릴리스 빌드(`build_studio_release` → `apply_studio_release` → `publish_content`) 또는 `publish-problem-bank.yml`을 통해 **B2 Published(`B2_PUBLISHED_BUCKET`) + 학생 DB + 교육앱/검토앱**에 반영됩니다.
+- 승인 완료된 문항과 `review_render_diff_pairs`는 즉시 Stage 2의 참고 DB로 환류되어, 제작이 누적될수록 초안 품질이 향상되는 데이터 플라이휠을 형성합니다.
+
+---
+
+## 3. 품질 및 운영 안전 원칙
+
+- **학습 데이터 오염 방지**: Stage 2 참고 검색 시 `approved` 또는 높은 `human_score`를 받은 문항을 우선 사용합니다.
+- **유형별 골든 셋 우선 구축**: 다각형/모양조각, 분수 모델, 수직선, 표, 그래프, 세로셈 등 핵심 시각 유형당 3~5개의 검증된 골든 샘플을 우선 확보합니다.
+- **저장소·보안 가드**:
+  - `review_render_snapshots`는 64KB 상한, Base64 이미지(`data:image/`) 차단, `<script>`/`foreignObject` 제거, 해시 기반 중복 제거를 강제합니다.
+  - `studio_author_problem`은 선언형 JSON 스펙만 허용하며 서버 내 임의 코드 실행을 허용하지 않습니다.

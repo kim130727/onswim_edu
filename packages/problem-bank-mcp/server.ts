@@ -208,6 +208,27 @@ if (studioEndpoint) {
   const issueTag = z.enum(["overlap", "mobile_clip", "text_math", "answer_grading", "input_ux", "visual_mismatch"]);
   tool("studio_read_draft", "Read the signed-in editor's private Studio draft and approved baseline.", editorId,
     ({ editor_id }) => studioCall(editor_id, "draft/"));
+  tool("studio_author_problem", "Compile a declarative JSON ProblemAuthorSpec (canvas, regions, slots for text/polygon/rect/line/circle/choice/blank, and answer) into a validated Studio draft and return deterministic auto_score and deductions for self-correction.", {
+    ...editorId,
+    parent_revision: revision.optional(),
+    expected_version: version.nullable().optional(),
+    spec: z.object({
+      title: z.string().max(255).optional(),
+      prompt: z.string().max(2000).optional(),
+      problem_type: z.string().max(100).optional(),
+      canvas: z.object({
+        width: z.number().min(200).max(2000),
+        height: z.number().min(200).max(2000),
+      }).optional(),
+      regions: z.array(z.record(z.string(), z.unknown())).max(30).optional(),
+      slots: z.array(z.record(z.string(), z.unknown())).min(1).max(200),
+      answer: z.record(z.string(), z.unknown()).optional(),
+    }).passthrough(),
+  }, ({ editor_id, parent_revision, expected_version, spec }) => studioCall(editor_id, "author/", "POST", {
+    ...(parent_revision !== undefined ? { parent_revision } : {}),
+    ...(expected_version !== undefined ? { expected_version } : {}),
+    spec,
+  }));
   tool("studio_stage_layout", "Save component layout changes to a private Studio draft using its expected version.", {
     ...editorId,
     parent_revision: revision,

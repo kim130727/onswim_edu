@@ -30,7 +30,7 @@ from modu_math_web.learning.services.review_store import ReviewStoreUnavailable
 from modu_math_web.learning.services.review_teacher_auth import reviewable_problem_keys
 from modu_math_web.learning.services.studio_taxonomy import with_studio_taxonomy
 from modu_math_web.problem_bank.editor_core import (
-    compile_answer_review, compile_layout_patches, compile_tutor_flow, validate,
+    compile_answer_review, compile_author_spec, compile_layout_patches, compile_tutor_flow, validate,
 )
 from modu_math_web.problem_bank.repository import Conflict, encode
 from modu_math_web.problem_bank.object_storage import StorageError, StorageQuotaExceededError
@@ -75,6 +75,12 @@ class DraftPatch(serializers.Serializer):
     patches = serializers.ListField(child=serializers.DictField(), max_length=200, required=False)
     answer_review = serializers.DictField(required=False)
     tutor_flow = serializers.ListField(child=serializers.DictField(), max_length=200, required=False)
+
+
+class DraftAuthorSpec(serializers.Serializer):
+    parent_revision = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    expected_version = serializers.CharField(max_length=32, required=False, allow_null=True)
+    spec = serializers.DictField()
 
 
 class DraftCommit(serializers.Serializer):
@@ -461,6 +467,55 @@ def studio_draft(request, editor_id):
     _ensure_hosted_baseline(store, editor_id)
     summary = request.query_params.get("summary") in {"1", "true"}
     return Response(_draft_response(store, editor_id, author, summary=summary))
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_author_draft(request, editor_id):
+    """Compile a declarative JSON ProblemAuthorSpec into a validated Studio draft and return auto-score."""
+    store = _store(hosted=True)
+    editor_id, source, _ = _workflow_source(request, editor_id)
+    _can_write_draft(request, source.publication)
+    author = _author(request)
+    values = _values(DraftAuthorSpec, request.data)
+
+    _ensure_hosted_baseline(store, editor_id)
+    draft = _run(store.get_draft, editor_id, author)
+    approved_revision, _ = _run(store.get_approved, editor_id)
+
+    parent = values.get("parent_revision") or (draft["parent_revision"] if draft else approved_revision)
+    if parent is None:
+        raise NotFound("Approved baseline revision is missing for this Studio problem.")
+
+    if "expected_version" in values:
+        expected = values["expected_version"]
+        if (draft["version"] if draft else None) != expected:
+            raise StudioConflict("The draft changed in another session.")
+    else:
+        expected = draft["version"] if draft else None
+
+    if draft and draft["parent_revision"] != parent:
+        raise StudioConflict("The draft is based on a different revision.")
+
+    artifacts = _run(compile_author_spec, source.problem_id, values["spec"])
+    version = _run(
+        store.save_draft,
+        editor_id,
+        author,
+        parent_revision=parent,
+        expected_version=expected,
+        artifacts=artifacts,
+    )
+    draft_score = score_artifacts(artifacts)
+    _audit(request.user, "draft.author", editor_id=editor_id)
+    return Response({
+        "editor_id": editor_id,
+        "version": version,
+        "parent_revision": parent,
+        "slot_count": len(artifacts["layout"].get("slots", [])),
+        "draft_score": draft_score,
+        "artifacts": _bundle(artifacts),
+    })
 
 
 @api_view(["GET", "POST"])

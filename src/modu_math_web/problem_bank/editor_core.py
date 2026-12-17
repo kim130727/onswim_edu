@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from math import isfinite
+from typing import Any
 
 from modu_math.layout.editor_overrides import (
     _normalize_slot_patch,
@@ -798,3 +799,304 @@ def build_new_problem_artifacts(problem_id: str, title: str):
         "renderer": renderer,
         "svg": "",
     }, dsl_source
+
+
+def _num(raw: Any, default: float = 0.0) -> float:
+    try:
+        val = float(raw)
+        return val if val == val else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _opt_num(raw: Any) -> float | None:
+    if raw is None or raw == "":
+        return None
+    try:
+        val = float(raw)
+        return val if val == val else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _opt_int(raw: Any) -> int | None:
+    val = _opt_num(raw)
+    return int(round(val)) if val is not None else None
+
+
+def _opt_str(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text if text else None
+
+
+def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]:
+    """Compile a declarative JSON ProblemAuthorSpec into validated Studio artifacts.
+
+    Safely builds a modu_math.dsl.ProblemTemplate without executing arbitrary Python,
+    compiles layout/renderer/semantic/solvable/svg, and runs contract validation.
+    """
+    from modu_math.dsl import (
+        BlankSlot,
+        Canvas,
+        ChoiceSlot,
+        CircleSlot,
+        LineSlot,
+        PolygonSlot,
+        ProblemTemplate,
+        RectSlot,
+        Region,
+        TextBoxSlot,
+        TextSlot,
+        compile_problem_template_to_layout,
+        compile_problem_template_to_semantic,
+    )
+    from modu_math.layout.sanitizer import sanitize_layout
+
+    if not isinstance(spec, dict):
+        raise ValueError("author spec must be a JSON object")
+
+    clean_title = str(spec.get("title") or problem_id).strip()[:255] or problem_id
+    prompt_text = str(spec.get("prompt") or "").strip()
+    problem_type = str(spec.get("problem_type") or "authored").strip()[:100] or "authored"
+
+    canvas_raw = spec.get("canvas") if isinstance(spec.get("canvas"), dict) else {}
+    canvas_w = max(200, min(2000, int(round(_num(canvas_raw.get("width"), 900)))))
+    canvas_h = max(200, min(2000, int(round(_num(canvas_raw.get("height"), 600)))))
+
+    raw_slots = spec.get("slots")
+    if not isinstance(raw_slots, list) or len(raw_slots) == 0:
+        raise ValueError("slots must be a non-empty list")
+    if len(raw_slots) > 200:
+        raise ValueError("slots cannot exceed 200 items")
+
+    slots = []
+    stem_ids: list[str] = []
+    diagram_ids: list[str] = []
+    answer_ids: list[str] = []
+    seen_ids: set[str] = set()
+
+    for idx, entry in enumerate(raw_slots):
+        if not isinstance(entry, dict):
+            raise ValueError(f"slot[{idx}] must be an object")
+        kind = str(entry.get("kind") or "").strip().lower()
+        slot_id = str(entry.get("id") or f"slot.{kind}_{idx}").strip()[:120]
+        if not slot_id or slot_id in seen_ids:
+            raise ValueError(f"duplicate or invalid slot id: {slot_id!r}")
+        seen_ids.add(slot_id)
+        sem_role = _opt_str(entry.get("semantic_role"))
+
+        if kind == "text_box":
+            slot = TextBoxSlot(
+                id=slot_id,
+                text=str(entry.get("text") or ""),
+                x=_num(entry.get("x"), 40.0),
+                y=_num(entry.get("y"), 24.0),
+                width=_num(entry.get("width"), max(120.0, canvas_w - 80.0)),
+                height=_num(entry.get("height"), 64.0),
+                font_size=_opt_int(entry.get("font_size")),
+                align=entry.get("align") if entry.get("align") in {"left", "center", "right"} else "left",
+                valign=entry.get("valign") if entry.get("valign") in {"top", "middle", "bottom"} else "top",
+                line_height=_opt_num(entry.get("line_height")),
+                fill=_opt_str(entry.get("fill")),
+                semantic_role=sem_role,
+            )
+            if sem_role in {"question", "instruction", "stem"}:
+                stem_ids.append(slot_id)
+                if not prompt_text and sem_role == "question":
+                    prompt_text = slot.text
+            else:
+                diagram_ids.append(slot_id)
+        elif kind == "text":
+            slot = TextSlot(
+                id=slot_id,
+                text=str(entry.get("text") or ""),
+                x=_opt_num(entry.get("x")),
+                y=_opt_num(entry.get("y")),
+                width=_opt_num(entry.get("width")),
+                height=_opt_num(entry.get("height")),
+                font_size=_opt_int(entry.get("font_size")),
+                align=entry.get("align") if entry.get("align") in {"left", "center", "right"} else None,
+                valign=entry.get("valign") if entry.get("valign") in {"top", "middle", "bottom"} else None,
+                anchor=_opt_str(entry.get("anchor")),
+                fill=_opt_str(entry.get("fill")),
+                semantic_role=sem_role,
+            )
+            if sem_role in {"question", "instruction", "stem"}:
+                stem_ids.append(slot_id)
+                if not prompt_text and sem_role == "question":
+                    prompt_text = slot.text
+            else:
+                diagram_ids.append(slot_id)
+        elif kind == "rect":
+            slot = RectSlot(
+                id=slot_id,
+                x=_num(entry.get("x")),
+                y=_num(entry.get("y")),
+                width=max(0.0, _num(entry.get("width"))),
+                height=max(0.0, _num(entry.get("height"))),
+                rx=_opt_num(entry.get("rx")),
+                ry=_opt_num(entry.get("ry")),
+                fill=_opt_str(entry.get("fill")),
+                stroke=_opt_str(entry.get("stroke")),
+                stroke_width=_opt_num(entry.get("stroke_width")),
+                stroke_dasharray=_opt_str(entry.get("stroke_dasharray")),
+                semantic_role=sem_role,
+            )
+            diagram_ids.append(slot_id)
+        elif kind == "polygon":
+            raw_pts = entry.get("points")
+            if not isinstance(raw_pts, list) or len(raw_pts) < 3:
+                raise ValueError(f"polygon slot {slot_id!r} requires at least 3 points")
+            pts = tuple((round(_num(p[0]), 2), round(_num(p[1]), 2)) for p in raw_pts if isinstance(p, (list, tuple)) and len(p) >= 2)
+            if len(pts) < 3:
+                raise ValueError(f"polygon slot {slot_id!r} has invalid points")
+            slot = PolygonSlot(
+                id=slot_id,
+                points=pts,
+                fill=_opt_str(entry.get("fill")),
+                stroke=_opt_str(entry.get("stroke")),
+                stroke_width=_opt_num(entry.get("stroke_width")),
+                stroke_dasharray=_opt_str(entry.get("stroke_dasharray")),
+                semantic_role=sem_role,
+            )
+            diagram_ids.append(slot_id)
+        elif kind == "line":
+            slot = LineSlot(
+                id=slot_id,
+                x1=_num(entry.get("x1")),
+                y1=_num(entry.get("y1")),
+                x2=_num(entry.get("x2")),
+                y2=_num(entry.get("y2")),
+                stroke=_opt_str(entry.get("stroke")),
+                stroke_width=_opt_num(entry.get("stroke_width")),
+                stroke_dasharray=_opt_str(entry.get("stroke_dasharray")),
+                semantic_role=sem_role,
+            )
+            diagram_ids.append(slot_id)
+        elif kind == "circle":
+            slot = CircleSlot(
+                id=slot_id,
+                cx=_num(entry.get("cx")),
+                cy=_num(entry.get("cy")),
+                r=max(0.0, _num(entry.get("r"))),
+                fill=_opt_str(entry.get("fill")),
+                stroke=_opt_str(entry.get("stroke")),
+                stroke_width=_opt_num(entry.get("stroke_width")),
+                stroke_dasharray=_opt_str(entry.get("stroke_dasharray")),
+                semantic_role=sem_role,
+            )
+            diagram_ids.append(slot_id)
+        elif kind == "choice":
+            choices = tuple(str(c) for c in (entry.get("choices") or []) if str(c).strip())
+            if len(choices) < 2:
+                raise ValueError(f"choice slot {slot_id!r} requires at least 2 choices")
+            ans_keys = tuple(str(a) for a in (entry.get("answer_key") or []) if str(a).strip())
+            slot = ChoiceSlot(
+                id=slot_id,
+                choices=choices,
+                answer_key=ans_keys,
+                multiple_select=bool(entry.get("multiple_select", False)),
+            )
+            answer_ids.append(slot_id)
+        elif kind == "blank":
+            slot = BlankSlot(
+                id=slot_id,
+                answer_key=_opt_str(entry.get("answer_key")),
+                placeholder=str(entry.get("placeholder") or ""),
+                x=_opt_num(entry.get("x")),
+                y=_opt_num(entry.get("y")),
+                width=_opt_num(entry.get("width")),
+                height=_opt_num(entry.get("height")),
+                fill=_opt_str(entry.get("fill")),
+                stroke=_opt_str(entry.get("stroke")),
+                stroke_width=_opt_num(entry.get("stroke_width")),
+            )
+            if slot.x is not None and slot.y is not None:
+                diagram_ids.append(slot_id)
+            else:
+                answer_ids.append(slot_id)
+        else:
+            raise ValueError(f"unsupported slot kind: {kind!r}")
+        slots.append(slot)
+
+    raw_regions = spec.get("regions")
+    regions = []
+    if isinstance(raw_regions, list) and raw_regions:
+        for r_idx, reg in enumerate(raw_regions):
+            if not isinstance(reg, dict):
+                raise ValueError(f"region[{r_idx}] must be an object")
+            regions.append(
+                Region(
+                    id=str(reg.get("id") or f"region.{r_idx}"),
+                    role=str(reg.get("role") or "diagram"),
+                    flow=str(reg.get("flow") or "absolute"),
+                    slot_ids=tuple(str(sid) for sid in (reg.get("slot_ids") or [])),
+                )
+            )
+    else:
+        if stem_ids:
+            regions.append(Region(id="region.stem", role="stem", flow="vertical", slot_ids=tuple(stem_ids)))
+        if diagram_ids:
+            regions.append(Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(diagram_ids)))
+        if answer_ids:
+            regions.append(Region(id="region.answer", role="answer", flow="vertical", slot_ids=tuple(answer_ids)))
+
+    template = ProblemTemplate(
+        id=problem_id,
+        title=clean_title,
+        canvas=Canvas(width=canvas_w, height=canvas_h, coordinate_mode="logical"),
+        regions=tuple(regions),
+        slots=tuple(slots),
+    )
+
+    layout = sanitize_layout(compile_problem_template_to_layout(template))
+    renderer = compile_renderer_json(layout)
+    svg = render_svg(renderer)
+    semantic = compile_problem_template_to_semantic(template)
+    semantic["problem_type"] = problem_type
+    if prompt_text:
+        semantic["prompt"] = prompt_text
+
+    raw_answer = spec.get("answer") if isinstance(spec.get("answer"), dict) else {}
+    answer_obj = {
+        "value": raw_answer.get("value", ""),
+        "unit": str(raw_answer.get("unit") or ""),
+        "choices": raw_answer.get("choices") if isinstance(raw_answer.get("choices"), list) else [],
+        "blanks": raw_answer.get("blanks") if isinstance(raw_answer.get("blanks"), list) else [],
+        "answer_key": raw_answer.get("answer_key") if isinstance(raw_answer.get("answer_key"), list) else [],
+    }
+    if isinstance(raw_answer.get("explanation"), str) and raw_answer["explanation"].strip():
+        answer_obj["explanation"] = raw_answer["explanation"].strip()
+
+    semantic["answer"] = deepcopy(answer_obj)
+    solvable = {
+        "schema": "modu.solvable.v1.2",
+        "problem_id": problem_id,
+        "problem_type": problem_type,
+        "inputs": {
+            "target_label": clean_title,
+            "unit": answer_obj["unit"],
+        },
+        "given": [],
+        "target": {
+            "ref": answer_ids[0] if answer_ids else "answer",
+            "type": "multiple_choice" if answer_obj["choices"] else "short_answer",
+        },
+        "method": "authored",
+        "plan": [],
+        "steps": [],
+        "checks": [],
+        "answer": deepcopy(answer_obj),
+    }
+
+    artifacts = {
+        "semantic": semantic,
+        "solvable": solvable,
+        "layout": layout,
+        "renderer": renderer,
+        "svg": svg,
+    }
+    validate(artifacts)
+    return artifacts

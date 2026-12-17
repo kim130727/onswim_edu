@@ -35,6 +35,7 @@ urlpatterns = [
     path("studio/sources/<int:source_id>/link/", studio_source_views.studio_source_link),
     path("studio/improvement-examples/", studio_views.studio_improvement_examples),
     path("studio/problems/<path:editor_id>/draft/", studio_views.studio_draft),
+    path("studio/problems/<path:editor_id>/author/", studio_views.studio_author_draft),
     path("studio/problems/<path:editor_id>/draft-score/", studio_views.studio_draft_score),
     path("studio/problems/<path:editor_id>/edit-lease/", studio_views.studio_edit_lease),
     path("studio/problems/<path:editor_id>/retention-preview/", studio_views.studio_retention_preview),
