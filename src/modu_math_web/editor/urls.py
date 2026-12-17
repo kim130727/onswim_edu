@@ -25,6 +25,7 @@ urlpatterns = [
     path("studio/sources/", studio_source_views.studio_sources_list),
     path("studio/sources/stats/", studio_source_views.studio_sources_stats),
     path("studio/sources/ai-dataset/", studio_source_views.studio_sources_ai_dataset),
+    path("studio/render-diff-pairs/", studio_source_views.studio_render_diff_pairs),
     path("studio/sources/import/", studio_source_views.studio_sources_import),
     path("studio/sources/blobs/<str:kind>/<str:digest>.webp", studio_source_views.studio_source_blob),
     path("studio/sources/<int:source_id>/", studio_source_views.studio_source_detail),

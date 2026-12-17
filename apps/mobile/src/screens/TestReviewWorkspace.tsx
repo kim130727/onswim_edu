@@ -16,6 +16,7 @@ import {
   uploadReviewScreenshot,
   type ReviewScreenshotRecord,
 } from "../services/reviewScreenshot";
+import { captureAndSaveRenderSnapshot } from "../services/reviewRenderSnapshot";
 import { PracticeLearningScreen } from "./PracticeLearningScreen";
 import "./testReview.css";
 
@@ -1190,6 +1191,11 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
     try {
       const captured = await captureProblemViewScreenshot(target);
       const saved = await uploadReviewScreenshot(client, userId, assignment.id, captured);
+      void captureAndSaveRenderSnapshot(client, assignment.id, target, "manual", {
+        problem_key: assignment.problem_key,
+        language: assignment.language,
+        version: assignment.version,
+      });
       if (saved.previewUrl?.startsWith("blob:")) {
         objectUrlsRef.current.push(saved.previewUrl);
       }
@@ -1204,7 +1210,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
     } finally {
       if (mounted.current) setCapturing(false);
     }
-  }, [assignment.id, capturing, client, conflict, readOnly, screenshots.length, submitting, userId]);
+  }, [assignment.id, assignment.language, assignment.problem_key, assignment.version, capturing, client, conflict, readOnly, screenshots.length, submitting, userId]);
 
   const handleDeleteScreenshot = useCallback(async (shot: ReviewScreenshotRecord) => {
     if (readOnly || deletingScreenshotId !== null || submitting || conflict) return;
@@ -1303,6 +1309,22 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
           return false;
         }
         version.current = data;
+        if (submit) {
+          const stageTarget = problemStageRef.current?.querySelector<HTMLElement>(".modu-student-problem-view");
+          if (stageTarget) {
+            void captureAndSaveRenderSnapshot(
+              client,
+              assignment.id,
+              stageTarget,
+              isBlueFixCheck ? "after" : "before",
+              {
+                problem_key: assignment.problem_key,
+                language: assignment.language,
+                version: assignment.version,
+              },
+            );
+          }
+        }
         if (editSeq.current === startSeq) {
           setDirty(false);
           clearLocalDraft(assignment.id);
@@ -1323,7 +1345,7 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
 
     inFlightSave.current = task;
     return task;
-  }, [assignment.id, buildId, canSubmit, client, isBlueFixCheck, readOnly, submitting]);
+  }, [assignment.id, assignment.language, assignment.problem_key, assignment.version, buildId, canSubmit, client, isBlueFixCheck, readOnly, submitting]);
 
   const updateDraft = useCallback((nextVerdict: Verdict | null, nextNote: string) => {
     editSeq.current += 1;

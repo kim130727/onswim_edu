@@ -22,4 +22,5 @@ export { RocketBackToTop } from "./RocketBackToTop";
 export { AuthField } from "./AuthField";
 export { ReviewNoteSuggestions } from "./ReviewNoteSuggestions";
 export * from "./problemScreenshot";
+export * from "./renderSnapshot";
 export * from "./reviewStatus";

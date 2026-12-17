@@ -20,6 +20,11 @@ from rest_framework.response import Response
 from modu_math_web.learning.models import StudioSourceProblem
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin
 from modu_math_web.learning.services.problem_access import is_admin
+from modu_math_web.learning.services.review_store import (
+    ReviewStoreUnavailable,
+    review_read_mode,
+    review_store,
+)
 from modu_math_web.problem_bank.object_storage import StorageError, StorageQuotaExceededError
 from modu_math_web.problem_bank.source_images import (
     convert_source_image,
@@ -508,6 +513,162 @@ def studio_source_create(request, source_id: int):
     )
 
 
+def _serialize_render_diff_pair(row: dict) -> dict:
+    resolved_at = row.get("resolved_at")
+    return {
+        "after_review_id": row.get("after_review_id"),
+        "before_review_id": row.get("before_review_id"),
+        "problem_key": row.get("problem_key"),
+        "language": row.get("language"),
+        "before_version": row.get("before_version"),
+        "after_version": row.get("after_version"),
+        "before_studio_revision_id": row.get("before_studio_revision_id"),
+        "after_studio_revision_id": row.get("after_studio_revision_id"),
+        "before_verdict": row.get("before_verdict"),
+        "after_verdict": row.get("after_verdict"),
+        "before_human_score": row.get("before_human_score"),
+        "after_human_score": row.get("after_human_score"),
+        "before_issue_tags": list(row.get("before_issue_tags") or []),
+        "after_issue_tags": list(row.get("after_issue_tags") or []),
+        "before_note": row.get("before_note") or "",
+        "after_note": row.get("after_note") or "",
+        "before_layout_type": row.get("before_layout_type"),
+        "after_layout_type": row.get("after_layout_type"),
+        "before_container_width": row.get("before_container_width"),
+        "after_container_width": row.get("after_container_width"),
+        "before_render_snapshot": row.get("before_render_snapshot"),
+        "after_render_snapshot": row.get("after_render_snapshot"),
+        "before_render_metrics": row.get("before_render_metrics") or {},
+        "after_render_metrics": row.get("after_render_metrics") or {},
+        "resolved_at": resolved_at.isoformat() if hasattr(resolved_at, "isoformat") else resolved_at,
+    }
+
+
+def _fetch_render_diff_pairs(
+    *,
+    problem_key: str = "",
+    problem_keys: list[str] | None = None,
+    language: str = "",
+    layout_type: str = "",
+    issue_tag: str = "",
+    same_layout_only: bool = False,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[dict], bool]:
+    try:
+        with review_read_mode(True):
+            with review_store() as db:
+                db.execute(
+                    """select 1 from information_schema.views
+                       where table_schema = 'public' and table_name = 'review_render_diff_pairs'"""
+                )
+                if not db.fetchone():
+                    return [], False
+
+                clauses = [
+                    "(before_render_snapshot is not null or after_render_snapshot is not null)"
+                ]
+                params: list[object] = []
+
+                if problem_key:
+                    clauses.append("problem_key = %s")
+                    params.append(problem_key)
+                if problem_keys:
+                    clauses.append("problem_key = any(%s)")
+                    params.append(problem_keys)
+                if language:
+                    clauses.append("language = %s")
+                    params.append(language)
+                if layout_type in {"desktop", "tablet", "mobile"}:
+                    clauses.append("(before_layout_type = %s or after_layout_type = %s)")
+                    params.extend([layout_type, layout_type])
+                if issue_tag:
+                    clauses.append("(%s = any(before_issue_tags) or %s = any(after_issue_tags))")
+                    params.extend([issue_tag, issue_tag])
+                if same_layout_only:
+                    clauses.append(
+                        "before_layout_type is not null and before_layout_type = after_layout_type"
+                    )
+
+                where_sql = " and ".join(clauses)
+                params.extend([limit, offset])
+                db.execute(
+                    f"""select after_review_id, before_review_id, problem_key, language,
+                               before_version, after_version,
+                               before_studio_revision_id, after_studio_revision_id,
+                               before_verdict, after_verdict,
+                               before_human_score, after_human_score,
+                               before_issue_tags, after_issue_tags,
+                               before_note, after_note,
+                               before_layout_type, after_layout_type,
+                               before_container_width, after_container_width,
+                               before_render_snapshot, after_render_snapshot,
+                               before_render_metrics, after_render_metrics,
+                               resolved_at
+                        from public.review_render_diff_pairs
+                        where {where_sql}
+                        order by resolved_at desc, after_review_id desc
+                        limit %s offset %s""",
+                    params,
+                )
+                rows = [_serialize_render_diff_pair(dict(row)) for row in db.fetchall()]
+                return rows, True
+    except ReviewStoreUnavailable:
+        return [], False
+
+
+@api_view(["GET"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_render_diff_pairs(request):
+    """Query Before/After measured render snapshot pairs enriched with linked source problem metadata."""
+    problem_key = (request.GET.get("problem_key") or "").strip()
+    language = (request.GET.get("language") or "").strip()
+    layout_type = (request.GET.get("layout_type") or "").strip()
+    issue_tag = (request.GET.get("issue_tag") or "").strip()
+    same_layout_only = (request.GET.get("same_layout_only") or "").strip().lower() in {"1", "true", "yes"}
+    limit = _bounded_int(request.GET.get("limit"), 20, 1, 200)
+    offset = _bounded_int(request.GET.get("offset"), 0, 0, 100_000)
+
+    pairs, available = _fetch_render_diff_pairs(
+        problem_key=problem_key,
+        language=language,
+        layout_type=layout_type,
+        issue_tag=issue_tag,
+        same_layout_only=same_layout_only,
+        limit=limit,
+        offset=offset,
+    )
+
+    keys = sorted({str(item["problem_key"]) for item in pairs if item.get("problem_key")})
+    source_by_key: dict[tuple[str, str], StudioSourceProblem] = {}
+    if keys:
+        for src in StudioSourceProblem.objects.filter(editor_id__in=keys):
+            if src.editor_id:
+                source_by_key[(src.editor_id, src.language)] = src
+
+    enriched = []
+    for item in pairs:
+        src = source_by_key.get((str(item.get("problem_key") or ""), str(item.get("language") or "")))
+        enriched.append(
+            {
+                **item,
+                "source_id": src.pk if src else None,
+                "editor_id": src.editor_id if src else item.get("problem_key"),
+                "image_hash": src.image_hash if src else "",
+                "image_url": _blob_url("source", src.image_hash) if src else "",
+            }
+        )
+
+    return Response(
+        {
+            "available": available,
+            "limit": limit,
+            "offset": offset,
+            "items": enriched,
+        }
+    )
+
+
 @api_view(["GET"])
 @permission_classes([IsTeacherOrAdmin])
 def studio_sources_ai_dataset(request):
@@ -522,11 +683,21 @@ def studio_sources_ai_dataset(request):
     grade = (request.GET.get("grade") or "").strip()
     if grade:
         qs = qs.filter(grade=grade)
+    include_render_pairs = (request.GET.get("include_render_pairs") or "").strip().lower() in {"1", "true", "yes"}
 
     limit = _bounded_int(request.GET.get("limit"), 50, 1, 500)
     offset = _bounded_int(request.GET.get("offset"), 0, 0, 100_000)
     total = qs.count()
     rows = list(qs.order_by("-updated_at", "-id")[offset : offset + limit])
+
+    render_pairs_by_key: dict[tuple[str, str], list[dict]] = {}
+    if include_render_pairs:
+        editor_ids = sorted({item.editor_id for item in rows if item.editor_id})
+        if editor_ids:
+            pairs, _ = _fetch_render_diff_pairs(problem_keys=editor_ids, limit=min(500, len(editor_ids) * 5))
+            for pair in pairs:
+                key = (str(pair.get("problem_key") or ""), str(pair.get("language") or ""))
+                render_pairs_by_key.setdefault(key, []).append(pair)
 
     return Response(
         {
@@ -553,6 +724,15 @@ def studio_sources_ai_dataset(request):
                     "license_status": item.license_status,
                     "source_reference": item.source_reference,
                     "updated_at": item.updated_at.isoformat(),
+                    **(
+                        {
+                            "render_diff_pairs": render_pairs_by_key.get(
+                                (item.editor_id or "", item.language), []
+                            )
+                        }
+                        if include_render_pairs
+                        else {}
+                    ),
                 }
                 for item in rows
             ],

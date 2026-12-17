@@ -241,3 +241,61 @@ def test_studio_source_api_import_cache_claim_and_link(tmp_path, monkeypatch, se
     assert dataset.status_code == 200
     assert dataset.data["total"] == 2
     assert all(item["editor_id"] for item in dataset.data["items"])
+
+    # Render diff pairs endpoint gracefully falls back when review store is unavailable
+    empty_pairs = a_api.get("/api/editor/studio/render-diff-pairs/")
+    assert empty_pairs.status_code == 200
+    assert empty_pairs.data["available"] is False
+    assert empty_pairs.data["items"] == []
+
+    # When render diff pairs exist, endpoint enriches them with linked source problem metadata
+    linked_editor_id = dataset.data["items"][0]["editor_id"]
+    linked_language = dataset.data["items"][0]["language"]
+    sample_pair = {
+        "after_review_id": 22,
+        "before_review_id": 11,
+        "problem_key": linked_editor_id,
+        "language": linked_language,
+        "before_version": "v1",
+        "after_version": "v2",
+        "before_studio_revision_id": 101,
+        "after_studio_revision_id": 102,
+        "before_verdict": "improve",
+        "after_verdict": "pass",
+        "before_human_score": 65,
+        "after_human_score": 98,
+        "before_issue_tags": ["layout_overlap"],
+        "after_issue_tags": [],
+        "before_note": "라벨 겹침",
+        "after_note": "해결됨",
+        "before_layout_type": "mobile",
+        "after_layout_type": "mobile",
+        "before_container_width": 390,
+        "after_container_width": 390,
+        "before_render_snapshot": {"schema_version": "render_snapshot.v1", "nodes": []},
+        "after_render_snapshot": {"schema_version": "render_snapshot.v1", "nodes": []},
+        "before_render_metrics": {"overlap_count": 2},
+        "after_render_metrics": {"overlap_count": 0},
+        "resolved_at": "2026-12-17T12:00:00+00:00",
+    }
+    monkeypatch.setattr(
+        "modu_math_web.editor.studio_source_views._fetch_render_diff_pairs",
+        lambda **kwargs: ([sample_pair], True),
+    )
+
+    pairs_res = a_api.get("/api/editor/studio/render-diff-pairs/?layout_type=mobile&same_layout_only=true")
+    assert pairs_res.status_code == 200
+    assert pairs_res.data["available"] is True
+    assert len(pairs_res.data["items"]) == 1
+    assert pairs_res.data["items"][0]["source_id"] == dataset.data["items"][0]["source_id"]
+    assert pairs_res.data["items"][0]["image_url"].endswith(".webp")
+    assert pairs_res.data["items"][0]["before_render_metrics"]["overlap_count"] == 2
+    assert pairs_res.data["items"][0]["after_render_metrics"]["overlap_count"] == 0
+
+    dataset_with_pairs = a_api.get(
+        "/api/editor/studio/sources/ai-dataset/?only_linked=true&include_render_pairs=true"
+    )
+    assert dataset_with_pairs.status_code == 200
+    matched = [i for i in dataset_with_pairs.data["items"] if i["editor_id"] == linked_editor_id][0]
+    assert len(matched["render_diff_pairs"]) == 1
+    assert matched["render_diff_pairs"][0]["after_review_id"] == 22

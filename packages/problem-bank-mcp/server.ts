@@ -337,14 +337,34 @@ if (studioEndpoint) {
     status: sourceStatus.optional(),
     only_linked: z.boolean().optional(),
     grade: z.string().max(64).optional(),
+    include_render_pairs: z.boolean().optional(),
     limit: z.number().int().min(1).max(500).optional(),
     offset: z.number().int().nonnegative().optional(),
-  }, ({ status, only_linked, grade, limit = 50, offset = 0 }) => {
+  }, ({ status, only_linked, grade, include_render_pairs, limit = 50, offset = 0 }) => {
     const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (status) params.set("status", status);
     if (only_linked !== undefined) params.set("only_linked", only_linked ? "true" : "false");
     if (grade) params.set("grade", grade);
+    if (include_render_pairs !== undefined) params.set("include_render_pairs", include_render_pairs ? "true" : "false");
     return studioRootCall(`sources/ai-dataset/?${params.toString()}`);
+  });
+
+  tool("studio_list_render_diff_pairs", "Query Before/After measured browser render snapshots paired with review issue tags, Studio revisions, and linked source problem images for MCP authoring and layout-fix learning.", {
+    problem_key: z.string().max(255).optional(),
+    language: z.enum(["ko", "uk", "en"]).optional(),
+    layout_type: z.enum(["desktop", "tablet", "mobile"]).optional(),
+    issue_tag: issueTag.optional(),
+    same_layout_only: z.boolean().optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+    offset: z.number().int().nonnegative().optional(),
+  }, ({ problem_key, language, layout_type, issue_tag, same_layout_only, limit = 20, offset = 0 }) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (problem_key) params.set("problem_key", problem_key);
+    if (language) params.set("language", language);
+    if (layout_type) params.set("layout_type", layout_type);
+    if (issue_tag) params.set("issue_tag", issue_tag);
+    if (same_layout_only !== undefined) params.set("same_layout_only", same_layout_only ? "true" : "false");
+    return studioRootCall(`render-diff-pairs/?${params.toString()}`);
   });
 }
 

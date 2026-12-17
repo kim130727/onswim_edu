@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modu.edu/schema/renderer/render_snapshot.v1.json",
+  "title": "RenderSnapshotV1",
+  "description": "Measured browser layout geometry, sanitized figure SVGs, and deterministic visual metrics captured from @modu/student-renderer for Before/After review comparison and MCP authoring training.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "captured_at",
+    "viewport",
+    "root_bounds",
+    "nodes",
+    "figure_svgs",
+    "metrics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "render_snapshot.v1"
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "problem_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "problem_key": { "type": "string" },
+        "language": { "type": "string" },
+        "version": { "type": ["string", "integer", "null"] },
+        "studio_revision_id": { "type": ["integer", "null"] }
+      }
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layout_type",
+        "container_width",
+        "viewport_width",
+        "viewport_height",
+        "device_pixel_ratio"
+      ],
+      "properties": {
+        "layout_type": {
+          "type": "string",
+          "enum": ["desktop", "tablet", "mobile"]
+        },
+        "container_width": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "viewport_width": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "viewport_height": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "device_pixel_ratio": { "type": "number", "minimum": 0.5, "maximum": 6 }
+      }
+    },
+    "root_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "bbox", "clipped", "overflow_x", "overflow_y"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "prompt_area",
+              "canvas_area",
+              "answer_area",
+              "text_box",
+              "flow_block",
+              "canvas_choice",
+              "figure_svg",
+              "input_control",
+              "choice_control"
+            ]
+          },
+          "bbox": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "w": { "type": "number", "minimum": 0 },
+              "h": { "type": "number", "minimum": 0 }
+            }
+          },
+          "font_size": { "type": ["number", "null"] },
+          "clipped": { "type": "boolean" },
+          "overflow_x": { "type": "boolean" },
+          "overflow_y": { "type": "boolean" },
+          "text_preview": { "type": "string", "maxLength": 120 }
+        }
+      }
+    },
+    "figure_svgs": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "view_box", "bbox", "svg"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "view_box": { "type": ["string", "null"] },
+          "bbox": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "w": { "type": "number", "minimum": 0 },
+              "h": { "type": "number", "minimum": 0 }
+            }
+          },
+          "svg": { "type": "string", "maxLength": 16000 }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_count",
+        "figure_svg_count",
+        "overlap_count",
+        "overflow_count",
+        "clipped_count",
+        "overlap_pairs"
+      ],
+      "properties": {
+        "node_count": { "type": "integer", "minimum": 0 },
+        "figure_svg_count": { "type": "integer", "minimum": 0 },
+        "overlap_count": { "type": "integer", "minimum": 0 },
+        "overflow_count": { "type": "integer", "minimum": 0 },
+        "clipped_count": { "type": "integer", "minimum": 0 },
+        "overlap_pairs": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["a", "b", "area_px"],
+            "properties": {
+              "a": { "type": "string" },
+              "b": { "type": "string" },
+              "area_px": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
