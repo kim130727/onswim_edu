@@ -71,3 +71,9 @@ student.sqlite
 student.sqlite-*
 /staticfiles/
 /.wrangler/
+
+# Temporary / scratch / local log files
+/.tmp/
+/scratch/
+/txt/
+apps/mobile/flutter_web_server.*.log
