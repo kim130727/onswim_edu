@@ -1,0 +1,586 @@
+{
+  "problem_id": "S3_초등_4_007866",
+  "problem_type": "diagram_problem",
+  "metadata": {
+    "title": "모양 조각으로 다각형 만들기 (O/X)",
+    "tags": [],
+    "question": "모양 조각을 여러 번 사용하여 다음 모양을 만들 수 있으면 ○, 그렇지 않으면 ×를 선택하세요.",
+    "required_layout_ids": [
+      "slot.pieces_box",
+      "slot.piece_ga",
+      "slot.piece_na",
+      "slot.piece_da",
+      "slot.piece_ra",
+      "slot.piece_ma",
+      "slot.piece_ba",
+      "slot.target_area",
+      "slot.target_silhouette"
+    ],
+    "extraction_confidence": 1.0,
+    "presentation_sources": {
+      "question": [
+        "slot.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "모양 조각을 여러 번 사용하여 다음 모양을 만들 수 있으면 ○, 그렇지 않으면 ×를 선택하세요."
+  },
+  "domain": {
+    "objects": [
+      {
+        "id": "slot.choices",
+        "type": "choice_set",
+        "properties": {
+          "prompt": "",
+          "choice_count": 2,
+          "multiple_select": false
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.choices"
+          },
+          {
+            "kind": "region",
+            "id": "region.answer"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.label_ba",
+        "type": "symbol_label",
+        "properties": {
+          "text": "바"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_ba"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.label_da",
+        "type": "symbol_label",
+        "properties": {
+          "text": "다"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_da"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.label_ga",
+        "type": "symbol_label",
+        "properties": {
+          "text": "가"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_ga"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.label_ma",
+        "type": "symbol_label",
+        "properties": {
+          "text": "마"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_ma"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.label_na",
+        "type": "symbol_label",
+        "properties": {
+          "text": "나"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_na"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.label_ra",
+        "type": "symbol_label",
+        "properties": {
+          "text": "라"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_ra"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.piece_ba",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              723.5,
+              176.0
+            ],
+            [
+              766.0,
+              164.61
+            ],
+            [
+              808.5,
+              176.0
+            ],
+            [
+              766.0,
+              187.39
+            ]
+          ],
+          "stroke": "#64748B",
+          "stroke_width": 1.6,
+          "fill": "#CBD5E1",
+          "semantic_role": "pattern_block_rhombus"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.piece_ba"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.piece_da",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              355.0,
+              195.05
+            ],
+            [
+              377.0,
+              156.95
+            ],
+            [
+              421.0,
+              156.95
+            ],
+            [
+              399.0,
+              195.05
+            ]
+          ],
+          "stroke": "#0369A1",
+          "stroke_width": 1.6,
+          "fill": "#38BDF8",
+          "semantic_role": "pattern_block_parallelogram"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.piece_da"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.piece_ga",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              74.0,
+              176.0
+            ],
+            [
+              96.0,
+              137.89
+            ],
+            [
+              140.0,
+              137.89
+            ],
+            [
+              162.0,
+              176.0
+            ],
+            [
+              140.0,
+              214.11
+            ],
+            [
+              96.0,
+              214.11
+            ]
+          ],
+          "stroke": "#A16207",
+          "stroke_width": 1.6,
+          "fill": "#FDE047",
+          "semantic_role": "pattern_block_hexagon"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.piece_ga"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.piece_ma",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              614.0,
+              154.0
+            ],
+            [
+              658.0,
+              154.0
+            ],
+            [
+              658.0,
+              198.0
+            ],
+            [
+              614.0,
+              198.0
+            ]
+          ],
+          "stroke": "#C2410C",
+          "stroke_width": 1.6,
+          "fill": "#FDBA74",
+          "semantic_role": "pattern_block_square"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.piece_ma"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.piece_na",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              230.0,
+              156.95
+            ],
+            [
+              274.0,
+              156.95
+            ],
+            [
+              296.0,
+              195.05
+            ],
+            [
+              208.0,
+              195.05
+            ]
+          ],
+          "stroke": "#9A3412",
+          "stroke_width": 1.6,
+          "fill": "#EA580C",
+          "semantic_role": "pattern_block_trapezoid"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.piece_na"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.piece_ra",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              516.0,
+              156.95
+            ],
+            [
+              538.0,
+              195.05
+            ],
+            [
+              494.0,
+              195.05
+            ]
+          ],
+          "stroke": "#15803D",
+          "stroke_width": 1.6,
+          "fill": "#4ADE80",
+          "semantic_role": "pattern_block_triangle"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.piece_ra"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.pieces_box",
+        "type": "rect_slot",
+        "properties": {
+          "x": 40,
+          "y": 110,
+          "width": 820,
+          "height": 132,
+          "stroke": "#F59E0B",
+          "stroke_width": 2.0,
+          "rx": 10,
+          "ry": 10,
+          "fill": "#FFFFFF",
+          "semantic_role": "reference_box"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.pieces_box"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.question",
+        "type": "question",
+        "properties": {
+          "text": "모양 조각을 여러 번 사용하여 다음 모양을 만들 수 있으면 ○, 그렇지 않으면 ×를 선택하세요.",
+          "width": 820,
+          "height": 68
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.question"
+          },
+          {
+            "kind": "region",
+            "id": "region.stem"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.target_area",
+        "type": "rect_slot",
+        "properties": {
+          "x": 220,
+          "y": 260,
+          "width": 460,
+          "height": 240,
+          "stroke": "none",
+          "stroke_width": null,
+          "rx": null,
+          "ry": null,
+          "fill": "none",
+          "semantic_role": "target_bounds"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.target_area"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.target_silhouette",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              320.47,
+              382.0
+            ],
+            [
+              414.0,
+              328.0
+            ],
+            [
+              441.0,
+              281.23
+            ],
+            [
+              495.0,
+              281.23
+            ],
+            [
+              468.0,
+              328.0
+            ],
+            [
+              514.77,
+              355.0
+            ],
+            [
+              561.53,
+              328.0
+            ],
+            [
+              561.53,
+              436.0
+            ],
+            [
+              514.77,
+              409.0
+            ],
+            [
+              468.0,
+              436.0
+            ],
+            [
+              495.0,
+              482.77
+            ],
+            [
+              441.0,
+              482.77
+            ],
+            [
+              414.0,
+              436.0
+            ]
+          ],
+          "stroke": "#1E293B",
+          "stroke_width": 2.2,
+          "fill": "#FFFFFF",
+          "semantic_role": "target_polygon"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.target_silhouette"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      }
+    ],
+    "relations": [],
+    "confidence": 1.0
+  },
+  "answer": {
+    "blanks": [],
+    "choices": [
+      {
+        "id": "slot.choices.choice.1",
+        "slot_id": "slot.choices",
+        "value": "○",
+        "index": 0
+      },
+      {
+        "id": "slot.choices.choice.2",
+        "slot_id": "slot.choices",
+        "value": "×",
+        "index": 1
+      }
+    ],
+    "answer_key": [
+      {
+        "slot_id": "slot.choices",
+        "values": [
+          "○"
+        ]
+      }
+    ],
+    "confidence": 1.0
+  }
+}
