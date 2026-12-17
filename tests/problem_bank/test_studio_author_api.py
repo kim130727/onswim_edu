@@ -150,3 +150,270 @@ def test_studio_author_draft_endpoint_saves_draft_and_enforces_version(tmp_path,
         format="json",
     )
     assert conflict.status_code == 409
+
+
+def _mixed_fraction_cards_spec() -> dict:
+    return {
+        "title": "대분수 크기 비교",
+        "prompt": "가장 큰 대분수를 선택하세요.",
+        "problem_type": "multiple_choice",
+        "canvas": {"width": 900, "height": 520},
+        "slots": [
+            {
+                "id": "slot.question",
+                "kind": "text_box",
+                "text": "가장 큰 대분수를 선택하세요.",
+                "semantic_role": "question",
+                "x": 40,
+                "y": 24,
+                "width": 820,
+                "height": 56,
+                "font_size": 24,
+            },
+            {
+                "id": "slot.card_1",
+                "kind": "choice_card",
+                "label": "①",
+                "x": 40,
+                "y": 120,
+                "width": 190,
+                "height": 130,
+                "mixed_fraction": {"whole": "2", "num": "1", "den": "7"},
+            },
+            {
+                "id": "slot.card_2",
+                "kind": "choice_card",
+                "label": "②",
+                "x": 250,
+                "y": 120,
+                "width": 190,
+                "height": 130,
+                "mixed_fraction": {"whole": "2", "num": "5", "den": "7"},
+            },
+            {
+                "id": "slot.card_3",
+                "kind": "choice_card",
+                "label": "③",
+                "x": 460,
+                "y": 120,
+                "width": 190,
+                "height": 130,
+                "fraction": {"num": "15", "den": "7"},
+            },
+            {
+                "id": "slot.card_4",
+                "kind": "choice_card",
+                "label": "④",
+                "x": 670,
+                "y": 120,
+                "width": 190,
+                "height": 130,
+                "text": "2",
+            },
+            {
+                "id": "slot.nline",
+                "kind": "number_line",
+                "x1": 80,
+                "x2": 820,
+                "y": 330,
+                "divisions": 7,
+                "labels": {"0": "2", "7": "3"},
+            },
+            {
+                "id": "slot.choices",
+                "kind": "choice",
+                "choices": ["①", "②", "③", "④"],
+                "answer_key": ["②"],
+                "multiple_select": False,
+            },
+        ],
+        "answer": {
+            "value": "②",
+            "choices": [
+                {"id": "c1", "label": "①", "text": "2와 1/7"},
+                {"id": "c2", "label": "②", "text": "2와 5/7"},
+                {"id": "c3", "label": "③", "text": "15/7"},
+                {"id": "c4", "label": "④", "text": "2"},
+            ],
+            "answer_key": [{"blank_id": "slot.choices", "value": "②", "unit": ""}],
+        },
+    }
+
+
+def test_compile_author_spec_presets_expand_cleanly_with_100_auto_score():
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    artifacts = compile_author_spec("S3_초등_4_007331", _mixed_fraction_cards_spec())
+    slot_ids = {s["id"] for s in artifacts["layout"]["slots"]}
+    # mixed_fraction expanded into whole + num + bar + den inside choice_card
+    assert {"slot.card_1.box", "slot.card_1.label", "slot.card_1.mf.whole", "slot.card_1.mf.num", "slot.card_1.mf.bar", "slot.card_1.mf.den"} <= slot_ids
+    # fraction expanded inside choice_card
+    assert {"slot.card_3.box", "slot.card_3.frac.num", "slot.card_3.frac.bar", "slot.card_3.frac.den"} <= slot_ids
+    # number_line expanded into axis + ticks + labels
+    assert {"slot.nline.axis", "slot.nline.tick_0", "slot.nline.tick_7", "slot.nline.label_0", "slot.nline.label_7"} <= slot_ids
+    assert "<svg" in artifacts["svg"]
+
+    scored = score_artifacts(artifacts)
+    assert scored["auto_score"] == 100, scored["deductions"]
+    assert scored["metrics"]["overlap_count"] == 0
+
+
+def test_compile_author_spec_pattern_block_preset():
+    spec = {
+        "title": "모양 조각 프리셋",
+        "canvas": {"width": 900, "height": 500},
+        "slots": [
+            {"id": "slot.q", "kind": "text_box", "text": "모양 조각을 확인하세요.", "semantic_role": "question", "x": 40, "y": 24, "width": 820, "height": 56},
+            {"id": "slot.pb_hex", "kind": "pattern_block", "shape": "hexagon", "cx": 150, "cy": 220, "size": 44, "label": "가"},
+            {"id": "slot.pb_tri", "kind": "pattern_block", "shape": "triangle", "cx": 320, "cy": 220, "size": 44, "rotation": 60, "label": "나"},
+            {"id": "slot.pb_trap", "kind": "pattern_block", "shape": "trapezoid", "cx": 500, "cy": 220, "size": 44},
+            {"id": "slot.ans", "kind": "blank", "answer_key": "가"},
+        ],
+        "answer": {"value": "가", "answer_key": [{"blank_id": "slot.ans", "value": "가", "unit": ""}]},
+    }
+    artifacts = compile_author_spec("S3_PB_PRESET", spec)
+    slot_ids = {s["id"] for s in artifacts["layout"]["slots"]}
+    assert {"slot.pb_hex.shape", "slot.pb_hex.label", "slot.pb_tri.shape", "slot.pb_tri.label", "slot.pb_trap.shape"} <= slot_ids
+    assert "<polygon" in artifacts["svg"]
+
+
+@pytest.mark.django_db
+def test_studio_author_revision_one_click_and_guards(tmp_path, monkeypatch):
+    from datetime import timedelta
+    from django.utils import timezone
+    from modu_math_web.learning.models import Problem, ProblemPublication, StudioSourceProblem
+    from modu_math_web.problem_bank.repository import Repository
+
+    User = get_user_model()
+    admin = User.objects.create_superuser("auto_rev_admin", "admin@example.com", "pass1234")
+    other = User.objects.create_user("other_editor", "other@example.com", "pass1234", is_staff=True)
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    repo = Repository(tmp_path / "bank.sqlite", initialize=True)
+    studio_store = StudioRevisionStore(tmp_path / "studio.sqlite", initialize=True)
+    monkeypatch.setattr("modu_math_web.editor.studio_views._problem_bank_repository", lambda: repo)
+    monkeypatch.setattr("modu_math_web.editor.studio_views._try_optional_studio_store", lambda: studio_store)
+
+    source = StudioSourceProblem.objects.create(
+        title="S3_초등_4_007331",
+        grade="4",
+        language="ko",
+        image_key="sources/a.webp",
+        thumbnail_key="thumbs/a.webp",
+        image_hash="a" * 64,
+        authoring_status="unwritten",
+    )
+
+    # 1. One-click create (rev 1) from unwritten source
+    res1 = client.post(
+        "/api/editor/studio/author-revision/",
+        {"source_id": source.pk, "spec": _mixed_fraction_cards_spec(), "reason": "Initial preset author"},
+        format="json",
+    )
+    assert res1.status_code == 201, res1.data
+    assert res1.data["created"] is True
+    assert res1.data["revision"] == 1
+    assert res1.data["draft_score"]["auto_score"] == 100
+    assert res1.data["needs_visual_check"] is False
+    assert res1.data["published_to_students"] is False
+    editor_id = res1.data["editor_id"]
+    rev1_digest = res1.data["digest"]
+
+    source.refresh_from_db()
+    assert source.editor_id == editor_id
+    assert source.authoring_status == "unreviewed"
+
+    # 2. One-click update to rev 2 with expected_revision + expected_digest
+    spec_v2 = _mixed_fraction_cards_spec()
+    spec_v2["slots"][0]["text"] = "가장 큰 대분수를 골라 보세요."
+    res2 = client.post(
+        "/api/editor/studio/author-revision/",
+        {
+            "source_id": source.pk,
+            "expected_revision": 1,
+            "expected_digest": rev1_digest,
+            "spec": spec_v2,
+            "reason": "Refine prompt wording",
+        },
+        format="json",
+    )
+    assert res2.status_code == 200, res2.data
+    assert res2.data["created"] is False
+    assert res2.data["previous_revision"] == 1
+    assert res2.data["revision"] == 2
+    # rev 1 is preserved in problem_bank.revisions history
+    assert len(repo.history(editor_id)) == 2
+
+    # 3. Guard 2 (Optimistic lock): stale expected_digest -> 409 Conflict
+    stale = client.post(
+        "/api/editor/studio/author-revision/",
+        {
+            "editor_id": editor_id,
+            "expected_revision": 2,
+            "expected_digest": rev1_digest,
+            "spec": spec_v2,
+        },
+        format="json",
+    )
+    assert stale.status_code == 409
+
+    # 4. Guard 2 (Claim lock): claimed by another user -> 409 Conflict
+    source.claimed_by = other
+    source.claim_expires_at = timezone.now() + timedelta(minutes=20)
+    source.save(update_fields=("claimed_by", "claim_expires_at"))
+    claimed_conflict = client.post(
+        "/api/editor/studio/author-revision/",
+        {"source_id": source.pk, "spec": spec_v2},
+        format="json",
+    )
+    assert claimed_conflict.status_code == 409
+
+    # Release claim back to admin
+    source.claimed_by = admin
+    source.save(update_fields=("claimed_by",))
+
+    # 5. Guard 1 (Approved block): authoring_status == "done" -> 409 Conflict
+    source.authoring_status = "done"
+    source.save(update_fields=("authoring_status",))
+    done_blocked = client.post(
+        "/api/editor/studio/author-revision/",
+        {"source_id": source.pk, "spec": spec_v2},
+        format="json",
+    )
+    assert done_blocked.status_code == 409
+
+    # 6. Guard 1 (Published block): ProblemPublication.status == "published" blocks unless needs_fix
+    source.authoring_status = "unreviewed"
+    source.save(update_fields=("authoring_status",))
+    prob = Problem.objects.create(
+        problem_id="S3_초등_4_007331_pub",
+        language="ko",
+        problem_type="multiple_choice",
+        grade=4,
+    )
+    ProblemPublication.objects.create(
+        problem=prob,
+        owner=admin,
+        source_path=editor_id,
+        status="published",
+    )
+    pub_blocked = client.post(
+        "/api/editor/studio/author-revision/",
+        {"source_id": source.pk, "spec": spec_v2},
+        format="json",
+    )
+    assert pub_blocked.status_code == 409
+
+    # When reviewer explicitly marks needs_fix, auto-update is allowed again (rev 3)
+    source.authoring_status = "needs_fix"
+    source.save(update_fields=("authoring_status",))
+    spec_v3 = _mixed_fraction_cards_spec()
+    spec_v3["slots"][0]["text"] = "가장 큰 대분수를 찾아보세요."
+    res3 = client.post(
+        "/api/editor/studio/author-revision/",
+        {"source_id": source.pk, "spec": spec_v3, "reason": "Fix after review"},
+        format="json",
+    )
+    assert res3.status_code == 200, res3.data
+    assert res3.data["revision"] == 3

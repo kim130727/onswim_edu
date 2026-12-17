@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from datetime import timedelta
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import re
 from sqlite3 import DatabaseError, OperationalError
 
 from django.conf import settings
@@ -22,7 +23,7 @@ from psycopg import Error as PostgresError
 
 from modu_math_web.learning.models import (
     ProblemPublication, StudioAuditLog, StudioEditLease, StudioProblemAssignment, StudioProblemGroup, StudioReleaseRecord,
-    StudioScopeAssignment, StudioSettings, StudioTranslationLink,
+    StudioScopeAssignment, StudioSettings, StudioSourceProblem, StudioTranslationLink,
 )
 from modu_math_web.learning.platform_permissions import IsTeacherOrAdmin, is_manager
 from modu_math_web.learning.services.problem_access import is_admin
@@ -81,6 +82,24 @@ class DraftAuthorSpec(serializers.Serializer):
     parent_revision = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     expected_version = serializers.CharField(max_length=32, required=False, allow_null=True)
     spec = serializers.DictField()
+
+
+class AuthorRevisionInput(serializers.Serializer):
+    editor_id = serializers.CharField(max_length=512, required=False, allow_blank=True)
+    source_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    problem_id = serializers.CharField(max_length=512, required=False, allow_blank=True)
+    title = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    reason = serializers.CharField(max_length=1000, required=False, default="MCP auto-author revision")
+    expected_revision = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    expected_digest = serializers.CharField(max_length=128, required=False, allow_blank=True, allow_null=True)
+    lease_minutes = serializers.IntegerField(min_value=5, max_value=240, required=False, default=30)
+    sync_studio_draft = serializers.BooleanField(required=False, default=True)
+    spec = serializers.DictField()
+
+    def validate(self, attrs):
+        if not attrs.get("editor_id") and not attrs.get("source_id"):
+            raise serializers.ValidationError("Provide either 'editor_id' or 'source_id'.")
+        return attrs
 
 
 class DraftCommit(serializers.Serializer):
@@ -516,6 +535,312 @@ def studio_author_draft(request, editor_id):
         "draft_score": draft_score,
         "artifacts": _bundle(artifacts),
     })
+
+
+def _problem_bank_repository():
+    from modu_math_web.problem_bank.views import repository
+
+    return repository()
+
+
+def _find_publication_for_editor_id(editor_id: str) -> ProblemPublication | None:
+    paths = [editor_id] if editor_id.endswith(".dsl.py") else [editor_id, f"{editor_id}/problem.dsl.py"]
+    return ProblemPublication.objects.filter(source_path__in=paths).first()
+
+
+def _needs_visual_check(artifacts: dict, draft_score: dict) -> bool:
+    auto_score = int(draft_score.get("auto_score", 0))
+    metrics = draft_score.get("metrics") or {}
+    overlap_count = int(metrics.get("overlap_count", 0))
+    slots = (artifacts.get("layout") or {}).get("slots") or []
+    has_complex_geometry = any(
+        isinstance(slot, dict) and slot.get("kind") in {"polygon", "path"}
+        for slot in slots
+    )
+    return auto_score < 100 or overlap_count > 0 or has_complex_geometry
+
+
+def _assert_not_approved_for_auto_update(
+    editor_id: str,
+    *,
+    source: StudioSourceProblem | None,
+    publication: ProblemPublication | None,
+    author: str,
+    store=None,
+) -> None:
+    """Guard 1: Block auto-update on already approved/done/published problems."""
+    if source is not None and source.authoring_status == "done":
+        raise StudioConflict(
+            "이미 최종 승인(done)된 문항은 자동 업데이트할 수 없습니다. "
+            "수정이 필요하면 상태를 needs_fix로 변경하세요."
+        )
+    explicit_needs_fix = source is not None and source.authoring_status == "needs_fix"
+    if publication is not None and publication.status in {"published", "archived"} and not explicit_needs_fix:
+        raise StudioConflict(
+            f"이미 최종 승인/배포({publication.status})된 문항은 자동 업데이트할 수 없습니다."
+        )
+    if store is not None and not explicit_needs_fix:
+        try:
+            history = store.revision_history(editor_id, author=author, reviewer=True, limit=25)
+        except Exception:
+            history = []
+        has_human_approval = any(
+            row.get("status") == "approved"
+            and (row.get("author") not in {"problem-bank", "seed"} or row.get("approved_base") is not None)
+            for row in history
+        )
+        if has_human_approval:
+            raise StudioConflict(
+                "이미 Studio에서 최종 승인(approved)된 문항은 자동 업데이트할 수 없습니다."
+            )
+
+
+def _try_optional_studio_store():
+    try:
+        return _store(hosted=True)
+    except (NotFound, StudioUnavailable):
+        return None
+
+
+@api_view(["POST"])
+@permission_classes([IsTeacherOrAdmin])
+def studio_author_revision(request):
+    """One-click guarded authoring pipeline: compile ProblemAuthorSpec -> B2/DB new web-editor revision.
+
+    Enforces two safety guards:
+      1. Blocks auto-overwrite of approved/done/published problems (only unwritten/draft/unreviewed/needs_fix allowed).
+      2. Enforces source claim + StudioEditLease + expected_revision/expected_digest optimistic locking.
+    Never publishes to B2_PUBLISHED_BUCKET (student app remains untouched until human approval).
+    """
+    from modu_math_web.problem_bank import object_storage as bank_storage
+
+    values = _values(AuthorRevisionInput, request.data)
+    author = _author(request)
+    now = timezone.now()
+    lease_minutes = values["lease_minutes"]
+    reason = (values.get("reason") or "MCP auto-author revision").strip() or "MCP auto-author revision"
+
+    source_id = values.get("source_id")
+    raw_editor_id = (values.get("editor_id") or "").strip()
+    source_obj: StudioSourceProblem | None = None
+    editor_id = ""
+
+    # Step 1: Resolve source & enforce claim lock (Guard 2a)
+    with transaction.atomic():
+        if source_id is not None:
+            source_obj = (
+                StudioSourceProblem.objects.select_for_update()
+                .select_related("claimed_by")
+                .filter(pk=source_id)
+                .first()
+            )
+            if source_obj is None:
+                raise NotFound("Source problem not found.")
+        elif raw_editor_id:
+            try:
+                normalized_eid = validate_problem_id(raw_editor_id)
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from exc
+            source_obj = (
+                StudioSourceProblem.objects.select_for_update()
+                .select_related("claimed_by")
+                .filter(editor_id=normalized_eid)
+                .first()
+            )
+            editor_id = normalized_eid
+
+        if source_obj is not None:
+            if (
+                source_obj.claimed_by_id
+                and source_obj.claimed_by_id != request.user.pk
+                and source_obj.claim_expires_at
+                and source_obj.claim_expires_at > now
+            ):
+                raise StudioConflict(
+                    f"다른 작업자({source_obj.claimed_by.get_username()})가 편집 선점 중입니다."
+                )
+            if source_obj.authoring_status == "done":
+                raise StudioConflict(
+                    "이미 최종 승인(done)된 문항은 자동 업데이트할 수 없습니다. "
+                    "수정이 필요하면 상태를 needs_fix로 변경하세요."
+                )
+            if not editor_id and source_obj.editor_id:
+                editor_id = source_obj.editor_id
+            source_obj.claimed_by = request.user
+            source_obj.claimed_at = now
+            source_obj.claim_expires_at = now + timedelta(minutes=lease_minutes)
+            source_obj.work_state = "mcp_running"
+            source_obj.save(
+                update_fields=("claimed_by", "claimed_at", "claim_expires_at", "work_state", "updated_at")
+            )
+
+    if not editor_id and raw_editor_id:
+        try:
+            editor_id = validate_problem_id(raw_editor_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+    lang = source_obj.language if (source_obj and source_obj.language in {"ko", "uk", "en"}) else "ko"
+    if not editor_id and source_obj is not None:
+        raw_id = (values.get("problem_id") or "").strip().strip("/")
+        title_hint = (values.get("title") or values["spec"].get("title") or source_obj.title or f"source_{source_obj.pk}").strip()[:255]
+        if not raw_id:
+            safe_stem = re.sub(r"[^a-zA-Z0-9가-힣_-]+", "_", title_hint).strip("_") or f"source_{source_obj.pk}"
+            raw_id = f"{lang}/drafts/{safe_stem}_s{source_obj.pk}.dsl.py"
+        if not raw_id.endswith(".dsl.py"):
+            raw_id = f"{raw_id}.dsl.py"
+        try:
+            editor_id = validate_problem_id(raw_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+    # Step 2: Check publication lease & approved guard (Guard 1 & Guard 2b)
+    publication = _find_publication_for_editor_id(editor_id)
+    _can_write_draft(request, publication)
+    studio_store = _try_optional_studio_store()
+    _assert_not_approved_for_auto_update(
+        editor_id,
+        source=source_obj,
+        publication=publication,
+        author=author,
+        store=studio_store,
+    )
+
+    # Step 3: Compile declarative ProblemAuthorSpec (with math presets) & score
+    stem = PurePosixPath(editor_id).name.removesuffix(".dsl.py")
+    spec = values["spec"]
+    title = str(values.get("title") or spec.get("title") or (source_obj.title if source_obj else "") or stem).strip()[:255] or stem
+    problem_type = str(spec.get("problem_type") or "authored").strip()[:100] or "authored"
+    artifacts = _run(compile_author_spec, stem, spec)
+    draft_score = score_artifacts(artifacts)
+    needs_visual_check = _needs_visual_check(artifacts, draft_score)
+
+    # Step 4: Save as new revision in Problem Bank (B2 + PostgreSQL/SQLite) with optimistic lock (Guard 2c)
+    repo = _run(_problem_bank_repository)
+    existing = None
+    try:
+        existing = repo.get(editor_id)
+    except FileNotFoundError:
+        existing = None
+
+    expected_rev = values.get("expected_revision")
+    expected_dig = (values.get("expected_digest") or "").strip() or None
+    created = False
+    previous_revision = None
+
+    if existing is None:
+        if expected_rev is not None or expected_dig is not None:
+            raise StudioConflict("Target problem does not exist for the supplied expected_revision/expected_digest.")
+        dsl_source = (
+            f"# Authored via studio_author_revision\n"
+            f"PROBLEM_ID = {stem!r}\n"
+            f"TITLE = {title!r}\n"
+        )
+        saved = _run(
+            repo.create_problem,
+            editor_id=editor_id,
+            problem_id=stem,
+            language=lang,
+            source_path=f"examples/problems/{editor_id}",
+            title=title,
+            problem_type=problem_type,
+            artifacts=artifacts,
+            dsl_source=dsl_source,
+            actor="mcp",
+            reason=reason,
+        )
+        created = True
+    else:
+        previous_revision = int(existing["revision"])
+        if expected_rev is not None and previous_revision != expected_rev:
+            raise StudioConflict(
+                f"Revision has changed (expected {expected_rev}, current {previous_revision}). Reopen and retry."
+            )
+        if expected_dig is not None and existing["digest"] != expected_dig:
+            raise StudioConflict(
+                "Revision digest has changed in another session. Reopen and retry."
+            )
+        saved = _run(
+            repo.save,
+            editor_id,
+            expected_rev if expected_rev is not None else previous_revision,
+            expected_dig if expected_dig is not None else existing["digest"],
+            artifacts,
+            [{"op": "author_spec", "slot_count": len(artifacts["layout"].get("slots", []))}],
+            "mcp",
+            reason,
+        )
+
+    # Step 5: Optionally sync Studio private draft (best-effort when Studio store is active)
+    studio_draft_version = None
+    if values.get("sync_studio_draft", True) and studio_store is not None:
+        try:
+            approved_map = studio_store.approved_revisions([editor_id])
+            if approved_map.get(editor_id) is None:
+                studio_store.seed_approved_batch(
+                    [(editor_id, saved["artifacts"])],
+                    actor="problem-bank",
+                    reason=f"Baseline imported from problem bank revision {saved['revision']}",
+                    keep_existing=True,
+                )
+            approved_rev, _ = studio_store.get_approved(editor_id)
+            existing_draft = studio_store.get_draft(editor_id, author)
+            studio_draft_version = studio_store.save_draft(
+                editor_id,
+                author,
+                parent_revision=existing_draft["parent_revision"] if existing_draft else approved_rev,
+                expected_version=existing_draft["version"] if existing_draft else None,
+                artifacts=artifacts,
+            )
+        except Exception:
+            studio_draft_version = None
+
+    # Step 6: Update StudioSourceProblem link & status
+    if source_obj is not None:
+        with transaction.atomic():
+            locked = StudioSourceProblem.objects.select_for_update().get(pk=source_obj.pk)
+            locked.editor_id = editor_id
+            if locked.authoring_status in {"unwritten", "needs_fix"}:
+                locked.authoring_status = "unreviewed"
+            locked.work_state = "in_progress"
+            locked.claim_expires_at = timezone.now() + timedelta(minutes=lease_minutes)
+            locked.save(
+                update_fields=("editor_id", "authoring_status", "work_state", "claim_expires_at", "updated_at")
+            )
+
+    _audit(
+        request.user,
+        "bank.author_revision",
+        editor_id=editor_id,
+        revision=int(saved["revision"]),
+        detail={
+            "created": created,
+            "previous_revision": previous_revision,
+            "source_id": source_obj.pk if source_obj else None,
+            "auto_score": draft_score["auto_score"],
+            "needs_visual_check": needs_visual_check,
+            "reason": reason,
+        },
+    )
+
+    return Response(
+        {
+            "editor_id": editor_id,
+            "source_id": source_obj.pk if source_obj else None,
+            "created": created,
+            "revision": int(saved["revision"]),
+            "previous_revision": previous_revision,
+            "digest": saved["digest"],
+            "storage_mode": bank_storage.mode(),
+            "content_source": getattr(repo, "last_content_source", None),
+            "slot_count": len(artifacts["layout"].get("slots", [])),
+            "draft_score": draft_score,
+            "needs_visual_check": needs_visual_check,
+            "studio_draft_version": studio_draft_version,
+            "published_to_students": False,
+        },
+        status=201 if created else 200,
+    )
 
 
 @api_view(["GET", "POST"])

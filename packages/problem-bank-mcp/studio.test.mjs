@@ -33,6 +33,7 @@ test("Studio MCP tools use the scoped teacher API and leave approval out of the 
     await client.connect(transport);
     const { tools } = await client.listTools();
     assert.ok(tools.some(tool => tool.name === "studio_submit_revision"));
+    assert.ok(tools.some(tool => tool.name === "studio_author_revision"));
     assert.ok(!tools.some(tool => tool.name.includes("approve") || tool.name.includes("deploy")));
     const editor_id = "ko/P3_1.dsl.py";
     assert.equal((await client.callTool({ name: "studio_read_draft", arguments: { editor_id } })).isError ?? false, false);
@@ -41,6 +42,20 @@ test("Studio MCP tools use the scoped teacher API and leave approval out of the 
     await client.callTool({ name: "studio_submit_revision", arguments: { editor_id, revision: 2 } });
     const revision = await client.callTool({ name: "studio_get_revision", arguments: { editor_id, revision: 2 } });
     assert.equal(revision.isError ?? false, false);
+    const authorRev = await client.callTool({
+      name: "studio_author_revision",
+      arguments: {
+        source_id: 7,
+        reason: "One-click preset author",
+        spec: {
+          title: "대분수 테스트",
+          slots: [
+            { id: "slot.mf1", kind: "mixed_fraction", whole: "2", num: "1", den: "7", x: 200, y: 200 },
+          ],
+        },
+      },
+    });
+    assert.equal(authorRev.isError ?? false, false);
     const legacy = await client.callTool({
       name: "save_problem", arguments: { editor_id, receipt: "0".repeat(64), reason: "Test guard" },
     });
@@ -50,8 +65,10 @@ test("Studio MCP tools use the scoped teacher API and leave approval out of the 
       ["PATCH", "/api/editor/studio/problems/ko/P3_1.dsl.py/draft/", "Token teacher-token"],
       ["POST", "/api/editor/studio/problems/ko/P3_1.dsl.py/revisions/2/submit/", "Token teacher-token"],
       ["GET", "/api/editor/studio/problems/ko/P3_1.dsl.py/revisions/2/comparison/", "Token teacher-token"],
+      ["POST", "/api/editor/studio/author-revision/", "Token teacher-token"],
     ]);
     assert.deepEqual(JSON.parse(requests[1].body).patches, patches);
+    assert.equal(JSON.parse(requests[4].body).source_id, 7);
   } finally {
     await client.close();
     http.closeAllConnections();

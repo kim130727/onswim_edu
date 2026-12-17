@@ -1,7 +1,7 @@
 ﻿"""Apply the existing layout override and renderer pipeline to a trial revision."""
 
 from copy import deepcopy
-from math import isfinite
+from math import cos, isfinite, pi, sin, sqrt
 from typing import Any
 
 from modu_math.layout.editor_overrides import (
@@ -831,6 +831,430 @@ def _opt_str(raw: Any) -> str | None:
     return text if text else None
 
 
+_PATTERN_BLOCK_DEFAULTS: dict[str, tuple[str, str]] = {
+    "hexagon": ("#FDE047", "#A16207"),
+    "trapezoid": ("#F87171", "#991B1B"),
+    "rhombus": ("#60A5FA", "#1E40AF"),
+    "thin_rhombus": ("#FDBA74", "#9A3412"),
+    "square": ("#FB923C", "#9A3412"),
+    "triangle": ("#4ADE80", "#166534"),
+}
+
+
+def _rotate_points(
+    points: list[tuple[float, float]], cx: float, cy: float, rotation_deg: float
+) -> tuple[tuple[float, float], ...]:
+    rad = rotation_deg * pi / 180.0
+    c, s = cos(rad), sin(rad)
+    return tuple(
+        (round(cx + px * c - py * s, 2), round(cy + px * s + py * c, 2))
+        for px, py in points
+    )
+
+
+def _expand_fraction_preset(
+    slot_id: str,
+    entry: dict[str, Any],
+    *,
+    default_x: float = 0.0,
+    default_y: float = 0.0,
+    default_font_size: int = 28,
+    default_fill: str = "#1E293B",
+    default_stroke: str = "#1E293B",
+    default_semantic_role: str | None = None,
+) -> list[Any]:
+    from modu_math.dsl import fraction_slots
+
+    num = str(
+        entry.get("num") if entry.get("num") is not None else entry.get("numerator") or ""
+    ).strip()
+    den = str(
+        entry.get("den") if entry.get("den") is not None else entry.get("denominator") or ""
+    ).strip()
+    if not num or not den:
+        raise ValueError(f"fraction slot {slot_id!r} requires non-empty num and den")
+
+    x = _num(entry.get("x"), default_x)
+    y = _num(entry.get("y"), default_y)
+    font_size = max(12, _opt_int(entry.get("font_size")) or default_font_size)
+    max_chars = max(len(num), len(den), 1)
+    bar_width = _opt_num(entry.get("bar_width")) or round(
+        max(32.0, max_chars * font_size * 0.68 + 14.0), 1
+    )
+    gap = _opt_num(entry.get("gap"))
+    if gap is not None:
+        num_y = round(y - gap, 1)
+        den_y = round(y + gap, 1)
+    else:
+        num_y = round(y - font_size * 0.35, 1)
+        den_y = round(y + font_size * 0.95, 1)
+
+    fill = _opt_str(entry.get("fill")) or default_fill
+    stroke = _opt_str(entry.get("stroke")) or default_stroke
+    stroke_width = _opt_num(entry.get("stroke_width")) or 2.2
+    sem_role = _opt_str(entry.get("semantic_role")) or default_semantic_role
+
+    return list(
+        fraction_slots(
+            id_prefix=slot_id,
+            numerator=num,
+            denominator=den,
+            x=x,
+            numerator_y=num_y,
+            denominator_y=den_y,
+            bar_y=y,
+            bar_width=bar_width,
+            font_size=font_size,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            semantic_role=sem_role,
+        )
+    )
+
+
+def _expand_mixed_fraction_preset(
+    slot_id: str,
+    entry: dict[str, Any],
+    *,
+    default_x: float = 0.0,
+    default_y: float = 0.0,
+    default_font_size: int = 28,
+    default_fill: str = "#1E293B",
+    default_stroke: str = "#1E293B",
+    default_semantic_role: str | None = None,
+) -> list[Any]:
+    from modu_math.dsl import TextSlot
+
+    whole = str(entry.get("whole") if entry.get("whole") is not None else "").strip()
+    num = str(
+        entry.get("num") if entry.get("num") is not None else entry.get("numerator") or ""
+    ).strip()
+    den = str(
+        entry.get("den") if entry.get("den") is not None else entry.get("denominator") or ""
+    ).strip()
+    if not whole or not num or not den:
+        raise ValueError(
+            f"mixed_fraction slot {slot_id!r} requires non-empty whole, num, and den"
+        )
+
+    x = _num(entry.get("x"), default_x)
+    y = _num(entry.get("y"), default_y)
+    font_size = max(12, _opt_int(entry.get("font_size")) or default_font_size)
+    whole_font_size = max(
+        12, _opt_int(entry.get("whole_font_size")) or int(round(font_size * 1.15))
+    )
+    whole_w = max(float(whole_font_size), len(whole) * whole_font_size * 0.62)
+    max_chars = max(len(num), len(den), 1)
+    bar_width = _opt_num(entry.get("bar_width")) or round(
+        max(32.0, max_chars * font_size * 0.68 + 14.0), 1
+    )
+    whole_gap = _opt_num(entry.get("whole_gap"))
+    if whole_gap is None:
+        whole_gap = round(max(10.0, font_size * 0.42), 1)
+
+    total_w = whole_w + whole_gap + bar_width
+    if entry.get("align") == "left":
+        left = x
+    else:
+        left = x - total_w * 0.5
+    whole_x = round(left + whole_w * 0.5, 1)
+    frac_x = round(left + whole_w + whole_gap + bar_width * 0.5, 1)
+    whole_y = round(y + whole_font_size * 0.34, 1)
+
+    fill = _opt_str(entry.get("fill")) or default_fill
+    stroke = _opt_str(entry.get("stroke")) or default_stroke
+    sem_role = _opt_str(entry.get("semantic_role")) or default_semantic_role
+
+    whole_slot = TextSlot(
+        id=f"{slot_id}.whole",
+        text=whole,
+        x=whole_x,
+        y=whole_y,
+        anchor="middle",
+        font_size=whole_font_size,
+        fill=fill,
+        semantic_role=sem_role,
+    )
+    frac_entry = {
+        **entry,
+        "x": frac_x,
+        "y": y,
+        "font_size": font_size,
+        "bar_width": bar_width,
+        "fill": fill,
+        "stroke": stroke,
+        "semantic_role": sem_role,
+    }
+    return [whole_slot, *_expand_fraction_preset(slot_id, frac_entry)]
+
+
+def _expand_choice_card_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    from modu_math.dsl import RectSlot, TextSlot
+
+    x = _num(entry.get("x"))
+    y = _num(entry.get("y"))
+    width = max(40.0, _num(entry.get("width"), 180.0))
+    height = max(40.0, _num(entry.get("height"), 120.0))
+    rx = _opt_num(entry.get("rx"))
+    ry = _opt_num(entry.get("ry"))
+    radius = 12.0 if rx is None and ry is None else (rx if rx is not None else ry)
+    fill = _opt_str(entry.get("fill")) or "#FFFFFF"
+    stroke = _opt_str(entry.get("stroke")) or "#CBD5E1"
+    stroke_width = _opt_num(entry.get("stroke_width")) or 2.0
+    sem_role = _opt_str(entry.get("semantic_role"))
+    font_size = max(12, _opt_int(entry.get("font_size")) or 26)
+    text_fill = _opt_str(entry.get("text_fill")) or "#1E293B"
+
+    expanded: list[Any] = [
+        RectSlot(
+            id=f"{slot_id}.box",
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            rx=rx if rx is not None else radius,
+            ry=ry if ry is not None else radius,
+            fill=fill,
+            stroke=stroke,
+            stroke_width=stroke_width,
+            stroke_dasharray=_opt_str(entry.get("stroke_dasharray")),
+            semantic_role=sem_role,
+        )
+    ]
+
+    label = _opt_str(entry.get("label"))
+    if label:
+        label_fs = max(12, _opt_int(entry.get("label_font_size")) or 20)
+        label_fill = _opt_str(entry.get("label_fill")) or "#475569"
+        expanded.append(
+            TextSlot(
+                id=f"{slot_id}.label",
+                text=label,
+                x=round(x + 14.0, 1),
+                y=round(y + label_fs + 8.0, 1),
+                anchor="start",
+                font_size=label_fs,
+                fill=label_fill,
+                semantic_role=sem_role,
+            )
+        )
+
+    content_cx = round(x + width * 0.5 + (8.0 if label and width < 160 else 0.0), 1)
+    content_cy = round(y + height * 0.5 + (4.0 if label else 0.0), 1)
+
+    if isinstance(entry.get("mixed_fraction"), dict):
+        expanded.extend(
+            _expand_mixed_fraction_preset(
+                f"{slot_id}.mf",
+                entry["mixed_fraction"],
+                default_x=content_cx,
+                default_y=content_cy,
+                default_font_size=font_size,
+                default_fill=text_fill,
+                default_stroke=text_fill,
+                default_semantic_role=sem_role,
+            )
+        )
+    elif isinstance(entry.get("fraction"), dict):
+        expanded.extend(
+            _expand_fraction_preset(
+                f"{slot_id}.frac",
+                entry["fraction"],
+                default_x=content_cx,
+                default_y=content_cy,
+                default_font_size=font_size,
+                default_fill=text_fill,
+                default_stroke=text_fill,
+                default_semantic_role=sem_role,
+            )
+        )
+    else:
+        text = _opt_str(entry.get("text"))
+        if text:
+            expanded.append(
+                TextSlot(
+                    id=f"{slot_id}.text",
+                    text=text,
+                    x=content_cx,
+                    y=round(content_cy + font_size * 0.35, 1),
+                    anchor="middle",
+                    align="center",
+                    font_size=font_size,
+                    fill=text_fill,
+                    semantic_role=sem_role,
+                )
+            )
+
+    return expanded
+
+
+def _expand_pattern_block_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    from modu_math.dsl import PolygonSlot, TextSlot
+
+    shape = str(entry.get("shape") or "hexagon").strip().lower()
+    if shape not in _PATTERN_BLOCK_DEFAULTS:
+        raise ValueError(
+            f"pattern_block slot {slot_id!r} unsupported shape: {shape!r} "
+            f"(choose from {sorted(_PATTERN_BLOCK_DEFAULTS)})"
+        )
+    cx = _num(entry.get("cx") if entry.get("cx") is not None else entry.get("x"), 150.0)
+    cy = _num(entry.get("cy") if entry.get("cy") is not None else entry.get("y"), 150.0)
+    s = max(10.0, _num(entry.get("size"), 44.0))
+    rotation = _num(entry.get("rotation"), 0.0)
+    h_tri = s * sqrt(3.0) * 0.5
+
+    if shape == "hexagon":
+        local = [
+            (-s, 0.0),
+            (-s * 0.5, -h_tri),
+            (s * 0.5, -h_tri),
+            (s, 0.0),
+            (s * 0.5, h_tri),
+            (-s * 0.5, h_tri),
+        ]
+    elif shape == "trapezoid":
+        local = [
+            (-s, h_tri * 0.5),
+            (-s * 0.5, -h_tri * 0.5),
+            (s * 0.5, -h_tri * 0.5),
+            (s, h_tri * 0.5),
+        ]
+    elif shape == "rhombus":
+        # 60-degree / 120-degree blue pattern block rhombus
+        local = [
+            (-s * 0.75, h_tri * 0.5),
+            (-s * 0.25, -h_tri * 0.5),
+            (s * 0.75, -h_tri * 0.5),
+            (s * 0.25, h_tri * 0.5),
+        ]
+    elif shape == "thin_rhombus":
+        # 30-degree / 150-degree tan pattern block rhombus
+        dx = s * cos(pi / 12.0)
+        dy = s * sin(pi / 12.0)
+        local = [(-dx, 0.0), (0.0, -dy), (dx, 0.0), (0.0, dy)]
+    elif shape == "square":
+        half = s * 0.5
+        local = [(-half, -half), (half, -half), (half, half), (-half, half)]
+    else:  # triangle
+        local = [
+            (0.0, -h_tri * (2.0 / 3.0)),
+            (s * 0.5, h_tri / 3.0),
+            (-s * 0.5, h_tri / 3.0),
+        ]
+
+    default_fill, default_stroke = _PATTERN_BLOCK_DEFAULTS[shape]
+    sem_role = _opt_str(entry.get("semantic_role"))
+    expanded: list[Any] = [
+        PolygonSlot(
+            id=f"{slot_id}.shape",
+            points=_rotate_points(local, cx, cy, rotation),
+            fill=_opt_str(entry.get("fill")) or default_fill,
+            stroke=_opt_str(entry.get("stroke")) or default_stroke,
+            stroke_width=_opt_num(entry.get("stroke_width")) or 1.8,
+            stroke_dasharray=_opt_str(entry.get("stroke_dasharray")),
+            semantic_role=sem_role,
+        )
+    ]
+    label = _opt_str(entry.get("label"))
+    if label:
+        label_fs = max(12, _opt_int(entry.get("font_size")) or 20)
+        expanded.append(
+            TextSlot(
+                id=f"{slot_id}.label",
+                text=label,
+                x=round(cx, 1),
+                y=round(cy + label_fs * 0.35, 1),
+                anchor="middle",
+                align="center",
+                font_size=label_fs,
+                fill=_opt_str(entry.get("label_fill")) or "#1E293B",
+                semantic_role=sem_role,
+            )
+        )
+    return expanded
+
+
+def _expand_number_line_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    from modu_math.dsl import LineSlot, TextSlot
+
+    x1 = _num(entry.get("x1"), 80.0)
+    x2 = _num(entry.get("x2"), 820.0)
+    if x2 <= x1:
+        raise ValueError(f"number_line slot {slot_id!r} requires x2 > x1")
+    y = _num(entry.get("y"), 300.0)
+    divisions = max(1, min(40, _opt_int(entry.get("divisions")) or 10))
+    tick_height = max(4.0, _num(entry.get("tick_height"), 14.0))
+    major_every = max(0, _opt_int(entry.get("major_every")) or 0)
+    stroke = _opt_str(entry.get("stroke")) or "#1E293B"
+    stroke_width = _opt_num(entry.get("stroke_width")) or 2.2
+    font_size = max(12, _opt_int(entry.get("font_size")) or 20)
+    label_fill = _opt_str(entry.get("label_fill")) or "#1E293B"
+    sem_role = _opt_str(entry.get("semantic_role"))
+
+    raw_labels = entry.get("labels")
+    label_map: dict[int, str] = {}
+    if isinstance(raw_labels, list):
+        for i, val in enumerate(raw_labels):
+            txt = str(val or "").strip()
+            if txt:
+                label_map[i] = txt
+    elif isinstance(raw_labels, dict):
+        for k, val in raw_labels.items():
+            try:
+                idx = int(k)
+            except (TypeError, ValueError):
+                continue
+            txt = str(val or "").strip()
+            if txt:
+                label_map[idx] = txt
+
+    expanded: list[Any] = [
+        LineSlot(
+            id=f"{slot_id}.axis",
+            x1=round(x1, 1),
+            y1=round(y, 1),
+            x2=round(x2, 1),
+            y2=round(y, 1),
+            stroke=stroke,
+            stroke_width=stroke_width,
+            semantic_role=sem_role,
+        )
+    ]
+    step = (x2 - x1) / divisions
+    for i in range(divisions + 1):
+        tx = round(x1 + step * i, 1)
+        is_major = (i == 0 or i == divisions) or (major_every > 0 and i % major_every == 0)
+        half_h = tick_height * (0.75 if is_major else 0.5)
+        expanded.append(
+            LineSlot(
+                id=f"{slot_id}.tick_{i}",
+                x1=tx,
+                y1=round(y - half_h, 1),
+                x2=tx,
+                y2=round(y + half_h, 1),
+                stroke=stroke,
+                stroke_width=stroke_width if is_major else max(1.2, stroke_width * 0.75),
+                semantic_role=sem_role,
+            )
+        )
+        if i in label_map:
+            expanded.append(
+                TextSlot(
+                    id=f"{slot_id}.label_{i}",
+                    text=label_map[i],
+                    x=tx,
+                    y=round(y + half_h + font_size + 4.0, 1),
+                    anchor="middle",
+                    align="center",
+                    font_size=font_size,
+                    fill=label_fill,
+                    semantic_role=sem_role,
+                )
+            )
+    return expanded
+
+
 def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]:
     """Compile a declarative JSON ProblemAuthorSpec into validated Studio artifacts.
 
@@ -1017,6 +1441,24 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
                 diagram_ids.append(slot_id)
             else:
                 answer_ids.append(slot_id)
+        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line"}:
+            if kind == "fraction":
+                preset_slots = _expand_fraction_preset(slot_id, entry)
+            elif kind == "mixed_fraction":
+                preset_slots = _expand_mixed_fraction_preset(slot_id, entry)
+            elif kind == "choice_card":
+                preset_slots = _expand_choice_card_preset(slot_id, entry)
+            elif kind == "pattern_block":
+                preset_slots = _expand_pattern_block_preset(slot_id, entry)
+            else:
+                preset_slots = _expand_number_line_preset(slot_id, entry)
+            for ps in preset_slots:
+                if ps.id in seen_ids:
+                    raise ValueError(f"duplicate expanded slot id: {ps.id!r}")
+                seen_ids.add(ps.id)
+                slots.append(ps)
+                diagram_ids.append(ps.id)
+            continue
         else:
             raise ValueError(f"unsupported slot kind: {kind!r}")
         slots.append(slot)

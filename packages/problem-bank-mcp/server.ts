@@ -208,27 +208,61 @@ if (studioEndpoint) {
   const issueTag = z.enum(["overlap", "mobile_clip", "text_math", "answer_grading", "input_ux", "visual_mismatch"]);
   tool("studio_read_draft", "Read the signed-in editor's private Studio draft and approved baseline.", editorId,
     ({ editor_id }) => studioCall(editor_id, "draft/"));
-  tool("studio_author_problem", "Compile a declarative JSON ProblemAuthorSpec (canvas, regions, slots for text/polygon/rect/line/circle/choice/blank, and answer) into a validated Studio draft and return deterministic auto_score and deductions for self-correction.", {
+  const authorSpecSchema = z.object({
+    title: z.string().max(255).optional(),
+    prompt: z.string().max(2000).optional(),
+    problem_type: z.string().max(100).optional(),
+    canvas: z.object({
+      width: z.number().min(200).max(2000),
+      height: z.number().min(200).max(2000),
+    }).optional(),
+    regions: z.array(z.record(z.string(), z.unknown())).max(30).optional(),
+    slots: z.array(z.record(z.string(), z.unknown())).min(1).max(200),
+    answer: z.record(z.string(), z.unknown()).optional(),
+  }).passthrough();
+
+  tool("studio_author_problem", "Compile a declarative JSON ProblemAuthorSpec (primitive slots: text/text_box/polygon/rect/line/circle/choice/blank; high-level math presets: fraction/mixed_fraction/choice_card/pattern_block/number_line) into a validated Studio draft and return deterministic auto_score and deductions for self-correction.", {
     ...editorId,
     parent_revision: revision.optional(),
     expected_version: version.nullable().optional(),
-    spec: z.object({
-      title: z.string().max(255).optional(),
-      prompt: z.string().max(2000).optional(),
-      problem_type: z.string().max(100).optional(),
-      canvas: z.object({
-        width: z.number().min(200).max(2000),
-        height: z.number().min(200).max(2000),
-      }).optional(),
-      regions: z.array(z.record(z.string(), z.unknown())).max(30).optional(),
-      slots: z.array(z.record(z.string(), z.unknown())).min(1).max(200),
-      answer: z.record(z.string(), z.unknown()).optional(),
-    }).passthrough(),
+    spec: authorSpecSchema,
   }, ({ editor_id, parent_revision, expected_version, spec }) => studioCall(editor_id, "author/", "POST", {
     ...(parent_revision !== undefined ? { parent_revision } : {}),
     ...(expected_version !== undefined ? { expected_version } : {}),
     spec,
   }));
+
+  tool("studio_author_revision", "One-click guarded pipeline: compile a declarative JSON ProblemAuthorSpec (supporting fraction, mixed_fraction, choice_card, pattern_block, number_line presets), upload/save as a new web-editor revision in Problem Bank + B2, and return auto_score + needs_visual_check. Enforces 2 guards: blocks already approved/done/published problems (only unwritten/draft/unreviewed/needs_fix allowed) and enforces source claim + expected_revision/expected_digest optimistic locking. Never publishes to students.", {
+    editor_id: id.optional(),
+    source_id: z.number().int().positive().optional(),
+    problem_id: id.optional(),
+    title: z.string().max(255).optional(),
+    reason: z.string().trim().min(1).max(1000).optional(),
+    expected_revision: revision.optional(),
+    expected_digest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    lease_minutes: z.number().int().min(5).max(240).optional(),
+    sync_studio_draft: z.boolean().optional(),
+    spec: authorSpecSchema,
+  }, ({
+    editor_id, source_id, problem_id, title, reason, expected_revision, expected_digest,
+    lease_minutes, sync_studio_draft, spec,
+  }) => {
+    if (!editor_id && !source_id) {
+      throw new Error("Provide either editor_id or source_id.");
+    }
+    return studioRootCall("author-revision/", "POST", {
+      ...(editor_id ? { editor_id } : {}),
+      ...(source_id !== undefined ? { source_id } : {}),
+      ...(problem_id ? { problem_id } : {}),
+      ...(title ? { title } : {}),
+      ...(reason ? { reason } : {}),
+      ...(expected_revision !== undefined ? { expected_revision } : {}),
+      ...(expected_digest ? { expected_digest } : {}),
+      ...(lease_minutes !== undefined ? { lease_minutes } : {}),
+      ...(sync_studio_draft !== undefined ? { sync_studio_draft } : {}),
+      spec,
+    });
+  });
   tool("studio_stage_layout", "Save component layout changes to a private Studio draft using its expected version.", {
     ...editorId,
     parent_revision: revision,

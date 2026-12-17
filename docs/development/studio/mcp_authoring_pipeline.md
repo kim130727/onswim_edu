@@ -37,12 +37,22 @@ flowchart TD
    - `studio_export_ai_dataset(only_linked=true, status="done", include_render_pairs=true)`: 동일 학년·유형의 **승인된 골든 셋** 조회
    - `studio_list_render_diff_pairs(layout_type="mobile", same_layout_only=true)`: 과거 검토앱에서 축적된 **Before → After 실측 렌더링 수정 사례** 조회
 
-### Stage 3. 표준 작성 API 호출 (`studio_author_problem`)
-1. `studio_create_problem_from_source`: 원본 이미지와 `editor_id`를 원자적으로 연결
-2. `studio_author_problem` (`POST /api/editor/studio/problems/<editor_id>/author/`):
-   - 임의 Python 코드를 실행하지 않고, 선언형 JSON 스펙(`ProblemAuthorSpec`: `title`, `prompt`, `canvas`, `regions`, `slots`, `answer`)만 전달합니다.
-   - 서버가 `modu_math.dsl` 컴파일러로 `layout`, `renderer`, `semantic`, `solvable`, `svg`를 생성하고 `schema/` JSON Schema 계약을 검증한 뒤 **Studio Draft(DB)**에 저장합니다.
-   - 저장 즉시 **웹에디터에서 해당 문항과 B2 원본 이미지를 나란히 열어 확인**할 수 있습니다.
+### Stage 3. 표준 작성 API 호출 (`studio_author_revision` / `studio_author_problem`)
+1. **원클릭 웹에디터 새 리비전 자동 업데이트 (권장)**: `studio_author_revision` (`POST /api/editor/studio/author-revision/`)
+   - `source_id` 또는 `editor_id`와 선언형 JSON 스펙(`ProblemAuthorSpec`)을 한 번에 전달하면, 서버가 컴파일·계약 검증·B2/DB 새 리비전 저장(`rev 1`, `rev 2`, ...)·원본 연결·자동 채점(`draft_score`, `needs_visual_check`)까지 단일 호출로 처리합니다.
+   - **2가지 안전 가드**:
+     1. **승인 문항 보호**: 이미 최종 승인(`done` / `published` / Studio 사람 `approved`)된 문항은 자동 덮어쓰기를 차단(`409 Conflict`)하고, `unwritten` / `draft`(`unreviewed`) / `needs_fix` 상태인 문항만 새 리비전으로 업데이트합니다.
+     2. **동시 편집 충돌 방지**: `StudioSourceProblem` 작업 선점(`claim`) + `StudioEditLease` + `expected_revision`/`expected_digest` 낙관적 잠금을 적용하며, 기존 리비전(`rev 1`)을 지우지 않고 새 리비전으로 쌓습니다. **실제 학생용 교육앱(`B2_PUBLISHED_BUCKET`)에는 최종 승인 전까지 노출되지 않습니다.**
+2. **고수준 수학 교구 프리셋 슬롯 (`compile_author_spec`)**:
+   - 기본 슬롯(`text_box`, `text`, `rect`, `polygon`, `line`, `circle`, `choice`, `blank`) 외에 아래 프리셋을 1줄 JSON으로 선언하면 표준 DSL 슬롯으로 자동 전개됩니다.
+     - `fraction`: `{"kind": "fraction", "num": "1", "den": "7", "x": 200, "y": 260}`
+     - `mixed_fraction`: `{"kind": "mixed_fraction", "whole": "2", "num": "1", "den": "7", "x": 200, "y": 260}`
+     - `choice_card`: 둥근 카드 + 번호 라벨 + 중앙 텍스트/분수/대분수 자동 정렬
+     - `pattern_block`: 표준 모양 조각(`hexagon`, `trapezoid`, `rhombus`, `thin_rhombus`, `square`, `triangle`) + 회전·중앙 라벨
+     - `number_line`: 수직선 축 + 등분 눈금 + 주요 눈금·라벨
+3. **조건부 시각 검증 (`needs_visual_check`)**:
+   - `auto_score == 100`이고 `overlap_count == 0`이며 복잡한 다각형/경로(`polygon`/`path`)가 없는 단순 유형은 `needs_visual_check: false`를 반환하여 불필요한 렌더링 이미지 재확인을 생략할 수 있습니다.
+4. *(기존 분리 호출 방식)* `studio_create_problem_from_source` → `studio_author_problem` (`POST /api/editor/studio/problems/<editor_id>/author/`)도 그대로 지원합니다.
 
 ### Stage 4. 렌더링 기반 자가 수정 루프 (Self-Correction)
 - `studio_author_problem` 응답에 포함된 `draft_score` (`auto_score`, `deductions`)와 `studio_preview_draft` 결과를 확인합니다.
