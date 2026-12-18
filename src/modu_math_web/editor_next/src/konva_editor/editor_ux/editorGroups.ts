@@ -119,8 +119,8 @@ export function groupShapeIds(
   }
 
   let idx = 1;
-  while (next[`group_${idx}`]) idx += 1;
-  const groupId = `group_${idx}`;
+  while (next[`editor.group_${idx}`]) idx += 1;
+  const groupId = `editor.group_${idx}`;
   next[groupId] = uniqueIds;
   return { groups: next, groupId };
 }

@@ -718,6 +718,43 @@ PROBLEM_TEMPLATE = ProblemTemplate(
     assert "slot.b" in ungrouped
 
 
+def test_copy_group_in_exported_template(tmp_path: Path) -> None:
+    client = _setup_django(tmp_path)
+    directory = _write_problem(tmp_path, "0001", """from modu_math.dsl import Canvas, Group, LineSlot, PolygonSlot, ProblemTemplate, Region
+
+def build_problem_template():
+    slots = (
+        PolygonSlot(id="a", points=((10, 10), (20, 20), (10, 20))),
+        LineSlot(id="b", x1=20, y1=20, x2=30, y2=10),
+    )
+    regions = (Region(id="diagram", role="diagram", slot_ids=("a", "b")),)
+    groups = (Group(id="editor.original", member_ids=("a", "b")),)
+    return ProblemTemplate(id="p", title="p", canvas=Canvas(width=100, height=100),
+                           slots=slots, regions=regions, groups=groups)
+
+PROBLEM_TEMPLATE = build_problem_template()
+""")
+    patches = [
+        {"op": "add", "target": target, "value": {
+            "kind": "line", "region_id": "diagram",
+            "content": {"x1": x, "y1": 10, "x2": x+10, "y2": 20, "flow_block": None},
+        }}
+        for target, x in [("c", 30), ("d", 40)]
+    ]
+    patches.insert(0, {"op": "update", "target": "a", "value": {"d": "M 12 12 L 22 22 L 12 22 Z"}})
+    patches.append({"op": "group", "target": "editor.copy", "value": {"member_ids": ["c", "d"]}})
+    response = client.post("/api/editor/problems/0001/layout-patch/",
+                           data=json.dumps({"patches": patches, "fast": True, "format": False}),
+                           content_type="application/json")
+    assert response.status_code == 200, response.content
+    import runpy
+    template = runpy.run_path(str(directory / "problem.dsl.py"))["PROBLEM_TEMPLATE"]
+    assert [g.member_ids for g in template.groups] == [("a", "b"), ("c", "d")]
+    assert list(template.slots[0].points[0]) == [12, 12]
+    assert template.regions[0].slot_ids == ("a", "b", "c", "d")
+    assert [slot.id for slot in template.slots] == ["a", "b", "c", "d"]
+
+
 def test_build_endpoint_generates_artifacts_without_shell_script(
     tmp_path: Path,
 ) -> None:

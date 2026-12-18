@@ -50,6 +50,9 @@ flowchart TD
      - `choice_card`: 둥근 카드 + 번호 라벨 + 중앙 텍스트/분수/대분수 자동 정렬
      - `pattern_block`: 표준 모양 조각(`hexagon`, `trapezoid`, `rhombus`, `thin_rhombus`, `square`, `triangle`) + 회전·자동 라벨 배치(좁은 도형 `triangle`/`thin_rhombus`는 하단 외부 자동 배치)
      - `number_line`: 수직선 축 + 등분 눈금 + 주요 눈금·라벨
+   - 입체도형은 에디터의 입체도형 교구를 먼저 확인합니다. 회전·조작이 필요한 문제는 교구를 사용합니다. 정적인 그림에서 투영 방향이나 숨은 모서리 표현 때문에 기본 도형으로 구성해야 한다면 사유를 밝히고 사용자 동의를 받습니다.
+   - 기본 도형으로 구성한 경우 `studio_stage_layout`에서 입체도형 하나마다 `op: "group"`을 적용합니다. `target`은 `editor.square_pyramid`처럼 고유하게 지정하고 `value.member_ids`에 해당 면과 모서리만 넣습니다. 문항 기호와 지문은 별도로 둡니다.
+   - 저장 후 다시 열어 한 번 클릭으로 도형 전체가 선택되고 더블클릭으로 각 구성 요소를 편집할 수 있는지 확인합니다. 이동·확대·축소·복사는 검증용 사본에서 확인합니다.
 3. **교육앱 자동 캔버스 최적화 (Stage 1 & Stage 2)**:
    - **중복 OX/객관식 라디오 제거 (`render_choices_on_canvas: false` 기본값)**: `answer.choices`가 있거나 `ox_choice`/`multiple_choice` 유형이면 정답만들기·채점 계약은 유지하되 캔버스에 중복 라디오 버튼을 그리지 않습니다.
    - **자동 꽉 채우기 & 한 화면 무스크롤 원칙 (`auto_fit: true` 기본값)**:

@@ -11,21 +11,21 @@
 }</style>
   </defs>
   <rect x="0" y="0" width="640" height="640" fill="#FFFFFF" />
-  <polygon id="slot.cylinder_side.polygon" points="67,131 161,131 161,251 160.6,252.7 159.4,254.36 157.42,255.97 154.7,257.5 151.29,258.91 147.23,260.19 142.61,261.31 137.5,262.26 131.99,263.01 126.16,263.56 120.13,263.89 114,264 107.87,263.89 101.84,263.56 96.01,263.01 90.5,262.26 85.39,261.31 80.77,260.19 76.71,258.91 73.3,257.5 70.58,255.97 68.6,254.36 67.4,252.7 67,251" stroke="#243446" stroke-width="2.4" fill="#c8cee9" />
-  <polygon id="slot.cylinder_top.polygon" points="161,131 160.6,132.7 159.4,134.36 157.42,135.97 154.7,137.5 151.29,138.91 147.23,140.19 142.61,141.31 137.5,142.26 131.99,143.01 126.16,143.56 120.13,143.89 114,144 107.87,143.89 101.84,143.56 96.01,143.01 90.5,142.26 85.39,141.31 80.77,140.19 76.71,138.91 73.3,137.5 70.58,135.97 68.6,134.36 67.4,132.7 67,131 67.4,129.3 68.6,127.64 70.58,126.03 73.3,124.5 76.71,123.09 80.77,121.81 85.39,120.69 90.5,119.74 96.01,118.99 101.84,118.44 107.87,118.11 114,118 120.13,118.11 126.16,118.44 131.99,118.99 137.5,119.74 142.61,120.69 147.23,121.81 151.29,123.09 154.7,124.5 157.42,126.03 159.4,127.64 160.6,129.3" stroke="#243446" stroke-width="2.4" fill="#e2e5f4" />
-  <polygon id="slot.cube_left.polygon" points="263,153 320,171 320,254 263,236" stroke="#243446" stroke-width="2.4" fill="#e5d9e1" />
-  <polygon id="slot.cube_right.polygon" points="320,171 377,138 377,221 320,254" stroke="#243446" stroke-width="2.4" fill="#ccb1c0" />
-  <polygon id="slot.cube_top.polygon" points="263,153 321,120 377,138 320,171" stroke="#243446" stroke-width="2.4" fill="#f2e9ee" />
-  <polygon id="slot.square_pyramid_left.polygon" points="519,118 458,250 530,261" stroke="#243446" stroke-width="2.4" fill="#c8e4f4" />
-  <polygon id="slot.square_pyramid_right.polygon" points="519,118 530,261 579,229" stroke="#243446" stroke-width="2.4" fill="#91c2e2" />
-  <polygon id="slot.frustum_left.polygon" points="79,388 104,415 102,541 58,498" stroke="#243446" stroke-width="2.4" fill="#ffdfc3" />
-  <polygon id="slot.frustum_right.polygon" points="104,415 155,407 174,530 102,541" stroke="#243446" stroke-width="2.4" fill="#f1b98b" />
-  <polygon id="slot.frustum_top.polygon" points="79,388 131,380 155,407 104,415" stroke="#243446" stroke-width="2.4" fill="#ffebd8" />
-  <polygon id="slot.triangular_pyramid_left.polygon" points="321,382 256,493 321,536" stroke="#243446" stroke-width="2.4" fill="#d4ece2" />
-  <polygon id="slot.triangular_pyramid_right.polygon" points="321,382 321,536 386,493" stroke="#243446" stroke-width="2.4" fill="#a3d4c3" />
-  <polygon id="slot.triangular_prism_left.polygon" points="462,387 518,429 518,530 462,488" stroke="#243446" stroke-width="2.4" fill="#e3edcb" />
-  <polygon id="slot.triangular_prism_right.polygon" points="518,429 573,387 573,488 518,530" stroke="#243446" stroke-width="2.4" fill="#c5d9a1" />
-  <polygon id="slot.triangular_prism_top.polygon" points="462,387 573,387 518,429" stroke="#243446" stroke-width="2.4" fill="#eef3db" />
+  <polygon id="slot.cylinder_side.polygon" points="67,131 161,131 161,251 160.6,252.7 159.4,254.36 157.42,255.97 154.7,257.5 151.29,258.91 147.23,260.19 142.61,261.31 137.5,262.26 131.99,263.01 126.16,263.56 120.13,263.89 114,264 107.87,263.89 101.84,263.56 96.01,263.01 90.5,262.26 85.39,261.31 80.77,260.19 76.71,258.91 73.3,257.5 70.58,255.97 68.6,254.36 67.4,252.7 67,251" stroke="transparent" stroke-width="0" fill="#c8cee9" />
+  <polygon id="slot.cylinder_top.polygon" points="161,131 160.6,132.7 159.4,134.36 157.42,135.97 154.7,137.5 151.29,138.91 147.23,140.19 142.61,141.31 137.5,142.26 131.99,143.01 126.16,143.56 120.13,143.89 114,144 107.87,143.89 101.84,143.56 96.01,143.01 90.5,142.26 85.39,141.31 80.77,140.19 76.71,138.91 73.3,137.5 70.58,135.97 68.6,134.36 67.4,132.7 67,131 67.4,129.3 68.6,127.64 70.58,126.03 73.3,124.5 76.71,123.09 80.77,121.81 85.39,120.69 90.5,119.74 96.01,118.99 101.84,118.44 107.87,118.11 114,118 120.13,118.11 126.16,118.44 131.99,118.99 137.5,119.74 142.61,120.69 147.23,121.81 151.29,123.09 154.7,124.5 157.42,126.03 159.4,127.64 160.6,129.3" stroke="transparent" stroke-width="0" fill="#e2e5f4" />
+  <polygon id="slot.cube_left.polygon" points="263,153 320,171 320,254 263,236" stroke="transparent" stroke-width="0" fill="#e5d9e1" />
+  <polygon id="slot.cube_right.polygon" points="320,171 377,138 377,221 320,254" stroke="transparent" stroke-width="0" fill="#ccb1c0" />
+  <polygon id="slot.cube_top.polygon" points="263,153 321,120 377,138 320,171" stroke="transparent" stroke-width="0" fill="#f2e9ee" />
+  <polygon id="slot.square_pyramid_left.polygon" points="519,118 458,250 530,261" stroke="transparent" stroke-width="0" fill="#c8e4f4" />
+  <polygon id="slot.square_pyramid_right.polygon" points="519,118 530,261 579,229" stroke="transparent" stroke-width="0" fill="#91c2e2" />
+  <polygon id="slot.frustum_left.polygon" points="79,388 104,415 102,541 58,498" stroke="transparent" stroke-width="0" fill="#ffdfc3" />
+  <polygon id="slot.frustum_right.polygon" points="104,415 155,407 174,530 102,541" stroke="transparent" stroke-width="0" fill="#f1b98b" />
+  <polygon id="slot.frustum_top.polygon" points="79,388 131,380 155,407 104,415" stroke="transparent" stroke-width="0" fill="#ffebd8" />
+  <polygon id="slot.triangular_pyramid_left.polygon" points="321,382 256,493 321,536" stroke="transparent" stroke-width="0" fill="#d4ece2" />
+  <polygon id="slot.triangular_pyramid_right.polygon" points="321,382 321,536 386,493" stroke="transparent" stroke-width="0" fill="#a3d4c3" />
+  <polygon id="slot.triangular_prism_left.polygon" points="462,387 518,429 518,530 462,488" stroke="transparent" stroke-width="0" fill="#e3edcb" />
+  <polygon id="slot.triangular_prism_right.polygon" points="518,429 573,387 573,488 518,530" stroke="transparent" stroke-width="0" fill="#c5d9a1" />
+  <polygon id="slot.triangular_prism_top.polygon" points="462,387 573,387 518,429" stroke="transparent" stroke-width="0" fill="#eef3db" />
   <line id="slot.cylinder_hidden_1.line" x1="67" y1="251" x2="67.58" y2="248.97" stroke="#243446" stroke-width="2.4" />
   <line id="slot.cylinder_hidden_2.line" x1="69.3" y1="246.98" x2="72.12" y2="245.1" stroke="#243446" stroke-width="2.4" />
   <line id="slot.cylinder_hidden_3.line" x1="75.98" y1="243.36" x2="80.77" y2="241.81" stroke="#243446" stroke-width="2.4" />
@@ -47,6 +47,46 @@
   <line id="slot.frustum_hidden_right.line" x1="132" y1="486" x2="174" y2="530" stroke="#243446" stroke-width="1.9" stroke-dasharray="6 5" />
   <line id="slot.triangular_pyramid_hidden_base.line" x1="256" y1="493" x2="386" y2="493" stroke="#243446" stroke-width="1.9" stroke-dasharray="6 5" />
   <line id="slot.triangular_prism_hidden_base.line" x1="462" y1="488" x2="573" y2="488" stroke="#243446" stroke-width="1.9" stroke-dasharray="6 5" />
+  <line id="slot.cylinder_edge_1.line" x1="161" y1="131" x2="161" y2="251" stroke="#243446" stroke-width="2.4" />
+  <path id="slot.cylinder_edge_2.path" d="M 161 251 L 160.6 252.7 L 159.4 254.36 L 157.42 255.97 L 154.7 257.5 L 151.29 258.91 L 147.23 260.19 L 142.61 261.31 L 137.5 262.26 L 131.99 263.01 L 126.16 263.56 L 120.13 263.89 L 114 264 L 107.87 263.89 L 101.84 263.56 L 96.01 263.01 L 90.5 262.26 L 85.39 261.31 L 80.77 260.19 L 76.71 258.91 L 73.3 257.5 L 70.58 255.97 L 68.6 254.36 L 67.4 252.7 L 67 251" stroke="#243446" stroke-width="2.4" fill="none" />
+  <line id="slot.cylinder_edge_3.line" x1="67" y1="251" x2="67" y2="131" stroke="#243446" stroke-width="2.4" />
+  <path id="slot.cylinder_edge_4.path" d="M 161 131 L 160.6 132.7 L 159.4 134.36 L 157.42 135.97 L 154.7 137.5 L 151.29 138.91 L 147.23 140.19 L 142.61 141.31 L 137.5 142.26 L 131.99 143.01 L 126.16 143.56 L 120.13 143.89 L 114 144 L 107.87 143.89 L 101.84 143.56 L 96.01 143.01 L 90.5 142.26 L 85.39 141.31 L 80.77 140.19 L 76.71 138.91 L 73.3 137.5 L 70.58 135.97 L 68.6 134.36 L 67.4 132.7 L 67 131 L 67.4 129.3 L 68.6 127.64 L 70.58 126.03 L 73.3 124.5 L 76.71 123.09 L 80.77 121.81 L 85.39 120.69 L 90.5 119.74 L 96.01 118.99 L 101.84 118.44 L 107.87 118.11 L 114 118 L 120.13 118.11 L 126.16 118.44 L 131.99 118.99 L 137.5 119.74 L 142.61 120.69 L 147.23 121.81 L 151.29 123.09 L 154.7 124.5 L 157.42 126.03 L 159.4 127.64 L 160.6 129.3 L 161 131" stroke="#243446" stroke-width="2.4" fill="none" />
+  <line id="slot.cube_edge_1.line" x1="263" y1="153" x2="320" y2="171" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_2.line" x1="320" y1="171" x2="320" y2="254" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_3.line" x1="320" y1="254" x2="263" y2="236" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_4.line" x1="263" y1="236" x2="263" y2="153" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_5.line" x1="320" y1="171" x2="377" y2="138" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_6.line" x1="377" y1="138" x2="377" y2="221" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_7.line" x1="377" y1="221" x2="320" y2="254" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_8.line" x1="263" y1="153" x2="321" y2="120" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.cube_edge_9.line" x1="321" y1="120" x2="377" y2="138" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.square_pyramid_edge_1.line" x1="519" y1="118" x2="458" y2="250" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.square_pyramid_edge_2.line" x1="458" y1="250" x2="530" y2="261" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.square_pyramid_edge_3.line" x1="530" y1="261" x2="519" y2="118" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.square_pyramid_edge_4.line" x1="530" y1="261" x2="579" y2="229" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.square_pyramid_edge_5.line" x1="579" y1="229" x2="519" y2="118" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_1.line" x1="79" y1="388" x2="104" y2="415" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_2.line" x1="104" y1="415" x2="102" y2="541" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_3.line" x1="102" y1="541" x2="58" y2="498" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_4.line" x1="58" y1="498" x2="79" y2="388" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_5.line" x1="104" y1="415" x2="155" y2="407" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_6.line" x1="155" y1="407" x2="174" y2="530" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_7.line" x1="174" y1="530" x2="102" y2="541" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_8.line" x1="79" y1="388" x2="131" y2="380" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.frustum_edge_9.line" x1="131" y1="380" x2="155" y2="407" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_pyramid_edge_1.line" x1="321" y1="382" x2="256" y2="493" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_pyramid_edge_2.line" x1="256" y1="493" x2="321" y2="536" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_pyramid_edge_3.line" x1="321" y1="536" x2="321" y2="382" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_pyramid_edge_4.line" x1="321" y1="536" x2="386" y2="493" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_pyramid_edge_5.line" x1="386" y1="493" x2="321" y2="382" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_1.line" x1="462" y1="387" x2="518" y2="429" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_2.line" x1="518" y1="429" x2="518" y2="530" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_3.line" x1="518" y1="530" x2="462" y2="488" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_4.line" x1="462" y1="488" x2="462" y2="387" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_5.line" x1="518" y1="429" x2="573" y2="387" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_6.line" x1="573" y1="387" x2="573" y2="488" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_7.line" x1="573" y1="488" x2="518" y2="530" stroke="#243446" stroke-width="2.4" />
+  <line id="slot.triangular_prism_edge_8.line" x1="462" y1="387" x2="573" y2="387" stroke="#243446" stroke-width="2.4" />
   <text id="slot.question.text" x="24" y="36" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="28" max_width="592" data-slot-kind="text_box" data-box-x="24" data-box-y="8" data-box-width="592" data-box-height="42" data-line-height="1.35" data-semantic-role="question" data-semantic-role-source="explicit" xml:space="preserve" style="white-space: pre" text-anchor="start">각뿔을 모두 찾아 기호를 써 보세요.</text>
   <text id="slot.label_1.text" x="60.5" y="90.1" fill="#243446" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="34" max_width="43" data-slot-kind="text_box" data-box-x="39" data-box-y="53" data-box-width="43" data-box-height="47" data-semantic-role="diagram_label" data-semantic-role-source="explicit" xml:space="preserve" style="white-space: pre" text-anchor="middle">가</text>
   <text id="slot.label_2.text" x="264.5" y="90.1" fill="#243446" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="34" max_width="43" data-slot-kind="text_box" data-box-x="243" data-box-y="53" data-box-width="43" data-box-height="47" data-semantic-role="diagram_label" data-semantic-role-source="explicit" xml:space="preserve" style="white-space: pre" text-anchor="middle">나</text>

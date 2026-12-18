@@ -554,7 +554,13 @@ class SlotUpdater(cst.CSTTransformer):
 def _compatible_slot_fields(slot_type: str, fields: dict[str, Any]) -> dict[str, Any]:
     """Drop known compatibility fields before updating or creating a slot."""
     removable = SLOT_COMPAT_FIELDS.get(slot_type, set()) | {"kind"}
-    return {name: value for name, value in fields.items() if name not in removable}
+    result = {name: value for name, value in fields.items() if name not in removable}
+    # Konva sends transformed polygons as paths, including in mixed update/add batches.
+    if slot_type == "PolygonSlot" and "points" not in result and "d" in fields:
+        points = _points_from_polygon_path(fields["d"])
+        if points is not None:
+            result["points"] = points
+    return result
 
 
 class CanvasUpdater(cst.CSTTransformer):
@@ -2175,7 +2181,7 @@ def _slot_call_from_value(slot_id: str, value: dict[str, Any]) -> cst.Call:
         raise DslPatchError("add patch value.content must be an object")
 
     allowed = SUPPORTED_SLOTS[ctor]
-    content = _compatible_slot_fields(ctor, content)
+    content = _compatible_slot_fields(ctor, {key: val for key, val in content.items() if val is not None})
     invalid = sorted(set(content) - allowed)
     if invalid:
         raise DslPatchError(f"unsupported field(s) for {ctor}: {', '.join(invalid)}")
@@ -2506,6 +2512,51 @@ class SlotDeleteTransformer(cst.CSTTransformer):
         return updated_node
 
 
+def _patch_template_tuples(module: cst.Module, transformer: cst.CSTTransformer) -> cst.Module:
+    """Edit the named tuples produced by export_layout_to_dsl_source in place."""
+    for function in module.body:
+        if not isinstance(function, cst.FunctionDef) or not isinstance(function.body, cst.IndentedBlock):
+            continue
+        statements = function.body.body
+        last = statements[-1]
+        if not isinstance(last, cst.SimpleStatementLine) or not isinstance(last.body[0], cst.Return):
+            continue
+        call = last.body[0].value
+        if not isinstance(call, cst.Call) or _call_name(call) != "ProblemTemplate":
+            continue
+        assignments = {}
+        for line_index, line in enumerate(statements[:-1]):
+            if not isinstance(line, cst.SimpleStatementLine) or len(line.body) != 1:
+                continue
+            stmt = line.body[0]
+            if isinstance(stmt, cst.Assign) and len(stmt.targets) == 1:
+                name = stmt.targets[0].target
+                if isinstance(name, cst.Name) and name.value in {"regions", "slots", "groups"}:
+                    assignments[name.value] = (line_index, stmt)
+
+        args = list(call.args)
+        bound = {}
+        for index, arg in enumerate(args):
+            if not arg.keyword or not isinstance(arg.value, cst.Name) or arg.keyword.value != arg.value.value:
+                continue
+            assignment = assignments.get(arg.keyword.value)
+            if assignment and isinstance(assignment[1].value, cst.Tuple):
+                bound[index] = assignment
+                args[index] = arg.with_changes(value=assignment[1].value)
+        if not bound:
+            continue
+        edited = call.with_changes(args=args).visit(transformer)
+        args = list(edited.args)
+        body = list(statements)
+        for index, (line_index, assignment) in bound.items():
+            updated = assignment.with_changes(value=args[index].value)
+            body[line_index] = body[line_index].with_changes(body=[updated])
+            args[index] = call.args[index]
+        body[-1] = last.deep_replace(call, edited.with_changes(args=args))
+        return module.deep_replace(function.body, function.body.with_changes(body=body))
+    return module.visit(transformer)
+
+
 def apply_layout_patches(
     problem_id: str,
     patches: list[dict[str, Any]],
@@ -2594,7 +2645,7 @@ def apply_layout_patches(
             if target in collector.slot_ids:
                 raise DslPatchError(f"target slot already exists: {target}")
             adder = SlotAddTransformer(target=target, value=value)
-            transformed = transformed.visit(adder)
+            transformed = _patch_template_tuples(transformed, adder)
             if not adder.added_slot:
                 raise DslPatchError("ProblemTemplate not found")
             transformed = _ensure_dsl_import(transformed, ctor)
@@ -2606,7 +2657,7 @@ def apply_layout_patches(
 
         if op == "ungroup":
             deleter = GroupDeleteTransformer(target=target)
-            transformed = transformed.visit(deleter)
+            transformed = _patch_template_tuples(transformed, deleter)
             if not deleter.deleted_group:
                 raise DslPatchError(f"target group not found: {target}")
             applied.append(AppliedPatch(target=target, op=op, fields=[]))
@@ -2632,7 +2683,7 @@ def apply_layout_patches(
             if not isinstance(value, dict):
                 raise DslPatchError("group patch value must be an object")
             adder = GroupAddTransformer(target=target, value=value)
-            transformed = transformed.visit(adder)
+            transformed = _patch_template_tuples(transformed, adder)
             if not adder.added_group:
                 raise DslPatchError("ProblemTemplate not found")
             transformed = _ensure_dsl_import(transformed, "Group")

@@ -149,8 +149,8 @@
             251
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#c8cee9"
       },
       "source_ref": "slot.cylinder_side",
@@ -356,8 +356,8 @@
             129.3
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#e2e5f4"
       },
       "source_ref": "slot.cylinder_top",
@@ -387,8 +387,8 @@
             236
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#e5d9e1"
       },
       "source_ref": "slot.cube_left",
@@ -418,8 +418,8 @@
             254
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#ccb1c0"
       },
       "source_ref": "slot.cube_right",
@@ -449,8 +449,8 @@
             171
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#f2e9ee"
       },
       "source_ref": "slot.cube_top",
@@ -476,8 +476,8 @@
             261
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#c8e4f4"
       },
       "source_ref": "slot.square_pyramid_left",
@@ -503,8 +503,8 @@
             229
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#91c2e2"
       },
       "source_ref": "slot.square_pyramid_right",
@@ -534,8 +534,8 @@
             498
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#ffdfc3"
       },
       "source_ref": "slot.frustum_left",
@@ -565,8 +565,8 @@
             541
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#f1b98b"
       },
       "source_ref": "slot.frustum_right",
@@ -596,8 +596,8 @@
             415
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#ffebd8"
       },
       "source_ref": "slot.frustum_top",
@@ -623,8 +623,8 @@
             536
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#d4ece2"
       },
       "source_ref": "slot.triangular_pyramid_left",
@@ -650,8 +650,8 @@
             493
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#a3d4c3"
       },
       "source_ref": "slot.triangular_pyramid_right",
@@ -681,8 +681,8 @@
             488
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#e3edcb"
       },
       "source_ref": "slot.triangular_prism_left",
@@ -712,8 +712,8 @@
             530
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#c5d9a1"
       },
       "source_ref": "slot.triangular_prism_right",
@@ -739,8 +739,8 @@
             429
           ]
         ],
-        "stroke": "#243446",
-        "stroke-width": 2.4,
+        "stroke": "transparent",
+        "stroke-width": 0,
         "fill": "#eef3db"
       },
       "source_ref": "slot.triangular_prism_top",
@@ -1262,6 +1262,642 @@
         "layout_slot_id": "slot.label_6"
       },
       "text": "바"
+    },
+    {
+      "id": "slot.cylinder_edge_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 161,
+        "y1": 131,
+        "x2": 161,
+        "y2": 251,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_edge_1",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_edge_1"
+      }
+    },
+    {
+      "id": "slot.cylinder_edge_2.path",
+      "type": "path",
+      "attributes": {
+        "d": "M 161 251 L 160.6 252.7 L 159.4 254.36 L 157.42 255.97 L 154.7 257.5 L 151.29 258.91 L 147.23 260.19 L 142.61 261.31 L 137.5 262.26 L 131.99 263.01 L 126.16 263.56 L 120.13 263.89 L 114 264 L 107.87 263.89 L 101.84 263.56 L 96.01 263.01 L 90.5 262.26 L 85.39 261.31 L 80.77 260.19 L 76.71 258.91 L 73.3 257.5 L 70.58 255.97 L 68.6 254.36 L 67.4 252.7 L 67 251",
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "none"
+      },
+      "source_ref": "slot.cylinder_edge_2",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_edge_2"
+      }
+    },
+    {
+      "id": "slot.cylinder_edge_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 67,
+        "y1": 251,
+        "x2": 67,
+        "y2": 131,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_edge_3",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_edge_3"
+      }
+    },
+    {
+      "id": "slot.cylinder_edge_4.path",
+      "type": "path",
+      "attributes": {
+        "d": "M 161 131 L 160.6 132.7 L 159.4 134.36 L 157.42 135.97 L 154.7 137.5 L 151.29 138.91 L 147.23 140.19 L 142.61 141.31 L 137.5 142.26 L 131.99 143.01 L 126.16 143.56 L 120.13 143.89 L 114 144 L 107.87 143.89 L 101.84 143.56 L 96.01 143.01 L 90.5 142.26 L 85.39 141.31 L 80.77 140.19 L 76.71 138.91 L 73.3 137.5 L 70.58 135.97 L 68.6 134.36 L 67.4 132.7 L 67 131 L 67.4 129.3 L 68.6 127.64 L 70.58 126.03 L 73.3 124.5 L 76.71 123.09 L 80.77 121.81 L 85.39 120.69 L 90.5 119.74 L 96.01 118.99 L 101.84 118.44 L 107.87 118.11 L 114 118 L 120.13 118.11 L 126.16 118.44 L 131.99 118.99 L 137.5 119.74 L 142.61 120.69 L 147.23 121.81 L 151.29 123.09 L 154.7 124.5 L 157.42 126.03 L 159.4 127.64 L 160.6 129.3 L 161 131",
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "none"
+      },
+      "source_ref": "slot.cylinder_edge_4",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_edge_4"
+      }
+    },
+    {
+      "id": "slot.cube_edge_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 263,
+        "y1": 153,
+        "x2": 320,
+        "y2": 171,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_1",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_1"
+      }
+    },
+    {
+      "id": "slot.cube_edge_2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 320,
+        "y1": 171,
+        "x2": 320,
+        "y2": 254,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_2",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_2"
+      }
+    },
+    {
+      "id": "slot.cube_edge_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 320,
+        "y1": 254,
+        "x2": 263,
+        "y2": 236,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_3",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_3"
+      }
+    },
+    {
+      "id": "slot.cube_edge_4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 263,
+        "y1": 236,
+        "x2": 263,
+        "y2": 153,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_4",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_4"
+      }
+    },
+    {
+      "id": "slot.cube_edge_5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 320,
+        "y1": 171,
+        "x2": 377,
+        "y2": 138,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_5",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_5"
+      }
+    },
+    {
+      "id": "slot.cube_edge_6.line",
+      "type": "line",
+      "attributes": {
+        "x1": 377,
+        "y1": 138,
+        "x2": 377,
+        "y2": 221,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_6",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_6"
+      }
+    },
+    {
+      "id": "slot.cube_edge_7.line",
+      "type": "line",
+      "attributes": {
+        "x1": 377,
+        "y1": 221,
+        "x2": 320,
+        "y2": 254,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_7",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_7"
+      }
+    },
+    {
+      "id": "slot.cube_edge_8.line",
+      "type": "line",
+      "attributes": {
+        "x1": 263,
+        "y1": 153,
+        "x2": 321,
+        "y2": 120,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_8",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_8"
+      }
+    },
+    {
+      "id": "slot.cube_edge_9.line",
+      "type": "line",
+      "attributes": {
+        "x1": 321,
+        "y1": 120,
+        "x2": 377,
+        "y2": 138,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cube_edge_9",
+      "refs": {
+        "layout_slot_id": "slot.cube_edge_9"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_edge_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 519,
+        "y1": 118,
+        "x2": 458,
+        "y2": 250,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.square_pyramid_edge_1",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_edge_1"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_edge_2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 458,
+        "y1": 250,
+        "x2": 530,
+        "y2": 261,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.square_pyramid_edge_2",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_edge_2"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_edge_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 530,
+        "y1": 261,
+        "x2": 519,
+        "y2": 118,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.square_pyramid_edge_3",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_edge_3"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_edge_4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 530,
+        "y1": 261,
+        "x2": 579,
+        "y2": 229,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.square_pyramid_edge_4",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_edge_4"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_edge_5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 579,
+        "y1": 229,
+        "x2": 519,
+        "y2": 118,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.square_pyramid_edge_5",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_edge_5"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 79,
+        "y1": 388,
+        "x2": 104,
+        "y2": 415,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_1",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_1"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 104,
+        "y1": 415,
+        "x2": 102,
+        "y2": 541,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_2",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_2"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 102,
+        "y1": 541,
+        "x2": 58,
+        "y2": 498,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_3",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_3"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 58,
+        "y1": 498,
+        "x2": 79,
+        "y2": 388,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_4",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_4"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 104,
+        "y1": 415,
+        "x2": 155,
+        "y2": 407,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_5",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_5"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_6.line",
+      "type": "line",
+      "attributes": {
+        "x1": 155,
+        "y1": 407,
+        "x2": 174,
+        "y2": 530,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_6",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_6"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_7.line",
+      "type": "line",
+      "attributes": {
+        "x1": 174,
+        "y1": 530,
+        "x2": 102,
+        "y2": 541,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_7",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_7"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_8.line",
+      "type": "line",
+      "attributes": {
+        "x1": 79,
+        "y1": 388,
+        "x2": 131,
+        "y2": 380,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_8",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_8"
+      }
+    },
+    {
+      "id": "slot.frustum_edge_9.line",
+      "type": "line",
+      "attributes": {
+        "x1": 131,
+        "y1": 380,
+        "x2": 155,
+        "y2": 407,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.frustum_edge_9",
+      "refs": {
+        "layout_slot_id": "slot.frustum_edge_9"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_edge_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 321,
+        "y1": 382,
+        "x2": 256,
+        "y2": 493,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_pyramid_edge_1",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_edge_1"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_edge_2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 256,
+        "y1": 493,
+        "x2": 321,
+        "y2": 536,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_pyramid_edge_2",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_edge_2"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_edge_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 321,
+        "y1": 536,
+        "x2": 321,
+        "y2": 382,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_pyramid_edge_3",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_edge_3"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_edge_4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 321,
+        "y1": 536,
+        "x2": 386,
+        "y2": 493,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_pyramid_edge_4",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_edge_4"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_edge_5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 386,
+        "y1": 493,
+        "x2": 321,
+        "y2": 382,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_pyramid_edge_5",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_edge_5"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 462,
+        "y1": 387,
+        "x2": 518,
+        "y2": 429,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_1",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_1"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 518,
+        "y1": 429,
+        "x2": 518,
+        "y2": 530,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_2",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_2"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 518,
+        "y1": 530,
+        "x2": 462,
+        "y2": 488,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_3",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_3"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 462,
+        "y1": 488,
+        "x2": 462,
+        "y2": 387,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_4",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_4"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 518,
+        "y1": 429,
+        "x2": 573,
+        "y2": 387,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_5",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_5"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_6.line",
+      "type": "line",
+      "attributes": {
+        "x1": 573,
+        "y1": 387,
+        "x2": 573,
+        "y2": 488,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_6",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_6"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_7.line",
+      "type": "line",
+      "attributes": {
+        "x1": 573,
+        "y1": 488,
+        "x2": 518,
+        "y2": 530,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_7",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_7"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_edge_8.line",
+      "type": "line",
+      "attributes": {
+        "x1": 462,
+        "y1": 387,
+        "x2": 573,
+        "y2": 387,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.triangular_prism_edge_8",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_edge_8"
+      }
     }
   ],
   "contract_version": "modu_math.renderer.v2"

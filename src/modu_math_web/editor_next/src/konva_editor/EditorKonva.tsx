@@ -134,7 +134,7 @@ export type EditorAccountProps = {
 export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) {
   const ui = useUi();
   const [baseProblemJson, setBaseProblemJson] = useState<ProblemJson>(initialProblem);
-  const [document, setDocument] = useState<EditorShapeDocument>(() => problemJsonToEditorDocument(initialProblem));
+  const [document, setDocument] = useState<EditorShapeDocument>(() => restoreGroups(problemJsonToEditorDocument(initialProblem)));
   const builtDocumentRef = useRef<EditorShapeDocument | null>(null);
   const [previewArtifacts, setPreviewArtifacts] = useState<{
     semantic: Record<string, unknown> | null;
@@ -163,13 +163,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const saveRetry = useRef<{ mode: "save" | "build" | "preview"; review?: AnswerReviewSettings } | null>(null);
   const [drawingPreset, setDrawingPreset] = useState<ShapePreset | null>(null);
   const [toolMode, setToolMode] = useState<EditorToolMode>("select");
-  const [editorGroups, setEditorGroups] = useState<EditorGroupMap>(() => {
-    const validIds = new Set(document.shapes.map((s) => s.id));
-    if (document.editorGroups && Object.keys(document.editorGroups).length > 0) {
-      return normalizeEditorGroups(document.editorGroups, validIds);
-    }
-    return loadPersistedEditorGroups(initialProblem.id, validIds);
-  });
+  const editorGroups = document.editorGroups ?? {};
   const groupsOwnerProblemIdRef = useRef<string>(initialProblem.id);
 
   useEffect(() => {
@@ -311,7 +305,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [activeTutorFrameIndex, setActiveTutorFrameIndex] = useState(0);
   const [activeTutorOverlayIndex, setActiveTutorOverlayIndex] = useState<number | null>(null);
   const [draftTutorFlow, setDraftTutorFlow] = useState<TutorRendererStep[] | null>(null);
-  const clipboardRef = useRef<EditorShape[]>([]);
+  const clipboardRef = useRef<{ shapes: EditorShape[]; groups: EditorGroupMap }>({ shapes: [], groups: {} });
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
   const idPrefix = useMemo(() => `konva_${Date.now()}`, []);
 
@@ -406,18 +400,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const setProblem = useCallback((problem: ProblemJson, nextMessage: string, artifacts = previewArtifacts) => {
     setBaseProblemJson(problem);
     setPreviewArtifacts(artifacts);
-    const nextDocument = problemJsonToEditorDocument(problem);
+    const nextDocument = restoreGroups(problemJsonToEditorDocument(problem));
     builtDocumentRef.current = nextDocument;
     skipHistoryRef.current = true;
     prevDocumentRef.current = nextDocument;
     setUndoStack([]);
     setRedoStack([]);
-    const validIds = new Set(nextDocument.shapes.map((s) => s.id));
-    const restoredGroups = nextDocument.editorGroups && Object.keys(nextDocument.editorGroups).length > 0
-      ? normalizeEditorGroups(nextDocument.editorGroups, validIds)
-      : loadPersistedEditorGroups(problem.id, validIds);
     groupsOwnerProblemIdRef.current = problem.id;
-    setEditorGroups(restoredGroups);
     setDocument(nextDocument);
     setSelectedProblemId(problem.id);
     setOpeningProblemId(null);
@@ -1358,8 +1347,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     setDocument((current) => {
       const nextShapes = current.shapes.filter((shape) => !toRemove.has(shape.id));
       const validIds = new Set(nextShapes.map((s) => s.id));
-      setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, validIds));
-      return { ...current, shapes: nextShapes };
+      return { ...current, shapes: nextShapes, editorGroups: pruneDeletedFromGroups(current.editorGroups ?? {}, validIds) };
     });
     setSelectedShapeIds((prev) => prev.filter((id) => !toRemove.has(id)));
   }, []);
@@ -1404,14 +1392,16 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     if (selectedShapeIds.length < 2) return;
     const result = groupShapeIds(editorGroups, selectedShapeIds);
     if (result.groupId) {
-      setEditorGroups(result.groups);
+      setDocument(current => ({ ...current, editorGroups: result.groups }));
+      setSaveStatus("unsaved");
       setMessage(`${selectedShapeIds.length}개 요소를 그룹으로 묶었습니다.`);
     }
   }, [editorGroups, selectedShapeIds]);
 
   const handleUngroupSelected = useCallback(() => {
     if (!hasGroupedSelection(editorGroups, selectedShapeIds)) return;
-    setEditorGroups((prev) => ungroupShapeIds(prev, selectedShapeIds));
+    setDocument(current => ({ ...current, editorGroups: ungroupShapeIds(editorGroups, selectedShapeIds) }));
+    setSaveStatus("unsaved");
     setMessage(ui("그룹을 해제했습니다."));
   }, [editorGroups, selectedShapeIds]);
 
@@ -1477,43 +1467,46 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   const copySelected = useCallback(() => {
     const selected = new Set(selectedShapeIds);
-    clipboardRef.current = document.shapes.filter((shape) => selected.has(shape.id)).map(cloneShape);
-    if (clipboardRef.current.length) setMessage(`Copied ${clipboardRef.current.length} shape(s).`);
-  }, [document.shapes, selectedShapeIds]);
+    const shapes = document.shapes.filter(shape => selected.has(shape.id)).map(cloneShape);
+    const groups = Object.fromEntries(
+      Object.entries(editorGroups).filter(([, ids]) => ids.every(id => selected.has(id))),
+    );
+    clipboardRef.current = { shapes, groups };
+    if (shapes.length) setMessage(`Copied ${shapes.length} shape(s).`);
+  }, [document.shapes, editorGroups, selectedShapeIds]);
 
   const pasteClipboard = useCallback(() => {
-    if (!clipboardRef.current.length) return;
-    const stamp = Math.round(performance.now());
-    const pasted = clipboardRef.current.map((shape, index) => ({
+    const { shapes, groups } = clipboardRef.current;
+    if (!shapes.length) return;
+    const stamp = crypto.randomUUID();
+    const ids = new Map(shapes.map((shape, index) => [shape.id, `${idPrefix}_paste_${stamp}_${index}`]));
+    const pasted = shapes.map(shape => ({
       ...cloneShape(shape),
-      id: `${idPrefix}_paste_${stamp}_${index}`,
+      id: ids.get(shape.id)!,
       x: shape.x + 24,
       y: shape.y + 24,
-    })) as EditorShape[];
+    }));
+    const pastedGroups = Object.fromEntries(
+      Object.values(groups).map((members, index) => [
+        `editor.copy_${stamp}_${index}`, members.map(id => ids.get(id)!),
+      ]),
+    );
     setSaveStatus("unsaved");
-    setDocument((current) => ({ ...current, shapes: [...current.shapes, ...pasted] }));
-    setSelectedShapeIds(pasted.map((shape) => shape.id));
-    clipboardRef.current = pasted.map(cloneShape);
+    setDocument(current => ({
+      ...current,
+      shapes: [...current.shapes, ...pasted],
+      editorGroups: { ...current.editorGroups, ...pastedGroups },
+    }));
+    setSelectedShapeIds(pasted.map(shape => shape.id));
+    clipboardRef.current = { shapes: pasted, groups: pastedGroups };
     setMessage(`Pasted ${pasted.length} shape(s).`);
   }, [idPrefix]);
 
   const duplicateSelected = useCallback(() => {
-    const selected = new Set(selectedShapeIds);
-    const source = document.shapes.filter((shape) => selected.has(shape.id));
-    if (!source.length) return;
-    const stamp = Math.round(performance.now());
-    const duplicated = source.map((shape, index) => ({
-      ...cloneShape(shape),
-      id: `${idPrefix}_duplicate_${stamp}_${index}`,
-      x: shape.x + 24,
-      y: shape.y + 24,
-    })) as EditorShape[];
-    setSaveStatus("unsaved");
-    setDocument((current) => ({ ...current, shapes: [...current.shapes, ...duplicated] }));
-    setSelectedShapeIds(duplicated.map((shape) => shape.id));
-    clipboardRef.current = duplicated.map(cloneShape);
-    setMessage(`Duplicated ${duplicated.length} shape(s).`);
-  }, [document.shapes, idPrefix, selectedShapeIds]);
+    if (!selectedShapeIds.length) return;
+    copySelected();
+    pasteClipboard();
+  }, [copySelected, pasteClipboard, selectedShapeIds]);
 
   useEffect(() => {
     if (skipHistoryRef.current) {
@@ -1582,7 +1575,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       skipHistoryRef.current = true;
       prevDocumentRef.current = previous;
       setDocument(previous);
-      setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, new Set(previous.shapes.map((s) => s.id))));
       setSaveStatus("unsaved");
       setMessage(ui("이전 편집 상태로 되돌렸습니다."));
       return;
@@ -1606,7 +1598,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       skipHistoryRef.current = true;
       prevDocumentRef.current = next;
       setDocument(next);
-      setEditorGroups((prevGroups) => pruneDeletedFromGroups(prevGroups, new Set(next.shapes.map((s) => s.id))));
       setSaveStatus("unsaved");
       setMessage(ui("되돌린 편집을 다시 실행했습니다."));
       return;
@@ -1773,14 +1764,9 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const importDocument = useCallback((nextDocument: EditorShapeDocument) => {
     if (!Array.isArray(nextDocument.shapes) || !nextDocument.canvas) return;
     setSaveStatus("unsaved");
-    setDocument(nextDocument);
+    setDocument(restoreGroups(nextDocument));
     setSelectedProblemId(nextDocument.id);
-    const validIds = new Set(nextDocument.shapes.map((s) => s.id));
-    const restoredGroups = nextDocument.editorGroups && Object.keys(nextDocument.editorGroups).length > 0
-      ? normalizeEditorGroups(nextDocument.editorGroups, validIds)
-      : loadPersistedEditorGroups(nextDocument.id, validIds);
     groupsOwnerProblemIdRef.current = nextDocument.id;
-    setEditorGroups(restoredGroups);
     setSelectedShapeIds([]);
     setMessage("Imported shape JSON.");
   }, []);
@@ -1970,15 +1956,12 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         ...builtArtifacts,
       });
       setBaseProblemJson(builtProblem);
-      const nextDocument = problemJsonToEditorDocument(builtProblem);
+      const nextDocument = restoreGroups(problemJsonToEditorDocument(builtProblem));
       builtDocumentRef.current = nextDocument;
       skipHistoryRef.current = true;
       prevDocumentRef.current = nextDocument;
       setUndoStack([]);
       setRedoStack([]);
-      setEditorGroups((prevGroups) =>
-        pruneDeletedFromGroups(prevGroups, new Set(nextDocument.shapes.map((s) => s.id))),
-      );
       setDocument(nextDocument);
       const revDetail = response as unknown as ProblemDetailResponse;
       if (typeof revDetail.bank_revision === "number") setBankRevision(revDetail.bank_revision);
@@ -2232,7 +2215,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       setMessage(String(error));
     }
   };
-  const markStudioDraftSaved = (draft: StudioDraft, changes: StudioChanges, sentDocument?: EditorDocument) => {
+  const markStudioDraftSaved = (draft: StudioDraft, changes: StudioChanges, sentDocument?: EditorShapeDocument) => {
     if (studioEditingVersion === null) return;
     const baseline = problemDetailToCanonicalProblem(studioDetail(draft));
     setBaseProblemJson(baseline);
@@ -3120,7 +3103,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             editorGroups={editorGroups}
             snapConfig={snapConfig}
             showGrid={showGrid}
-            canPaste={clipboardRef.current.length > 0}
+            canPaste={clipboardRef.current.shapes.length > 0}
             answerReviewMode={answerReviewMode}
             highlightedAnswerIndex={highlightedAnswerIndex}
             answerOptions={answerBindingOptions}
@@ -3384,6 +3367,14 @@ function fileTitleFromProblemId(problemId: string): string {
 
 function lenDslSuffix(): number {
   return ".dsl.py".length;
+}
+
+function restoreGroups(document: EditorShapeDocument): EditorShapeDocument {
+  const ids = new Set(document.shapes.map(shape => shape.id));
+  const editorGroups = document.editorGroups
+    ? normalizeEditorGroups(document.editorGroups, ids)
+    : loadPersistedEditorGroups(document.id, ids);
+  return { ...document, editorGroups };
 }
 
 function cloneShape<T extends EditorShape>(shape: T): T {
