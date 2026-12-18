@@ -445,7 +445,7 @@ def ensure_can_review_all_column(db, *, create_missing=True):
 def review_summary(request, *, db):
     identity = getattr(request.user, "review_teacher_identity", None)
     admin = is_admin(request.user)
-    publications = ProblemPublication.objects.exclude(source_path="")
+    publications = ProblemPublication.objects.exclude(source_path__isnull=True).exclude(source_path="")
     if not admin:
         publications = publications.filter(owner=request.user)
     sources = {
@@ -453,6 +453,7 @@ def review_summary(request, *, db):
         for problem_id, language, source_path in publications.values_list(
             "problem__problem_id", "problem__language", "source_path"
         )
+        if source_path
     }
     if identity or (admin and request.query_params.get("catalog") == "problem-bank"):
         bank = linked_review_bank(request)

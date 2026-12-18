@@ -18,6 +18,9 @@ from modu_math_web.learning.models import Problem, ProblemPublication
 def test_review_summary_matches_latest_build_to_the_problem_bank_catalog(monkeypatch, settings):
     settings.ALLOWED_HOSTS = ["testserver"]
     admin = get_user_model().objects.create_user("summary-admin", is_staff=True)
+    # Regression guard: a publication with source_path=None must not cause a 500 error.
+    null_prob = Problem.objects.create(problem_id="null-source-prob", language="ko")
+    ProblemPublication.objects.create(problem=null_prob, owner=admin, source_path=None)
     api = APIClient()
     api.credentials(HTTP_AUTHORIZATION=f"Token {Token.objects.create(user=admin).key}")
     db = MagicMock()
