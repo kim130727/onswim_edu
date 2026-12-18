@@ -99,11 +99,20 @@ def _pattern_block_spec() -> dict:
 def test_compile_author_spec_builds_valid_artifacts_and_svg():
     artifacts = compile_author_spec("S3_초등_4_007866", _pattern_block_spec())
     assert artifacts["layout"]["problem_id"] == "S3_초등_4_007866"
-    assert len(artifacts["layout"]["slots"]) == 7
+    # Duplicate OX choice slot is suppressed from canvas by default while answer contract is preserved
+    assert len(artifacts["layout"]["slots"]) == 6
+    assert not any(s["kind"] == "choice" for s in artifacts["layout"]["slots"])
     assert "<svg" in artifacts["svg"]
     assert "<polygon" in artifacts["svg"]
     assert artifacts["semantic"]["answer"]["value"] == "○"
     assert artifacts["solvable"]["target"]["type"] == "multiple_choice"
+
+    # Explicit opt-in still renders choice slot on canvas
+    explicit = compile_author_spec(
+        "S3_초등_4_007866", {**_pattern_block_spec(), "render_choices_on_canvas": True}
+    )
+    assert len(explicit["layout"]["slots"]) == 7
+    assert any(s["kind"] == "choice" for s in explicit["layout"]["slots"])
 
 
 @pytest.mark.django_db
@@ -139,7 +148,7 @@ def test_studio_author_draft_endpoint_saves_draft_and_enforces_version(tmp_path,
     )
     assert res.status_code == 200
     assert res.data["editor_id"] == editor_id
-    assert res.data["slot_count"] == 7
+    assert res.data["slot_count"] == 6
     assert isinstance(res.data["version"], str) and len(res.data["version"]) == 32
     assert "auto_score" in res.data["draft_score"]
 
@@ -417,3 +426,121 @@ def test_studio_author_revision_one_click_and_guards(tmp_path, monkeypatch):
     )
     assert res3.status_code == 200, res3.data
     assert res3.data["revision"] == 3
+
+
+def test_stage1_auto_fit_scales_small_diagram_and_tightens_height():
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    small_spec = {
+        "title": "작은 도형 자동 확대",
+        "prompt": "도형을 확인하세요.",
+        "canvas": {"width": 900, "height": 800},
+        "slots": [
+            {"id": "slot.box", "kind": "rect", "x": 200, "y": 240, "width": 400, "height": 200, "fill": "#FFF", "stroke": "#333", "stroke_width": 2},
+            {"id": "slot.lbl", "kind": "text", "text": "도형", "x": 400, "y": 345, "font_size": 14, "anchor": "middle", "fill": "#111"},
+        ],
+        "answer": {"value": "1"},
+    }
+    artifacts = compile_author_spec("S3_AUTO_FIT", small_spec)
+    layout = artifacts["layout"]
+    box = next(s for s in layout["slots"] if s["id"] == "slot.box")["content"]
+    lbl = next(s for s in layout["slots"] if s["id"] == "slot.lbl")["content"]
+    # Scaled up from 400px wide toward full canvas (capped at max_scale=1.55 -> 620px)
+    assert box["width"] > 580
+    # Top dead whitespace removed (starts at padding_y=24)
+    assert box["y"] <= 30
+    # Canvas height tightened from 800 to fit tightly around scaled content
+    assert layout["canvas"]["height"] < 420
+    # Minimum font size enforced
+    assert lbl["font_size"] >= 20
+    scored = score_artifacts(artifacts)
+    assert scored["auto_score"] == 100, scored["deductions"]
+
+
+def test_stage2_pattern_block_showcase_layout_preset():
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    spec = {
+        "layout_preset": "pattern_block_showcase",
+        "title": "모양 조각으로 비행기 만들기 (O/X)",
+        "prompt": "모양 조각을 여러 번 사용하여 다음 모양을 만들 수 있으면 ○, 그렇지 않으면 ×를 선택하세요.",
+        "problem_type": "ox_choice",
+        "pieces": [
+            {"shape": "hexagon", "label": "가"},
+            {"shape": "trapezoid", "label": "나"},
+            {"shape": "rhombus", "label": "다"},
+            {"shape": "triangle", "label": "라"},
+            {"shape": "square", "label": "마"},
+            {"shape": "thin_rhombus", "label": "바"},
+        ],
+        "target_slots": [
+            {
+                "id": "slot.target_plane",
+                "kind": "polygon",
+                "points": [[320, 382], [414, 328], [441, 281], [495, 281], [468, 328], [515, 355], [562, 328], [562, 436], [515, 409], [468, 436], [495, 483], [441, 483], [414, 436]],
+            }
+        ],
+        "answer": {
+            "value": "○",
+            "choices": [
+                {"id": "choice.O", "label": "○", "text": "○"},
+                {"id": "choice.X", "label": "×", "text": "×"},
+            ],
+        },
+    }
+    artifacts = compile_author_spec("S3_PB_SHOWCASE", spec)
+    slots = {s["id"]: s for s in artifacts["layout"]["slots"]}
+    # No duplicate OX choice radio on canvas
+    assert not any(s["kind"] == "choice" for s in artifacts["layout"]["slots"])
+    # Narrow shapes ('라' triangle, '바' thin_rhombus) have labels placed below their polygon max_y
+    tri_max_y = max(pt[1] for pt in slots["slot.piece_4.shape"]["content"]["points"])
+    assert slots["slot.piece_4.label"]["content"]["y"] > tri_max_y
+    thin_max_y = max(pt[1] for pt in slots["slot.piece_6.shape"]["content"]["points"])
+    assert slots["slot.piece_6.label"]["content"]["y"] > thin_max_y
+    # Target polygon scaled generously inside target card
+    plane_pts = slots["slot.target_plane"]["content"]["points"]
+    plane_w = max(p[0] for p in plane_pts) - min(p[0] for p in plane_pts)
+    assert plane_w > 240
+    scored = score_artifacts(artifacts)
+    assert scored["auto_score"] == 100, scored["deductions"]
+    assert scored["metrics"]["overlap_count"] == 0
+
+
+def test_stage2_choice_grid_2x2_and_diagram_stack_presets():
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    grid_spec = {
+        "layout_preset": "choice_grid_2x2",
+        "title": "대분수 2x2 그리드",
+        "prompt": "가장 큰 분수를 고르세요.",
+        "problem_type": "multiple_choice",
+        "cards": [
+            {"label": "①", "mixed_fraction": {"whole": "2", "num": "1", "den": "7"}},
+            {"label": "②", "mixed_fraction": {"whole": "2", "num": "5", "den": "7"}},
+            {"label": "③", "fraction": {"num": "15", "den": "7"}},
+            {"label": "④", "text": "2"},
+        ],
+        "number_line": {"divisions": 7, "labels": {"0": "2", "7": "3"}},
+        "answer": {
+            "value": "②",
+            "choices": [{"id": f"c{i}", "label": lbl, "text": lbl} for i, lbl in enumerate(["①", "②", "③", "④"], 1)],
+        },
+    }
+    grid_art = compile_author_spec("S3_GRID_2X2", grid_spec)
+    grid_score = score_artifacts(grid_art)
+    assert grid_score["auto_score"] == 100, grid_score["deductions"]
+    assert grid_score["metrics"]["overlap_count"] == 0
+
+    stack_spec = {
+        "layout_preset": "diagram_stack",
+        "title": "스택 레이아웃",
+        "prompt": "조건을 보고 답하세요.",
+        "sections": [
+            {"title": "보기", "tone": "warm", "height": 140, "slots": [{"kind": "number_line", "x1": 80, "x2": 820, "y": 100, "divisions": 5, "labels": {"0": "0", "5": "1"}}]},
+            {"title": "도형", "tone": "neutral", "height": 200, "slots": [{"kind": "polygon", "points": [[0, 0], [120, 0], [60, 100]]}]},
+        ],
+        "answer": {"value": "1"},
+    }
+    stack_art = compile_author_spec("S3_STACK", stack_spec)
+    stack_score = score_artifacts(stack_art)
+    assert stack_score["auto_score"] == 100, stack_score["deductions"]

@@ -1145,10 +1145,11 @@ def _expand_pattern_block_preset(slot_id: str, entry: dict[str, Any]) -> list[An
 
     default_fill, default_stroke = _PATTERN_BLOCK_DEFAULTS[shape]
     sem_role = _opt_str(entry.get("semantic_role"))
+    pts = _rotate_points(local, cx, cy, rotation)
     expanded: list[Any] = [
         PolygonSlot(
             id=f"{slot_id}.shape",
-            points=_rotate_points(local, cx, cy, rotation),
+            points=pts,
             fill=_opt_str(entry.get("fill")) or default_fill,
             stroke=_opt_str(entry.get("stroke")) or default_stroke,
             stroke_width=_opt_num(entry.get("stroke_width")) or 1.8,
@@ -1158,13 +1159,26 @@ def _expand_pattern_block_preset(slot_id: str, entry: dict[str, Any]) -> list[An
     ]
     label = _opt_str(entry.get("label"))
     if label:
-        label_fs = max(12, _opt_int(entry.get("font_size")) or 20)
+        label_fs = max(14, _opt_int(entry.get("font_size")) or 22)
+        raw_pos = str(entry.get("label_position") or "auto").strip().lower()
+        if raw_pos == "auto":
+            label_pos = "below" if shape in {"triangle", "thin_rhombus"} else "inside"
+        else:
+            label_pos = raw_pos
+        if label_pos == "below":
+            max_y = max(pt[1] for pt in pts)
+            label_y = round(max_y + label_fs + 6.0, 1)
+        elif label_pos == "above":
+            min_y = min(pt[1] for pt in pts)
+            label_y = round(min_y - 8.0, 1)
+        else:
+            label_y = round(cy + label_fs * 0.35, 1)
         expanded.append(
             TextSlot(
                 id=f"{slot_id}.label",
                 text=label,
                 x=round(cx, 1),
-                y=round(cy + label_fs * 0.35, 1),
+                y=label_y,
                 anchor="middle",
                 align="center",
                 font_size=label_fs,
@@ -1255,6 +1269,385 @@ def _expand_number_line_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]
     return expanded
 
 
+_CARD_TONES: dict[str, tuple[str, str]] = {
+    "warm": ("#FFFBEB", "#F59E0B"),
+    "neutral": ("#F8FAFC", "#CBD5E1"),
+    "accent": ("#EFF6FF", "#3B82F6"),
+    "white": ("#FFFFFF", "#CBD5E1"),
+}
+
+
+def _slot_visual_bounds(slot: dict[str, Any]) -> tuple[float, float, float, float] | None:
+    """Compute approximate visual bounding box (min_x, min_y, max_x, max_y) for a compiled layout slot."""
+    kind = slot.get("kind")
+    content = slot.get("content")
+    if not isinstance(content, dict) or content.get("visible") is False:
+        return None
+    pad = float(content.get("stroke_width") or 0.0) * 0.5
+    if kind in {"rect", "text_box", "blank", "image", "table"}:
+        x = _opt_num(content.get("x"))
+        y = _opt_num(content.get("y"))
+        w = _opt_num(content.get("width"))
+        h = _opt_num(content.get("height"))
+        if x is None or y is None or w is None or h is None:
+            return None
+        return (x - pad, y - pad, x + w + pad, y + h + pad)
+    if kind == "circle":
+        cx = _opt_num(content.get("cx"))
+        cy = _opt_num(content.get("cy"))
+        r = _opt_num(content.get("r"))
+        if cx is None or cy is None or r is None:
+            return None
+        return (cx - r - pad, cy - r - pad, cx + r + pad, cy + r + pad)
+    if kind == "line":
+        x1 = _opt_num(content.get("x1"))
+        y1 = _opt_num(content.get("y1"))
+        x2 = _opt_num(content.get("x2"))
+        y2 = _opt_num(content.get("y2"))
+        if None in (x1, y1, x2, y2):
+            return None
+        return (min(x1, x2) - pad, min(y1, y2) - pad, max(x1, x2) + pad, max(y1, y2) + pad)
+    if kind == "polygon":
+        pts = content.get("points")
+        if not isinstance(pts, list) or not pts:
+            return None
+        xs = [float(p[0]) for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+        ys = [float(p[1]) for p in pts if isinstance(p, (list, tuple)) and len(p) >= 2]
+        if not xs or not ys:
+            return None
+        return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+    if kind in {"text", "label"}:
+        x = _opt_num(content.get("x"))
+        y = _opt_num(content.get("y"))
+        if x is None or y is None:
+            return None
+        text = str(content.get("text") or "")
+        if not text.strip():
+            return None
+        fs = float(_opt_num(content.get("font_size")) or 20.0)
+        w = max(fs, len(text) * fs * 0.58)
+        anchor = str(content.get("anchor") or "").lower()
+        align = str(content.get("align") or "").lower()
+        if anchor == "middle" or align == "center":
+            x1, x2 = x - w * 0.5, x + w * 0.5
+        elif anchor == "end" or align == "right":
+            x1, x2 = x - w, x
+        else:
+            x1, x2 = x, x + w
+        return (x1, y - fs * 0.95, x2, y + fs * 0.35)
+    return None
+
+
+def _auto_fit_layout(
+    layout: dict[str, Any],
+    *,
+    padding_x: float = 28.0,
+    padding_y: float = 24.0,
+    max_scale: float = 1.55,
+    min_font_size: int = 20,
+    max_height: int = 1100,
+) -> dict[str, Any]:
+    """Tight-crop dead whitespace, scale visual diagram slots to fill canvas width, and tighten canvas height."""
+    slots = layout.get("slots")
+    if not isinstance(slots, list) or not slots:
+        return layout
+    canvas = layout.setdefault("canvas", {})
+    canvas_w = float(_num(canvas.get("width"), 900.0))
+
+    stem_slots: list[dict[str, Any]] = []
+    visual_slots: list[dict[str, Any]] = []
+    for slot in slots:
+        if not isinstance(slot, dict) or slot.get("kind") == "choice":
+            continue
+        content = slot.get("content") if isinstance(slot.get("content"), dict) else {}
+        if content.get("semantic_role") in {"question", "instruction", "stem"}:
+            stem_slots.append(slot)
+        else:
+            visual_slots.append(slot)
+
+    if not visual_slots:
+        return layout
+
+    boxes = [b for s in visual_slots if (b := _slot_visual_bounds(s)) is not None]
+    if not boxes:
+        return layout
+
+    min_x = min(b[0] for b in boxes)
+    min_y = min(b[1] for b in boxes)
+    max_x = max(b[2] for b in boxes)
+    max_y = max(b[3] for b in boxes)
+    content_w = max(1.0, max_x - min_x)
+    content_h = max(1.0, max_y - min_y)
+
+    top_origin = padding_y
+    if stem_slots:
+        stem_boxes = [b for s in stem_slots if (b := _slot_visual_bounds(s)) is not None]
+        if stem_boxes:
+            top_origin = max(padding_y, max(b[3] for b in stem_boxes) + 18.0)
+
+    avail_w = max(120.0, canvas_w - 2.0 * padding_x)
+    avail_h = max(120.0, float(max_height) - top_origin - padding_y)
+    scale = min(avail_w / content_w, avail_h / content_h, max_scale)
+    scale = max(0.35, scale)
+
+    scaled_w = content_w * scale
+    target_x0 = padding_x + (avail_w - scaled_w) * 0.5
+    target_y0 = top_origin
+
+    def tx(v: float) -> float:
+        return round(target_x0 + (v - min_x) * scale, 2)
+
+    def ty(v: float) -> float:
+        return round(target_y0 + (v - min_y) * scale, 2)
+
+    stroke_scale = min(1.35, max(0.85, scale ** 0.5))
+
+    for slot in visual_slots:
+        content = slot.get("content")
+        if not isinstance(content, dict):
+            continue
+        for kx in ("x", "cx", "x1", "x2"):
+            val = _opt_num(content.get(kx))
+            if val is not None:
+                content[kx] = tx(val)
+        for ky in ("y", "cy", "y1", "y2"):
+            val = _opt_num(content.get(ky))
+            if val is not None:
+                content[ky] = ty(val)
+        for ks in ("width", "height", "r", "rx", "ry"):
+            val = _opt_num(content.get(ks))
+            if val is not None and val > 0:
+                content[ks] = round(val * scale, 2)
+        pts = content.get("points")
+        if isinstance(pts, list):
+            content["points"] = [
+                [tx(float(p[0])), ty(float(p[1]))]
+                for p in pts
+                if isinstance(p, (list, tuple)) and len(p) >= 2
+            ]
+        sw = _opt_num(content.get("stroke_width"))
+        if sw is not None and sw > 0:
+            content["stroke_width"] = round(sw * stroke_scale, 2)
+        fs = _opt_num(content.get("font_size"))
+        if fs is not None and fs > 0:
+            content["font_size"] = max(min_font_size, min(44, int(round(fs * scale))))
+
+    canvas["height"] = max(240, int(round(target_y0 + content_h * scale + padding_y)))
+    return layout
+
+
+def _normalize_target_points(
+    points: list[Any],
+    box_x: float,
+    box_y: float,
+    box_w: float,
+    box_h: float,
+    padding: float = 28.0,
+) -> list[list[float]]:
+    pts = [(float(p[0]), float(p[1])) for p in points if isinstance(p, (list, tuple)) and len(p) >= 2]
+    if len(pts) < 3:
+        return points
+    min_x = min(p[0] for p in pts)
+    max_x = max(p[0] for p in pts)
+    min_y = min(p[1] for p in pts)
+    max_y = max(p[1] for p in pts)
+    pw = max(1.0, max_x - min_x)
+    ph = max(1.0, max_y - min_y)
+    avail_w = max(40.0, box_w - 2.0 * padding)
+    avail_h = max(40.0, box_h - 2.0 * padding)
+    scale = min(avail_w / pw, avail_h / ph)
+    ox = box_x + padding + (avail_w - pw * scale) * 0.5
+    oy = box_y + padding + (avail_h - ph * scale) * 0.5
+    return [[round(ox + (x - min_x) * scale, 2), round(oy + (y - min_y) * scale, 2)] for x, y in pts]
+
+
+def _expand_layout_preset(spec: dict[str, Any], canvas_w: int) -> list[dict[str, Any]]:
+    """Stage 2: Expand high-level educational app layout presets into clean, full-bleed slots."""
+    preset = str(spec.get("layout_preset") or "").strip().lower()
+    margin_x = 28.0
+    inner_w = float(canvas_w) - 2.0 * margin_x
+    generated: list[dict[str, Any]] = []
+
+    if preset == "pattern_block_showcase":
+        pieces = spec.get("pieces")
+        if not isinstance(pieces, list) or not pieces:
+            raise ValueError("layout_preset 'pattern_block_showcase' requires a non-empty 'pieces' list")
+        n = len(pieces)
+        box_y = 24.0
+        box_h = 164.0
+        fill, stroke = _CARD_TONES[str(spec.get("pieces_tone") or "warm")]
+        generated.append({
+            "id": "slot.pieces_card",
+            "kind": "rect",
+            "x": margin_x,
+            "y": box_y,
+            "width": inner_w,
+            "height": box_h,
+            "rx": 16,
+            "ry": 16,
+            "fill": fill,
+            "stroke": stroke,
+            "stroke_width": 2.2,
+        })
+        cell_w = (inner_w - 32.0) / max(1, n)
+        piece_size = round(min(46.0, max(26.0, cell_w * 0.34)), 1)
+        for idx, piece in enumerate(pieces):
+            if not isinstance(piece, dict):
+                continue
+            cx = round(margin_x + 16.0 + cell_w * (idx + 0.5), 1)
+            shape = str(piece.get("shape") or "hexagon").strip().lower()
+            cy = round(box_y + (box_h * 0.43 if shape in {"triangle", "thin_rhombus"} else box_h * 0.5), 1)
+            generated.append({
+                "id": str(piece.get("id") or f"slot.piece_{idx + 1}"),
+                "kind": "pattern_block",
+                "shape": shape,
+                "cx": cx,
+                "cy": cy,
+                "size": _opt_num(piece.get("size")) or piece_size,
+                "rotation": _num(piece.get("rotation"), 0.0),
+                "label": piece.get("label"),
+                "label_position": piece.get("label_position") or "auto",
+                "font_size": _opt_int(piece.get("font_size")) or 22,
+                **({"fill": piece["fill"]} if piece.get("fill") else {}),
+                **({"stroke": piece["stroke"]} if piece.get("stroke") else {}),
+            })
+
+        target_slots = spec.get("target_slots")
+        if isinstance(target_slots, list) and target_slots:
+            t_y = box_y + box_h + 22.0
+            t_h = float(_num(spec.get("target_height"), 290.0))
+            t_fill, t_stroke = _CARD_TONES[str(spec.get("target_tone") or "neutral")]
+            generated.append({
+                "id": "slot.target_card",
+                "kind": "rect",
+                "x": margin_x,
+                "y": t_y,
+                "width": inner_w,
+                "height": t_h,
+                "rx": 16,
+                "ry": 16,
+                "fill": t_fill,
+                "stroke": t_stroke,
+                "stroke_width": 2.0,
+            })
+            for t_idx, ts in enumerate(target_slots):
+                if not isinstance(ts, dict):
+                    continue
+                entry = deepcopy(ts)
+                entry.setdefault("id", f"slot.target_{t_idx + 1}")
+                if entry.get("kind") == "polygon" and isinstance(entry.get("points"), list):
+                    entry["points"] = _normalize_target_points(
+                        entry["points"], margin_x, t_y, inner_w, t_h, padding=30.0
+                    )
+                    entry.setdefault("fill", "#FFFFFF")
+                    entry.setdefault("stroke", "#1E293B")
+                    entry.setdefault("stroke_width", 2.6)
+                generated.append(entry)
+        return generated
+
+    if preset == "choice_grid_2x2":
+        cards = spec.get("cards")
+        if not isinstance(cards, list) or not cards:
+            raise ValueError("layout_preset 'choice_grid_2x2' requires a non-empty 'cards' list")
+        cols = 2 if len(cards) >= 4 else len(cards)
+        gap = 20.0
+        card_w = round((inner_w - gap * (cols - 1)) / cols, 1)
+        card_h = float(_num(spec.get("card_height"), 150.0))
+        start_y = 24.0
+        for idx, card in enumerate(cards):
+            if not isinstance(card, dict):
+                continue
+            row = idx // cols
+            col = idx % cols
+            cx = round(margin_x + col * (card_w + gap), 1)
+            cy = round(start_y + row * (card_h + gap), 1)
+            generated.append({
+                "id": str(card.get("id") or f"slot.card_{idx + 1}"),
+                "kind": "choice_card",
+                "x": cx,
+                "y": cy,
+                "width": card_w,
+                "height": card_h,
+                "rx": 16,
+                "ry": 16,
+                "fill": card.get("fill") or "#FFFFFF",
+                "stroke": card.get("stroke") or "#CBD5E1",
+                "stroke_width": _opt_num(card.get("stroke_width")) or 2.2,
+                "font_size": _opt_int(card.get("font_size")) or 30,
+                "label_font_size": _opt_int(card.get("label_font_size")) or 22,
+                **{k: v for k, v in card.items() if k in {"label", "text", "fraction", "mixed_fraction", "text_fill", "label_fill"}},
+            })
+        if isinstance(spec.get("number_line"), dict):
+            rows = (len(cards) + cols - 1) // cols
+            nl_y = round(start_y + rows * (card_h + gap) + 34.0, 1)
+            nl = deepcopy(spec["number_line"])
+            nl.setdefault("id", "slot.number_line")
+            nl["kind"] = "number_line"
+            nl.setdefault("x1", margin_x + 32.0)
+            nl.setdefault("x2", float(canvas_w) - margin_x - 32.0)
+            nl.setdefault("y", nl_y)
+            generated.append(nl)
+        return generated
+
+    if preset == "diagram_stack":
+        sections = spec.get("sections")
+        if not isinstance(sections, list) or not sections:
+            raise ValueError("layout_preset 'diagram_stack' requires a non-empty 'sections' list")
+        cursor_y = 24.0
+        for s_idx, sec in enumerate(sections):
+            if not isinstance(sec, dict):
+                continue
+            sec_h = float(_num(sec.get("height"), 180.0))
+            fill, stroke = _CARD_TONES[str(sec.get("tone") or "neutral")]
+            generated.append({
+                "id": str(sec.get("id") or f"slot.section_{s_idx + 1}_card"),
+                "kind": "rect",
+                "x": margin_x,
+                "y": cursor_y,
+                "width": inner_w,
+                "height": sec_h,
+                "rx": 16,
+                "ry": 16,
+                "fill": fill,
+                "stroke": stroke,
+                "stroke_width": 2.0,
+            })
+            sec_title = _opt_str(sec.get("title"))
+            if sec_title:
+                generated.append({
+                    "id": f"slot.section_{s_idx + 1}_title",
+                    "kind": "text",
+                    "text": sec_title,
+                    "x": round(margin_x + 20.0, 1),
+                    "y": round(cursor_y + 32.0, 1),
+                    "font_size": 22,
+                    "anchor": "start",
+                    "fill": "#334155",
+                })
+            for item_idx, item in enumerate(sec.get("slots") or []):
+                if not isinstance(item, dict):
+                    continue
+                entry = deepcopy(item)
+                entry.setdefault("id", f"slot.section_{s_idx + 1}_item_{item_idx + 1}")
+                if entry.get("kind") == "polygon" and isinstance(entry.get("points"), list):
+                    entry["points"] = _normalize_target_points(
+                        entry["points"],
+                        margin_x,
+                        cursor_y + (36.0 if sec_title else 0.0),
+                        inner_w,
+                        sec_h - (36.0 if sec_title else 0.0),
+                        padding=24.0,
+                    )
+                generated.append(entry)
+            cursor_y += sec_h + 20.0
+        return generated
+
+    raise ValueError(
+        f"unsupported layout_preset: {preset!r} "
+        "(choose from ['choice_grid_2x2', 'diagram_stack', 'pattern_block_showcase'])"
+    )
+
+
 def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]:
     """Compile a declarative JSON ProblemAuthorSpec into validated Studio artifacts.
 
@@ -1289,11 +1682,24 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
     canvas_w = max(200, min(2000, int(round(_num(canvas_raw.get("width"), 900)))))
     canvas_h = max(200, min(2000, int(round(_num(canvas_raw.get("height"), 600)))))
 
-    raw_slots = spec.get("slots")
+    if spec.get("layout_preset"):
+        preset_generated = _expand_layout_preset(spec, canvas_w)
+        extra_slots = spec.get("slots") if isinstance(spec.get("slots"), list) else []
+        raw_slots = [*preset_generated, *extra_slots]
+    else:
+        raw_slots = spec.get("slots")
     if not isinstance(raw_slots, list) or len(raw_slots) == 0:
         raise ValueError("slots must be a non-empty list")
     if len(raw_slots) > 200:
         raise ValueError("slots cannot exceed 200 items")
+
+    raw_answer = spec.get("answer") if isinstance(spec.get("answer"), dict) else {}
+    has_external_choices = bool(
+        (isinstance(raw_answer.get("choices"), list) and len(raw_answer["choices"]) > 0)
+        or problem_type in {"ox_choice", "multiple_choice"}
+    )
+    render_choices_on_canvas = bool(spec.get("render_choices_on_canvas", not has_external_choices))
+    extracted_choice_meta: dict[str, Any] | None = None
 
     slots = []
     stem_ids: list[str] = []
@@ -1417,6 +1823,14 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
             if len(choices) < 2:
                 raise ValueError(f"choice slot {slot_id!r} requires at least 2 choices")
             ans_keys = tuple(str(a) for a in (entry.get("answer_key") or []) if str(a).strip())
+            extracted_choice_meta = {
+                "slot_id": slot_id,
+                "choices": choices,
+                "answer_key": ans_keys,
+            }
+            if not render_choices_on_canvas:
+                # Keep answer choices in semantic/solvable answer panel without duplicating radio buttons on canvas.
+                continue
             slot = ChoiceSlot(
                 id=slot_id,
                 choices=choices,
@@ -1494,6 +1908,17 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
     )
 
     layout = sanitize_layout(compile_problem_template_to_layout(template))
+    auto_fit_opt = spec.get("auto_fit", True)
+    if auto_fit_opt:
+        fit_cfg = auto_fit_opt if isinstance(auto_fit_opt, dict) else {}
+        layout = _auto_fit_layout(
+            layout,
+            padding_x=_num(fit_cfg.get("padding_x"), 28.0),
+            padding_y=_num(fit_cfg.get("padding_y"), 24.0),
+            max_scale=_num(fit_cfg.get("max_scale"), 1.55),
+            min_font_size=max(12, _opt_int(fit_cfg.get("min_font_size")) or 20),
+            max_height=max(300, _opt_int(fit_cfg.get("max_height")) or 1100),
+        )
     renderer = compile_renderer_json(layout)
     svg = render_svg(renderer)
     semantic = compile_problem_template_to_semantic(template)
@@ -1501,13 +1926,31 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
     if prompt_text:
         semantic["prompt"] = prompt_text
 
-    raw_answer = spec.get("answer") if isinstance(spec.get("answer"), dict) else {}
+    choices_list = raw_answer.get("choices") if isinstance(raw_answer.get("choices"), list) else []
+    if not choices_list and extracted_choice_meta is not None:
+        choices_list = [
+            {"id": f"choice.{idx + 1}", "label": label, "text": label}
+            for idx, label in enumerate(extracted_choice_meta["choices"])
+        ]
+    answer_val = raw_answer.get("value", "")
+    if answer_val == "" and extracted_choice_meta and extracted_choice_meta["answer_key"]:
+        answer_val = extracted_choice_meta["answer_key"][0]
+    suppressed_choice_ids: set[str] = set()
+    if extracted_choice_meta is not None and not render_choices_on_canvas:
+        suppressed_choice_ids.add(extracted_choice_meta["slot_id"])
+
+    def _keep_answer_entry(item: Any) -> bool:
+        if not suppressed_choice_ids or not isinstance(item, dict):
+            return True
+        ref = item.get("blank_id") or item.get("slot_id") or item.get("id")
+        return ref not in suppressed_choice_ids
+
     answer_obj = {
-        "value": raw_answer.get("value", ""),
+        "value": answer_val,
         "unit": str(raw_answer.get("unit") or ""),
-        "choices": raw_answer.get("choices") if isinstance(raw_answer.get("choices"), list) else [],
-        "blanks": raw_answer.get("blanks") if isinstance(raw_answer.get("blanks"), list) else [],
-        "answer_key": raw_answer.get("answer_key") if isinstance(raw_answer.get("answer_key"), list) else [],
+        "choices": choices_list,
+        "blanks": [b for b in (raw_answer.get("blanks") if isinstance(raw_answer.get("blanks"), list) else []) if _keep_answer_entry(b)],
+        "answer_key": [k for k in (raw_answer.get("answer_key") if isinstance(raw_answer.get("answer_key"), list) else []) if _keep_answer_entry(k)],
     }
     if isinstance(raw_answer.get("explanation"), str) and raw_answer["explanation"].strip():
         answer_obj["explanation"] = raw_answer["explanation"].strip()
@@ -1523,7 +1966,7 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
         },
         "given": [],
         "target": {
-            "ref": answer_ids[0] if answer_ids else "answer",
+            "ref": answer_ids[0] if answer_ids else (extracted_choice_meta["slot_id"] if extracted_choice_meta else "answer"),
             "type": "multiple_choice" if answer_obj["choices"] else "short_answer",
         },
         "method": "authored",

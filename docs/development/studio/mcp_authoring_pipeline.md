@@ -48,9 +48,16 @@ flowchart TD
      - `fraction`: `{"kind": "fraction", "num": "1", "den": "7", "x": 200, "y": 260}`
      - `mixed_fraction`: `{"kind": "mixed_fraction", "whole": "2", "num": "1", "den": "7", "x": 200, "y": 260}`
      - `choice_card`: 둥근 카드 + 번호 라벨 + 중앙 텍스트/분수/대분수 자동 정렬
-     - `pattern_block`: 표준 모양 조각(`hexagon`, `trapezoid`, `rhombus`, `thin_rhombus`, `square`, `triangle`) + 회전·중앙 라벨
+     - `pattern_block`: 표준 모양 조각(`hexagon`, `trapezoid`, `rhombus`, `thin_rhombus`, `square`, `triangle`) + 회전·자동 라벨 배치(좁은 도형 `triangle`/`thin_rhombus`는 하단 외부 자동 배치)
      - `number_line`: 수직선 축 + 등분 눈금 + 주요 눈금·라벨
-3. **조건부 시각 검증 (`needs_visual_check`)**:
+3. **교육앱 자동 캔버스 최적화 (Stage 1 & Stage 2)**:
+   - **중복 OX/객관식 라디오 제거 (`render_choices_on_canvas: false` 기본값)**: `answer.choices`가 있거나 `ox_choice`/`multiple_choice` 유형이면 정답만들기·채점 계약은 유지하되 캔버스에 중복 라디오 버튼을 그리지 않습니다.
+   - **자동 꽉 채우기 & 가독성 보정 (`auto_fit: true` 기본값)**: 상·하·좌·우 불필요한 여백을 제거하고 캔버스 폭에 맞춰 도형·좌표를 자동 확대(최대 1.55x)하며, `canvas.height`를 콘텐츠 높이에 맞게 자동 축소하고 최소 폰트 크기(`20px`)를 보장합니다.
+   - **교육앱 레이아웃 프리셋 (`layout_preset`)**:
+     - `pattern_block_showcase`: 상단 라운드 모양 조각 카드 + 하단 대형 목표 도형 카드 자동 배치
+     - `choice_grid_2x2`: 분수·대분수·텍스트 2×2 대형 카드 그리드 + 선택적 수직선
+     - `diagram_stack`: 다단 라운드 카드 수직 스택 자동 배치
+4. **조건부 시각 검증 (`needs_visual_check`)**:
    - `auto_score == 100`이고 `overlap_count == 0`이며 복잡한 다각형/경로(`polygon`/`path`)가 없는 단순 유형은 `needs_visual_check: false`를 반환하여 불필요한 렌더링 이미지 재확인을 생략할 수 있습니다.
 4. *(기존 분리 호출 방식)* `studio_create_problem_from_source` → `studio_author_problem` (`POST /api/editor/studio/problems/<editor_id>/author/`)도 그대로 지원합니다.
 

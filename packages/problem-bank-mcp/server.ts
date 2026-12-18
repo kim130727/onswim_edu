@@ -212,12 +212,15 @@ if (studioEndpoint) {
     title: z.string().max(255).optional(),
     prompt: z.string().max(2000).optional(),
     problem_type: z.string().max(100).optional(),
+    layout_preset: z.enum(["pattern_block_showcase", "choice_grid_2x2", "diagram_stack"]).optional(),
+    auto_fit: z.union([z.boolean(), z.record(z.string(), z.unknown())]).optional(),
+    render_choices_on_canvas: z.boolean().optional(),
     canvas: z.object({
       width: z.number().min(200).max(2000),
       height: z.number().min(200).max(2000),
     }).optional(),
     regions: z.array(z.record(z.string(), z.unknown())).max(30).optional(),
-    slots: z.array(z.record(z.string(), z.unknown())).min(1).max(200),
+    slots: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
     answer: z.record(z.string(), z.unknown()).optional(),
   }).passthrough();
 
