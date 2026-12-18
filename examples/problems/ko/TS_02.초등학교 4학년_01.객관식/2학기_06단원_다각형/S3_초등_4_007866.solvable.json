@@ -1,0 +1,37 @@
+{
+  "schema": "modu.solvable.v1.2",
+  "problem_id": "S3_초등_4_007866",
+  "problem_type": "ox_choice",
+  "inputs": {
+    "target_label": "모양 조각으로 다각형 만들기 (O/X)",
+    "unit": ""
+  },
+  "given": [],
+  "target": {
+    "ref": "answer",
+    "type": "multiple_choice"
+  },
+  "method": "authored",
+  "plan": [],
+  "steps": [],
+  "checks": [],
+  "answer": {
+    "value": "○",
+    "unit": "",
+    "choices": [
+      {
+        "id": "choice.O",
+        "label": "○",
+        "text": "○"
+      },
+      {
+        "id": "choice.X",
+        "label": "×",
+        "text": "×"
+      }
+    ],
+    "blanks": [],
+    "answer_key": [],
+    "explanation": "예) 가운데에 정육각형(가)을 세워 놓고, 왼쪽에 정사각형(마)과 정삼각형(라), 위·아래 틈에 마름모(바)와 평행사변형(다), 오른쪽에 사다리꼴(나)을 붙이면 주어진 모양을 만들 수 있으므로 정답은 ○입니다."
+  }
+}

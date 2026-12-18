@@ -2,7 +2,7 @@
   "problem_id": "S3_초등_4_007866",
   "view_box": {
     "width": 900.0,
-    "height": 620.0,
+    "height": 760.0,
     "background": "#FFFFFF"
   },
   "elements": [
@@ -10,19 +10,19 @@
       "id": "slot.question.text",
       "type": "text_box",
       "attributes": {
-        "x": 40.0,
-        "y": 24.0,
+        "x": 24.0,
+        "y": 14.0,
         "fill": "#111111",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 24.0,
-        "width": 820.0,
-        "height": 68.0,
-        "max_width": 820.0,
+        "font-size": 28.0,
+        "width": 852.0,
+        "height": 76.0,
+        "max_width": 852.0,
         "data-slot-kind": "text_box",
-        "data-box-x": 40.0,
-        "data-box-y": 24.0,
-        "data-box-width": 820.0,
-        "data-box-height": 68.0,
+        "data-box-x": 24.0,
+        "data-box-y": 14.0,
+        "data-box-width": 852.0,
+        "data-box-height": 76.0,
         "data-text-align": "left",
         "data-vertical-align": "top",
         "data-line-height": 1.35,
@@ -36,237 +36,231 @@
       "text": "모양 조각을 여러 번 사용하여 다음 모양을 만들 수 있으면 ○, 그렇지 않으면 ×를 선택하세요."
     },
     {
-      "id": "slot.pieces_box.rect",
+      "id": "slot.pieces_card.rect",
       "type": "rect",
       "attributes": {
-        "x": 40.0,
-        "y": 110.0,
-        "width": 820.0,
-        "height": 132.0,
-        "fill": "#FFFFFF",
+        "x": 32.15,
+        "y": 109.19,
+        "width": 835.7,
+        "height": 277.25,
+        "fill": "#FFFBEB",
         "stroke": "#F59E0B",
-        "stroke-width": 2.0,
-        "rx": 10.0,
-        "ry": 10.0,
-        "data-semantic-role": "reference_box"
+        "stroke-width": 2.39,
+        "rx": 15.84,
+        "ry": 15.84
       },
-      "source_ref": "slot.pieces_box",
+      "source_ref": "slot.pieces_card",
       "refs": {
-        "layout_slot_id": "slot.pieces_box"
+        "layout_slot_id": "slot.pieces_card"
       }
     },
     {
-      "id": "slot.piece_ga.polygon",
+      "id": "slot.piece_ga.shape.polygon",
       "type": "polygon",
       "attributes": {
         "points": [
           [
-            74.0,
-            176.0
+            116.61,
+            182.46
           ],
           [
-            96.0,
-            137.89
+            149.29,
+            125.86
           ],
           [
-            140.0,
-            137.89
+            214.64,
+            125.86
           ],
           [
-            162.0,
-            176.0
+            247.31,
+            182.46
           ],
           [
-            140.0,
-            214.11
+            214.64,
+            239.06
           ],
           [
-            96.0,
-            214.11
+            149.29,
+            239.06
           ]
         ],
         "stroke": "#A16207",
-        "stroke-width": 1.6,
-        "fill": "#FDE047",
-        "data-semantic-role": "pattern_block_hexagon"
+        "stroke-width": 1.79,
+        "fill": "#FDE047"
       },
-      "source_ref": "slot.piece_ga",
+      "source_ref": "slot.piece_ga.shape",
       "refs": {
-        "layout_slot_id": "slot.piece_ga"
+        "layout_slot_id": "slot.piece_ga.shape"
       }
     },
     {
-      "id": "slot.piece_na.polygon",
+      "id": "slot.piece_na.shape.polygon",
       "type": "polygon",
       "attributes": {
         "points": [
           [
-            230.0,
-            156.95
+            384.65,
+            210.76
           ],
           [
-            274.0,
-            156.95
+            417.32,
+            154.16
           ],
           [
-            296.0,
-            195.05
+            482.68,
+            154.16
           ],
           [
-            208.0,
-            195.05
+            515.35,
+            210.76
           ]
         ],
         "stroke": "#9A3412",
-        "stroke-width": 1.6,
-        "fill": "#EA580C",
-        "data-semantic-role": "pattern_block_trapezoid"
+        "stroke-width": 1.79,
+        "fill": "#EA580C"
       },
-      "source_ref": "slot.piece_na",
+      "source_ref": "slot.piece_na.shape",
       "refs": {
-        "layout_slot_id": "slot.piece_na"
+        "layout_slot_id": "slot.piece_na.shape"
       }
     },
     {
-      "id": "slot.piece_da.polygon",
+      "id": "slot.piece_da.shape.polygon",
       "type": "polygon",
       "attributes": {
         "points": [
           [
-            355.0,
-            195.05
+            669.02,
+            210.76
           ],
           [
-            377.0,
-            156.95
+            701.7,
+            154.16
           ],
           [
-            421.0,
-            156.95
+            767.05,
+            154.16
           ],
           [
-            399.0,
-            195.05
+            734.37,
+            210.76
           ]
         ],
         "stroke": "#0369A1",
-        "stroke-width": 1.6,
-        "fill": "#38BDF8",
-        "data-semantic-role": "pattern_block_parallelogram"
+        "stroke-width": 1.79,
+        "fill": "#38BDF8"
       },
-      "source_ref": "slot.piece_da",
+      "source_ref": "slot.piece_da.shape",
       "refs": {
-        "layout_slot_id": "slot.piece_da"
+        "layout_slot_id": "slot.piece_da.shape"
       }
     },
     {
-      "id": "slot.piece_ra.polygon",
+      "id": "slot.piece_ra.shape.polygon",
       "type": "polygon",
       "attributes": {
         "points": [
           [
-            516.0,
-            156.95
+            181.96,
+            259.78
           ],
           [
-            538.0,
-            195.05
+            214.64,
+            316.38
           ],
           [
-            494.0,
-            195.05
+            149.29,
+            316.38
           ]
         ],
         "stroke": "#15803D",
-        "stroke-width": 1.6,
-        "fill": "#4ADE80",
-        "data-semantic-role": "pattern_block_triangle"
+        "stroke-width": 1.79,
+        "fill": "#4ADE80"
       },
-      "source_ref": "slot.piece_ra",
+      "source_ref": "slot.piece_ra.shape",
       "refs": {
-        "layout_slot_id": "slot.piece_ra"
+        "layout_slot_id": "slot.piece_ra.shape"
       }
     },
     {
-      "id": "slot.piece_ma.polygon",
+      "id": "slot.piece_ma.shape.polygon",
       "type": "polygon",
       "attributes": {
         "points": [
           [
-            614.0,
-            154.0
+            417.32,
+            280.49
           ],
           [
-            658.0,
-            154.0
+            482.68,
+            280.49
           ],
           [
-            658.0,
-            198.0
+            482.68,
+            345.84
           ],
           [
-            614.0,
-            198.0
+            417.32,
+            345.84
           ]
         ],
         "stroke": "#C2410C",
-        "stroke-width": 1.6,
-        "fill": "#FDBA74",
-        "data-semantic-role": "pattern_block_square"
+        "stroke-width": 1.79,
+        "fill": "#FDBA74"
       },
-      "source_ref": "slot.piece_ma",
+      "source_ref": "slot.piece_ma.shape",
       "refs": {
-        "layout_slot_id": "slot.piece_ma"
+        "layout_slot_id": "slot.piece_ma.shape"
       }
     },
     {
-      "id": "slot.piece_ba.polygon",
+      "id": "slot.piece_ba.shape.polygon",
       "type": "polygon",
       "attributes": {
         "points": [
           [
-            723.5,
-            176.0
+            654.91,
+            297.52
           ],
           [
-            766.0,
-            164.61
+            718.04,
+            280.6
           ],
           [
-            808.5,
-            176.0
+            781.16,
+            297.52
           ],
           [
-            766.0,
-            187.39
+            718.04,
+            314.43
           ]
         ],
         "stroke": "#64748B",
-        "stroke-width": 1.6,
-        "fill": "#CBD5E1",
-        "data-semantic-role": "pattern_block_rhombus"
+        "stroke-width": 1.79,
+        "fill": "#CBD5E1"
       },
-      "source_ref": "slot.piece_ba",
+      "source_ref": "slot.piece_ba.shape",
       "refs": {
-        "layout_slot_id": "slot.piece_ba"
+        "layout_slot_id": "slot.piece_ba.shape"
       }
     },
     {
-      "id": "slot.target_area.rect",
+      "id": "slot.target_card.rect",
       "type": "rect",
       "attributes": {
-        "x": 220.0,
-        "y": 260.0,
-        "width": 460.0,
-        "height": 240.0,
-        "fill": "none",
-        "stroke": "none",
-        "stroke-width": 1.5,
-        "data-semantic-role": "target_bounds"
+        "x": 32.15,
+        "y": 404.26,
+        "width": 835.7,
+        "height": 336.65,
+        "fill": "#F8FAFC",
+        "stroke": "#CBD5E1",
+        "stroke-width": 2.19,
+        "rx": 15.84,
+        "ry": 15.84
       },
-      "source_ref": "slot.target_area",
+      "source_ref": "slot.target_card",
       "refs": {
-        "layout_slot_id": "slot.target_area"
+        "layout_slot_id": "slot.target_card"
       }
     },
     {
@@ -275,60 +269,60 @@
       "attributes": {
         "points": [
           [
-            320.47,
-            382.0
+            274.72,
+            572.58
           ],
           [
-            414.0,
-            328.0
+            410.74,
+            494.05
           ],
           [
-            441.0,
-            281.23
+            450.0,
+            426.04
           ],
           [
-            495.0,
-            281.23
+            528.53,
+            426.04
           ],
           [
-            468.0,
-            328.0
+            489.26,
+            494.05
           ],
           [
-            514.77,
-            355.0
+            557.28,
+            533.32
           ],
           [
-            561.53,
-            328.0
+            625.28,
+            494.05
           ],
           [
-            561.53,
-            436.0
+            625.28,
+            651.11
           ],
           [
-            514.77,
-            409.0
+            557.28,
+            611.84
           ],
           [
-            468.0,
-            436.0
+            489.26,
+            651.11
           ],
           [
-            495.0,
-            482.77
+            528.53,
+            719.13
           ],
           [
-            441.0,
-            482.77
+            450.0,
+            719.13
           ],
           [
-            414.0,
-            436.0
+            410.74,
+            651.11
           ]
         ],
         "stroke": "#1E293B",
-        "stroke-width": 2.2,
+        "stroke-width": 2.79,
         "fill": "#FFFFFF",
         "data-semantic-role": "target_polygon"
       },
@@ -338,182 +332,118 @@
       }
     },
     {
-      "id": "slot.label_ga.text",
+      "id": "slot.piece_ga.label.text",
       "type": "text",
       "attributes": {
-        "x": 118.0,
-        "y": 183.0,
+        "x": 181.96,
+        "y": 192.16,
         "fill": "#1E293B",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 28.0,
         "text-anchor": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.label_ga",
+      "source_ref": "slot.piece_ga.label",
       "refs": {
-        "layout_slot_id": "slot.label_ga"
+        "layout_slot_id": "slot.piece_ga.label"
       },
       "text": "가"
     },
     {
-      "id": "slot.label_na.text",
+      "id": "slot.piece_na.label.text",
       "type": "text",
       "attributes": {
-        "x": 252.0,
-        "y": 183.0,
+        "x": 450.0,
+        "y": 192.16,
         "fill": "#1E293B",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 28.0,
         "text-anchor": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.label_na",
+      "source_ref": "slot.piece_na.label",
       "refs": {
-        "layout_slot_id": "slot.label_na"
+        "layout_slot_id": "slot.piece_na.label"
       },
       "text": "나"
     },
     {
-      "id": "slot.label_da.text",
+      "id": "slot.piece_da.label.text",
       "type": "text",
       "attributes": {
-        "x": 388.0,
-        "y": 183.0,
+        "x": 718.04,
+        "y": 192.16,
         "fill": "#1E293B",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 28.0,
         "text-anchor": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.label_da",
+      "source_ref": "slot.piece_da.label",
       "refs": {
-        "layout_slot_id": "slot.label_da"
+        "layout_slot_id": "slot.piece_da.label"
       },
       "text": "다"
     },
     {
-      "id": "slot.label_ra.text",
+      "id": "slot.piece_ra.label.text",
       "type": "text",
       "attributes": {
-        "x": 516.0,
-        "y": 188.0,
+        "x": 181.96,
+        "y": 350.0,
         "fill": "#1E293B",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 28.0,
         "text-anchor": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.label_ra",
+      "source_ref": "slot.piece_ra.label",
       "refs": {
-        "layout_slot_id": "slot.label_ra"
+        "layout_slot_id": "slot.piece_ra.label"
       },
       "text": "라"
     },
     {
-      "id": "slot.label_ma.text",
+      "id": "slot.piece_ma.label.text",
       "type": "text",
       "attributes": {
-        "x": 636.0,
-        "y": 183.0,
+        "x": 450.0,
+        "y": 322.86,
         "fill": "#1E293B",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 20.0,
+        "font-size": 28.0,
         "text-anchor": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.label_ma",
+      "source_ref": "slot.piece_ma.label",
       "refs": {
-        "layout_slot_id": "slot.label_ma"
+        "layout_slot_id": "slot.piece_ma.label"
       },
       "text": "마"
     },
     {
-      "id": "slot.label_ba.text",
+      "id": "slot.piece_ba.label.text",
       "type": "text",
       "attributes": {
-        "x": 766.0,
-        "y": 182.0,
+        "x": 718.04,
+        "y": 348.11,
         "fill": "#1E293B",
         "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 18.0,
+        "font-size": 28.0,
         "text-anchor": "middle",
         "data-semantic-role": "symbol_label",
         "data-semantic-role-source": "inferred"
       },
-      "source_ref": "slot.label_ba",
+      "source_ref": "slot.piece_ba.label",
       "refs": {
-        "layout_slot_id": "slot.label_ba"
+        "layout_slot_id": "slot.piece_ba.label"
       },
       "text": "바"
-    },
-    {
-      "id": "slot.choices.choice_marker.1",
-      "type": "circle",
-      "attributes": {
-        "cx": 76.0,
-        "cy": 509.0,
-        "r": 8.0,
-        "fill": "#ffffff",
-        "stroke": "#111111",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.choices",
-      "refs": {
-        "layout_slot_id": "slot.choices"
-      }
-    },
-    {
-      "id": "slot.choices.choice_text.1",
-      "type": "text",
-      "attributes": {
-        "x": 96.0,
-        "y": 516.0,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 24
-      },
-      "source_ref": "slot.choices",
-      "refs": {
-        "layout_slot_id": "slot.choices"
-      },
-      "text": "○"
-    },
-    {
-      "id": "slot.choices.choice_marker.2",
-      "type": "circle",
-      "attributes": {
-        "cx": 76.0,
-        "cy": 551.0,
-        "r": 8.0,
-        "fill": "#ffffff",
-        "stroke": "#111111",
-        "stroke-width": 1.5
-      },
-      "source_ref": "slot.choices",
-      "refs": {
-        "layout_slot_id": "slot.choices"
-      }
-    },
-    {
-      "id": "slot.choices.choice_text.2",
-      "type": "text",
-      "attributes": {
-        "x": 96.0,
-        "y": 558.0,
-        "fill": "#111111",
-        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
-        "font-size": 24
-      },
-      "source_ref": "slot.choices",
-      "refs": {
-        "layout_slot_id": "slot.choices"
-      },
-      "text": "×"
     }
   ],
   "contract_version": "modu_math.renderer.v2"
