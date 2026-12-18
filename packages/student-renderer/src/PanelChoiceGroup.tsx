@@ -1,6 +1,7 @@
 // Lucian UX/UI Prompt #015 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#015
 // Lucian UX/UI Prompt #019 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#019
 import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { hasInlineMath, InlineMathText, parseInlineMathTokens } from "./inlineMath";
 import "./PanelChoiceGroup.css";
 import type { ChoiceOption } from "./types";
 
@@ -22,10 +23,21 @@ export function shouldShowChoiceNumber(choices: ChoiceOption[]): boolean {
   return true;
 }
 
+function visualChoiceLength(label: string): number {
+  const trimmed = label.trim();
+  if (!hasInlineMath(trimmed)) return trimmed.length;
+  return parseInlineMathTokens(trimmed).reduce((sum, token) => {
+    if (token.type === "text") return sum + token.value.length;
+    if (token.type === "superscript") return sum + Math.max(1, Math.ceil(token.value.length * 0.7));
+    return sum + (token.whole?.length ?? 0) + Math.max(token.numerator.length, token.denominator.length) + 1;
+  }, 0);
+}
+
 function getChoiceLayoutMode(choices: ChoiceOption[]): "grid-compact" | "grid-wide" | "stacked" {
-  const maxLen = choices.reduce((max, c) => Math.max(max, c.label.trim().length), 0);
+  const hasMath = choices.some((c) => hasInlineMath(c.label));
+  const maxLen = choices.reduce((max, c) => Math.max(max, visualChoiceLength(c.label)), 0);
   if (maxLen > 18) return "stacked";
-  if (maxLen > 10) return "grid-wide";
+  if (hasMath || maxLen > 10) return "grid-wide";
   return "grid-compact";
 }
 
@@ -186,10 +198,14 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
                 <>
                   <span className="u015-marker">{circled.marker}</span>
                   {circled.space ? " " : null}
-                  <span className="u015-label">{circled.body}</span>
+                  <span className="u015-label">
+                    <InlineMathText text={circled.body} />
+                  </span>
                 </>
               ) : (
-                <span className="u015-label">{choice.label}</span>
+                <span className="u015-label">
+                  <InlineMathText text={choice.label} />
+                </span>
               )}
               <span className="u019-chk" aria-hidden="true">
                 <svg viewBox="0 0 18 18">

@@ -1,0 +1,1268 @@
+{
+  "problem_id": "S3_초등_6_005588",
+  "view_box": {
+    "width": 640,
+    "height": 640,
+    "background": "#FFFFFF"
+  },
+  "elements": [
+    {
+      "id": "slot.question.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 24,
+        "y": 8,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28,
+        "width": 592,
+        "height": 42,
+        "max_width": 592,
+        "data-slot-kind": "text_box",
+        "data-box-x": 24,
+        "data-box-y": 8,
+        "data-box-width": 592,
+        "data-box-height": 42,
+        "data-text-align": "left",
+        "data-vertical-align": "top",
+        "data-line-height": 1.35,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.question",
+      "refs": {
+        "layout_slot_id": "slot.question"
+      },
+      "text": "각뿔을 모두 찾아 기호를 써 보세요."
+    },
+    {
+      "id": "slot.cylinder_side.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            67,
+            131
+          ],
+          [
+            161,
+            131
+          ],
+          [
+            161,
+            251
+          ],
+          [
+            160.6,
+            252.7
+          ],
+          [
+            159.4,
+            254.36
+          ],
+          [
+            157.42,
+            255.97
+          ],
+          [
+            154.7,
+            257.5
+          ],
+          [
+            151.29,
+            258.91
+          ],
+          [
+            147.23,
+            260.19
+          ],
+          [
+            142.61,
+            261.31
+          ],
+          [
+            137.5,
+            262.26
+          ],
+          [
+            131.99,
+            263.01
+          ],
+          [
+            126.16,
+            263.56
+          ],
+          [
+            120.13,
+            263.89
+          ],
+          [
+            114,
+            264
+          ],
+          [
+            107.87,
+            263.89
+          ],
+          [
+            101.84,
+            263.56
+          ],
+          [
+            96.01,
+            263.01
+          ],
+          [
+            90.5,
+            262.26
+          ],
+          [
+            85.39,
+            261.31
+          ],
+          [
+            80.77,
+            260.19
+          ],
+          [
+            76.71,
+            258.91
+          ],
+          [
+            73.3,
+            257.5
+          ],
+          [
+            70.58,
+            255.97
+          ],
+          [
+            68.6,
+            254.36
+          ],
+          [
+            67.4,
+            252.7
+          ],
+          [
+            67,
+            251
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#c8cee9"
+      },
+      "source_ref": "slot.cylinder_side",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_side"
+      }
+    },
+    {
+      "id": "slot.cylinder_top.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            161,
+            131
+          ],
+          [
+            160.6,
+            132.7
+          ],
+          [
+            159.4,
+            134.36
+          ],
+          [
+            157.42,
+            135.97
+          ],
+          [
+            154.7,
+            137.5
+          ],
+          [
+            151.29,
+            138.91
+          ],
+          [
+            147.23,
+            140.19
+          ],
+          [
+            142.61,
+            141.31
+          ],
+          [
+            137.5,
+            142.26
+          ],
+          [
+            131.99,
+            143.01
+          ],
+          [
+            126.16,
+            143.56
+          ],
+          [
+            120.13,
+            143.89
+          ],
+          [
+            114,
+            144
+          ],
+          [
+            107.87,
+            143.89
+          ],
+          [
+            101.84,
+            143.56
+          ],
+          [
+            96.01,
+            143.01
+          ],
+          [
+            90.5,
+            142.26
+          ],
+          [
+            85.39,
+            141.31
+          ],
+          [
+            80.77,
+            140.19
+          ],
+          [
+            76.71,
+            138.91
+          ],
+          [
+            73.3,
+            137.5
+          ],
+          [
+            70.58,
+            135.97
+          ],
+          [
+            68.6,
+            134.36
+          ],
+          [
+            67.4,
+            132.7
+          ],
+          [
+            67,
+            131
+          ],
+          [
+            67.4,
+            129.3
+          ],
+          [
+            68.6,
+            127.64
+          ],
+          [
+            70.58,
+            126.03
+          ],
+          [
+            73.3,
+            124.5
+          ],
+          [
+            76.71,
+            123.09
+          ],
+          [
+            80.77,
+            121.81
+          ],
+          [
+            85.39,
+            120.69
+          ],
+          [
+            90.5,
+            119.74
+          ],
+          [
+            96.01,
+            118.99
+          ],
+          [
+            101.84,
+            118.44
+          ],
+          [
+            107.87,
+            118.11
+          ],
+          [
+            114,
+            118
+          ],
+          [
+            120.13,
+            118.11
+          ],
+          [
+            126.16,
+            118.44
+          ],
+          [
+            131.99,
+            118.99
+          ],
+          [
+            137.5,
+            119.74
+          ],
+          [
+            142.61,
+            120.69
+          ],
+          [
+            147.23,
+            121.81
+          ],
+          [
+            151.29,
+            123.09
+          ],
+          [
+            154.7,
+            124.5
+          ],
+          [
+            157.42,
+            126.03
+          ],
+          [
+            159.4,
+            127.64
+          ],
+          [
+            160.6,
+            129.3
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#e2e5f4"
+      },
+      "source_ref": "slot.cylinder_top",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_top"
+      }
+    },
+    {
+      "id": "slot.cube_left.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            263,
+            153
+          ],
+          [
+            320,
+            171
+          ],
+          [
+            320,
+            254
+          ],
+          [
+            263,
+            236
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#e5d9e1"
+      },
+      "source_ref": "slot.cube_left",
+      "refs": {
+        "layout_slot_id": "slot.cube_left"
+      }
+    },
+    {
+      "id": "slot.cube_right.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            320,
+            171
+          ],
+          [
+            377,
+            138
+          ],
+          [
+            377,
+            221
+          ],
+          [
+            320,
+            254
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#ccb1c0"
+      },
+      "source_ref": "slot.cube_right",
+      "refs": {
+        "layout_slot_id": "slot.cube_right"
+      }
+    },
+    {
+      "id": "slot.cube_top.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            263,
+            153
+          ],
+          [
+            321,
+            120
+          ],
+          [
+            377,
+            138
+          ],
+          [
+            320,
+            171
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#f2e9ee"
+      },
+      "source_ref": "slot.cube_top",
+      "refs": {
+        "layout_slot_id": "slot.cube_top"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_left.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            519,
+            118
+          ],
+          [
+            458,
+            250
+          ],
+          [
+            530,
+            261
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#c8e4f4"
+      },
+      "source_ref": "slot.square_pyramid_left",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_left"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_right.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            519,
+            118
+          ],
+          [
+            530,
+            261
+          ],
+          [
+            579,
+            229
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#91c2e2"
+      },
+      "source_ref": "slot.square_pyramid_right",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_right"
+      }
+    },
+    {
+      "id": "slot.frustum_left.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            79,
+            388
+          ],
+          [
+            104,
+            415
+          ],
+          [
+            102,
+            541
+          ],
+          [
+            58,
+            498
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#ffdfc3"
+      },
+      "source_ref": "slot.frustum_left",
+      "refs": {
+        "layout_slot_id": "slot.frustum_left"
+      }
+    },
+    {
+      "id": "slot.frustum_right.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            104,
+            415
+          ],
+          [
+            155,
+            407
+          ],
+          [
+            174,
+            530
+          ],
+          [
+            102,
+            541
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#f1b98b"
+      },
+      "source_ref": "slot.frustum_right",
+      "refs": {
+        "layout_slot_id": "slot.frustum_right"
+      }
+    },
+    {
+      "id": "slot.frustum_top.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            79,
+            388
+          ],
+          [
+            131,
+            380
+          ],
+          [
+            155,
+            407
+          ],
+          [
+            104,
+            415
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#ffebd8"
+      },
+      "source_ref": "slot.frustum_top",
+      "refs": {
+        "layout_slot_id": "slot.frustum_top"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_left.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            321,
+            382
+          ],
+          [
+            256,
+            493
+          ],
+          [
+            321,
+            536
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#d4ece2"
+      },
+      "source_ref": "slot.triangular_pyramid_left",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_left"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_right.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            321,
+            382
+          ],
+          [
+            321,
+            536
+          ],
+          [
+            386,
+            493
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#a3d4c3"
+      },
+      "source_ref": "slot.triangular_pyramid_right",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_right"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_left.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            462,
+            387
+          ],
+          [
+            518,
+            429
+          ],
+          [
+            518,
+            530
+          ],
+          [
+            462,
+            488
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#e3edcb"
+      },
+      "source_ref": "slot.triangular_prism_left",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_left"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_right.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            518,
+            429
+          ],
+          [
+            573,
+            387
+          ],
+          [
+            573,
+            488
+          ],
+          [
+            518,
+            530
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#c5d9a1"
+      },
+      "source_ref": "slot.triangular_prism_right",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_right"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_top.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            462,
+            387
+          ],
+          [
+            573,
+            387
+          ],
+          [
+            518,
+            429
+          ]
+        ],
+        "stroke": "#243446",
+        "stroke-width": 2.4,
+        "fill": "#eef3db"
+      },
+      "source_ref": "slot.triangular_prism_top",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_top"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 67,
+        "y1": 251,
+        "x2": 67.58,
+        "y2": 248.97,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_1",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_1"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 69.3,
+        "y1": 246.98,
+        "x2": 72.12,
+        "y2": 245.1,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_2",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_2"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 75.98,
+        "y1": 243.36,
+        "x2": 80.77,
+        "y2": 241.81,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_3",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_3"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 86.37,
+        "y1": 240.48,
+        "x2": 92.66,
+        "y2": 239.42,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_4",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_4"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 99.48,
+        "y1": 238.64,
+        "x2": 106.65,
+        "y2": 238.16,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_5",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_5"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_6.line",
+      "type": "line",
+      "attributes": {
+        "x1": 114,
+        "y1": 238,
+        "x2": 121.35,
+        "y2": 238.16,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_6",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_6"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_7.line",
+      "type": "line",
+      "attributes": {
+        "x1": 128.52,
+        "y1": 238.64,
+        "x2": 135.34,
+        "y2": 239.42,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_7",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_7"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_8.line",
+      "type": "line",
+      "attributes": {
+        "x1": 141.63,
+        "y1": 240.48,
+        "x2": 147.23,
+        "y2": 241.81,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_8",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_8"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_9.line",
+      "type": "line",
+      "attributes": {
+        "x1": 152.02,
+        "y1": 243.36,
+        "x2": 155.88,
+        "y2": 245.1,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_9",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_9"
+      }
+    },
+    {
+      "id": "slot.cylinder_hidden_10.line",
+      "type": "line",
+      "attributes": {
+        "x1": 158.7,
+        "y1": 246.98,
+        "x2": 160.42,
+        "y2": 248.97,
+        "stroke": "#243446",
+        "stroke-width": 2.4
+      },
+      "source_ref": "slot.cylinder_hidden_10",
+      "refs": {
+        "layout_slot_id": "slot.cylinder_hidden_10"
+      }
+    },
+    {
+      "id": "slot.cube_hidden_back.line",
+      "type": "line",
+      "attributes": {
+        "x1": 321,
+        "y1": 120,
+        "x2": 321,
+        "y2": 203,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.cube_hidden_back",
+      "refs": {
+        "layout_slot_id": "slot.cube_hidden_back"
+      }
+    },
+    {
+      "id": "slot.cube_hidden_left.line",
+      "type": "line",
+      "attributes": {
+        "x1": 263,
+        "y1": 236,
+        "x2": 321,
+        "y2": 203,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.cube_hidden_left",
+      "refs": {
+        "layout_slot_id": "slot.cube_hidden_left"
+      }
+    },
+    {
+      "id": "slot.cube_hidden_right.line",
+      "type": "line",
+      "attributes": {
+        "x1": 321,
+        "y1": 203,
+        "x2": 377,
+        "y2": 221,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.cube_hidden_right",
+      "refs": {
+        "layout_slot_id": "slot.cube_hidden_right"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_hidden_back.line",
+      "type": "line",
+      "attributes": {
+        "x1": 519,
+        "y1": 118,
+        "x2": 507,
+        "y2": 218,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.square_pyramid_hidden_back",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_hidden_back"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_hidden_left.line",
+      "type": "line",
+      "attributes": {
+        "x1": 458,
+        "y1": 250,
+        "x2": 507,
+        "y2": 218,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.square_pyramid_hidden_left",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_hidden_left"
+      }
+    },
+    {
+      "id": "slot.square_pyramid_hidden_right.line",
+      "type": "line",
+      "attributes": {
+        "x1": 507,
+        "y1": 218,
+        "x2": 579,
+        "y2": 229,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.square_pyramid_hidden_right",
+      "refs": {
+        "layout_slot_id": "slot.square_pyramid_hidden_right"
+      }
+    },
+    {
+      "id": "slot.frustum_hidden_back.line",
+      "type": "line",
+      "attributes": {
+        "x1": 131,
+        "y1": 380,
+        "x2": 132,
+        "y2": 486,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.frustum_hidden_back",
+      "refs": {
+        "layout_slot_id": "slot.frustum_hidden_back"
+      }
+    },
+    {
+      "id": "slot.frustum_hidden_left.line",
+      "type": "line",
+      "attributes": {
+        "x1": 58,
+        "y1": 498,
+        "x2": 132,
+        "y2": 486,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.frustum_hidden_left",
+      "refs": {
+        "layout_slot_id": "slot.frustum_hidden_left"
+      }
+    },
+    {
+      "id": "slot.frustum_hidden_right.line",
+      "type": "line",
+      "attributes": {
+        "x1": 132,
+        "y1": 486,
+        "x2": 174,
+        "y2": 530,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.frustum_hidden_right",
+      "refs": {
+        "layout_slot_id": "slot.frustum_hidden_right"
+      }
+    },
+    {
+      "id": "slot.triangular_pyramid_hidden_base.line",
+      "type": "line",
+      "attributes": {
+        "x1": 256,
+        "y1": 493,
+        "x2": 386,
+        "y2": 493,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.triangular_pyramid_hidden_base",
+      "refs": {
+        "layout_slot_id": "slot.triangular_pyramid_hidden_base"
+      }
+    },
+    {
+      "id": "slot.triangular_prism_hidden_base.line",
+      "type": "line",
+      "attributes": {
+        "x1": 462,
+        "y1": 488,
+        "x2": 573,
+        "y2": 488,
+        "stroke": "#243446",
+        "stroke-width": 1.9,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.triangular_prism_hidden_base",
+      "refs": {
+        "layout_slot_id": "slot.triangular_prism_hidden_base"
+      }
+    },
+    {
+      "id": "slot.label_1.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 39,
+        "y": 53,
+        "fill": "#243446",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34,
+        "width": 43,
+        "height": 47,
+        "max_width": 43,
+        "data-slot-kind": "text_box",
+        "data-box-x": 39,
+        "data-box-y": 53,
+        "data-box-width": 43,
+        "data-box-height": 47,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "diagram_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.label_1",
+      "refs": {
+        "layout_slot_id": "slot.label_1"
+      },
+      "text": "가"
+    },
+    {
+      "id": "slot.label_2.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 243,
+        "y": 53,
+        "fill": "#243446",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34,
+        "width": 43,
+        "height": 47,
+        "max_width": 43,
+        "data-slot-kind": "text_box",
+        "data-box-x": 243,
+        "data-box-y": 53,
+        "data-box-width": 43,
+        "data-box-height": 47,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "diagram_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.label_2",
+      "refs": {
+        "layout_slot_id": "slot.label_2"
+      },
+      "text": "나"
+    },
+    {
+      "id": "slot.label_3.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 447,
+        "y": 53,
+        "fill": "#243446",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34,
+        "width": 43,
+        "height": 47,
+        "max_width": 43,
+        "data-slot-kind": "text_box",
+        "data-box-x": 447,
+        "data-box-y": 53,
+        "data-box-width": 43,
+        "data-box-height": 47,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "diagram_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.label_3",
+      "refs": {
+        "layout_slot_id": "slot.label_3"
+      },
+      "text": "다"
+    },
+    {
+      "id": "slot.label_4.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 39,
+        "y": 317,
+        "fill": "#243446",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34,
+        "width": 43,
+        "height": 47,
+        "max_width": 43,
+        "data-slot-kind": "text_box",
+        "data-box-x": 39,
+        "data-box-y": 317,
+        "data-box-width": 43,
+        "data-box-height": 47,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "diagram_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.label_4",
+      "refs": {
+        "layout_slot_id": "slot.label_4"
+      },
+      "text": "라"
+    },
+    {
+      "id": "slot.label_5.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 243,
+        "y": 317,
+        "fill": "#243446",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34,
+        "width": 43,
+        "height": 47,
+        "max_width": 43,
+        "data-slot-kind": "text_box",
+        "data-box-x": 243,
+        "data-box-y": 317,
+        "data-box-width": 43,
+        "data-box-height": 47,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "diagram_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.label_5",
+      "refs": {
+        "layout_slot_id": "slot.label_5"
+      },
+      "text": "마"
+    },
+    {
+      "id": "slot.label_6.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 447,
+        "y": 317,
+        "fill": "#243446",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34,
+        "width": 43,
+        "height": 47,
+        "max_width": 43,
+        "data-slot-kind": "text_box",
+        "data-box-x": 447,
+        "data-box-y": 317,
+        "data-box-width": 43,
+        "data-box-height": 47,
+        "data-text-align": "center",
+        "data-vertical-align": "middle",
+        "data-semantic-role": "diagram_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.label_6",
+      "refs": {
+        "layout_slot_id": "slot.label_6"
+      },
+      "text": "바"
+    }
+  ],
+  "contract_version": "modu_math.renderer.v2"
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "modu.solvable.v1.2",
+  "problem_id": "S3_초등_6_005588",
+  "problem_type": "multiple_choice",
+  "inputs": {
+    "target_label": "각뿔 찾기",
+    "unit": ""
+  },
+  "given": [],
+  "target": {
+    "ref": "answer",
+    "type": "multiple_choice"
+  },
+  "method": "authored",
+  "plan": [],
+  "steps": [],
+  "checks": [],
+  "answer": {
+    "value": "다, 마",
+    "unit": "",
+    "choices": [
+      {
+        "id": "choice.1",
+        "label": "가",
+        "text": "가"
+      },
+      {
+        "id": "choice.2",
+        "label": "나",
+        "text": "나"
+      },
+      {
+        "id": "choice.3",
+        "label": "다",
+        "text": "다"
+      },
+      {
+        "id": "choice.4",
+        "label": "라",
+        "text": "라"
+      },
+      {
+        "id": "choice.5",
+        "label": "마",
+        "text": "마"
+      },
+      {
+        "id": "choice.6",
+        "label": "바",
+        "text": "바"
+      }
+    ],
+    "blanks": [],
+    "answer_key": [
+      {
+        "id": "choice.3",
+        "value": "다"
+      },
+      {
+        "id": "choice.5",
+        "value": "마"
+      }
+    ],
+    "explanation": "각뿔은 밑면이 다각형이고 옆면이 모두 삼각형인 입체도형입니다. 다는 사각뿔이고 마는 삼각뿔입니다."
+  }
+}

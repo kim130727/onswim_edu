@@ -1,0 +1,199 @@
+{
+  "problem_id": "S3_초등_6_005543",
+  "problem_type": "diagram_problem",
+  "metadata": {
+    "title": "대분수의 나눗셈과 같은 식 찾기",
+    "tags": [],
+    "question": "다음 식과 계산한 값이 다른 것은 어느 것인가요?",
+    "required_layout_ids": [
+      "slot.expr_card",
+      "slot.expr_mf.bar"
+    ],
+    "extraction_confidence": 1.0,
+    "presentation_sources": {
+      "question": [
+        "slot.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    },
+    "presentation_prompt": "다음 식과 계산한 값이 다른 것은 어느 것인가요?"
+  },
+  "domain": {
+    "objects": [
+      {
+        "id": "slot.expr_card",
+        "type": "rect_slot",
+        "properties": {
+          "x": 29.56,
+          "y": 89.56,
+          "width": 580.87,
+          "height": 201.07,
+          "stroke": "#22C55E",
+          "stroke_width": 2.96,
+          "rx": 24.58,
+          "ry": 24.58,
+          "fill": "#F0FDF4",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_card"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.expr_mf.bar",
+        "type": "line_slot",
+        "properties": {
+          "x1": 264.71,
+          "y1": 190.1,
+          "x2": 312.29,
+          "y2": 190.1,
+          "stroke": "#1E293B",
+          "stroke_width": 2.33,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_mf.bar"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.expr_mf.den",
+        "type": "text",
+        "properties": {
+          "text": "4"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_mf.den"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.expr_mf.num",
+        "type": "text",
+        "properties": {
+          "text": "3"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_mf.num"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.expr_mf.whole",
+        "type": "text",
+        "properties": {
+          "text": "9"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_mf.whole"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.expr_op",
+        "type": "text",
+        "properties": {
+          "text": "÷"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_op"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.expr_rhs",
+        "type": "text",
+        "properties": {
+          "text": "3"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.expr_rhs"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.question",
+        "type": "question",
+        "properties": {
+          "text": "다음 식과 계산한 값이 다른 것은 어느 것인가요?",
+          "width": 592.0,
+          "height": 54.0
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.question"
+          },
+          {
+            "kind": "region",
+            "id": "region.stem"
+          }
+        ],
+        "confidence": 1.0
+      }
+    ],
+    "relations": [],
+    "confidence": 1.0
+  },
+  "answer": {
+    "blanks": [],
+    "choices": [],
+    "answer_key": [],
+    "confidence": 1.0
+  }
+}

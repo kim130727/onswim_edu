@@ -29,6 +29,15 @@ export function problemJsonToLayoutPatches(base: ProblemJson, next: ProblemJson)
     }
   }
 
+  const before = base.editor_groups ?? {};
+  const after = next.editor_groups ?? {};
+  for (const target of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (!target.startsWith("editor.")) continue;
+    const members = after[target];
+    if (JSON.stringify(before[target]) === JSON.stringify(members)) continue;
+    if (before[target]) patches.push({ target, op: "ungroup" });
+    if (members) patches.push({ target, op: "group", value: { member_ids: members, role: "custom" } });
+  }
   return patches;
 }
 

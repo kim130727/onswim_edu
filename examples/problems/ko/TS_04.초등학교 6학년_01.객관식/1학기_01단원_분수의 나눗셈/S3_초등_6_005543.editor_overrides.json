@@ -1,0 +1,29 @@
+{
+  "slots": {
+    "slot.expr_mf": {
+      "x": 95.96,
+      "y": 89.93,
+      "font_size": 75.11,
+      "width": 182.7,
+      "height": 172.2,
+      "align": "left"
+    },
+    "slot.expr_card": {
+      "x": 31.408,
+      "y": 52.603,
+      "width": 577.17,
+      "height": 245.42
+    },
+    "slot.expr_op": {
+      "x": 381.48,
+      "y": 200.08,
+      "font_size": 75.11
+    },
+    "slot.expr_rhs": {
+      "x": 509.13,
+      "y": 208.02,
+      "font_size": 75.11
+    }
+  },
+  "version": 1
+}

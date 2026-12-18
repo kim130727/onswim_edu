@@ -428,6 +428,46 @@ def test_studio_author_revision_one_click_and_guards(tmp_path, monkeypatch):
     assert res3.data["revision"] == 3
 
 
+@pytest.mark.parametrize("slots", [
+    [],
+    [{"kind": "text", "id": "slot.question", "text": "기호를 고르세요."}],
+    [{"kind": "text_box", "id": "custom", "semantic_role": "stem", "text": "기호를 고르세요."}],
+])
+def test_prompt_is_editable_exactly_once(slots):
+    spec = {"prompt": "기호를 고르세요.", "slots": slots, "answer": {"value": "가"}}
+    layout = compile_author_spec("prompt_only", spec)["layout"]
+    question, = layout["slots"]
+    assert question["content"]["semantic_role"] == "question"
+    assert question["content"]["text"] == spec["prompt"]
+
+
+@pytest.mark.parametrize("custom_regions", [False, True])
+def test_manual_diagram_has_an_editable_prompt(custom_regions):
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    spec = {
+        "prompt": "각뿔을 모두 찾아 기호를 써 보세요.",
+        "auto_fit": False,
+        "slots": [{"kind": "text_box", "text": "가", "x": 39, "y": 53, "width": 43, "height": 47}],
+        "answer": {"value": "가"},
+    }
+    if custom_regions:
+        spec["regions"] = [{"id": "diagram", "role": "diagram", "slot_ids": ["slot.text_box_0"]}]
+    artifacts = compile_author_spec("manual", spec)
+    prompt, label = artifacts["layout"]["slots"]
+    assert prompt["content"]["semantic_role"] == "question"
+    assert prompt["content"]["text"] == spec["prompt"]
+    stem = next(r for r in artifacts["layout"]["regions"] if r["role"] == "stem")
+    assert stem["slot_ids"] == [prompt["id"]]
+    assert label["id"] == "slot.text_box_0"
+    assert label["content"]["y"] == 53
+    assert score_artifacts(artifacts)["auto_score"] == 100
+    artifacts["layout"]["slots"].remove(prompt)
+    score = score_artifacts(artifacts)
+    assert not score["passed"]
+    assert any(item["code"] == "missing_prompt_slot" for item in score["deductions"])
+
+
 def test_stage1_auto_fit_scales_small_diagram_and_tightens_height():
     from modu_math_web.problem_bank.scoring import score_artifacts
 
@@ -447,8 +487,8 @@ def test_stage1_auto_fit_scales_small_diagram_and_tightens_height():
     lbl = next(s for s in layout["slots"] if s["id"] == "slot.lbl")["content"]
     # Scaled up from 400px wide toward full canvas (capped at max_scale=1.55 -> 620px)
     assert box["width"] > 580
-    # Top dead whitespace removed (starts at padding_y=24)
-    assert box["y"] <= 30
+    prompt = next(s for s in layout["slots"] if s["id"] == "slot.question")["content"]
+    assert 18 <= box["y"] - prompt["y"] - prompt["height"] <= 20
     # Canvas height tightened from 800 to fit tightly around scaled content
     assert layout["canvas"]["height"] < 420
     # Minimum font size enforced

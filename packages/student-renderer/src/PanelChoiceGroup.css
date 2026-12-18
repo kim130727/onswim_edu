@@ -118,6 +118,10 @@
   text-align: center;
 }
 
+.u015 .u015-opt.modu-panel-choice:has(.mm-inline-frac) {
+  padding-block: 10px;
+}
+
 .u015 .u015-opt.modu-panel-choice:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ux-accent-soft) 45%, var(--ux-surface));
   box-shadow:

@@ -1,6 +1,7 @@
 ﻿"""Apply the existing layout override and renderer pipeline to a trial revision."""
 
 from copy import deepcopy
+from dataclasses import replace
 from math import cos, isfinite, pi, sin, sqrt
 from typing import Any
 
@@ -1695,31 +1696,9 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
         preset_generated = _expand_layout_preset(spec, canvas_w)
         extra_slots = spec.get("slots") if isinstance(spec.get("slots"), list) else []
         raw_slots = [*preset_generated, *extra_slots]
-        has_question_slot = any(
-            isinstance(s, dict) and s.get("semantic_role") in {"question", "instruction", "stem"}
-            for s in raw_slots
-        )
-        if prompt_text and not has_question_slot:
-            est_lines = max(1, (len(prompt_text) + 29) // 30)
-            q_height = max(52, est_lines * 38)
-            raw_slots = [
-                {
-                    "id": "slot.question",
-                    "kind": "text_box",
-                    "text": prompt_text,
-                    "semantic_role": "question",
-                    "x": 24,
-                    "y": 14,
-                    "width": max(120, canvas_w - 48),
-                    "height": q_height,
-                    "font_size": 28,
-                    "line_height": 1.35,
-                },
-                *raw_slots,
-            ]
     else:
-        raw_slots = spec.get("slots")
-    if not isinstance(raw_slots, list) or len(raw_slots) == 0:
+        raw_slots = spec.get("slots", [])
+    if not isinstance(raw_slots, list) or (not raw_slots and not prompt_text):
         raise ValueError("slots must be a non-empty list")
     if len(raw_slots) > 200:
         raise ValueError("slots cannot exceed 200 items")
@@ -1748,10 +1727,24 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
         seen_ids.add(slot_id)
         sem_role = _opt_str(entry.get("semantic_role"))
 
+        if kind in {"text", "text_box"}:
+            text = str(entry.get("text") or "")
+            matches_prompt = prompt_text and text.strip() == prompt_text
+            if sem_role == "stem" or (not sem_role and (slot_id == "slot.question" or matches_prompt)):
+                sem_role = "question"
+            if sem_role in {"question", "instruction"}:
+                stem_ids.append(slot_id)
+                if not text.strip():
+                    text = prompt_text
+                if not prompt_text and sem_role == "question":
+                    prompt_text = text
+            else:
+                diagram_ids.append(slot_id)
+
         if kind == "text_box":
             slot = TextBoxSlot(
                 id=slot_id,
-                text=str(entry.get("text") or ""),
+                text=text,
                 x=_num(entry.get("x"), 40.0),
                 y=_num(entry.get("y"), 24.0),
                 width=_num(entry.get("width"), max(120.0, canvas_w - 80.0)),
@@ -1763,16 +1756,10 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
                 fill=_opt_str(entry.get("fill")),
                 semantic_role=sem_role,
             )
-            if sem_role in {"question", "instruction", "stem"}:
-                stem_ids.append(slot_id)
-                if not prompt_text and sem_role == "question":
-                    prompt_text = slot.text
-            else:
-                diagram_ids.append(slot_id)
         elif kind == "text":
             slot = TextSlot(
                 id=slot_id,
-                text=str(entry.get("text") or ""),
+                text=text,
                 x=_opt_num(entry.get("x")),
                 y=_opt_num(entry.get("y")),
                 width=_opt_num(entry.get("width")),
@@ -1784,12 +1771,6 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
                 fill=_opt_str(entry.get("fill")),
                 semantic_role=sem_role,
             )
-            if sem_role in {"question", "instruction", "stem"}:
-                stem_ids.append(slot_id)
-                if not prompt_text and sem_role == "question":
-                    prompt_text = slot.text
-            else:
-                diagram_ids.append(slot_id)
         elif kind == "rect":
             slot = RectSlot(
                 id=slot_id,
@@ -1908,6 +1889,27 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
             raise ValueError(f"unsupported slot kind: {kind!r}")
         slots.append(slot)
 
+    # Generate after parsing so adding a prompt never renumbers anonymous diagram slots.
+    if prompt_text and not stem_ids:
+        question_id = "slot.question"
+        while question_id in seen_ids:
+            question_id += "_prompt"
+        if spec.get("layout_preset"):
+            top = 14
+            height = max(52, ((len(prompt_text) + 29) // 30) * 38)
+        else:
+            top = 8
+            chars_per_line = max(1, (canvas_w - 48) // 28)
+            lines = sum(max(1, (len(line) + chars_per_line - 1) // chars_per_line)
+                        for line in prompt_text.splitlines())
+            height = lines * 38 + 4
+        slots.insert(0, TextBoxSlot(
+            id=question_id, text=prompt_text, semantic_role="question",
+            x=24, y=top, width=canvas_w - 48, height=height,
+            font_size=28, line_height=1.35,
+        ))
+        stem_ids.append(question_id)
+
     raw_regions = spec.get("regions")
     regions = []
     if isinstance(raw_regions, list) and raw_regions:
@@ -1923,12 +1925,23 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
                 )
             )
     else:
-        if stem_ids:
-            regions.append(Region(id="region.stem", role="stem", flow="vertical", slot_ids=tuple(stem_ids)))
         if diagram_ids:
             regions.append(Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=tuple(diagram_ids)))
         if answer_ids:
             regions.append(Region(id="region.answer", role="answer", flow="vertical", slot_ids=tuple(answer_ids)))
+
+    assigned = {sid for region in regions for sid in region.slot_ids}
+    missing = tuple(sid for sid in stem_ids if sid not in assigned)
+    if missing:
+        for index, region in enumerate(regions):
+            if region.role == "stem":
+                regions[index] = replace(region, slot_ids=missing + region.slot_ids)
+                break
+        else:
+            region_id = "region.stem"
+            while any(region.id == region_id for region in regions):
+                region_id += "_prompt"
+            regions.insert(0, Region(id=region_id, role="stem", flow="vertical", slot_ids=missing))
 
     template = ProblemTemplate(
         id=problem_id,

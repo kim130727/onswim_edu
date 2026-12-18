@@ -1,0 +1,160 @@
+{
+  "problem_id": "S3_초등_6_005543",
+  "view_box": {
+    "width": 640.0,
+    "height": 316.0,
+    "background": "#FFFFFF"
+  },
+  "elements": [
+    {
+      "id": "slot.question.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 24.0,
+        "y": 16.0,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 26.0,
+        "width": 592.0,
+        "height": 54.0,
+        "max_width": 592.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 24.0,
+        "data-box-y": 16.0,
+        "data-box-width": 592.0,
+        "data-box-height": 54.0,
+        "data-text-align": "left",
+        "data-vertical-align": "top",
+        "data-line-height": 1.35,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.question",
+      "refs": {
+        "layout_slot_id": "slot.question"
+      },
+      "text": "다음 식과 계산한 값이 다른 것은 어느 것인가요?"
+    },
+    {
+      "id": "slot.expr_card.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 31.408,
+        "y": 52.603,
+        "width": 577.17,
+        "height": 245.42,
+        "fill": "#F0FDF4",
+        "stroke": "#22C55E",
+        "stroke-width": 2.96,
+        "rx": 24.58,
+        "ry": 24.58
+      },
+      "source_ref": "slot.expr_card",
+      "refs": {
+        "layout_slot_id": "slot.expr_card"
+      }
+    },
+    {
+      "id": "slot.expr_op.text",
+      "type": "text",
+      "attributes": {
+        "x": 381.48,
+        "y": 200.08,
+        "fill": "#1E293B",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 75.11,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.expr_op",
+      "refs": {
+        "layout_slot_id": "slot.expr_op"
+      },
+      "text": "÷"
+    },
+    {
+      "id": "slot.expr_rhs.text",
+      "type": "text",
+      "attributes": {
+        "x": 509.13,
+        "y": 208.02,
+        "fill": "#1E293B",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 75.11,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.expr_rhs",
+      "refs": {
+        "layout_slot_id": "slot.expr_rhs"
+      },
+      "text": "3"
+    },
+    {
+      "id": "slot.expr_mf.whole.text",
+      "type": "text",
+      "attributes": {
+        "x": 150.94,
+        "y": 202.28,
+        "fill": "#1E293B",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 75.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.expr_mf.whole",
+      "refs": {
+        "layout_slot_id": "slot.expr_mf.whole"
+      },
+      "text": "9"
+    },
+    {
+      "id": "slot.expr_mf.num.text",
+      "type": "text",
+      "attributes": {
+        "x": 214.31,
+        "y": 149.78,
+        "fill": "#1E293B",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 75.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.expr_mf.num",
+      "refs": {
+        "layout_slot_id": "slot.expr_mf.num"
+      },
+      "text": "3"
+    },
+    {
+      "id": "slot.expr_mf.bar.line",
+      "type": "line",
+      "attributes": {
+        "x1": 183.19,
+        "y1": 176.03,
+        "x2": 245.44,
+        "y2": 176.03,
+        "stroke": "#1E293B",
+        "stroke-width": 2.2
+      },
+      "source_ref": "slot.expr_mf.bar",
+      "refs": {
+        "layout_slot_id": "slot.expr_mf.bar"
+      }
+    },
+    {
+      "id": "slot.expr_mf.den.text",
+      "type": "text",
+      "attributes": {
+        "x": 214.31,
+        "y": 247.28,
+        "fill": "#1E293B",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 75.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "slot.expr_mf.den",
+      "refs": {
+        "layout_slot_id": "slot.expr_mf.den"
+      },
+      "text": "4"
+    }
+  ],
+  "contract_version": "modu_math.renderer.v2"
+}

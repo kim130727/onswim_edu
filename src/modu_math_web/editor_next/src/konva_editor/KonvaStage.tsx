@@ -4,9 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "reac
 import { Circle, Group, Layer, Line, Path, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
 import { DirectHandles } from "./editor_ux/DirectHandles";
-import { readVisualAid, type VisualAid } from "@modu/student-renderer";
-import { InteractiveWidgetHost } from "@modu/student-renderer";
-import { InlineMathText } from "../../../../../packages/student-renderer/src/inlineMath";
+import { InlineMathText, InteractiveWidgetHost, readVisualAid, type VisualAid } from "@modu/student-renderer";
 import type { CanvasPresentation, TutorRendererOverlay } from "../api/editorApi";
 import type { BaseTenBlockKind, ConnectorShape, EditorShape, LineShape, PathShape, TableShape } from "../types/editorShape";
 import { scalePathData } from "../utils/pathData";
@@ -2100,12 +2098,18 @@ export function KonvaStage({
             </div>
           ))}
           <div className="answer-review-choices">
-            {answerChoices.map((choice) => (
-              <button type="button" key={choice.id} className="answer-review-choice"
-                onClick={() => onEditPresentationShape?.(choice.sourceRefs?.[0] ?? choice.id)}>
-                <span>{choice.label}</span><span>{choice.text}</span>
-              </button>
-            ))}
+            {answerChoices.map((choice) => {
+              const labelText = String(choice.label ?? "").trim();
+              const bodyText = String(choice.text ?? "").trim();
+              const showBody = Boolean(bodyText) && bodyText !== labelText && !labelText.endsWith(bodyText);
+              return (
+                <button type="button" key={choice.id} className="answer-review-choice"
+                  onClick={() => onEditPresentationShape?.(choice.sourceRefs?.[0] ?? choice.id)}>
+                  <span><InlineMathText text={labelText} /></span>
+                  {showBody ? <span><InlineMathText text={bodyText} /></span> : null}
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}
@@ -3142,14 +3146,20 @@ function shapeFromNode(shape: EditorShape, node: Konva.Node, scaleTextFont = fal
   if (shape.type === "text") {
     const isWidthScaled = Math.abs(Math.abs(scaleX) - 1) > 0.01;
     const isHeightScaled = Math.abs(Math.abs(scaleY) - 1) > 0.01;
+    const avgScale = (Math.abs(scaleX) + Math.abs(scaleY)) / 2;
     const nextFontSize =
-      scaleTextFont && isWidthScaled && isHeightScaled
-        ? Math.max(8, roundStageNumber(shape.fontSize * ((Math.abs(scaleX) + Math.abs(scaleY)) / 2)))
+      scaleTextFont && (isWidthScaled || isHeightScaled)
+        ? Math.max(8, roundStageNumber(shape.fontSize * avgScale))
         : shape.fontSize;
-    const width = roundStageNumber(Math.max(12, (shape.width ?? node.width()) * Math.abs(scaleX)));
+    const rawScaledWidth = roundStageNumber(Math.max(12, (shape.width ?? node.width()) * Math.abs(scaleX)));
+    const minTextWidth =
+      scaleTextFont && shape.sourceKind !== "text_box"
+        ? roundStageNumber(estimateTextWidth(shape.text, nextFontSize) + Math.max(8, nextFontSize * 0.25))
+        : 12;
+    const width = Math.max(rawScaledWidth, minTextWidth);
     const baseHeight = shape.height ?? node.height();
     const minFittedHeight = fittedTextHeight(shape.text, nextFontSize, width, shape.lineHeight ?? 1.25, shape.fontFamily);
-    const scaledHeight = isHeightScaled ? roundStageNumber(Math.max(12, baseHeight * Math.abs(scaleY))) : (typeof shape.height === "number" ? Math.max(shape.height, minFittedHeight) : undefined);
+    const scaledHeight = isHeightScaled ? roundStageNumber(Math.max(minFittedHeight, baseHeight * Math.abs(scaleY))) : (typeof shape.height === "number" ? Math.max(shape.height, minFittedHeight) : undefined);
 
     return {
       ...shape,
@@ -3163,12 +3173,15 @@ function shapeFromNode(shape: EditorShape, node: Konva.Node, scaleTextFont = fal
     };
   }
   if (shape.type === "math") {
+    const avgScale = (Math.abs(scaleX) + Math.abs(scaleY)) / 2;
+    const nextFontSize = Math.max(10, roundStageNumber((shape.fontSize ?? 28) * avgScale));
     const size = scaledNodeSize(shape.width, shape.height, scaleX, scaleY, 24, 16);
     return {
       ...shape,
-      x: node.x(),
-      y: node.y(),
-      rotation: node.rotation(),
+      x: roundStageNumber(node.x()),
+      y: roundStageNumber(node.y()),
+      rotation: roundStageNumber(node.rotation()),
+      fontSize: nextFontSize,
       width: size.width,
       height: size.height,
     };
@@ -3229,12 +3242,16 @@ function shapeFromNode(shape: EditorShape, node: Konva.Node, scaleTextFont = fal
     };
   }
   if (shape.type === "line") {
+    const avgScale = (Math.abs(scaleX) + Math.abs(scaleY)) / 2;
     return {
       ...shape,
-      x: node.x(),
-      y: node.y(),
-      rotation: node.rotation(),
-      points: shape.points.map((point, index) => point * (index % 2 === 0 ? scaleX : scaleY)),
+      x: roundStageNumber(node.x()),
+      y: roundStageNumber(node.y()),
+      rotation: roundStageNumber(node.rotation()),
+      points: shape.points.map((point, index) => roundStageNumber(point * (index % 2 === 0 ? scaleX : scaleY))),
+      strokeWidth: shape.strokeWidth !== undefined
+        ? Math.max(1, roundStageNumber(shape.strokeWidth * Math.sqrt(avgScale)))
+        : undefined,
     };
   }
   if (shape.type === "connector") {

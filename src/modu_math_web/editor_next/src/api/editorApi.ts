@@ -58,6 +58,7 @@ export interface LayoutDocument {
   title?: string;
   canvas?: { width: number; height: number };
   regions?: LayoutRegion[];
+  groups?: { id: string; member_ids: string[]; role?: string }[];
   slots?: LayoutSlot[];
 }
 
@@ -118,7 +119,7 @@ export interface TutorRendererOverlay {
 
 export interface LayoutPatch {
   target: string;
-  op: "add" | "update" | "delete";
+  op: "add" | "update" | "delete" | "group" | "ungroup";
   value?: Record<string, unknown>;
 }
 
@@ -648,11 +649,18 @@ export function problemDetailToCanonicalProblem(detail: ProblemDetailResponse): 
     ];
   }
 
+  // Other layout groups describe reading order or answer structure.
+  const editorGroups = Object.fromEntries(
+    (layout?.groups ?? [])
+      .filter(group => group.id?.startsWith("editor.") && Array.isArray(group.member_ids))
+      .map(group => [group.id, group.member_ids]),
+  );
   return {
     id: detail.problem_id,
     title: layout?.title ?? detail.problem_id,
     canvas,
     objects,
+    ...(Object.keys(editorGroups).length ? { editor_groups: editorGroups } : {}),
   };
 }
 

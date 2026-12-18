@@ -1,0 +1,1638 @@
+{
+  "problem_id": "S3_초등_6_005588",
+  "problem_type": "multiple_choice",
+  "metadata": {
+    "title": "각뿔 찾기",
+    "tags": [],
+    "question": "각뿔을 모두 찾아 기호를 써 보세요.",
+    "required_layout_ids": [
+      "slot.cylinder_side",
+      "slot.cylinder_top",
+      "slot.cylinder_hidden_1",
+      "slot.cylinder_hidden_2",
+      "slot.cylinder_hidden_3",
+      "slot.cylinder_hidden_4",
+      "slot.cylinder_hidden_5",
+      "slot.cylinder_hidden_6",
+      "slot.cylinder_hidden_7",
+      "slot.cylinder_hidden_8",
+      "slot.cylinder_hidden_9",
+      "slot.cylinder_hidden_10",
+      "slot.cube_left",
+      "slot.cube_right",
+      "slot.cube_top",
+      "slot.cube_hidden_back",
+      "slot.cube_hidden_left",
+      "slot.cube_hidden_right",
+      "slot.square_pyramid_left",
+      "slot.square_pyramid_right",
+      "slot.square_pyramid_hidden_back",
+      "slot.square_pyramid_hidden_left",
+      "slot.square_pyramid_hidden_right",
+      "slot.frustum_left",
+      "slot.frustum_right",
+      "slot.frustum_top",
+      "slot.frustum_hidden_back",
+      "slot.frustum_hidden_left",
+      "slot.frustum_hidden_right",
+      "slot.triangular_pyramid_left",
+      "slot.triangular_pyramid_right",
+      "slot.triangular_pyramid_hidden_base",
+      "slot.triangular_prism_left",
+      "slot.triangular_prism_right",
+      "slot.triangular_prism_top",
+      "slot.triangular_prism_hidden_base"
+    ],
+    "extraction_confidence": 1,
+    "presentation_prompt": "각뿔을 모두 찾아 기호를 써 보세요."
+  },
+  "domain": {
+    "objects": [
+      {
+        "id": "slot.cube_hidden_back",
+        "type": "line_slot",
+        "properties": {
+          "x1": 321,
+          "y1": 120,
+          "x2": 321,
+          "y2": 203,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cube_hidden_back"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cube_hidden_left",
+        "type": "line_slot",
+        "properties": {
+          "x1": 263,
+          "y1": 236,
+          "x2": 321,
+          "y2": 203,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cube_hidden_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cube_hidden_right",
+        "type": "line_slot",
+        "properties": {
+          "x1": 321,
+          "y1": 203,
+          "x2": 377,
+          "y2": 221,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cube_hidden_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cube_left",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              263,
+              153
+            ],
+            [
+              320,
+              171
+            ],
+            [
+              320,
+              254
+            ],
+            [
+              263,
+              236
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#e5d9e1",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cube_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cube_right",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              320,
+              171
+            ],
+            [
+              377,
+              138
+            ],
+            [
+              377,
+              221
+            ],
+            [
+              320,
+              254
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#ccb1c0",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cube_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cube_top",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              263,
+              153
+            ],
+            [
+              321,
+              120
+            ],
+            [
+              377,
+              138
+            ],
+            [
+              320,
+              171
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#f2e9ee",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cube_top"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_1",
+        "type": "line_slot",
+        "properties": {
+          "x1": 67,
+          "y1": 251,
+          "x2": 67.58,
+          "y2": 248.97,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_1"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_10",
+        "type": "line_slot",
+        "properties": {
+          "x1": 158.7,
+          "y1": 246.98,
+          "x2": 160.42,
+          "y2": 248.97,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_10"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_2",
+        "type": "line_slot",
+        "properties": {
+          "x1": 69.3,
+          "y1": 246.98,
+          "x2": 72.12,
+          "y2": 245.1,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_2"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_3",
+        "type": "line_slot",
+        "properties": {
+          "x1": 75.98,
+          "y1": 243.36,
+          "x2": 80.77,
+          "y2": 241.81,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_3"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_4",
+        "type": "line_slot",
+        "properties": {
+          "x1": 86.37,
+          "y1": 240.48,
+          "x2": 92.66,
+          "y2": 239.42,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_4"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_5",
+        "type": "line_slot",
+        "properties": {
+          "x1": 99.48,
+          "y1": 238.64,
+          "x2": 106.65,
+          "y2": 238.16,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_5"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_6",
+        "type": "line_slot",
+        "properties": {
+          "x1": 114,
+          "y1": 238,
+          "x2": 121.35,
+          "y2": 238.16,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_6"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_7",
+        "type": "line_slot",
+        "properties": {
+          "x1": 128.52,
+          "y1": 238.64,
+          "x2": 135.34,
+          "y2": 239.42,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_7"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_8",
+        "type": "line_slot",
+        "properties": {
+          "x1": 141.63,
+          "y1": 240.48,
+          "x2": 147.23,
+          "y2": 241.81,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_8"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_hidden_9",
+        "type": "line_slot",
+        "properties": {
+          "x1": 152.02,
+          "y1": 243.36,
+          "x2": 155.88,
+          "y2": 245.1,
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "stroke_dasharray": null,
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_hidden_9"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_side",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              67,
+              131
+            ],
+            [
+              161,
+              131
+            ],
+            [
+              161,
+              251
+            ],
+            [
+              160.6,
+              252.7
+            ],
+            [
+              159.4,
+              254.36
+            ],
+            [
+              157.42,
+              255.97
+            ],
+            [
+              154.7,
+              257.5
+            ],
+            [
+              151.29,
+              258.91
+            ],
+            [
+              147.23,
+              260.19
+            ],
+            [
+              142.61,
+              261.31
+            ],
+            [
+              137.5,
+              262.26
+            ],
+            [
+              131.99,
+              263.01
+            ],
+            [
+              126.16,
+              263.56
+            ],
+            [
+              120.13,
+              263.89
+            ],
+            [
+              114,
+              264
+            ],
+            [
+              107.87,
+              263.89
+            ],
+            [
+              101.84,
+              263.56
+            ],
+            [
+              96.01,
+              263.01
+            ],
+            [
+              90.5,
+              262.26
+            ],
+            [
+              85.39,
+              261.31
+            ],
+            [
+              80.77,
+              260.19
+            ],
+            [
+              76.71,
+              258.91
+            ],
+            [
+              73.3,
+              257.5
+            ],
+            [
+              70.58,
+              255.97
+            ],
+            [
+              68.6,
+              254.36
+            ],
+            [
+              67.4,
+              252.7
+            ],
+            [
+              67,
+              251
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#c8cee9",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_side"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.cylinder_top",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              161,
+              131
+            ],
+            [
+              160.6,
+              132.7
+            ],
+            [
+              159.4,
+              134.36
+            ],
+            [
+              157.42,
+              135.97
+            ],
+            [
+              154.7,
+              137.5
+            ],
+            [
+              151.29,
+              138.91
+            ],
+            [
+              147.23,
+              140.19
+            ],
+            [
+              142.61,
+              141.31
+            ],
+            [
+              137.5,
+              142.26
+            ],
+            [
+              131.99,
+              143.01
+            ],
+            [
+              126.16,
+              143.56
+            ],
+            [
+              120.13,
+              143.89
+            ],
+            [
+              114,
+              144
+            ],
+            [
+              107.87,
+              143.89
+            ],
+            [
+              101.84,
+              143.56
+            ],
+            [
+              96.01,
+              143.01
+            ],
+            [
+              90.5,
+              142.26
+            ],
+            [
+              85.39,
+              141.31
+            ],
+            [
+              80.77,
+              140.19
+            ],
+            [
+              76.71,
+              138.91
+            ],
+            [
+              73.3,
+              137.5
+            ],
+            [
+              70.58,
+              135.97
+            ],
+            [
+              68.6,
+              134.36
+            ],
+            [
+              67.4,
+              132.7
+            ],
+            [
+              67,
+              131
+            ],
+            [
+              67.4,
+              129.3
+            ],
+            [
+              68.6,
+              127.64
+            ],
+            [
+              70.58,
+              126.03
+            ],
+            [
+              73.3,
+              124.5
+            ],
+            [
+              76.71,
+              123.09
+            ],
+            [
+              80.77,
+              121.81
+            ],
+            [
+              85.39,
+              120.69
+            ],
+            [
+              90.5,
+              119.74
+            ],
+            [
+              96.01,
+              118.99
+            ],
+            [
+              101.84,
+              118.44
+            ],
+            [
+              107.87,
+              118.11
+            ],
+            [
+              114,
+              118
+            ],
+            [
+              120.13,
+              118.11
+            ],
+            [
+              126.16,
+              118.44
+            ],
+            [
+              131.99,
+              118.99
+            ],
+            [
+              137.5,
+              119.74
+            ],
+            [
+              142.61,
+              120.69
+            ],
+            [
+              147.23,
+              121.81
+            ],
+            [
+              151.29,
+              123.09
+            ],
+            [
+              154.7,
+              124.5
+            ],
+            [
+              157.42,
+              126.03
+            ],
+            [
+              159.4,
+              127.64
+            ],
+            [
+              160.6,
+              129.3
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#e2e5f4",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.cylinder_top"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.frustum_hidden_back",
+        "type": "line_slot",
+        "properties": {
+          "x1": 131,
+          "y1": 380,
+          "x2": 132,
+          "y2": 486,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.frustum_hidden_back"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.frustum_hidden_left",
+        "type": "line_slot",
+        "properties": {
+          "x1": 58,
+          "y1": 498,
+          "x2": 132,
+          "y2": 486,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.frustum_hidden_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.frustum_hidden_right",
+        "type": "line_slot",
+        "properties": {
+          "x1": 132,
+          "y1": 486,
+          "x2": 174,
+          "y2": 530,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.frustum_hidden_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.frustum_left",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              79,
+              388
+            ],
+            [
+              104,
+              415
+            ],
+            [
+              102,
+              541
+            ],
+            [
+              58,
+              498
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#ffdfc3",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.frustum_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.frustum_right",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              104,
+              415
+            ],
+            [
+              155,
+              407
+            ],
+            [
+              174,
+              530
+            ],
+            [
+              102,
+              541
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#f1b98b",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.frustum_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.frustum_top",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              79,
+              388
+            ],
+            [
+              131,
+              380
+            ],
+            [
+              155,
+              407
+            ],
+            [
+              104,
+              415
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#ffebd8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.frustum_top"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.label_1",
+        "type": "diagram_label",
+        "properties": {
+          "text": "가",
+          "width": 43,
+          "height": 47
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_1"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.label_2",
+        "type": "diagram_label",
+        "properties": {
+          "text": "나",
+          "width": 43,
+          "height": 47
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_2"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.label_3",
+        "type": "diagram_label",
+        "properties": {
+          "text": "다",
+          "width": 43,
+          "height": 47
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_3"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.label_4",
+        "type": "diagram_label",
+        "properties": {
+          "text": "라",
+          "width": 43,
+          "height": 47
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_4"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.label_5",
+        "type": "diagram_label",
+        "properties": {
+          "text": "마",
+          "width": 43,
+          "height": 47
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_5"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.label_6",
+        "type": "diagram_label",
+        "properties": {
+          "text": "바",
+          "width": 43,
+          "height": 47
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.label_6"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.question",
+        "type": "question",
+        "properties": {
+          "text": "각뿔을 모두 찾아 기호를 써 보세요.",
+          "width": 592,
+          "height": 42
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.question"
+          },
+          {
+            "kind": "region",
+            "id": "region.stem"
+          }
+        ],
+        "confidence": 1
+      },
+      {
+        "id": "slot.square_pyramid_hidden_back",
+        "type": "line_slot",
+        "properties": {
+          "x1": 519,
+          "y1": 118,
+          "x2": 507,
+          "y2": 218,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.square_pyramid_hidden_back"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.square_pyramid_hidden_left",
+        "type": "line_slot",
+        "properties": {
+          "x1": 458,
+          "y1": 250,
+          "x2": 507,
+          "y2": 218,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.square_pyramid_hidden_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.square_pyramid_hidden_right",
+        "type": "line_slot",
+        "properties": {
+          "x1": 507,
+          "y1": 218,
+          "x2": 579,
+          "y2": 229,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.square_pyramid_hidden_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.square_pyramid_left",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              519,
+              118
+            ],
+            [
+              458,
+              250
+            ],
+            [
+              530,
+              261
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#c8e4f4",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.square_pyramid_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.square_pyramid_right",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              519,
+              118
+            ],
+            [
+              530,
+              261
+            ],
+            [
+              579,
+              229
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#91c2e2",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.square_pyramid_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_prism_hidden_base",
+        "type": "line_slot",
+        "properties": {
+          "x1": 462,
+          "y1": 488,
+          "x2": 573,
+          "y2": 488,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_prism_hidden_base"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_prism_left",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              462,
+              387
+            ],
+            [
+              518,
+              429
+            ],
+            [
+              518,
+              530
+            ],
+            [
+              462,
+              488
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#e3edcb",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_prism_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_prism_right",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              518,
+              429
+            ],
+            [
+              573,
+              387
+            ],
+            [
+              573,
+              488
+            ],
+            [
+              518,
+              530
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#c5d9a1",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_prism_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_prism_top",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              462,
+              387
+            ],
+            [
+              573,
+              387
+            ],
+            [
+              518,
+              429
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#eef3db",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_prism_top"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_pyramid_hidden_base",
+        "type": "line_slot",
+        "properties": {
+          "x1": 256,
+          "y1": 493,
+          "x2": 386,
+          "y2": 493,
+          "stroke": "#243446",
+          "stroke_width": 1.9,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_pyramid_hidden_base"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_pyramid_left",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              321,
+              382
+            ],
+            [
+              256,
+              493
+            ],
+            [
+              321,
+              536
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#d4ece2",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_pyramid_left"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      },
+      {
+        "id": "slot.triangular_pyramid_right",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              321,
+              382
+            ],
+            [
+              321,
+              536
+            ],
+            [
+              386,
+              493
+            ]
+          ],
+          "stroke": "#243446",
+          "stroke_width": 2.4,
+          "fill": "#a3d4c3",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.triangular_pyramid_right"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1
+      }
+    ],
+    "relations": [],
+    "confidence": 1
+  },
+  "answer": {
+    "value": "다, 마",
+    "unit": "",
+    "choices": [
+      {
+        "id": "choice.1",
+        "label": "가",
+        "text": "가"
+      },
+      {
+        "id": "choice.2",
+        "label": "나",
+        "text": "나"
+      },
+      {
+        "id": "choice.3",
+        "label": "다",
+        "text": "다"
+      },
+      {
+        "id": "choice.4",
+        "label": "라",
+        "text": "라"
+      },
+      {
+        "id": "choice.5",
+        "label": "마",
+        "text": "마"
+      },
+      {
+        "id": "choice.6",
+        "label": "바",
+        "text": "바"
+      }
+    ],
+    "blanks": [],
+    "answer_key": [
+      {
+        "id": "choice.3",
+        "value": "다"
+      },
+      {
+        "id": "choice.5",
+        "value": "마"
+      }
+    ],
+    "explanation": "각뿔은 밑면이 다각형이고 옆면이 모두 삼각형인 입체도형입니다. 다는 사각뿔이고 마는 삼각뿔입니다."
+  },
+  "prompt": "각뿔을 모두 찾아 기호를 써 보세요."
+}

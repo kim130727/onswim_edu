@@ -165,6 +165,7 @@ def score_artifacts(artifacts: dict) -> dict:
     out_of_bounds_count = 0
     small_font_count = 0
     empty_text_count = 0
+    has_prompt_slot = False
     overlap_boxes: list[tuple[str, str, tuple[float, float, float, float]]] = []
 
     for slot in slots:
@@ -178,6 +179,9 @@ def score_artifacts(artifacts: dict) -> dict:
 
         if kind in {"text", "text_box", "label"}:
             text_val = content.get("text")
+            if (kind in {"text", "text_box"} and content.get("semantic_role") in {"question", "instruction"}
+                    and isinstance(text_val, str) and text_val.strip()):
+                has_prompt_slot = True
             if isinstance(text_val, str) and not text_val.strip():
                 empty_text_count += 1
                 if empty_text_count <= 3:
@@ -203,6 +207,12 @@ def score_artifacts(artifacts: dict) -> dict:
                     )
             if kind in _OVERLAP_KINDS:
                 overlap_boxes.append((slot_id, kind, box))
+
+    semantic = artifacts.get("semantic") or {}
+    solvable = artifacts.get("solvable") or {}
+    if (isinstance(solvable, dict) and solvable.get("method") == "authored"
+            and isinstance(semantic, dict) and semantic.get("prompt") and not has_prompt_slot):
+        deduct("missing_prompt_slot", 35, "편집 가능한 문제 지문이 없습니다.")
 
     # 3. Pairwise overlap check among text/math/blank slots
     overlap_count = 0
