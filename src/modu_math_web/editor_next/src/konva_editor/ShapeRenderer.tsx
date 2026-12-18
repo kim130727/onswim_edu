@@ -211,6 +211,7 @@ export const ShapeRenderer = memo(function ShapeRenderer({ shape, isSelected, ac
           fill={shape.fill ?? DEFAULT_INK}
           width={textWidth}
           height={textHeight}
+          wrap={shape.sourceKind !== "text_box" && !shape.text.includes("\n") ? "none" : "word"}
           align={shape.align ?? "left"}
           verticalAlign={shape.valign ?? (shape.sourceKind === "text_box" || typeof textHeight === "number" ? "middle" : undefined)}
           lineHeight={shape.lineHeight ?? 1.25}

@@ -1617,7 +1617,7 @@ function estimateLineWidth(text: string, fontSize: number): number {
   for (const char of text) {
     if (char === " ") width += fontSize * 0.34;
     else if (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u3400-\u9fff]/u.test(char)) width += fontSize;
-    else if (/[\u2000-\u23ff\u2460-\u24ff\u2500-\u27bf\u3000-\u33ff\u3260-\u327b\uff00-\uffef]/u.test(char)) width += fontSize;
+    else if (/[\u00b1\u00d7\u00f7\u2000-\u23ff\u2460-\u24ff\u2500-\u27bf\u3000-\u33ff\u3260-\u327b\uff00-\uffef]/u.test(char)) width += fontSize;
     else if (/[A-Z0-9]/u.test(char)) width += fontSize * 0.62;
     else if (/[a-z]/u.test(char)) width += fontSize * 0.54;
     else width += fontSize * 0.5;
