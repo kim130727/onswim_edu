@@ -1,4 +1,8 @@
 ﻿import { readFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -74,6 +78,19 @@ function tool<Shape extends z.ZodRawShape>(
 function proxy<Shape extends z.ZodRawShape>(name: string, description: string, shape: Shape) {
   tool(name, description, shape, args => call(name, args));
 }
+
+const root = new URL("../../../", import.meta.url);
+const venv = fileURLToPath(new URL(process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python", root));
+const python = existsSync(venv) ? venv : process.platform === "win32" ? "python" : "python3";
+const lookup = fileURLToPath(new URL("scripts/find_source.py", root));
+tool("find_source_by_id", "Find one local Korean PNG by exact ID. Path relative to examples/problems/.", {
+  problem_id: id,
+}, async ({ problem_id }) => {
+  const { stdout } = await promisify(execFile)(python, [lookup, "--", problem_id], {
+    timeout: 5000, windowsHide: true, encoding: "utf8",
+  });
+  return JSON.parse(stdout);
+});
 
 proxy("list_components", "List existing authored components and trial editing capabilities.", {});
 proxy("get_component_schema", "Read an existing component definition.", { kind: id });

@@ -32,6 +32,12 @@ test("Studio MCP tools use the scoped teacher API and leave approval out of the 
   try {
     await client.connect(transport);
     const { tools } = await client.listTools();
+    assert.ok(tools.some(tool => tool.name === "find_source_by_id"));
+    const missing = await client.callTool({
+      name: "find_source_by_id", arguments: { problem_id: "missing/test" },
+    });
+    assert.equal(missing.isError, true);
+    assert.match(missing.content[0].text, /scripts\/build_source_index\.py/);
     assert.ok(tools.some(tool => tool.name === "studio_submit_revision"));
     assert.ok(tools.some(tool => tool.name === "studio_author_revision"));
     assert.ok(!tools.some(tool => tool.name.includes("approve") || tool.name.includes("deploy")));

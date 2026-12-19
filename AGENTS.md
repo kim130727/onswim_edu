@@ -16,6 +16,12 @@ UI를 수정할 때는 [DESIGN.md](DESIGN.md)를 먼저 읽고, 구성 요소·�
 | DSL·수학 엔진 | `src/modu_math`, `src/modu_semantic` |
 | 데이터 계약 | `schema/` |
 
+# 오프라인 한국어 문항 원본 조회
+
+- 문항 ID로 원본 PNG를 찾을 때 MCP `find_source_by_id(problem_id)`를 우선 사용한다. 도구가 없으면 저장소 루트에서 `.\.venv\Scripts\python.exe scripts/find_source.py <문항ID>`를 실행한다. 반환된 `source`는 `examples/problems/` 기준 상대 경로다.
+- 조회 성공 시 해당 원본과 작업에 필요한 자료만 읽는다. 조회 실패 시에만 `examples/problems/ko/`에서 해당 파일명으로 검색한다. 원본 추가·이동·삭제 후에는 `.\.venv\Scripts\python.exe scripts/build_source_index.py`로 한 번 갱신한다. 전체 인덱스를 모델에 전달하지 않는다.
+- 실행 중인 로컬 오프라인 에디터를 재사용하고 표준 MCP 작성·검증 절차를 유지한다. 결과는 저장 경로, 검증 결과, 바로가기 위주로 간략히 보고한다.
+
 # 개발 규칙
 
 - 기존 기능과 문제 원본(DSL/Python/JSON)을 보존한다.
