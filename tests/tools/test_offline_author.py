@@ -39,6 +39,39 @@ def test_author_reopen_and_preserve_edits(worker, tmp_path):
         worker("validate", version=out["version"], test_answer="6")
 
 
+def test_replace_keeps_one_uploadable_draft_and_stable_url(worker, tmp_path):
+    first = worker("author", spec={"prompt": "1+1", "answer": {"value": "2"}}, test_answer="2")
+    folder = tmp_path / first["editor_id"]
+    (folder / "note.txt").write_text("preserve")
+    spec = {"prompt": "2+2", "answer": {"value": "4"}}
+    latest = worker("author", spec=spec, test_answer="4")
+    assert latest["url"] == first["url"] and not latest["created"]
+    assert worker("context")["drafts"] == [first["version"]]
+    assert list(tmp_path.rglob("problem.dsl.py")) == [folder / "problem.dsl.py"]
+    assert "2+2" in (folder / "author.json").read_text()
+    assert (folder / "note.txt").read_text() == "preserve"
+    with pytest.raises(ValueError, match="answer"):
+        worker("author", spec={"prompt": "3+3", "answer": {"value": "6"}}, test_answer="7")
+    assert worker("validate", version=first["version"], test_answer="4")["grading_checked"]
+
+
+def test_failed_reopen_restores_last_good_draft(worker, tmp_path, monkeypatch):
+    from modu_math_web.editor.services import problems
+
+    first = worker("author", spec={"prompt": "1+1", "answer": {"value": "2"}}, test_answer="2")
+    folder = tmp_path / first["editor_id"]
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    def fail_reopen(_):
+        raise ValueError("reopen failed")
+
+    monkeypatch.setattr(problems, "read_problem_detail", fail_reopen)
+    with pytest.raises(ValueError, match="reopen failed"):
+        worker("author", spec={"prompt": "2+2", "answer": {"value": "4"}}, test_answer="4")
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+    assert list(folder.parent.iterdir()) == [folder]
+
+
 def test_offline_rejects_bad_input(worker, tmp_path):
     with pytest.raises(ValueError):
         worker("context", problem_id="../outside")

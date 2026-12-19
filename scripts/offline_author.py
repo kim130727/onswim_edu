@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -65,7 +66,7 @@ def select_unwritten(root, filters):
         for pid, source in db.execute(sql + " ORDER BY problem_id", [filters[k] for k in fields if k in filters]):
             if (root / source).with_suffix(".dsl.py").exists():
                 continue
-            if any((root / "drafts/offline" / pid).glob("*/problem.dsl.py")):
+            if _draft_folders(root / "drafts/offline" / pid):
                 continue
             ids.append(pid)
             if len(ids) == limit:
@@ -145,6 +146,35 @@ def batch(args, root):
 
 
 def process(action, args, root=ROOT):
+    if action == "author":
+        # Separate MCP clients can write concurrently. Serialize the choice of
+        # destination and the swap, including the first write for a source ID.
+        with closing(sqlite3.connect(root / ".modu-cache/offline-writer.sqlite3", timeout=15)) as lock:
+            lock.execute("BEGIN IMMEDIATE")
+            return _process(action, args, root)
+    return _process(action, args, root)
+
+
+def _draft_folders(base):
+    return sorted((p.parent for p in base.glob("*/problem.dsl.py")
+                   if re.fullmatch("[0-9a-f]{16}", p.parent.name)),
+                  key=lambda d: (-(d / "problem.dsl.py").stat().st_mtime_ns, d.name))
+
+
+def _snapshot(directory):
+    if not directory.exists():
+        return {}
+    if not (directory / "author.json").is_file():
+        raise ValueError("Cannot replace a folder without its offline author spec")
+    files = {}
+    for path in directory.iterdir():
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Unexpected draft entry: {path.name}")
+        files[path.name] = path.stat().st_mtime_ns
+    return files
+
+
+def _process(action, args, root):
     if action == "batch":
         return batch(args, root)
     if action == "status":
@@ -169,7 +199,7 @@ def process(action, args, root=ROOT):
             raise ValueError("PNG exceeds 8 MiB")
         return {**source, "folder_labels": labels, "image": base64.b64encode(png.read_bytes()).decode("ascii"),
                 "existing_dsl": png.with_suffix(".dsl.py").is_file(),
-                "drafts": sorted(p.parent.name for p in base.glob("*/problem.dsl.py"))[:8]}
+                "drafts": [p.name for p in _draft_folders(base)[:1]]}
 
     setup(root)
     from modu_math.dsl.exporter import export_layout_to_dsl_source
@@ -179,7 +209,11 @@ def process(action, args, root=ROOT):
 
     if action == "author":
         spec = args["spec"]
-        version = hashlib.sha256(json.dumps(spec, sort_keys=True, allow_nan=False).encode()).hexdigest()[:16]
+        drafts = _draft_folders(base)
+        if len(drafts) > 1:
+            raise ValueError("Multiple legacy drafts found. Move older copies outside the upload folder first.")
+        # Keep the existing editor URL stable. New IDs depend only on the source.
+        version = drafts[0].name if drafts else hashlib.sha256(pid.encode()).hexdigest()[:16]
     elif action == "validate":
         version = args["version"]
         if not re.fullmatch("[0-9a-f]{16}", version):
@@ -193,7 +227,17 @@ def process(action, args, root=ROOT):
     url = "http://127.0.0.1:8000/editor-konva/?problem=" + quote(editor_id, safe="")
     submitted = args["test_answer"]
     created = False
-    if action == "author" and not target.exists():
+    def reopen():
+        detail = read_problem_detail(editor_id)
+        result = check({k: detail[k] for k in ARTIFACT_FILES}, submitted)
+        preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
+        return {**result, "version": version, "editor_id": editor_id, "url": url,
+                "created": created, "preview": preview}
+
+    if action == "author":
+        before = _snapshot(target)
+        if before and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
+            return reopen()
         if not spec.get("prompt") or not spec.get("answer"):
             raise ValueError("spec.prompt and spec.answer are required")
         bundle = compile_author_spec(pid, spec)
@@ -203,6 +247,15 @@ def process(action, args, root=ROOT):
         with tempfile.TemporaryDirectory(dir=base) as tmp:
             stage = Path(tmp) / "draft"
             stage.mkdir()
+            # Retain editor adjustments and local assets, but rebuild every generated file.
+            generated = {"author.json", "problem.dsl.py"}
+            generated.update("problem" + suffix for suffix in ARTIFACT_FILES.values())
+            for name in before:
+                if name in generated:
+                    continue
+                if re.fullmatch(r"problem\.solvable\.v[0-9.]+\.json", name):
+                    continue
+                shutil.copy2(target / name, stage / name)
             paths = ProblemPaths(editor_id, "", root, stage, stage / "problem.dsl.py", "problem")
             paths.dsl_path.write_text(dsl, encoding="utf-8")
             built = compile_problem_artifacts(paths)
@@ -215,16 +268,32 @@ def process(action, args, root=ROOT):
                     output = stage / f"problem.solvable.{tag}.json"
                 output.write_text(content, encoding="utf-8")
             (stage / "author.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
-            stage.rename(target)
-            created = True
+            if _snapshot(target) != before:
+                raise ValueError("Draft changed during compilation. Retry with the current draft.")
+            previous = base / ".replacing"
+            if previous.exists():
+                raise ValueError("Interrupted save. Check .replacing before continuing.")
+            if before:
+                target.rename(previous)
+            installed = False
+            try:
+                stage.rename(target)
+                installed = True
+                created = not before
+                saved = reopen()
+            except BaseException:
+                if installed:
+                    target.rename(stage)
+                if before:
+                    previous.rename(target)
+                raise
+            if before:
+                previous.rename(Path(tmp) / "retired")
+            return saved
 
     if not (target / "problem.dsl.py").is_file():
         raise ValueError("Draft not found")
-    detail = read_problem_detail(editor_id)
-    result = check({k: detail[k] for k in ARTIFACT_FILES}, submitted)
-    preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
-    return {**result, "version": version, "editor_id": editor_id, "url": url,
-            "created": created, "preview": preview}
+    return reopen()
 
 
 if __name__ == "__main__":

@@ -52,8 +52,13 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   const batch = { batch_id: "test" };
   const first = await call("batch_author_problems", { ...batch, operation: "start", problem_ids: [problem_id] });
   assert.equal(first[1].mimeType, "image/png");
-  const last = await call("batch_author_problems", { ...batch, operation: "submit", spec, test_answer: "5" });
-  assert.equal(JSON.parse(last[0].text).counts.draft, 1);
+  const last = await call("batch_author_problems", { ...batch, operation: "submit",
+    spec: { prompt: "3+3", answer: { value: "6" } }, test_answer: "6" });
+  const summary = JSON.parse(last[0].text);
+  assert.equal(summary.counts.draft, 1);
+  assert.equal(summary.last.url, draft.url);
+  assert.deepEqual(JSON.parse((await call("get_problem_context"))[0].text).drafts, [draft.version]);
+  await call("validate_offline_problem", { version: draft.version, test_answer: "6" });
 });
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {

@@ -19,7 +19,7 @@ UI를 수정할 때는 [DESIGN.md](DESIGN.md)를 먼저 읽고, 구성 요소·�
 # 오프라인 한국어 문항 원본 조회
 
 - 여러 문항은 `batch_author_problems`의 같은 batch_id로 진행한다. start에 problem_ids 또는 filters를 넣고 응답의 id와 PNG를 사용한다. 폴더 분류보다 실제 원본을 우선한다. 이미 받은 원본은 다시 조회하지 않는다. submit에 problem_id·spec·test_answer를 전달한 뒤 last와 다음 이미지를 구분한다. 판독이 어려우면 skip에 사유를 기록한다. next는 중단 지점부터 이어가며 report는 10개씩, retry는 실패 건만 다시 대기시킨다. draft는 시각 검토 전 상태다.
-- 오프라인 문항 작성은 `onswim_offline` MCP의 `get_problem_context(problem_id)`로 시작한다. 반환된 PNG를 한 번 읽고 원문과 수식을 확인해 직접 풀이한다. 기존 초안과 원본은 보존한다. 환경 진단이 필요할 때만 `get_offline_status`를 호출한다.
+- 오프라인 문항 작성은 `onswim_offline` MCP의 `get_problem_context(problem_id)`로 시작한다. 반환된 PNG를 한 번 읽고 원문과 수식을 확인해 직접 풀이한다. 원본은 보존하고 오프라인 초안은 문항 ID당 최신본 하나만 유지한다. 같은 문항을 수정할 때는 기존 경로에 검증된 결과를 반영하며 이전 버전 폴더를 추가하지 않는다. 환경 진단이 필요할 때만 `get_offline_status`를 호출한다.
 - `author_offline_problem(problem_id, spec, test_answer)`에 표준 ProblemAuthorSpec과 별도로 계산한 학생 답을 전달한다. 예시 `{"title":"덧셈","prompt":"2+3은 얼마인가요?","answer":{"value":"5"}}`의 test_answer는 "5"다. 교구는 slots에 넣는다. 지문을 중복 삽입하지 않는다.
 - 작성 도구는 DSL 생성·채점 확인·렌더링 검사·저장·재열기를 수행한다. 반환된 preview 또는 에디터 화면을 원본과 대조하고, 직접 수정한 뒤에는 `validate_offline_problem(problem_id, version, test_answer)`으로 다시 검사한다. 자동 점수만으로 시각 검토나 수학적 정답 확인을 대체하지 않는다.
 - 오프라인 작성에는 Studio 인증과 RPC 포트가 필요 없다. 도구가 보이지 않으면 연결 상태를 보고하고 인증 정보·Git 이력·엔진 전체를 탐색하지 않는다. 오프라인 초안은 검토 제출이나 배포 대상에 자동 반영되지 않는다.

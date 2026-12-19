@@ -159,12 +159,12 @@ if (offline) {
     }).catch(() => false);
     return { ...status as object, editor };
   });
-  tool("get_problem_context", "Get original PNG, path and offline draft versions in one call.", source,
+  tool("get_problem_context", "Get original PNG, path and current local draft ID in one call.", source,
     args => localWorker("context", args));
   const spec = z.record(z.string(), z.unknown()).describe(
       "ProblemAuthorSpec {title,prompt,problem_type,slots,answer:{value,unit?,choices?,answer_key?}}. " +
       "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
-  tool("author_offline_problem", "Compile, grade, score, save and reopen a local draft. No publishing.", {
+  tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Replaces the current draft at its stable URL. No publishing.", {
     ...source, ...test, spec,
   }, args => localWorker("author", args));
   tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
