@@ -3,7 +3,7 @@ from __future__ import annotations
 from django.urls import path
 from modu_math_web.problem_bank import views as bank_views
 
-from . import review_views, studio_source_views, studio_views, views
+from . import mcp_metrics_views, review_views, studio_source_views, studio_views, views
 
 urlpatterns = [
     path("studio/capabilities/", studio_views.studio_capabilities),
@@ -54,6 +54,7 @@ urlpatterns = [
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/submit/", studio_views.studio_submit),
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/rebase/", studio_views.studio_rebase),
     path("studio/problems/<path:editor_id>/revisions/<int:revision>/decision/", studio_views.studio_decision),
+    path("mcp-metrics/", mcp_metrics_views.mcp_metrics),
     path("problem-bank/rpc/", bank_views.mcp_rpc),
     path("problem-bank/editor/", bank_views.editor_list),
     path("problem-bank/editor/create/", bank_views.editor_create),

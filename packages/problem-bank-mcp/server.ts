@@ -1,4 +1,5 @@
-﻿import { readFileSync } from "node:fs";
+﻿import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -7,15 +8,16 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const endpoint = new URL(process.env.MODU_PROBLEM_BANK_RPC ?? "http://127.0.0.1:8765/api/editor/problem-bank/rpc/");
+const offline = process.argv.includes("--offline");
+const endpoint = new URL((!offline && process.env.MODU_PROBLEM_BANK_RPC) || "http://127.0.0.1:8765/api/editor/problem-bank/rpc/");
 if (endpoint.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(endpoint.hostname)) {
   throw new Error("The problem bank RPC requires a local HTTP endpoint.");
 }
-const token = process.env.MODU_PROBLEM_BANK_TOKEN?.trim() ??
+const token = offline ? "" : process.env.MODU_PROBLEM_BANK_TOKEN?.trim() ??
   readFileSync(process.env.MODU_PROBLEM_BANK_TOKEN_FILE ??
     new URL("../../../data/problem-bank/runtime/mcp-token.txt", import.meta.url), "utf8").trim();
 
-const studioEndpoint = process.env.MODU_STUDIO_API ? new URL(process.env.MODU_STUDIO_API) : null;
+const studioEndpoint = !offline && process.env.MODU_STUDIO_API ? new URL(process.env.MODU_STUDIO_API) : null;
 if (studioEndpoint && (
   studioEndpoint.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(studioEndpoint.hostname)
   || studioEndpoint.pathname !== "/api/editor/studio/" || studioEndpoint.search || studioEndpoint.hash
@@ -23,7 +25,7 @@ if (studioEndpoint && (
 )) {
   throw new Error("The Studio API requires a local HTTP URL ending in /api/editor/studio/.");
 }
-const studioToken = process.env.MODU_STUDIO_TOKEN?.trim()
+const studioToken = offline ? "" : process.env.MODU_STUDIO_TOKEN?.trim()
   ?? (studioEndpoint && process.env.MODU_STUDIO_TOKEN_FILE ? readFileSync(process.env.MODU_STUDIO_TOKEN_FILE, "utf8").trim() : "");
 if (studioEndpoint && !studioToken) throw new Error("A Studio teacher API token is required.");
 
@@ -55,6 +57,13 @@ async function call(action: string, input: object): Promise<unknown> {
 }
 
 function result(value: unknown) {
+  if (typeof value === "object" && value && "image" in value && typeof value.image === "string") {
+    const { image, ...info } = value;
+    return { content: [
+      { type: "text" as const, text: JSON.stringify(info) },
+      { type: "image" as const, data: image, mimeType: "image/png" },
+    ] };
+  }
   if (typeof value === "object" && value !== null && "data" in value && "mimeType" in value &&
       typeof value.data === "string" && typeof value.mimeType === "string") {
     return { content: [{ type: "image" as const, data: value.data, mimeType: value.mimeType }] };
@@ -62,14 +71,44 @@ function result(value: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(value) }] };
 }
 
+// Local call metrics for the editor's MCP dashboard. Tool arguments are not recorded.
+const metricsFile = process.env.MODU_MCP_METRICS_FILE ||
+  fileURLToPath(new URL("../../../.tmp/problem-bank/mcp-metrics.jsonl", import.meta.url));
+const metricsSession = `${Date.now().toString(36)}-${process.pid}`;
+function recordMetric(name: string, args: Record<string, unknown>, started: number, value: unknown, error?: unknown) {
+  if (process.env.MODU_MCP_METRICS === "0") return;
+  const pick = (source: unknown, key: string) =>
+    typeof source === "object" && source !== null && key in source ? (source as Record<string, unknown>)[key] : undefined;
+  const text = (input: unknown) => typeof input === "string" ? input.slice(0, 200) : undefined;
+  const score = pick(value, "auto_score");
+  try {
+    mkdirSync(dirname(metricsFile), { recursive: true });
+    appendFileSync(metricsFile, JSON.stringify({
+      ts: new Date(started).toISOString(), ms: Date.now() - started, session: metricsSession,
+      mode: offline ? "offline" : "online", tool: name,
+      problem_id: text(args.problem_id) ?? text(args.editor_id) ?? null,
+      batch_id: text(args.batch_id), version: text(pick(value, "version")),
+      auto_score: typeof score === "number" ? score : undefined,
+      ok: error === undefined, error: error === undefined ? undefined
+        : (error instanceof Error ? error.message : String(error)).slice(0, 300),
+    }) + "\n", "utf8");
+  } catch {
+    // Metrics must never break authoring.
+  }
+}
+
 function tool<Shape extends z.ZodRawShape>(
   name: string, description: string, inputSchema: Shape,
   run: (args: z.output<z.ZodObject<Shape>>) => unknown | Promise<unknown>,
 ) {
   server.registerTool(name, { description, inputSchema: z.object(inputSchema) }, async args => {
+    const started = Date.now();
     try {
-      return result(await run(args));
+      const value = await run(args);
+      recordMetric(name, args as Record<string, unknown>, started, value);
+      return result(value);
     } catch (error) {
+      recordMetric(name, args as Record<string, unknown>, started, undefined, error);
       return { isError: true, content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }] };
     }
   });
@@ -92,6 +131,66 @@ tool("find_source_by_id", "Find one local Korean PNG by exact ID. Path relative 
   return JSON.parse(stdout);
 });
 
+function localWorker(action: string, args: object): Promise<unknown> {
+  const script = fileURLToPath(new URL("scripts/offline_author.py", root));
+  return new Promise((resolve, reject) => {
+    const child = execFile(python, ["-B", "-X", "utf8", script, action],
+      { cwd: fileURLToPath(root), windowsHide: true, timeout: 45000, maxBuffer: 12 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        if (error) return reject(new Error(stderr.trim().slice(-800) || error.message));
+        try { resolve(JSON.parse(stdout)); } catch { reject(new Error("Invalid offline worker output")); }
+      });
+    child.stdin?.on("error", reject);
+    child.stdin?.end(JSON.stringify(args));
+  });
+}
+
+if (offline) {
+  const source = { problem_id: z.string().min(1).max(120) };
+  const test = { test_answer: z.union([z.string().min(1), z.number(), z.array(z.unknown()).min(1),
+    z.record(z.string(), z.unknown())]).describe("Independently solved student answer, or choice ID") };
+  tool("get_offline_status", "Check the local source index and editor availability.", {}, async () => {
+    const status = await localWorker("status", {});
+    const editor = await fetch("http://127.0.0.1:8000/editor-konva/", {
+      redirect: "error", signal: AbortSignal.timeout(3000),
+    }).then(async response => {
+      await response.body?.cancel();
+      return response.ok;
+    }).catch(() => false);
+    return { ...status as object, editor };
+  });
+  tool("get_problem_context", "Get original PNG, path and offline draft versions in one call.", source,
+    args => localWorker("context", args));
+  const spec = z.record(z.string(), z.unknown()).describe(
+      "ProblemAuthorSpec {title,prompt,problem_type,slots,answer:{value,unit?,choices?,answer_key?}}. " +
+      "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
+  tool("author_offline_problem", "Compile, grade, score, save and reopen a local draft. No publishing.", {
+    ...source, ...test, spec,
+  }, args => localWorker("author", args));
+  tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
+    "Read each PNG, solve it, submit its id as problem_id with spec and test_answer. " +
+    "Each step returns the next image. next resumes, skip needs reason, retry requeues failed only. " +
+    "report returns 10 rows from offset. Drafts require visual review.", {
+    batch_id: z.string().min(1).max(64),
+    operation: z.enum(["start", "next", "submit", "skip", "retry", "report"]),
+    problem_ids: z.array(source.problem_id).min(1).max(100).optional(),
+    filters: z.object({
+      grade: z.string().describe("Example: 초등학교 6학년").optional(),
+      semester: z.number().int().min(1).max(2).optional(), unit: z.string().optional(),
+      problem_type: z.enum(["주관식", "객관식"]).optional(), limit: z.number().int().min(1).max(100).optional(),
+    }).optional(),
+    problem_id: source.problem_id.optional(), spec: spec.optional(), test_answer: test.test_answer.optional(),
+    reason: z.string().min(1).max(300).optional(), offset: z.number().int().min(0).max(99).optional(),
+    include_next: z.boolean().optional(),
+  }, args => localWorker("batch", args));
+  tool("validate_offline_problem", "Recheck a saved local draft after editing.", {
+    ...source, ...test, version: z.string().regex(/^[0-9a-f]{16}$/),
+  }, args => localWorker("validate", args));
+} else {
+  registerOnline();
+}
+
+function registerOnline() {
 proxy("list_components", "List existing authored components and trial editing capabilities.", {});
 proxy("get_component_schema", "Read an existing component definition.", { kind: id });
 proxy("get_component_examples", "Find real authored uses of a component.", { kind: id, limit: z.number().int().min(1).max(20).optional() });
@@ -441,6 +540,8 @@ if (studioEndpoint) {
     if (same_layout_only !== undefined) params.set("same_layout_only", same_layout_only ? "true" : "false");
     return studioRootCall(`render-diff-pairs/?${params.toString()}`);
   });
+}
+
 }
 
 await server.connect(new StdioServerTransport());

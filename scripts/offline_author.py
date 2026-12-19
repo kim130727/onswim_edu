@@ -1,0 +1,235 @@
+"""Local MCP worker. One JSON request on stdin, one result on stdout."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import sys
+import tempfile
+from contextlib import closing
+from urllib.parse import quote
+
+from find_source import INDEX, ROOT, find_source
+
+
+def setup(root):
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    import django
+    from django.conf import settings
+
+    if not settings.configured:
+        os.environ.update(MODU_LOCAL_OFFLINE="1", STORAGE_BACKEND="local",
+                          DJANGO_SETTINGS_MODULE="modu_math_web.settings",
+                          MODU_PROBLEMS_ROOT=str(root), DATABASE_URL="sqlite:///:memory:")
+        for key in ("PROBLEM_BANK_DATABASE_URL", "REVIEW_DATABASE_URL",
+                    "MODU_STUDIO_POSTGRES_URL", "MODU_PROBLEM_BANK_DB"):
+            os.environ.pop(key, None)
+        django.setup()
+    if Path(settings.PROBLEMS_ROOT).resolve() != root.resolve():
+        raise ValueError("Offline editor root mismatch")
+
+
+def check(artifacts, submitted):
+    from modu_math_web.learning.models import answer_matches
+    from modu_math_web.problem_bank.editor_core import verify_compiled_artifacts
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    verify_compiled_artifacts(artifacts, require_answer_sync=True)
+    answer = artifacts["solvable"]["answer"]
+    if (submitted is None or submitted in ("", [], {}) or
+            not answer_matches(answer, submitted) or answer_matches(answer, "__invalid_answer__")):
+        raise ValueError("Check answer.value, answer_key and test_answer")
+    score = score_artifacts(artifacts)
+    if not score["passed"] or score["metrics"]["out_of_bounds_count"]:
+        raise ValueError(json.dumps(score["deductions"][:4], ensure_ascii=False))
+    return {"auto_score": score["auto_score"], "deductions": score["deductions"][:4],
+            "grading_checked": True, "visual_review_required": True}
+
+
+def select_unwritten(root, filters):
+    """Choose a stable list once. Folder labels are hints, not the actual question."""
+    fields = ("grade", "semester", "unit", "problem_type")
+    where = [f"{key} = ?" for key in fields if key in filters]
+    if not where:
+        raise ValueError("Specify grade, semester, unit or problem_type")
+    limit = filters.get("limit", 100)
+    if not 1 <= limit <= 100:
+        raise ValueError("limit must be 1..100")
+    sql = "SELECT problem_id, source_path FROM sources WHERE " + " AND ".join(where)
+    ids = []
+    with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
+        for pid, source in db.execute(sql + " ORDER BY problem_id", [filters[k] for k in fields if k in filters]):
+            if (root / source).with_suffix(".dsl.py").exists():
+                continue
+            if any((root / "drafts/offline" / pid).glob("*/problem.dsl.py")):
+                continue
+            ids.append(pid)
+            if len(ids) == limit:
+                break
+    return ids
+
+
+def batch(args, root):
+    """Persist one queue step per call, keeping only one PNG in each response."""
+    name, op = args["batch_id"], args["operation"]
+    if not re.fullmatch(r"[\w-]{1,64}", name):
+        raise ValueError("Invalid batch_id")
+    path = root / ".modu-cache/offline-batches.sqlite3"
+    with closing(sqlite3.connect(path, timeout=8)) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("""CREATE TABLE IF NOT EXISTS jobs (
+            batch TEXT, pid TEXT, pos INTEGER, state TEXT DEFAULT 'pending',
+            attempts INTEGER DEFAULT 0, result TEXT, PRIMARY KEY(batch,pid))""")
+        db.execute("BEGIN IMMEDIATE")
+        rows = db.execute("SELECT * FROM jobs WHERE batch=? ORDER BY pos", (name,)).fetchall()
+        if op == "start":
+            if rows:
+                raise ValueError("Batch already exists. Use next or report to resume")
+            if ("problem_ids" in args) == ("filters" in args):
+                raise ValueError("Specify either problem_ids or filters")
+            ids = args["problem_ids"] if "problem_ids" in args else select_unwritten(root, args["filters"])
+            if not 1 <= len(ids) <= 100 or len(set(ids)) != len(ids):
+                raise ValueError("Expected 1..100 distinct IDs. Check source filters")
+            if any(not re.fullmatch(r"[\w-]{1,120}", pid) for pid in ids):
+                raise ValueError("Invalid PNG stem")
+            db.executemany("INSERT INTO jobs(batch,pid,pos) VALUES (?,?,?)",
+                           [(name, pid, pos) for pos, pid in enumerate(ids)])
+        elif not rows:
+            raise ValueError("Unknown batch_id")
+        elif op == "retry":
+            db.execute("UPDATE jobs SET state='pending',result=NULL WHERE batch=? AND state='failed'", (name,))
+        elif op not in ("next", "submit", "skip", "report"):
+            raise ValueError("Unknown operation")
+
+        response = {"batch_id": name}
+        pending = db.execute("SELECT pid FROM jobs WHERE batch=? AND state='pending' ORDER BY pos",
+                             (name,)).fetchall()
+        if op in ("submit", "skip"):
+            if not pending or pending[0]["pid"] != args["problem_id"]:
+                raise ValueError("Stale submission. Use next for current ID")
+            pid = pending.pop(0)["pid"]
+            if op == "skip":
+                state, result = "failed", {"error": args["reason"][:300]}
+            else:
+                if "spec" not in args or "test_answer" not in args:
+                    raise ValueError("submit requires spec and test_answer")
+                try:
+                    result = process("author", args, root)
+                    state = "draft"
+                except Exception as exc:
+                    state, result = "failed", {"error": str(exc)[:500]}
+            db.execute("UPDATE jobs SET state=?,result=?,attempts=attempts+1 WHERE batch=? AND pid=?",
+                       (state, json.dumps(result), name, pid))
+            response["last"] = {"problem_id": pid, "state": state, **result}
+        if op == "report":
+            offset = args.get("offset", 0)
+            response["items"] = [
+                {"problem_id": r["pid"], "state": r["state"], "attempts": r["attempts"],
+                 **json.loads(r["result"] or "{}")} for r in rows[offset:offset + 10]]
+        elif args.get("include_next", True):
+            for row in pending:
+                pid = row["pid"]
+                try:
+                    response.update(process("context", {"problem_id": pid}, root))
+                    break
+                except (LookupError, OSError, ValueError) as exc:
+                    db.execute("UPDATE jobs SET state='failed',result=? WHERE batch=? AND pid=?",
+                               (json.dumps({"error": str(exc)[:300]}), name, pid))
+        response["counts"] = dict(db.execute(
+            "SELECT state,count(*) FROM jobs WHERE batch=? GROUP BY state", (name,)))
+        return response
+
+
+def process(action, args, root=ROOT):
+    if action == "batch":
+        return batch(args, root)
+    if action == "status":
+        with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
+            count = db.execute("SELECT count(*) FROM sources").fetchone()[0]
+        return {"mode": "offline", "indexed": count, "storage": "local"}
+
+    pid = args["problem_id"]
+    if not re.fullmatch(r"[\w-]{1,120}", pid):
+        raise ValueError("Expected a single PNG stem")
+    source = find_source(pid, root)
+    png = root / source["source"]
+    base = root / "drafts/offline" / pid
+    if base.resolve() != base or not base.is_relative_to(root):
+        raise ValueError("Invalid draft root")
+    if action == "context":
+        with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            labels = dict(db.execute("SELECT grade,semester,unit,problem_type FROM sources WHERE problem_id=?",
+                                     (pid,)).fetchone())
+        if png.stat().st_size > 8 * 1024 * 1024:
+            raise ValueError("PNG exceeds 8 MiB")
+        return {**source, "folder_labels": labels, "image": base64.b64encode(png.read_bytes()).decode("ascii"),
+                "existing_dsl": png.with_suffix(".dsl.py").is_file(),
+                "drafts": sorted(p.parent.name for p in base.glob("*/problem.dsl.py"))[:8]}
+
+    setup(root)
+    from modu_math.dsl.exporter import export_layout_to_dsl_source
+    from modu_math_web.editor.services.build import compile_problem_artifacts, _parse_solvable_schema_tag
+    from modu_math_web.editor.services.problems import ARTIFACT_FILES, ProblemPaths, read_problem_detail
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    if action == "author":
+        spec = args["spec"]
+        version = hashlib.sha256(json.dumps(spec, sort_keys=True, allow_nan=False).encode()).hexdigest()[:16]
+    elif action == "validate":
+        version = args["version"]
+        if not re.fullmatch("[0-9a-f]{16}", version):
+            raise ValueError("Invalid draft version")
+    else:
+        raise ValueError("Unknown action")
+    target = base / version
+    if target.resolve() != target:
+        raise ValueError("Invalid draft path")
+    editor_id = target.relative_to(root).as_posix()
+    url = "http://127.0.0.1:8000/editor-konva/?problem=" + quote(editor_id, safe="")
+    submitted = args["test_answer"]
+    created = False
+    if action == "author" and not target.exists():
+        if not spec.get("prompt") or not spec.get("answer"):
+            raise ValueError("spec.prompt and spec.answer are required")
+        bundle = compile_author_spec(pid, spec)
+        dsl = export_layout_to_dsl_source(bundle["layout"], semantic=bundle["semantic"])
+        dsl += f"\nSEMANTIC_OVERRIDE = {bundle['semantic']!r}\nSOLVABLE = {bundle['solvable']!r}\n"
+        base.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=base) as tmp:
+            stage = Path(tmp) / "draft"
+            stage.mkdir()
+            paths = ProblemPaths(editor_id, "", root, stage, stage / "problem.dsl.py", "problem")
+            paths.dsl_path.write_text(dsl, encoding="utf-8")
+            built = compile_problem_artifacts(paths)
+            check(built, submitted)
+            for key in ARTIFACT_FILES:
+                content = built[key] if key == "svg" else json.dumps(built[key], ensure_ascii=False, allow_nan=False)
+                output = paths.artifact_path(key)
+                if key == "solvable":
+                    tag = _parse_solvable_schema_tag(built[key])
+                    output = stage / f"problem.solvable.{tag}.json"
+                output.write_text(content, encoding="utf-8")
+            (stage / "author.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            stage.rename(target)
+            created = True
+
+    if not (target / "problem.dsl.py").is_file():
+        raise ValueError("Draft not found")
+    detail = read_problem_detail(editor_id)
+    result = check({k: detail[k] for k in ARTIFACT_FILES}, submitted)
+    preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
+    return {**result, "version": version, "editor_id": editor_id, "url": url,
+            "created": created, "preview": preview}
+
+
+if __name__ == "__main__":
+    try:
+        output = process(sys.argv[1], json.load(sys.stdin))
+        print(json.dumps(output, ensure_ascii=False))
+    except Exception as exc:
+        sys.exit(f"{type(exc).__name__}: {str(exc)[:700]}")

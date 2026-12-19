@@ -1,10 +1,60 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, join, delimiter } from "node:path";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+test("offline stdio compiles and reopens a temporary PNG draft without API credentials", async t => {
+  const project = fileURLToPath(new URL("../../", import.meta.url));
+  const temp = mkdtempSync(fileURLToPath(new URL("./.offline-test-", import.meta.url)));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const scripts = join(temp, "scripts");
+  const dist = join(temp, "packages/problem-bank-mcp/dist");
+  const ko = join(temp, "examples/problems/ko");
+  for (const dir of [scripts, dist, ko]) mkdirSync(dir, { recursive: true });
+  for (const name of ["build_source_index.py", "find_source.py", "offline_author.py"]) {
+    copyFileSync(join(project, "scripts", name), join(scripts, name));
+  }
+  copyFileSync(join(project, "packages/problem-bank-mcp/dist/server.js"), join(dist, "server.js"));
+  const python = join(project, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python3");
+  const problem_id = "초등_001";
+  writeFileSync(join(ko, problem_id + ".png"), Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
+  execFileSync(python, [join(scripts, "build_source_index.py")]);
+  const client = new Client({ name: "offline-test", version: "1" });
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [join(dist, "server.js"), "--offline"],
+    env: { PYTHONPATH: join(project, "src"), PATH: dirname(python) + delimiter + process.env.PATH,
+      MODU_STUDIO_API: "invalid", MODU_PROBLEM_BANK_TOKEN_FILE: "missing" },
+  }));
+  t.after(() => client.close());
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["author_offline_problem", "batch_author_problems", "find_source_by_id",
+    "get_offline_status", "get_problem_context", "validate_offline_problem"]);
+  const call = async (name, args) => {
+    const result = await client.callTool({ name, arguments: { problem_id, ...args } });
+    assert.ok(!result.isError, result.content[0].text);
+    return result.content;
+  };
+  const start = performance.now();
+  assert.equal((await call("get_problem_context"))[1].mimeType, "image/png");
+  const spec = { prompt: "2+3은 얼마인가요?", answer: { value: "5" } };
+  const draft = JSON.parse((await call("author_offline_problem", { spec, test_answer: "5" }))[0].text);
+  assert.ok(draft.created && draft.grading_checked);
+  t.diagnostic(`context + author: ${Math.round(performance.now() - start)} ms`);
+  const check = await call("validate_offline_problem", { version: draft.version, test_answer: "5" });
+  assert.equal(JSON.parse(check[0].text).editor_id, draft.editor_id);
+  const batch = { batch_id: "test" };
+  const first = await call("batch_author_problems", { ...batch, operation: "start", problem_ids: [problem_id] });
+  assert.equal(first[1].mimeType, "image/png");
+  const last = await call("batch_author_problems", { ...batch, operation: "submit", spec, test_answer: "5" });
+  assert.equal(JSON.parse(last[0].text).counts.draft, 1);
+});
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {
   const requests = [];
