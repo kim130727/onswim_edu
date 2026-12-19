@@ -69,6 +69,7 @@ import { isStudioPreview } from "./StudioWorkspaceNav";
 import { StudioRevisionPanel } from "./StudioRevisionPanel";
 import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioHubWorkspace } from "./StudioHubWorkspace";
+import { McpMetricsWorkspace } from "./McpMetricsWorkspace";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
@@ -225,6 +226,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [sourceExplorerVersion, setSourceExplorerVersion] = useState(0);
   const [reviewAdminOpen, setReviewAdminOpen] = useState(false);
   const [studioHubOpen, setStudioHubOpen] = useState(false);
+  const [mcpMetricsOpen, setMcpMetricsOpen] = useState(false);
   const [studioEditingVersion, setStudioEditingVersion] = useState<string | null>(null);
   const [studioNotice, setStudioNotice] = useState("");
   const studioDraftRef = useRef<StudioDraft | null>(null);
@@ -2538,7 +2540,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     }
   };
 
-  const fullPageWorkspaceOpen = reviewAdminOpen || studioHubOpen;
+  const fullPageWorkspaceOpen = reviewAdminOpen || studioHubOpen || mcpMetricsOpen;
 
   return (
     <div
@@ -2566,7 +2568,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               <button type="button" title={ui("문제 탐색 패널 열기/닫기")} aria-pressed={explorerOpen} onClick={() => setExplorerOpen(value => !value)}>{ui("탐색")}</button>
             </div>
           )}
-          <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? ui("문제를 여는 중…") : selectedProblemId.split("/").at(-1)?.replace(/\.dsl\.py$/, "")}</strong></div>
+          <div className="editor-document-name"><strong title={selectedProblemId}>{openingProblemId ? ui("문제를 여는 중…") : fileTitleFromProblemId(selectedProblemId)}</strong></div>
           {selectedProblemId !== initialProblem.id && (
             <ReviewTrafficLight
               summary={reviewSummaries?.[selectedProblemId]}
@@ -2675,6 +2677,16 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         studentPreviewMode={studentPreviewOpen}
         reviewAdminMode={reviewAdminOpen}
         studioHubMode={studioHubOpen}
+        mcpMetricsMode={mcpMetricsOpen}
+        onMcpMetricsModeChange={account?.local ? (enabled) => {
+          if (enabled) {
+            setDrawingPreset(null);
+            setStudentPreviewOpen(false);
+            setReviewAdminOpen(false);
+            setStudioHubOpen(false);
+          }
+          setMcpMetricsOpen(enabled);
+        } : undefined}
         studentPreviewLabel={previewLabel}
         studentPreviewSaving={needsPreviewBuild && saveRetry.current?.mode === "preview" && (saveStatus === "saving" || saveStatus === "building")}
         studentPreviewDisabled={trialWithoutProblem || !!openingProblemId || saveStatus === "saving" || saveStatus === "building"}
@@ -2684,6 +2696,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             setDrawingPreset(null);
             setStudentPreviewOpen(false);
             setReviewAdminOpen(false);
+            setMcpMetricsOpen(false);
             setStudioHubOpen(true);
           } else {
             setStudioHubOpen(false);
@@ -2694,6 +2707,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             setDrawingPreset(null);
             setStudentPreviewOpen(false);
             setStudioHubOpen(false);
+            setMcpMetricsOpen(false);
             setReviewAdminOpen(true);
           } else {
             setReviewAdminOpen(false);
@@ -2706,6 +2720,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           }
           if (trialWithoutProblem) return;
           setDrawingPreset(null);
+          setMcpMetricsOpen(false);
           if (studioEditingVersion !== null) {
             setStudentPreviewOpen(true);
             if (needsPreviewBuild) {
@@ -2967,7 +2982,15 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           data-testid="explorer-resizer"
         />
         <div className="konva-main-panel">
-          {studioHubOpen ? (
+          {mcpMetricsOpen ? (
+            <McpMetricsWorkspace
+              onClose={() => setMcpMetricsOpen(false)}
+              onOpenProblem={(editorId) => {
+                setMcpMetricsOpen(false);
+                void openProblem(editorId);
+              }}
+            />
+          ) : studioHubOpen ? (
             <StudioHubWorkspace
               showQueue={studioPreview && canManageReviews}
               adminPanels={studioPreview && !hostedStudio && studioCapabilities?.can_decide ? (
@@ -3291,6 +3314,7 @@ function SidePanelIcon({ icon }: { icon: SidePanelTab }) {
 }
 
 function problemLanguageFromId(problemId: string): ProblemLanguage | null {
+  if (problemId.startsWith("drafts/offline/")) return "ko";
   const firstPart = problemId.replace(/\\/g, "/").split("/").filter(Boolean)[0];
   return problemLanguages.includes(firstPart as ProblemLanguage) ? firstPart as ProblemLanguage : null;
 }
@@ -3361,6 +3385,8 @@ function defaultNewProblemId(): string {
 }
 
 function fileTitleFromProblemId(problemId: string): string {
+  const draft = /^drafts\/offline\/([^/]+)\/[0-9a-f]{16}(?:\/problem\.dsl\.py)?$/.exec(problemId);
+  if (draft) return draft[1];
   const last = problemId.split("/").filter(Boolean).at(-1) ?? "New problem";
   return last.endsWith(".dsl.py") ? last.slice(0, -lenDslSuffix()) : last;
 }

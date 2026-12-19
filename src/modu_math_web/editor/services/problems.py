@@ -659,6 +659,21 @@ def invalidate_problem_list_cache() -> None:
     _PROBLEM_LIST_CACHE.clear()
 
 
+def _offline_summary(directory: Path, source_id: str) -> dict[str, Any]:
+    """Read the editable question without executing the draft DSL."""
+    semantic_path = directory / "problem.semantic.json"
+    try:
+        semantic = _read_json(semantic_path) or {}
+        metadata = semantic.get("metadata") or {}
+        prompt = metadata.get("presentation_prompt") or semantic.get("prompt") or metadata.get("question")
+        title = metadata.get("title")
+        modified = (directory / "problem.dsl.py").stat().st_mtime
+    except (OSError, ValueError, AttributeError):
+        prompt, title, modified = "", "", 0
+    return {"source_id": source_id, "prompt": str(prompt or ""), "title": str(title or ""),
+            "modified": modified}
+
+
 def list_problem_directories(*, include_artifacts: bool = False) -> list[dict[str, Any]]:
     now = time.monotonic()
     roots_key = tuple((alias, str(root)) for alias, root in problem_roots())
@@ -714,6 +729,13 @@ def list_problem_directories(*, include_artifacts: bool = False) -> list[dict[st
                     }
                 )
             language, canonical_problem_id = _language_problem_metadata(relative_id)
+            if not alias and relative_id.startswith("drafts/offline/"):
+                # Temporary staging directories must never appear as selectable revisions.
+                match = re.fullmatch(r"drafts/offline/([\w-]+)/[0-9a-f]{16}", relative_id)
+                if not match:
+                    continue
+                language = "ko"
+                problem["offline_draft"] = _offline_summary(child, match[1])
             problem["language"] = language
             problem["canonical_problem_id"] = canonical_problem_id
             problems.append(

@@ -1,0 +1,26 @@
+{
+  "schema": "modu.solvable.v1.2",
+  "problem_id": "S3_초등_6_002778",
+  "problem_type": "short_answer",
+  "inputs": {
+    "target_label": "정사각형의 한 변의 길이",
+    "unit": "m"
+  },
+  "given": [],
+  "target": {
+    "ref": "answer",
+    "type": "short_answer"
+  },
+  "method": "authored",
+  "plan": [],
+  "steps": [],
+  "checks": [],
+  "answer": {
+    "value": "3/14",
+    "unit": "m",
+    "choices": [],
+    "blanks": [],
+    "answer_key": [],
+    "explanation": "정삼각형의 둘레는 2/7 × 3 = 6/7 (m)입니다. 길이가 같은 끈으로 만들었으므로 정사각형의 둘레도 6/7 m입니다. 따라서 정사각형의 한 변의 길이는 6/7 ÷ 4 = 3/14 (m)입니다."
+  }
+}

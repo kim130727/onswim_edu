@@ -23,11 +23,34 @@ interface ProblemListProps {
   sourceExplorer?: ReactNode;
 }
 
+type ListedProblem = ProblemSummary & { history?: ProblemSummary[] };
+
+function groupOfflineDrafts(problems: ProblemSummary[]): ListedProblem[] {
+  const rows: ListedProblem[] = [];
+  const drafts = new Map<string, ProblemSummary[]>();
+  for (const problem of problems) {
+    const id = problem.offline_draft?.source_id;
+    if (!id) {
+      rows.push(problem);
+      continue;
+    }
+    const versions = drafts.get(id);
+    if (versions) versions.push(problem);
+    else drafts.set(id, [problem]);
+  }
+  for (const versions of drafts.values()) {
+    versions.sort((a, b) => b.offline_draft!.modified - a.offline_draft!.modified
+      || a.problem_id.localeCompare(b.problem_id));
+    rows.push({ ...versions[0], history: versions.slice(1) });
+  }
+  return rows;
+}
+
 interface ProblemTreeNode {
   name: string;
   path: string;
   folders: Map<string, ProblemTreeNode>;
-  problems: ProblemSummary[];
+  problems: ListedProblem[];
 }
 
 type ReviewFilter = "all" | "draft" | ReviewLightState;
@@ -95,7 +118,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
     const refresh = (initial = false) => {
       if (refreshing || (!initial && document.hidden)) return;
       refreshing = true;
-      void listProblems()
+      void listProblems({ force: !initial })
         .then((response) => {
           if (canceled) return;
           setProblems(response.problems);
@@ -111,7 +134,8 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
     };
     refresh(true);
     const refreshVisible = () => refresh();
-    const interval = trialMode() ? window.setInterval(refreshVisible, 30_000) : undefined;
+    const local = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    const interval = trialMode() || local ? window.setInterval(refreshVisible, 30_000) : undefined;
     if (interval !== undefined) {
       window.addEventListener("focus", refreshVisible);
       document.addEventListener("visibilitychange", refreshVisible);
@@ -126,7 +150,9 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
     };
   }, []);
 
-  const languageProblems = useMemo(() => problems.filter((problem) => problem.language === language), [language, problems]);
+  const languageProblems = useMemo(() => groupOfflineDrafts(
+    problems.filter((problem) => problem.language === language)
+  ), [language, problems]);
   const selectedProblem = useMemo(() => problems.find((problem) => problem.problem_id === selectedProblemId) ?? null, [problems, selectedProblemId]);
   const reviewCounts = useMemo(() => {
     const counts: Record<ReviewFilter, number> = {
@@ -146,6 +172,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
         counts.all += 1;
         counts[getReviewLightState(review)] += 1;
       } else {
+        if (problem.offline_draft) counts.all += 1;
         counts.draft += 1;
       }
     }
@@ -157,6 +184,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
     const normalizedQuery = normalizeSearch(query);
     return languageProblems.filter((problem) => {
       if (normalizedQuery && !problemMatches(problem, normalizedQuery)) return false;
+      if (problem.offline_draft && activeFilter === "all") return true;
       if (!reviews) return true;
       const review = reviews[problem.problem_id];
       if (activeFilter === "draft") return !review;
@@ -348,6 +376,8 @@ function ProblemTree({
         );
       })}
       {files.map((problem) => {
+        const history = problem.history ?? [];
+        const viewingPrevious = history.some(item => item.problem_id === selectedProblemId);
         const summary = reviews?.[problem.problem_id];
         const wf = summary?.workflow_status;
         const lightState = summary ? getReviewLightState(summary) : undefined;
@@ -375,7 +405,11 @@ function ProblemTree({
                   aria-label={lightTitle}
                   title={lightTitle}
                 />}
-                <span className="problem-file-name">{problemDisplayName(problem)}</span>
+                <span className="problem-file-name">{problemDisplayName(problem)}
+                  {problem.offline_draft && <small style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {problem.offline_draft.prompt || problem.offline_draft.title}
+                  </small>}
+                </span>
                 {problem.has_input_png ? (
                   <span className="problem-source-pill" title={ui("원본 이미지 있음")}>
                     {ui("원본")}
@@ -394,6 +428,23 @@ function ProblemTree({
                 />
               )}
             </div>
+            {history.length > 0 && (
+              <details className="offline-draft-history" style={{ paddingLeft: 8, fontSize: 12 }}>
+                <summary style={{ cursor: "pointer" }}>
+                  {viewingPrevious ? "이전 버전 열람 중 · " : ""}이력 {history.length + 1}개
+                </summary>
+                {[problem, ...history].map((version, i) => (
+                  <button key={version.problem_id} type="button"
+                    className={version.problem_id === selectedProblemId ? "problem-file-row active" : "problem-file-row"}
+                    title={problemTitle(version)}
+                    onClick={() => onOpenProblem(version.problem_id)}>
+                    {i === 0 ? "최신" : "이전"} · {new Date(version.offline_draft!.modified * 1000).toLocaleString("ko-KR", {
+                      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+                    })}
+                  </button>
+                ))}
+              </details>
+            )}
           </li>
         );
       })}
@@ -408,7 +459,7 @@ function languageLabel(language: ProblemLanguage): string {
   }[language];
 }
 
-function buildProblemTree(problems: ProblemSummary[]): ProblemTreeNode {
+function buildProblemTree(problems: ListedProblem[]): ProblemTreeNode {
   const root: ProblemTreeNode = { name: "", path: "", folders: new Map(), problems: [] };
 
   for (const problem of problems) {
@@ -429,6 +480,7 @@ function buildProblemTree(problems: ProblemSummary[]): ProblemTreeNode {
 }
 
 function problemFolderParts(problem: ProblemSummary): string[] {
+  if (problem.offline_draft) return ["오프라인 초안"];
   const rawPath = problem.path || folderPathFromProblemId(problem.problem_id);
   const parts = rawPath.replace(/\\/g, "/").replace(/^\/+/, "").split("/").filter(Boolean);
   if (parts[0] === "problems" && problemLanguages.includes(parts[1] as ProblemLanguage)) parts.splice(0, 2);
@@ -436,6 +488,7 @@ function problemFolderParts(problem: ProblemSummary): string[] {
 }
 
 function problemFileName(problem: ProblemSummary): string {
+  if (problem.offline_draft) return problem.offline_draft.source_id;
   const parts = problem.problem_id.replace(/\\/g, "/").split("/").filter(Boolean);
   const last = parts[parts.length - 1] || problem.problem_id;
   return last.endsWith(".dsl.py") ? last : `${last}.dsl.py`;
@@ -446,6 +499,10 @@ function problemDisplayName(problem: ProblemSummary): string {
 }
 
 function problemTitle(problem: ProblemSummary): string {
+  if (problem.offline_draft) {
+    const { source_id, title, prompt, modified } = problem.offline_draft;
+    return [source_id, title, prompt, new Date(modified * 1000).toLocaleString(), problem.problem_id].join("\n");
+  }
   const folder = problem.path || folderPathFromProblemId(problem.problem_id);
   return folder ? `${folder}/${problemFileName(problem)}` : problemFileName(problem);
 }
@@ -458,6 +515,8 @@ function folderPathFromProblemId(problemId: string): string {
 
 function problemMatches(problem: ProblemSummary, normalizedQuery: string): boolean {
   return (
+    normalizeSearch(problem.offline_draft?.prompt ?? "").includes(normalizedQuery) ||
+    normalizeSearch(problem.offline_draft?.title ?? "").includes(normalizedQuery) ||
     normalizeSearch(problem.problem_id).includes(normalizedQuery) ||
     normalizeSearch(problem.root).includes(normalizedQuery) ||
     normalizeSearch(problem.path).includes(normalizedQuery) ||

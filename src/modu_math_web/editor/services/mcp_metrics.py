@@ -2,7 +2,8 @@
 
 Sources
 - MCP call log written by ``packages/problem-bank-mcp`` (``.tmp/problem-bank/mcp-metrics.jsonl``).
-- Optional agent session logs (Codex ``~/.codex/sessions``, Antigravity ``~/.gemini/antigravity/brain``)
+- Optional agent session logs (OpenCode ``~/.local/share/opencode/opencode.db``,
+  Codex ``~/.codex/sessions``, Antigravity ``~/.gemini/antigravity/brain``)
   used for counts that only the agent knows: total tool calls, model steps and context compactions.
 
 Only counts, tool names and timestamps leave this module. Prompts and tool arguments are never returned.
@@ -13,7 +14,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import statistics
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -149,7 +152,12 @@ _session_cache: dict[str, tuple[float, int, AgentSession | None]] = {}
 
 def _tool_name(name: str) -> str:
     """``mcp__onswim_offline__get_problem_context`` -> ``get_problem_context``."""
-    return name.rsplit("__", 1)[-1] if name.startswith("mcp__") else name
+    if name.startswith("mcp__"):
+        return name.rsplit("__", 1)[-1]
+    for prefix in ("onswim_offline_", "onswim_offline:", "onswim-problem-bank_"):
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return name
 
 
 def _codex_events(lines: Iterable[str]) -> list[AgentEvent]:
@@ -230,6 +238,52 @@ def _load_session(path: Path, client: str) -> AgentSession | None:
     return session
 
 
+def _scan_opencode_db(db_path: Path, cutoff_ms: int) -> list[AgentSession]:
+    if not db_path.is_file():
+        return []
+    sessions: list[AgentSession] = []
+    try:
+        with closing(sqlite3.connect(db_path.as_uri() + "?mode=ro", uri=True, timeout=1.0)) as conn:
+            rows = conn.execute(
+                "SELECT id, slug FROM session_v2 WHERE time_updated >= ? ORDER BY time_updated DESC LIMIT 100",
+                (cutoff_ms,),
+            ).fetchall()
+            for session_id, slug in rows:
+                events: list[AgentEvent] = []
+                for ts_ms, msg_type in conn.execute(
+                    "SELECT time_created, type FROM session_message "
+                    "WHERE session_id = ? AND type IN ('user', 'assistant', 'compaction')",
+                    (session_id,),
+                ):
+                    if not isinstance(ts_ms, (int, float)):
+                        continue
+                    ts = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc)
+                    kind = "model" if msg_type == "assistant" else msg_type
+                    events.append(AgentEvent(ts, kind))
+                for ts_ms, raw in conn.execute(
+                    "SELECT time_created, data FROM session_part WHERE session_id = ? AND type = 'tool'",
+                    (session_id,),
+                ):
+                    if not isinstance(ts_ms, (int, float)) or not isinstance(raw, str):
+                        continue
+                    try:
+                        obj = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    ts = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc)
+                    name = _tool_name(str(obj.get("name") or "tool"))
+                    state = obj.get("state") if isinstance(obj.get("state"), dict) else {}
+                    tool_input = state.get("input", "")
+                    text = tool_input if isinstance(tool_input, str) else json.dumps(tool_input, ensure_ascii=False)
+                    events.append(AgentEvent(ts, "tool", name, text))
+                if events:
+                    events.sort(key=lambda item: item.ts)
+                    sessions.append(AgentSession("opencode", Path(slug or session_id), events))
+    except (sqlite3.Error, OSError):
+        return []
+    return sessions
+
+
 def default_agent_roots() -> list[tuple[str, Path]]:
     configured = os.environ.get("MODU_AGENT_SESSION_ROOTS")
     if configured is not None:
@@ -237,16 +291,26 @@ def default_agent_roots() -> list[tuple[str, Path]]:
         for item in configured.split(os.pathsep):
             if item.strip():
                 path = Path(item.strip()).expanduser()
-                roots.append(("antigravity" if "antigravity" in path.as_posix() else "codex", path))
+                lower = path.as_posix().lower()
+                client = "opencode" if "opencode" in lower else "antigravity" if "antigravity" in lower else "codex"
+                roots.append((client, path))
         return roots
     home = Path.home()
-    return [("codex", home / ".codex" / "sessions"), ("antigravity", home / ".gemini" / "antigravity" / "brain")]
+    return [
+        ("opencode", home / ".local" / "share" / "opencode" / "opencode.db"),
+        ("codex", home / ".codex" / "sessions"),
+        ("antigravity", home / ".gemini" / "antigravity" / "brain"),
+    ]
 
 
 def scan_agent_sessions(roots: list[tuple[str, Path]], now: datetime) -> list[AgentSession]:
     cutoff = (now - SESSION_MAX_AGE).timestamp()
     sessions: list[AgentSession] = []
     for client, root in roots:
+        if client == "opencode":
+            db_path = root / "opencode.db" if root.is_dir() else root
+            sessions.extend(_scan_opencode_db(db_path, int(cutoff * 1000)))
+            continue
         if not root.is_dir():
             continue
         pattern = "**/*.jsonl" if client == "codex" else "*/.system_generated/logs/transcript.jsonl"
@@ -382,7 +446,7 @@ def summarize(metrics_path: Path, *, agent_roots: list[tuple[str, Path]] | None 
             "mcp_log": str(metrics_path),
             "mcp_log_found": metrics_path.is_file(),
             "mcp_events": len(events),
-            "agent_roots": [{"client": c, "path": str(p), "found": p.is_dir()} for c, p in roots],
+            "agent_roots": [{"client": c, "path": str(p), "found": p.exists()} for c, p in roots],
             "agent_sessions": len(sessions),
         },
         "targets": [

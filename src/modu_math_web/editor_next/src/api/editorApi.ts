@@ -6,6 +6,7 @@ import { localizePathData } from "../utils/pathData";
 
 export interface ProblemSummary {
   problem_id: string;
+  offline_draft?: { source_id: string; prompt: string; title: string; modified: number };
   root: string;
   path: string;
   language: "ko" | "uk" | string | null;

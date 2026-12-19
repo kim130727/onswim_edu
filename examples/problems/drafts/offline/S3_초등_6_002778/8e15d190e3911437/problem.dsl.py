@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+from modu_math.dsl import Arrow, AvatarSlot, BlankSlot, Canvas, ChoiceSlot, Circle, CircleSlot, Constraint, Cube, DiagramTemplate, FractionAreaModel, Grid, Group, IconSlot, ImageSlot, LabelSlot, LineSlot, PathSlot, PolygonSlot, ProblemTemplate, RectSlot, Region, ShapeObject, TextBoxSlot, TextSlot, Triangle
+
+def build_problem_template() -> ProblemTemplate:
+    canvas = Canvas(
+        width=900,
+        height=460,
+        coordinate_mode='logical',
+    )
+    regions = (
+        Region(
+            id='region.stem',
+            role='stem',
+            flow='vertical',
+            slot_ids=('slot.question',),
+        ),
+        Region(
+            id='region.diagram',
+            role='diagram',
+            flow='absolute',
+            slot_ids=('slot.triangle',
+             'slot.square',
+             'slot.triangle_side.bar',
+             'slot.triangle_side.num',
+             'slot.triangle_side.den',
+             'slot.triangle_unit'),
+        ),
+    )
+    slots = (
+        TextBoxSlot(
+            id='slot.question',
+            prompt='',
+            text='길이가 같은 끈으로 정삼각형과 정사각형을 각각 만들었습니다. 정사각형의 한 변의 길이는 몇 m인지 구해 보세요.',
+            style_role='body',
+            x=24.0,
+            y=8.0,
+            width=852.0,
+            height=118.0,
+            font_size=28,
+            line_height=1.35,
+            semantic_role='question',
+        ),
+        PolygonSlot(
+            id='slot.triangle',
+            prompt='',
+            points=((250.0, 160.0), (150.0, 333.0), (350.0, 333.0)),
+            stroke='#2E7D32',
+            stroke_width=3.0,
+            fill='#FFFFFF',
+        ),
+        TextSlot(
+            id='slot.triangle_side.num',
+            prompt='',
+            text='2',
+            style_role='body',
+            x=345.0,
+            y=221.5,
+            font_size=30,
+            anchor='middle',
+            fill='#1E293B',
+        ),
+        LineSlot(
+            id='slot.triangle_side.bar',
+            prompt='',
+            x1=327.8,
+            y1=232.0,
+            x2=362.2,
+            y2=232.0,
+            stroke='#1E293B',
+            stroke_width=2.2,
+        ),
+        TextSlot(
+            id='slot.triangle_side.den',
+            prompt='',
+            text='7',
+            style_role='body',
+            x=345.0,
+            y=260.5,
+            font_size=30,
+            anchor='middle',
+            fill='#1E293B',
+        ),
+        TextSlot(
+            id='slot.triangle_unit',
+            prompt='',
+            text='m',
+            style_role='body',
+            x=370.0,
+            y=254.0,
+            font_size=28,
+            fill='#1E293B',
+        ),
+        PolygonSlot(
+            id='slot.square',
+            prompt='',
+            points=((580.0, 190.0), (760.0, 190.0), (760.0, 370.0), (580.0, 370.0)),
+            stroke='#7E57C2',
+            stroke_width=3.0,
+            fill='#FFFFFF',
+        ),
+    )
+    diagrams = (
+    )
+    groups = (
+    )
+    constraints = (
+    )
+    return ProblemTemplate(
+        id='S3_초등_6_002778',
+        title='정사각형의 한 변의 길이',
+        canvas=canvas,
+        regions=regions,
+        slots=slots,
+        diagrams=diagrams,
+        groups=groups,
+        constraints=constraints,
+    )
+
+PROBLEM_TEMPLATE = build_problem_template()
+
+SEMANTIC_OVERRIDE = {'problem_id': 'S3_초등_6_002778', 'problem_type': 'short_answer', 'metadata': {'title': '정사각형의 한 변의 길이', 'tags': [], 'question': '길이가 같은 끈으로 정삼각형과 정사각형을 각각 만들었습니다. 정사각형의 한 변의 길이는 몇 m인지 구해 보세요.', 'required_layout_ids': ['slot.triangle', 'slot.triangle_side.bar', 'slot.square'], 'extraction_confidence': 1.0, 'presentation_prompt': '길이가 같은 끈으로 정삼각형과 정사각형을 각각 만들었습니다. 정사각형의 한 변의 길이는 몇 m인지 구해 보세요.'}, 'domain': {'objects': [{'id': 'slot.question', 'type': 'question', 'properties': {'text': '길이가 같은 끈으로 정삼각형과 정사각형을 각각 만들었습니다. 정사각형의 한 변의 길이는 몇 m인지 구해 보세요.', 'width': 852, 'height': 118}, 'refs': [{'kind': 'slot', 'id': 'slot.question'}, {'kind': 'region', 'id': 'region.stem'}], 'confidence': 1.0}, {'id': 'slot.square', 'type': 'polygon_slot', 'properties': {'points': [[580.0, 190.0], [760.0, 190.0], [760.0, 370.0], [580.0, 370.0]], 'stroke': '#7E57C2', 'stroke_width': 3.0, 'fill': '#FFFFFF', 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'slot.square'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'slot.triangle', 'type': 'polygon_slot', 'properties': {'points': [[250.0, 160.0], [150.0, 333.0], [350.0, 333.0]], 'stroke': '#2E7D32', 'stroke_width': 3.0, 'fill': '#FFFFFF', 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'slot.triangle'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'slot.triangle_side.bar', 'type': 'line_slot', 'properties': {'x1': 327.8, 'y1': 232.0, 'x2': 362.2, 'y2': 232.0, 'stroke': '#1E293B', 'stroke_width': 2.2, 'stroke_dasharray': None, 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'slot.triangle_side.bar'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'slot.triangle_side.den', 'type': 'text', 'properties': {'text': '7'}, 'refs': [{'kind': 'slot', 'id': 'slot.triangle_side.den'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.triangle_side.num', 'type': 'text', 'properties': {'text': '2'}, 'refs': [{'kind': 'slot', 'id': 'slot.triangle_side.num'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.triangle_unit', 'type': 'text', 'properties': {'text': 'm'}, 'refs': [{'kind': 'slot', 'id': 'slot.triangle_unit'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}], 'relations': [], 'confidence': 1.0}, 'answer': {'value': '3/14', 'unit': 'm', 'choices': [], 'blanks': [], 'answer_key': [], 'explanation': '정삼각형의 둘레는 2/7 × 3 = 6/7 (m)입니다. 길이가 같은 끈으로 만들었으므로 정사각형의 둘레도 6/7 m입니다. 따라서 정사각형의 한 변의 길이는 6/7 ÷ 4 = 3/14 (m)입니다.'}, 'prompt': '길이가 같은 끈으로 정삼각형과 정사각형을 각각 만들었습니다. 정사각형의 한 변의 길이는 몇 m인지 구해 보세요.'}
+SOLVABLE = {'schema': 'modu.solvable.v1.2', 'problem_id': 'S3_초등_6_002778', 'problem_type': 'short_answer', 'inputs': {'target_label': '정사각형의 한 변의 길이', 'unit': 'm'}, 'given': [], 'target': {'ref': 'answer', 'type': 'short_answer'}, 'method': 'authored', 'plan': [], 'steps': [], 'checks': [], 'answer': {'value': '3/14', 'unit': 'm', 'choices': [], 'blanks': [], 'answer_key': [], 'explanation': '정삼각형의 둘레는 2/7 × 3 = 6/7 (m)입니다. 길이가 같은 끈으로 만들었으므로 정사각형의 둘레도 6/7 m입니다. 따라서 정사각형의 한 변의 길이는 6/7 ÷ 4 = 3/14 (m)입니다.'}}

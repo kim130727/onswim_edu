@@ -103,6 +103,7 @@ interface KonvaToolbarProps {
   studentPreviewMode: boolean;
   reviewAdminMode?: boolean;
   studioHubMode?: boolean;
+  mcpMetricsMode?: boolean;
   studentPreviewLabel: string;
   studentPreviewSaving?: boolean;
   studentPreviewDisabled?: boolean;
@@ -110,6 +111,7 @@ interface KonvaToolbarProps {
   onStudentPreviewModeChange: (enabled: boolean) => void;
   onReviewAdminModeChange?: (enabled: boolean) => void;
   onStudioHubModeChange?: (enabled: boolean) => void;
+  onMcpMetricsModeChange?: (enabled: boolean) => void;
   onMarkSelectedAsAnswerSlot: () => void;
   onDeleteSelected: () => void;
   onRefreshJson: () => void;
@@ -462,9 +464,9 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
   return (
     <div className="mvp-toolbar editor-toolbox">
       <nav className="editor-compact-bar" aria-label={ui("모바일 편집 도구")}>
-        {!props.reviewAdminMode && <button type="button" aria-expanded={props.compactPanel === "explorer"}
+        {!props.reviewAdminMode && !props.mcpMetricsMode && <button type="button" aria-expanded={props.compactPanel === "explorer"}
           onClick={() => props.onCompactPanelChange(props.compactPanel === "explorer" ? null : "explorer")}>{ui("문제 탐색")}</button>}
-        {!props.studentPreviewMode && !props.reviewAdminMode && <>
+        {!props.studentPreviewMode && !props.reviewAdminMode && !props.mcpMetricsMode && <>
           <button type="button" aria-expanded={props.compactPanel === "tools"} aria-controls="editor-insert-tools"
             onClick={() => props.onCompactPanelChange(props.compactPanel === "tools" ? null : "tools")}>{ui("편집")}</button>
           <button type="button" aria-expanded={props.compactPanel === "properties"}
@@ -497,10 +499,11 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             <button
               type="button"
               title={ui("도형·글자·정답 편집")}
-              className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode ? "active" : ""}
-              aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode}
+              className={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode && !props.mcpMetricsMode ? "active" : ""}
+              aria-pressed={!props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode && !props.mcpMetricsMode}
               onClick={() => {
                 props.onCompactPanelChange(null);
+                props.onMcpMetricsModeChange?.(false);
                 props.onStudioHubModeChange?.(false);
                 props.onReviewAdminModeChange?.(false);
                 props.onStudentPreviewModeChange(false);
@@ -510,10 +513,11 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             <button
               type="button"
               title={ui("캔버스 정답 표시 및 채점·다국어 검수")}
-              className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode ? "active review" : ""}
-              aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode}
+              className={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode && !props.mcpMetricsMode ? "active review" : ""}
+              aria-pressed={props.answerReviewMode && !props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode && !props.mcpMetricsMode}
               onClick={() => {
                 if (props.compactPanel === "more") props.onCompactPanelChange("properties");
+                props.onMcpMetricsModeChange?.(false);
                 props.onStudioHubModeChange?.(false);
                 props.onReviewAdminModeChange?.(false);
                 props.onStudentPreviewModeChange(false);
@@ -526,11 +530,12 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
               busy={props.studentPreviewSaving}
               busyLabel={ui("반영 중…")}
               doneLabel={ui("반영 완료")}
-              className={props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode ? "active preview" : ""}
-              aria-pressed={props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode}
+              className={props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode && !props.mcpMetricsMode ? "active preview" : ""}
+              aria-pressed={props.studentPreviewMode && !props.reviewAdminMode && !props.studioHubMode && !props.mcpMetricsMode}
               disabled={props.studentPreviewDisabled}
               onClick={() => {
                 props.onCompactPanelChange(null);
+                props.onMcpMetricsModeChange?.(false);
                 props.onStudioHubModeChange?.(false);
                 props.onReviewAdminModeChange?.(false);
                 props.onStudentPreviewModeChange(true);
@@ -538,7 +543,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
             >
               {props.studentPreviewLabel}
             </ProgressButton>
-            {(props.onStudioHubModeChange || props.onReviewAdminModeChange) && (
+            {(props.onStudioHubModeChange || props.onReviewAdminModeChange || props.onMcpMetricsModeChange) && (
               <span className="editor-mode-divider" aria-hidden="true" />
             )}
             {props.onStudioHubModeChange && (
@@ -549,6 +554,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
                 aria-pressed={Boolean(props.studioHubMode)}
                 onClick={() => {
                   props.onCompactPanelChange(null);
+                  props.onMcpMetricsModeChange?.(false);
                   props.onReviewAdminModeChange?.(false);
                   props.onStudentPreviewModeChange(false);
                   props.onStudioHubModeChange?.(true);
@@ -563,10 +569,24 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
                 aria-pressed={Boolean(props.reviewAdminMode)}
                 onClick={() => {
                   props.onCompactPanelChange(null);
+                  props.onMcpMetricsModeChange?.(false);
                   props.onStudioHubModeChange?.(false);
                   props.onReviewAdminModeChange?.(true);
                 }}
               >{ui("검토 배정")}</button>
+            )}
+            {props.onMcpMetricsModeChange && (
+              <button
+                type="button"
+                title={ui("MCP 문항 작성 실측값과 개선 목표 비교")}
+                className={props.mcpMetricsMode ? "active" : ""}
+                aria-pressed={Boolean(props.mcpMetricsMode)}
+                data-testid="mcp-metrics-toggle"
+                onClick={() => {
+                  props.onCompactPanelChange(null);
+                  props.onMcpMetricsModeChange?.(true);
+                }}
+              >{ui("MCP 현황")}</button>
             )}
           </div>
           {!props.studioDraftOnly && <button type="button" className="new-file-button" title={ui("새 문항 만들기")} aria-label={ui("새 문항")} onClick={props.onNewFile}>
@@ -641,7 +661,7 @@ export function KonvaToolbar(props: KonvaToolbarProps) {
           </div>
         </div>
       </header>
-      {props.studentPreviewMode || props.reviewAdminMode || props.studioHubMode ? null : (
+      {props.studentPreviewMode || props.reviewAdminMode || props.studioHubMode || props.mcpMetricsMode ? null : (
       <div className="editor-insert-row" id="editor-insert-tools" onClick={(event) => {
         const tool = (event.target as Element).closest("button");
         if (props.compactPanel === "tools" && tool

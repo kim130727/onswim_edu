@@ -221,7 +221,7 @@ export function McpMetricsWorkspace({ onClose, onOpenProblem }: {
               </div>
               {!agentConnected && (
                 <p className="mcp-metrics-note">
-                  {ui("도구 호출·AI 응답 단계·압축은 에이전트 세션 기록(Codex, Antigravity)과 연결될 때 표시됩니다.")}
+                  {ui("도구 호출·AI 응답 단계·압축은 에이전트 세션 기록(OpenCode, Codex, Antigravity)과 연결될 때 표시됩니다.")}
                 </p>
               )}
             </section>

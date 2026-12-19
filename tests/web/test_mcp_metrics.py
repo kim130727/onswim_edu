@@ -74,6 +74,66 @@ def test_codex_session_enrichment(metrics, tmp_path):
     assert "프롬프트" not in json.dumps(data, ensure_ascii=False)
 
 
+def test_opencode_session_enrichment(metrics, tmp_path):
+    import sqlite3
+
+    db_path = tmp_path / "opencode.db"
+    conn = sqlite3.connect(db_path)
+    conn.executescript("""
+        CREATE TABLE session_v2 (id TEXT PRIMARY KEY, slug TEXT, time_updated INTEGER);
+        CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT, type TEXT, time_created INTEGER);
+        CREATE TABLE session_part (message_id TEXT, session_id TEXT, ordinal INTEGER, type TEXT, time_created INTEGER, data TEXT);
+    """)
+    ms = lambda mins: int((NOW - timedelta(minutes=mins)).timestamp() * 1000)
+    conn.execute("INSERT INTO session_v2 VALUES ('s-oc', 'quiet-otter', ?)", (ms(48),))
+    conn.executemany(
+        "INSERT INTO session_message VALUES (?, 's-oc', ?, ?)",
+        [("m1", "user", ms(52)), ("m2", "assistant", ms(51)), ("m3", "compaction", ms(50)), ("m4", "assistant", ms(49))],
+    )
+    conn.executemany(
+        "INSERT INTO session_part VALUES (?, 's-oc', ?, 'tool', ?, ?)",
+        [
+            ("m2", 0, ms(50), json.dumps({"name": "onswim_offline_get_problem_context", "state": {"input": {"problem_id": "초등_001"}}})),
+            ("m2", 1, ms(49.5), json.dumps({"name": "read", "state": {"input": {"path": "examples/problems/ko/초등_001.png"}}})),
+            ("m4", 0, ms(48.5), json.dumps({"name": "onswim_offline_author_offline_problem", "state": {"input": {"problem_id": "초등_001"}}})),
+        ],
+    )
+    conn.commit()
+    conn.close()
+
+    data = summarize(metrics, agent_roots=[("opencode", db_path)], now=NOW)
+    done = data["runs"][1]
+    assert done["agent"]["client"] == "opencode"
+    assert done["agent"]["session_file"] == "quiet-otter"
+    assert done["tool_calls"] == 3
+    assert done["ai_steps"] == 2
+    assert done["compactions"] == 1
+    assert done["source_reads"] == 2
+
+
 def test_missing_log(tmp_path):
     data = summarize(tmp_path / "none.jsonl", agent_roots=[], now=NOW)
     assert data["sources"]["mcp_log_found"] is False and data["runs"] == []
+
+
+def test_mcp_metrics_view_local_only(metrics, monkeypatch):
+    from django.test import Client, override_settings
+
+    monkeypatch.setenv("MODU_MCP_METRICS_FILE", str(metrics))
+    monkeypatch.setenv("MODU_AGENT_SESSION_ROOTS", "")
+    client = Client()
+
+    with override_settings(DEBUG=True):
+        res = client.get("/api/editor/mcp-metrics/", HTTP_HOST="127.0.0.1:8000", REMOTE_ADDR="127.0.0.1")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["ok"] is True
+        assert body["totals"]["runs"] == 2
+
+        res = client.get("/api/editor/mcp-metrics/", HTTP_HOST="127.0.0.1:8000", REMOTE_ADDR="192.168.1.10")
+        assert res.status_code == 404
+
+    with override_settings(DEBUG=False):
+        res = client.get("/api/editor/mcp-metrics/", HTTP_HOST="127.0.0.1:8000", REMOTE_ADDR="127.0.0.1")
+        assert res.status_code in {401, 404}
+

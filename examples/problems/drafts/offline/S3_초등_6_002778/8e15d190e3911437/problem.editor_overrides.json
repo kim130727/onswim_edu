@@ -1,0 +1,43 @@
+{
+  "slots": {
+    "slot.triangle_side": {
+      "x": 343.01,
+      "y": 177,
+      "align": "left"
+    },
+    "slot.triangle_unit": {
+      "x": 384.41,
+      "y": 193,
+      "width": 28.82,
+      "height": 34,
+      "align": "left",
+      "valign": "middle",
+      "line_height": 1.2,
+      "kind": "text_box"
+    },
+    "konva_1797688053797_curve_2608350001": {
+      "d": "M 256 160 Q 343.01 210 352.96 327.75",
+      "fill": "none",
+      "stroke": "#1E293B",
+      "stroke_width": 1.5,
+      "stroke_dasharray": "6 5"
+    },
+    "konva_1797688053797_rect_3470940002": {
+      "x": 463.922,
+      "y": 161.556,
+      "width": 176.08,
+      "height": 168.19,
+      "fill": "#ffffff",
+      "stroke": "#6D5BD0",
+      "stroke_width": 2.5
+    }
+  },
+  "version": 1,
+  "slot_regions": {
+    "konva_1797688053797_curve_2608350001": "region.diagram",
+    "konva_1797688053797_rect_3470940002": "region.diagram"
+  },
+  "deleted_slots": [
+    "slot.square"
+  ]
+}
