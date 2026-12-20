@@ -2,6 +2,8 @@
 
 기준 커밋: `31573176` (main) · 조사일: 2026-12-16 · **이번 단계에서 소스 코드는 바꾸지 않았음**
 
+> **문서 범위** — 아래는 조사일 기준 기록이다. PR 표의 경로는 당시 제안이며 일부 파일은 아직 없다. 현재 [Django 설정](../../src/modu_math_web/settings.py)은 테스트에서 로컬 리소스 검사를 호출하고 로컬 환경 파일 로드를 건너뛴다. 과거 원격 테스트 DB의 정리 여부는 이 변경으로 확인할 수 없다. 현행 구조는 [시스템 안내](README.md)를 참고한다.
+
 > [!CAUTION]
 > **테스트 격리 문제 발견.** 로컬 `.env`의 `DATABASE_URL`은 Supabase 원격 풀러(`aws-0-ap-southeast-2.pooler.supabase.com`)를 가리키고, `STORAGE_BACKEND=hybrid`로 설정되어 있습니다. 기준선을 확인하려고 `pytest`를 돌렸을 때 원격 클러스터에 `test_postgres` DB가 생성됐습니다. 13번째 테스트에서 실패해 실행을 멈췄고, teardown 단계에서 DB 삭제도 실패했습니다. 운영 테이블에 직접 쓰지는 않았지만, 기획안 §6의 "테스트 환경에서 운영 데이터 쓰기 금지"를 위반하는 구성입니다. **PR 1에서 가장 먼저 처리할 항목**입니다. 원격에 남아 있을 수 있는 `test_postgres` DB는 관리자가 확인해 주세요.
 
@@ -14,7 +16,7 @@
 | Student 교육앱 | `apps/mobile` (`modu-math-student-app` 1.0.0) | Vite 6, React 19, Capacitor 7, vitest, Playwright, Storybook · `npm run dev/build/test/typecheck` | ① Vercel `onswim-edu.vercel.app` (워크플로의 `vercel deploy --prebuilt`) ② Cloudflare Worker `onswim-edu` (`wrangler.jsonc`, 정적 모드) ③ Docker 이미지 안의 Django 정적 파일 `student_app` |
 | **Review 검토앱** | **별도 코드 없음.** `apps/mobile`을 `VITE_TEST_REVIEW_MODE=true` + `VITE_STATIC_MODE=true`로 빌드하면 `main.tsx`가 `TestReviewWorkspace`를 lazy 로딩 | 학생앱과 같은 package.json과 lockfile 사용 | Cloudflare Worker `onswim-edu` (`wrangler.review.jsonc` + `docker/review-worker.mjs`, R2 `review-screenshots`, Supabase 인증) |
 | Editor 웹에디터 | `src/modu_math_web/editor_next` (`modu-math-editor-konva` 0.1.0) | Vite, Konva, MathJax, 진입점 2개(editor, teacher) · `typecheck`, `build`, `test:*` 스크립트 약 30개(node 브라우저 스크립트) | Render Django가 `static/editor_next/konva_assets`를 제공하고, Cloudflare Worker `onswimeditor`가 `onswim-edu.onrender.com`으로 프록시 |
-| 공통 렌더러 | `packages/student-renderer` | **package.json 없음.** 두 앱이 Vite/tsconfig alias `@modu/student-renderer`로 `src/index.ts`를 직접 참조하고, react·three는 사용하는 앱의 node_modules에 의존 | 각 앱 번들에 포함 |
+| 공통 렌더러 | `packages/student-renderer` | **package.json 없음.** 두 앱이 Vite/tsconfig alias `@modu/student-renderer`로 `packages/student-renderer/src/index.ts`를 직접 참조하고, react·three는 사용하는 앱의 node_modules에 의존 | 각 앱 번들에 포함 |
 | MCP | `packages/problem-bank-mcp` (`@onswim/problem-bank-mcp`) | tsc, `node --test` · 자체 lockfile | – |
 | Backend | `src/modu_math_web` (Django 4.2, DRF) — INSTALLED_APPS: `editor`, `editor_next`, `learning`. `problem_bank`는 앱으로 등록되지 않은 라이브러리 | `uv`(uv.lock), CI와 Docker에서는 `pip install .` | Render (Dockerfile 다단계 빌드, `render.yaml` 없음 → 설정은 대시보드에서 관리) |
 | Engine | `src/modu_math` (dsl, layout, renderer, semantic, solvable, pipeline…), `src/modu_semantic` | 같은 `pyproject.toml` 사용 | Backend 이미지에 포함 |

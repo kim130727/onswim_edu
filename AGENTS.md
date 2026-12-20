@@ -2,9 +2,13 @@
 
 UI를 수정할 때는 [DESIGN.md](DESIGN.md)를 먼저 읽고, 구성 요소·색·간격·반응형 동작은 그 기준을 따른다. 학생 문제 화면과 에디터 미리보기의 표현 변경은 `packages/student-renderer`의 공통 구성 요소에 적용한다.
 
+# 문서 관리
+
+[영역별 문서 지도](docs/README.md)에서 작업에 필요한 문서를 찾는다. 기능이나 계약을 변경할 때는 해당 기준 문서를 함께 갱신하고 다른 문서에서는 링크로 참조한다. 독립적으로 관리할 필요가 있을 때만 문서를 추가한다. 현재 구현과 계획을 구분하고 과거 기획서는 [아카이브](docs/archive/README.md)에서 이력으로 참고한다. 작업 목록은 GitHub Issues에서, 완료 이력은 PR과 커밋에서 관리한다.
+
 # 저장소 구조와 작업 범위
 
-현행 구조와 개편 계획은 [docs/architecture/monorepo-current.md](docs/architecture/monorepo-current.md)를 따른다. 경로를 옮기지 않고 아래 단위로 작업 범위를 나눈다.
+현행 구현은 [시스템 구조](docs/architecture/README.md)를, 모노레포 조사와 개편 계획은 [docs/architecture/monorepo-current.md](docs/architecture/monorepo-current.md)를 따른다. 경로를 옮기지 않고 아래 단위로 작업 범위를 나눈다.
 
 | 단위 | 경로 |
 |---|---|
