@@ -77,6 +77,7 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
         yield db
 
     monkeypatch.setattr(review_views, "review_store", fake_review_store)
+    monkeypatch.setattr(review_views, "_REVIEWER_ID_CACHE", {})
     url = "/api/editor/reviews/problems/" + quote(source) + "/"
     client = authenticated(admin)
     outsider_client = authenticated(outsider)
@@ -86,14 +87,14 @@ def test_review_api_can_open_and_save_a_registered_bank_problem_without_a_local_
 
     published = {"build_id": "fixture-build", "version": "a" * 64, "title": "길이와 시간", "static_id": 55}
     verdict = {"action": "verdict", "verdict": "pass"}
-    db.fetchone.side_effect = [published, None]
+    db.fetchone.side_effect = [published, None, None]
     rejected = client.post(url, verdict, format="json")
     assert rejected.status_code == 409
     assert "연결된 검토자 계정이 없습니다" in rejected.data["detail"]
     assert not any("insert into public.review_assignments" in call.args[0] for call in db.execute.call_args_list)
 
     reviewer_id = uuid4()
-    db.fetchone.side_effect = [published, {"id": reviewer_id}, {"pass": 1}]
+    db.fetchone.side_effect = [published, None, {"id": reviewer_id}, {"active": True}, {"pass": 1}]
     assert client.post(url, verdict, format="json").status_code == 201
     insert = next(call.args for call in db.execute.call_args_list if "insert into public.review_assignments" in call.args[0])
     assert insert[1][0] == reviewer_id

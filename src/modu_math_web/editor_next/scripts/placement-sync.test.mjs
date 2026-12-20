@@ -3,12 +3,28 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { build } from "esbuild";
 
+const stubUiImports = {
+  name: "stub-ui-imports",
+  setup(buildApi) {
+    buildApi.onResolve({ filter: /^(react(\/.*)?|@modu\/student-renderer)$/ }, (args) => ({
+      path: args.path,
+      namespace: "stub-ui",
+    }));
+    buildApi.onLoad({ filter: /.*/, namespace: "stub-ui" }, () => ({
+      contents: "export const ProgressButton = () => null; export const useEffect = () => {}; export const useState = (v) => [v, () => {}]; export const jsx = () => null; export const jsxs = () => null; export const Fragment = () => null; export default {};",
+      loader: "js",
+    }));
+  },
+};
+
 const bundle = await build({
   stdin: { contents: `
     export { textPlacements } from "./src/konva_editor/PlacementSyncPanel";
     export { problemJsonToLayoutPatches } from "./src/utils/problemJsonToLayoutPatches";
   `, resolveDir: fileURLToPath(new URL("..", import.meta.url)) },
   bundle: true, write: false, format: "esm", platform: "browser",
+  loader: { ".css": "empty" },
+  plugins: [stubUiImports],
 });
 const { textPlacements, problemJsonToLayoutPatches } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 

@@ -33,16 +33,28 @@ test("skin, hair and clothes repaint substantial separate regions of the waterco
   assert.ok(changed(original, hair, [0, 220, 384, 640]) < 50, "hair must not repaint body");
   assert.equal(original[3], 0, "transparent background");
 });
+const WATERCOLOR_HAIRS = [
+  "boy_dandy", "boy_spiky", "boy_afro", "boy_wavy", "boy_curls", "boy_fade", "boy_cap", "boy_beanie",
+  "girl_twintail", "girl_braids", "girl_ponytail", "girl_wavy_long", "girl_bob", "girl_curly_buns", "girl_headband", "girl_hijab",
+];
+const WATERCOLOR_EYES = ["gentle", "smile", "round", "thinking", "focus", "sparkle"];
+const WATERCOLOR_MOUTHS = ["smile", "talking", "grin", "curious", "quiet"];
+const WATERCOLOR_ACCESSORIES = ["none", "glasses", "sunglasses", "freckles", "flower_clip", "star_pin", "hair_bow"];
+
 test("every eye, mouth, accessory and hair choice produces a distinct watercolor result", async () => {
+  const base = { ...api.getDefaultAvatarConfig(), framing: "full" };
   for (const [field, choices] of [
-    ["eyes", api.EYES_OPTIONS], ["mouth", api.MOUTH_OPTIONS], ["accessory", api.ACCESSORY_OPTIONS],
-    ["hair", [...api.BOY_HAIR_OPTIONS, ...api.GIRL_HAIR_OPTIONS]],
-    ["pose", api.POSE_OPTIONS],
+    ["eyes", WATERCOLOR_EYES], ["mouth", WATERCOLOR_MOUTHS], ["accessory", WATERCOLOR_ACCESSORIES],
+    ["hair", WATERCOLOR_HAIRS],
+    ["pose", api.POSE_OPTIONS.map(({ id }) => id)],
   ]) {
-    const results = await Promise.all(choices.map(({ id }) => api.renderWatercolorAvatar({ ...api.getDefaultAvatarConfig(), [field]: id })));
+    const results = await Promise.all(choices.map((id) => api.renderWatercolorAvatar({ ...base, [field]: id })));
     assert.equal(new Set(results).size, choices.length, field);
   }
-  assert.notEqual(await api.renderWatercolorAvatar(api.getDefaultAvatarConfig("boy")), await api.renderWatercolorAvatar(api.getDefaultAvatarConfig("girl")));
+  assert.notEqual(
+    await api.renderWatercolorAvatar({ ...api.getDefaultAvatarConfig("boy"), hair: "boy_dandy", framing: "full" }),
+    await api.renderWatercolorAvatar({ ...api.getDefaultAvatarConfig("girl"), hair: "girl_bob", framing: "full" }),
+  );
 });
 test("same selection is deterministic and speech settings do not alter the image", async () => {
   const config = api.getDefaultAvatarConfig();
@@ -50,9 +62,9 @@ test("same selection is deterministic and speech settings do not alter the image
 });
 
 test("upper-body framing creates a real cropped image and has its own cache key", async () => {
-  const fullConfig = api.getDefaultAvatarConfig();
-  const upperConfig = { ...fullConfig, framing: "upper" };
-  assert.equal(fullConfig.framing, "full");
+  const upperConfig = api.getDefaultAvatarConfig();
+  const fullConfig = { ...upperConfig, framing: "full" };
+  assert.equal(upperConfig.framing, "upper");
   assert.notEqual(api.watercolorKey(fullConfig), api.watercolorKey(upperConfig));
 
   const full = new Image();
@@ -72,8 +84,8 @@ test("upper-body framing creates a real cropped image and has its own cache key"
 });
 
 test("all new heads retain independent face and hair coloring", async () => {
-  for (const { id } of [...api.BOY_HAIR_OPTIONS, ...api.GIRL_HAIR_OPTIONS]) {
-    const config = { ...api.getDefaultAvatarConfig(), hair: id, pose: "standing" };
+  for (const id of WATERCOLOR_HAIRS) {
+    const config = { ...api.getDefaultAvatarConfig(), framing: "full", hair: id, pose: "standing" };
     const original = await pixels(config);
     const skin = await pixels({ ...config, skinTone: "#6c432b" });
     const hair = await pixels({ ...config, hairColor: "#94a3b8" });
@@ -84,18 +96,18 @@ test("all new heads retain independent face and hair coloring", async () => {
 });
 
 test("reference-inspired defaults use the soft bob and small calm eyes", () => {
-  assert.equal(api.getDefaultAvatarConfig("girl").hair, "girl_bob");
+  assert.equal(api.getDefaultAvatarConfig("girl").hair, "bob");
   for (const gender of ["boy", "girl"]) {
     assert.equal(api.getDefaultAvatarConfig(gender).eyes, "gentle");
-    assert.equal(api.getDefaultAvatarConfig(gender).hairColor, "#78350f");
+    assert.equal(api.getDefaultAvatarConfig(gender).hairColor, "chestnut");
   }
 });
 
 test("compact proportions fit all hairstyles and poses without clipping the frame", async () => {
-  for (const { id: hair } of [...api.BOY_HAIR_OPTIONS, ...api.GIRL_HAIR_OPTIONS]) {
+  for (const hair of WATERCOLOR_HAIRS) {
     for (const { id: pose } of api.POSE_OPTIONS) {
       const image = new Image();
-      image.src = await api.renderWatercolorAvatar({ ...api.getDefaultAvatarConfig(), hair, pose });
+      image.src = await api.renderWatercolorAvatar({ ...api.getDefaultAvatarConfig(), framing: "full", hair, pose });
       await image.decode();
       assert.equal(image.width, 384);
       assert.equal(image.height, 560);

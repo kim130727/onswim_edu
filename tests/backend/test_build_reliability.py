@@ -17,8 +17,8 @@ from modu_math_web.problem_bank.pg_repository import PostgresRepository
 @pytest.mark.django_db
 def test_static_review_export_only_renders_changed_public_problems(tmp_path):
     cache = tmp_path / "cache"
-    first = Problem.objects.create(problem_id="first", language="ko", answer={"value": 1})
-    second = Problem.objects.create(problem_id="second", language="ko")
+    first = Problem.objects.create(problem_id="first", language="ko", answer={"value": 1}, studio_approved_revision=101)
+    second = Problem.objects.create(problem_id="second", language="ko", studio_approved_revision=202)
     for problem in (first, second):
         ProblemPublication.objects.create(problem=problem, status="published", visibility="public")
 
@@ -46,13 +46,27 @@ def test_static_review_export_only_renders_changed_public_problems(tmp_path):
     old_detail = json.loads((before / "problems" / f"{first.pk}.json").read_bytes())
     reused_detail = json.loads((unchanged / "problems" / f"{first.pk}.json").read_bytes())
     assert reused_detail == {**old_detail, "_review_build_id": "second-build"}
+    second_manifest = json.loads((unchanged / "review-manifest.json").read_bytes())
+    assert {item["problem_key"]: item["studio_revision_id"] for item in second_manifest["items"]} == {
+        "first": 101,
+        "second": 202,
+    }
 
     first.answer = {"value": 2}
+    first.studio_approved_revision = 103
     first.save()
+    mixed, log = export("mixed-build")
+    assert "1 rendered" in log
+    mixed_manifest = json.loads((mixed / "review-manifest.json").read_bytes())
+    assert {item["problem_key"]: item["studio_revision_id"] for item in mixed_manifest["items"]} == {
+        "first": 103,
+        "second": 202,
+    }
+
     second.publication.visibility = "private"
     second.publication.save()
     changed, log = export("third-build")
-    assert "1 rendered" in log
+    assert "0 rendered" in log
     new_detail = json.loads((changed / "problems" / f"{first.pk}.json").read_bytes())
     assert new_detail["_answer"] == {"value": 2}
     assert new_detail["_review_version"] != old_detail["_review_version"]

@@ -118,10 +118,13 @@ class Command(BaseCommand):
                 changed = lang_qs.in_bulk(pk for pk, *_ in summaries if pk not in cached)
             else:
                 changed = {problem.pk: problem for problem in lang_qs}
-                summaries = [(pk, None, None, None, problem.catalog_data, None, None) for pk, problem in changed.items()]
+                summaries = [
+                    (pk, None, None, None, problem.catalog_data, problem.studio_approved_revision, None)
+                    for pk, problem in changed.items()
+                ]
                 cached = {}
 
-            for pk, _, _, _, catalog_data, _, _ in summaries:
+            for pk, _, _, _, catalog_data, approved_revision, _ in summaries:
                 student_payload = cached.get(pk)
                 if student_payload is not None:
                     next_versions[str(pk)] = versions[str(pk)]
@@ -176,7 +179,7 @@ class Command(BaseCommand):
                         "title": student_payload.get("title") or problem_id,
                         "grade": str(student_payload["grade"]) if student_payload["grade"] is not None else None,
                         "category": cat,
-                        "studio_revision_id": problem.studio_approved_revision,
+                        "studio_revision_id": approved_revision,
                     })
                 (problems_dir / f"{pk}.json").write_text(
                     json.dumps(

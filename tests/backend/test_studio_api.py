@@ -205,6 +205,7 @@ def test_studio_store_is_opt_in_and_legacy_schema_upgrade_retains_backup(studio,
     store, _, _, _, owner, _, _ = studio
     with connect(store.path) as db:
         db.execute("DROP TABLE studio_rejections")
+        db.execute("DROP TABLE studio_revision_scores")
         db.execute("PRAGMA user_version=1")
     assert owner.get(BASE_URL + "draft/").status_code == 503
     StudioRevisionStore(store.path, initialize=True)

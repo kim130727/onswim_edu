@@ -7,6 +7,14 @@ vi.mock("@supabase/supabase-js", () => ({ createClient }));
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.clearAllMocks(); window.localStorage.clear(); });
 
+function pagedRpcResult<T>(rows: T[]) {
+  const query = {
+    order: () => query,
+    range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }),
+  };
+  return query;
+}
+
 it("filters assignments independently of the screen language and keeps the exact review version", async () => {
   vi.stubEnv("VITE_REVIEW_SUPABASE_URL", "https://example.invalid");
   vi.stubEnv("VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY", "fixture");
@@ -141,11 +149,11 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
     rpc,
   });
 
-  rpc.mockImplementation(async (name: string, args?: Record<string, unknown>) => {
-    if (name === "review_collaborative_status") return { data: collaborativeRows, error: null };
+  rpc.mockImplementation((name: string, args?: Record<string, unknown>) => {
+    if (name === "review_collaborative_status") return pagedRpcResult(collaborativeRows);
     if (name === "review_ensure_assignment") {
       const target = items.find((i) => i.problem_key === args?.target_problem_key)!;
-      return {
+      return Promise.resolve({
         data: {
           id: 100 + target.static_id,
           batch: "전체 협업 검토",
@@ -161,10 +169,10 @@ it("prioritizes blue (fixed) then gray (unreviewed) before yellow/green and supp
           verdict: null,
         },
         error: null,
-      };
+      });
     }
-    if (name === "review_save") return { data: 1, error: null };
-    return { data: null, error: null };
+    if (name === "review_save") return Promise.resolve({ data: 1, error: null });
+    return Promise.resolve({ data: null, error: null });
   });
 
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
@@ -247,10 +255,10 @@ it("backs up edits locally without periodic auto-save and saves only on explicit
       : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
     rpc,
   });
-  rpc.mockImplementation(async (name: string) => {
-    if (name === "review_collaborative_status") return { data: [], error: null };
-    if (name === "review_save") return { data: 1, error: null };
-    return { data: null, error: null };
+  rpc.mockImplementation((name: string) => {
+    if (name === "review_collaborative_status") return pagedRpcResult([]);
+    if (name === "review_save") return Promise.resolve({ data: 1, error: null });
+    return Promise.resolve({ data: null, error: null });
   });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "b1", items });
@@ -313,10 +321,10 @@ it("auto-fills 100 points when pass is selected and allows manual rubric adjustm
       : { order: () => ({ range: async () => ({ data: assignments, error: null }) }) } }),
     rpc,
   });
-  rpc.mockImplementation(async (name: string) => {
-    if (name === "review_collaborative_status") return { data: [], error: null };
-    if (name === "review_save") return { data: 1, error: null };
-    return { data: null, error: null };
+  rpc.mockImplementation((name: string) => {
+    if (name === "review_collaborative_status") return pagedRpcResult([]);
+    if (name === "review_save") return Promise.resolve({ data: 1, error: null });
+    return Promise.resolve({ data: null, error: null });
   });
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.endsWith("review-manifest.json")) return Response.json({ build_id: "b1", items });
