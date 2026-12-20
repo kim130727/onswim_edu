@@ -53,6 +53,8 @@ jobs:
         run: npm run typecheck
       - name: Run tests
         run: npm run test
+      - name: Check renderer import boundaries
+        run: node --test ../../tests/renderer-boundary.test.cjs
 
   editor-app:
     name: Editor App

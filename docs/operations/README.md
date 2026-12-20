@@ -51,7 +51,8 @@ npm --prefix apps/mobile run build-storybook
 
 - [문항 기준값](../../tests/fixtures/phase0.json)은 신뢰하는 한국어 DSL 표본 18개에서 생성했다. [비교 검사](../../tests/test_phase0_baseline.py)는 임시 복사본을 다시 컴파일해 Semantic·Solvable·Layout·Renderer·SVG를 비교한다. JSON 키 순서만 정규화하며 배열 순서는 보존한다. 별도 채점 검사는 4개 문항의 정답·오답·빈 응답을 확인한다. 출력 일치는 수학적 정답을 증명하지 않는다.
 - [화면 검사](../../tests/visual/student.spec.cjs)는 [곱셈](../../tests/visual/screens/multiplication-choice-390.png), [분수](../../tests/visual/screens/fraction-bars-768.png), [직선 선택](../../tests/visual/screens/geometry-canvas-select-390.png)을 비교한다. OS·Chrome·한글 글꼴에 따라 차이가 날 수 있다. 기준 이미지는 자동 갱신하지 않는다.
-- [의존성 검사](../../tests/renderer-boundary.test.cjs)는 두 앱의 소스에서 상대 경로 및 패키지 하위 경로를 통한 새 내부 참조를 검사한다. 기존 에디터 5개 파일의 6개 참조는 공개 API로 옮길 때마다 목록에서 제거한다.
+- [의존성 검사](../../tests/renderer-boundary.test.cjs)는 두 앱(`apps/mobile`, `editor_next`)에서 `@modu/student-renderer` 공식 입구 외의 모든 내부 참조를 금지하며, PR CI(`Student App`)에서 자동 실행된다.
+- [Python 경계 검사](../../tests/architecture/test_import_boundaries.py)는 Core Engines(`modu_math`, `modu_semantic`)의 웹·Django 역참조를 0건으로 금지하고, 백엔드 내부 기존 역참조(`problem_bank → editor/learning`, `learning → editor`)를 허용 목록으로 동결한다.
 
 ### 변경 범위와 복구
 

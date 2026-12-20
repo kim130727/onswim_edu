@@ -10,6 +10,21 @@
 
 그림은 문서를 찾기 위한 **역할별 분류**입니다. 그림을 누르면 [영역별 문서와 코드](docs/README.md)로 이동합니다.
 
+### 아키텍처 영역 ↔ 실제 코드 위치
+
+폴더는 배포 안정성을 위해 기존 경로를 유지하며, 그림의 번호와 실제 코드는 아래처럼 대응됩니다.
+
+| 아키텍처 영역 | 실제 코드 위치 | 자동 경계 검사 |
+| --- | --- | --- |
+| **01. Architecture** | [시스템 구조](docs/architecture/README.md) · [개발 규칙](AGENTS.md) | – |
+| **02. Applications** | 학생앱·검토앱: `apps/mobile`<br>웹에디터: `src/modu_math_web/editor_next` | [renderer-boundary.test.cjs](tests/renderer-boundary.test.cjs) (CI 포함) |
+| **03. Orchestration** | MCP 서버: `packages/problem-bank-mcp`<br>에이전트·자동화: `.agents/`, `scripts/`, `tools/` | `npm --prefix packages/problem-bank-mcp test` |
+| **04. Core Engines** | **Semantic**: `src/modu_semantic/`, `src/modu_math/dsl/`, `src/modu_math/semantic/`<br>**Rendering**: `src/modu_math/layout/`, `src/modu_math/renderer/`, `packages/student-renderer/`<br>**Verification**: `src/modu_math/solvable/`, `src/modu_math/pipeline/validate_contracts.py` | [test_import_boundaries.py](tests/architecture/test_import_boundaries.py) (웹·Django 역참조 0건 강제) |
+| **05. Contracts** | `schema/`, `packages/student-renderer/src/types.ts` | [test_phase0_baseline.py](tests/test_phase0_baseline.py) |
+| **06. Infrastructure** | Django·문제은행: `src/modu_math_web/` (`learning`, `editor`, `problem_bank`)<br>DB·배포: `supabase/`, `docker/`, `wrangler*.jsonc`, `Dockerfile`, `.github/workflows/` | [test_import_boundaries.py](tests/architecture/test_import_boundaries.py) (기존 역참조 동결) |
+| **07. Operations** | `docs/operations/`, `scripts/modu_monorepo.ps1`, `tests/` | `.github/workflows/ci.yml` |
+| **08. Archive** | `docs/archive/` | – |
+
 **문항 한 개가 학생 화면에 표시되기까지**
 
 1. 웹에디터나 MCP로 문항을 작성합니다. [컴파일러](src/modu_math/pipeline/compile_problem.py)는 수학적 의미와 화면 배치를 각각 Semantic과 Layout 데이터로 변환하고, Layout에서 Renderer JSON을 만듭니다.
