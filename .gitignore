@@ -56,6 +56,8 @@ webapp/db.sqlite3
 webapp/staticfiles/
 
 .env
+.env.local
+apps/mobile/.env.local
 /apps/mobile/storybook-static/
 /.tmp/onswim-storybook/
 /apps/mobile/test-results/
@@ -74,6 +76,7 @@ student.sqlite-*
 
 # Temporary / scratch / local log files
 /.tmp/
+/logs/
 /scratch/
 /txt/
 apps/mobile/flutter_web_server.*.log
