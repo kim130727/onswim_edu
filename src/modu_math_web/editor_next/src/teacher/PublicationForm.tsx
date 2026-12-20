@@ -1,4 +1,4 @@
-import { ProgressButton } from "../../../../../packages/student-renderer/src/ProgressButton";
+import { ProgressButton } from "@modu/student-renderer";
 import { useState } from "react";
 import { TeacherApi } from "./api";
 import { Field, Failure, Loading, useLoad } from "./components";

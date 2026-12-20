@@ -1,6 +1,6 @@
 import type { EditorShape, EditorShapeDocument, InputInteraction, InputStyle } from "../types/editorShape";
 import type { ProblemCanvas, ProblemJson, ProblemObject } from "../types/problem";
-import { hasInlineMath, parseInlineMathTokens, type InlineMathToken } from "../../../../../packages/student-renderer/src/inlineMathParser";
+import { hasInlineMath, parseInlineMathTokens, type InlineMathToken } from "@modu/student-renderer";
 import { connectorToPathObject } from "./connectorGeometry";
 import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";
 import { inferAdjustableShapePreset, pathDataForShape } from "./shapeGeometry";

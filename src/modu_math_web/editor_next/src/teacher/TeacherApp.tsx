@@ -1,4 +1,4 @@
-import { AuthField } from "../../../../../packages/student-renderer/src/AuthField";
+import { AuthField } from "@modu/student-renderer";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { sessionToken, storeToken } from "../auth/session";
 import { formatDate, formatPercent, TeacherApi } from "./api";

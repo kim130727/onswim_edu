@@ -3,8 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { build } from "esbuild";
+import { editorNodeEsbuildOptions } from "./node-esbuild-options.mjs";
 
 const bundle = await build({
+  ...editorNodeEsbuildOptions,
   stdin: {
     contents: `
       export { problemDetailToCanonicalProblem } from "./src/api/editorApi";

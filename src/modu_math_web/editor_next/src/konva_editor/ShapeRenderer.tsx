@@ -1,13 +1,12 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { Circle, Group, Image as KonvaImage, Line, Path, Rect, Text } from "react-konva";
-import { ONS_MATH_TOKENS } from "../../../../../packages/student-renderer/src/mathTokens";
+import { hasInlineMath, ONS_MATH_TOKENS } from "@modu/student-renderer";
 import { isAvatarUri, parseAvatarUri } from "./avatar/avatarParts";
 import { renderVectorAvatarDataUri } from "./avatar/vectorRenderer";
 import { isIconUri, parseIconUri } from "./icons/mathIconCatalog";
 import { renderMathIconDataUri } from "./icons/mathIconRenderer";
 import type Konva from "konva";
 import type { EditorShape } from "../types/editorShape";
-import { hasInlineMath } from "../../../../../packages/student-renderer/src/inlineMathParser";
 import { connectorPathData } from "./connectorGeometry";
 import { estimateWrappedTextHeight, layoutInlineMathLines, measureFractionLayout, normalizedTextBoxHeight, normalizedTextBoxWidth, parseFractionLatex, type FractionLatex } from "./converters";
 import { KONVA_PREVIEW_FONT_FAMILY, normalizePreviewFontFamily } from "./fonts";

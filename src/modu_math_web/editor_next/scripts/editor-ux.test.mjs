@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
+import { editorNodeEsbuildOptions } from "./node-esbuild-options.mjs";
 
 const [polyBuild, alignBuild, layerBuild, groupBuild, convBuild, styleBuild] = await Promise.all([
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/polygonVertices.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/alignDistribute.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/layerOrder.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/editorGroups.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
-  build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/converters.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
+  build({ ...editorNodeEsbuildOptions, entryPoints: [fileURLToPath(new URL("../src/konva_editor/converters.ts", import.meta.url))], bundle: true, write: false, format: "esm", platform: "browser" }),
   build({ entryPoints: [fileURLToPath(new URL("../src/konva_editor/editor_ux/shapeStyle.ts", import.meta.url))], bundle: true, write: false, format: "esm" }),
 ]);
 

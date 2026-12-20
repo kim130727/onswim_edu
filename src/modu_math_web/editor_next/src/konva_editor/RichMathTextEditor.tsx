@@ -3,7 +3,7 @@ import {
   parseInlineMathTokens,
   serializeInlineMathTokens,
   type InlineMathToken,
-} from "../../../../../packages/student-renderer/src/inlineMathParser";
+} from "@modu/student-renderer";
 
 const MATH_SYMBOLS = ["×", "÷", "±", "≤", "≥", "≠", "°", "□", "△", "○", "²", "³"] as const;
 
