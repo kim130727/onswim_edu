@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우크라이나어 문항 교정</title>
+<style>
+body{margin:0;font:1rem/1.6 system-ui,sans-serif;color:#173c33;background:#f6f9f7}
+main{max-width:48rem;margin:4vh auto;padding:16px}
+article{border-top:1px solid #cadbd3;padding:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+strong{flex:1 1 15rem;overflow-wrap:anywhere}a{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;background:#165844;color:white;border-radius:12px;text-decoration:none}
+a:last-child{color:#165844;background:#e1eee8}iframe{display:block;width:100%;height:100dvh;border:0}
+</style>
+{% if selected %}
+{{ selected|json_script:"problem" }}
+<script>
+const path = JSON.parse(document.querySelector("#problem").textContent);
+const api = "/api/editor/problems/" + path.split("/").map(encodeURIComponent).join("/") + "/student-preview/";
+localStorage.setItem("modu_math_locale_v1","uk");
+window.addEventListener("message", async e => {
+  const frame = document.querySelector("iframe");
+  if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+  const type = e.data?.type;
+  if (!["modu-math:student-ready","modu-math:student-submit"].includes(type)) return;
+  const submit = type === "modu-math:student-submit";
+  try {
+    const res = await fetch(api, submit ? {method:"POST",
+      headers:{"Content-Type":"application/json","X-CSRFToken":"{{ token }}"},
+      body:JSON.stringify({answer:e.data.answer,revision:e.data.revision})} : {});
+    if (!res.ok) throw Error("미리보기를 다시 열어 주세요. ("+res.status+")");
+    const data = await res.json();
+    e.source.postMessage(submit ? {type:"modu-math:student-result",correct:data.correct}
+                               : {type:"modu-math:student-content",content:data}, location.origin);
+  } catch (err) {
+    if (submit) e.source.postMessage({type:"modu-math:student-error",error:err.message},location.origin);
+    else document.body.textContent = err.message;
+  }
+});
+</script>
+<iframe title="학생 앱 미리보기" src="/student/?studentPreview=1"></iframe>
+{% else %}
+<main>
+<h1>우크라이나어 문항 교정</h1>
+<p>로컬 초안 {{ rows|length }}개 · 학생에게 공개되지 않습니다. 에디터에서 수정한 뒤 학생 앱을 새로고침하세요.</p>
+{% for pid, key in rows %}
+<article><strong>{{ pid }}</strong>
+<a href="?id={{ pid|urlencode }}">학생 앱</a>
+<a href="/editor-konva/?problem={{ key|urlencode }}">에디터</a></article>
+{% endfor %}
+</main>
+{% endif %}
+</html>

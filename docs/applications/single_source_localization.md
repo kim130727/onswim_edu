@@ -46,6 +46,33 @@ apps/mobile/generated/examples/problems/
 `source`가 바뀌면 에디터가 번역 검토 대상으로 표시합니다. 번역 파일에는 좌표,
 폰트 크기, 생성된 SVG, 전체 문제 복사본을 넣지 않습니다.
 
+## 로컬 Google 번역과 교정
+
+저장소 루트에서 실행합니다. 로컬 문제은행 `data/problem-bank/master.sqlite`의 한국어 DSL을 읽기 전용으로 조회합니다. 승인 여부를 판별하지 않으므로 확정본만 처리하려면 `--id`로 지정합니다. 신뢰할 수 있는 DSL만 사용합니다.
+
+```powershell
+# 다음 대상만 확인합니다. 네트워크 요청은 없습니다.
+.venv\Scripts\python.exe -m tools.translate_uk
+
+# 다음 3문항을 자동 번역하고 교정 화면을 엽니다.
+.venv\Scripts\python.exe -m tools.translate_uk --google --limit 3 --serve
+
+# 한 문항을 지정하거나 실패한 문항을 다시 시도합니다.
+.venv\Scripts\python.exe -m tools.translate_uk --google --id S3_초등_4_008503
+
+# 기존 시범 번역을 가져오거나 이미 만든 초안만 다시 봅니다.
+.venv\Scripts\python.exe -m tools.translate_uk --pilot
+.venv\Scripts\python.exe -m tools.translate_uk --serve
+```
+
+[로컬 교정 목록](http://127.0.0.1:8097/uk-review/)에서 학생 앱 미리보기와 에디터를 엽니다. 로컬 Django DB와 에디터·학생 앱 빌드가 필요합니다. 서버 실행 중에는 다른 터미널에서 번역한 뒤 목록을 새로고침합니다. 서버는 Ctrl+C로 종료합니다. `--files`를 추가하면 문제은행 대신 `examples/problems/ko`를 사용합니다.
+
+- `--google`은 미번역 한국어 문장을 외부 Google 번역 서비스에 전송합니다. 개인정보나 외부 전송이 허용되지 않은 문항에는 사용하지 않습니다. API 키나 결제 설정을 사용하지 않는 비공식 경로이므로 호출 제한이나 중단이 발생할 수 있습니다. 네트워크 오류가 나면 배치를 중단합니다.
+- `.tmp/uk-review/` 안에 한국어 원본 사본, `locales/uk/` 번역과 `overrides/` 배치 보정을 둡니다. 이 폴더 전체가 교정 대기 상태입니다. 정리 전에 교정 내용을 백업합니다. 기존 번역과 같은 ID의 초안은 자동 선택에서 제외하며 직접 지정해도 기존 번역을 덮어쓰지 않습니다. 원본 사본이 달라지면 수동 대조가 필요합니다.
+- 숫자·수식·기호의 변경이나 순서 차이, 정답 대응 변경 등으로 실패하면 `.tmp/uk-review/failed/`에 사유를 기록합니다. 실패 건은 자동 배치에서 제외합니다. 우크라이나어의 자연스러운 어순 때문에 숫자 순서가 달라져도 검사에 걸릴 수 있습니다.
+- 원문과 번역, 단위, 줄바꿈, 선택 기호, 독립 풀이와 채점을 사람이 대조합니다. 풀이 데이터가 없으면 화면만 검토합니다. 앱 자체 안내와 선택 기호는 문장 번역 대상에서 제외될 수 있습니다.
+- 로컬 미리보기는 실제 학생 앱의 미리보기 경로를 사용합니다. 온라인 Studio의 교정본은 읽거나 갱신하지 않습니다. [Studio 교정 절차](studio/uk_pilot.md)와 학생 배포는 별도입니다.
+
 ## 작업 흐름
 
 1. `examples/problems/ko/<problem>.dsl.py`에서 한국어 문제를 편집합니다.
