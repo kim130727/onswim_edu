@@ -15,6 +15,7 @@ export * from "./ProblemPromptCard";
 export * from "./StudentFeedbackPill";
 export * from "./StudentProblemView";
 export * from "./widgets/types";
+export * from "./widgets/registry";
 export * from "./widgets/InteractiveWidgetHost";
 export * from "./widgets/three/voxelMath";
 export { ProgressButton } from "./ProgressButton";

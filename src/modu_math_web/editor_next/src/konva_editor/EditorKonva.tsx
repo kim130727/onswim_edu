@@ -70,6 +70,7 @@ import { StudioRevisionPanel } from "./StudioRevisionPanel";
 import { StudioReviewQueue } from "./StudioReviewQueue";
 import { StudioHubWorkspace } from "./StudioHubWorkspace";
 import { McpMetricsWorkspace } from "./McpMetricsWorkspace";
+import { OfflineTransfer } from "./OfflineTransfer";
 import { StudioAssignmentsPanel } from "./StudioAssignmentsPanel";
 import { StudioCatalogPanel } from "./StudioCatalogPanel";
 import { StudioTranslationPanel } from "./StudioTranslationPanel";
@@ -2939,7 +2940,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           selectedProblemId={openingProblemId ?? selectedProblemId}
           language={activeProblemLanguage}
           onOpenProblem={openProblem}
-          studioCatalog={studioPreview && !hostedStudio && studioCapabilities && <StudioCatalogPanel onOpen={openProblem} />}
+          studioCatalog={<>
+            {editorRoot?.dataset.transfer && <OfflineTransfer
+              local={editorRoot.dataset.transfer === "export"}
+              onRefresh={() => { setSourceExplorerVersion(v => v + 1); setProblemListVersion(v => v + 1); }}
+            />}
+            {studioPreview && !hostedStudio && studioCapabilities && <StudioCatalogPanel onOpen={openProblem} />}
+          </>}
           sourceExplorer={
             <StudioSourceExplorer
               selectedSourceId={activeSourceProblem?.id ?? null}

@@ -3,9 +3,11 @@ from __future__ import annotations
 from django.urls import path
 from modu_math_web.problem_bank import views as bank_views
 
-from . import mcp_metrics_views, review_views, studio_source_views, studio_views, views
+from . import mcp_metrics_views, offline_transfer, review_views, studio_source_views, studio_views, views
 
 urlpatterns = [
+    path("offline/export/", offline_transfer.export_offline),
+    path("studio/offline-import/", offline_transfer.import_offline),
     path("studio/capabilities/", studio_views.studio_capabilities),
     path("studio/catalog/", studio_views.studio_catalog),
     path("studio/unit-options/", studio_views.studio_unit_options),

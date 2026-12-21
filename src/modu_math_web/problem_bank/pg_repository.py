@@ -728,6 +728,7 @@ class PostgresRepository:
         dsl_source: str,
         actor: str = "editor",
         reason: str = "Create problem",
+        new_identity_only: bool = False,
     ):
         raw = encode(artifacts)
         candidate_digest = digest(raw.encode())
@@ -735,6 +736,15 @@ class PostgresRepository:
         dsl_digest = digest(dsl_bytes)
         with self.connection(write=True) as conn:
             with conn.cursor() as cur:
+                if new_identity_only:
+                    cur.execute("SELECT pg_advisory_xact_lock(1937012071, hashtext(%s))", (language + "/" + problem_id,))
+                    cur.execute(
+                        "SELECT 1 FROM problem_bank.problems WHERE language=%s AND problem_id=%s "
+                        "UNION ALL SELECT 1 FROM problem_bank.source_files WHERE path=%s",
+                        (language, problem_id, source_path),
+                    )
+                    if cur.fetchone():
+                        raise Conflict(f"Existing problem or source: {problem_id}")
                 cur.execute(
                     "SELECT 1 FROM problem_bank.problems WHERE editor_id = %s OR source_path = %s",
                     (editor_id, source_path),
@@ -763,9 +773,10 @@ class PostgresRepository:
                     """
                     INSERT INTO problem_bank.source_files (path, digest, encoding, bytes)
                     VALUES (%s, %s, %s, %s)
+                    """ + ("" if new_identity_only else """
                     ON CONFLICT (path) DO UPDATE
                         SET digest = excluded.digest, encoding = excluded.encoding, bytes = excluded.bytes
-                    """,
+                    """),
                     (source_path, dsl_digest, "utf-8", dsl_bytes),
                 )
                 cur.execute(

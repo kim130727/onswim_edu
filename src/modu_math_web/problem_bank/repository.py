@@ -311,12 +311,19 @@ class Repository:
         dsl_source: str,
         actor: str = "editor",
         reason: str = "Create problem",
+        new_identity_only: bool = False,
     ):
         raw = encode(artifacts)
         candidate_digest = digest(raw.encode())
         dsl_bytes = dsl_source.encode("utf-8")
         dsl_digest = digest(dsl_bytes)
         with self.connection(write=True) as db:
+            if new_identity_only and db.execute(
+                "SELECT 1 FROM problems WHERE language=? AND problem_id=? "
+                "UNION ALL SELECT 1 FROM source_files WHERE path=?",
+                (language, problem_id, source_path),
+            ).fetchone():
+                raise Conflict(f"Existing problem or source: {problem_id}")
             exists = db.execute(
                 "SELECT 1 FROM problems WHERE editor_id=? OR source_path=?",
                 (editor_id, source_path),

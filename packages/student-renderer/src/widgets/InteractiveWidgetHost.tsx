@@ -1,21 +1,14 @@
-import React, { Component, Suspense, lazy, type ReactNode } from "react";
+import React, { Component, Suspense, useCallback, type ReactNode } from "react";
 import { asRecord, readNumber } from "../presentation";
 import type { RendererElement } from "../types";
-import { Protractor2DWidget } from "./protractor/Protractor2DWidget";
-import { Graph2DWidget } from "./graph/Graph2DWidget";
-import type { InteractiveWidgetSpec } from "./types";
-
-const LazyVoxel3DWidget = lazy(() =>
-  import("./three/Voxel3DWidget").then((m) => ({ default: m.Voxel3DWidget })),
-);
-const LazySolid3DWidget = lazy(() =>
-  import("./three/Solid3DWidget").then((m) => ({ default: m.Solid3DWidget })),
-);
+import { getInteractiveWidgetDefinition } from "./registry";
+import type { InteractiveWidgetSpec, WidgetInteractionState } from "./types";
 
 export interface InteractiveWidgetHostProps {
   element: RendererElement;
   scale: number;
   interactive?: boolean;
+  onStateChange?: (elementId: string, state: WidgetInteractionState) => void;
 }
 
 function widgetSpecFromElement(element: RendererElement): InteractiveWidgetSpec | null {

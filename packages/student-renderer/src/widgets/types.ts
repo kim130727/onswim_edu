@@ -8,6 +8,34 @@ export type InteractiveWidgetKind =
 
 export type InteractiveWidgetMode = "sandbox" | "graded";
 
+export type WidgetCategory =
+  | "arithmetic"
+  | "geometry"
+  | "measurement"
+  | "algebra"
+  | "statistics";
+
+export interface WidgetInteractionState {
+  kind: InteractiveWidgetKind;
+  version: number;
+  payload: Record<string, unknown>;
+}
+
+export interface WidgetEvaluationResult {
+  status: "passed" | "failed" | "unevaluated";
+  reason?: string;
+}
+
+export interface InteractiveWidgetComponentProps {
+  width: number;
+  height: number;
+  rawProps?: Record<string, unknown>;
+  interactive?: boolean;
+  mode?: InteractiveWidgetMode;
+  evaluation?: Record<string, unknown> | null;
+  onStateChange?: (state: WidgetInteractionState) => void;
+}
+
 export interface ProtractorLineSpec {
   x1: number;
   y1: number;

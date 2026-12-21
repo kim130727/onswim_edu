@@ -11,7 +11,7 @@ from django.contrib.staticfiles import finders
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework.authtoken.models import Token
 
@@ -102,6 +102,7 @@ def teacher_workspace(request: HttpRequest, *, editor_login=False):
 @require_GET
 @never_cache
 @csrf_protect
+@ensure_csrf_cookie
 def editor_konva(request: HttpRequest):
     from modu_math_web.problem_bank.views import editor_enabled
 
@@ -120,6 +121,8 @@ def editor_konva(request: HttpRequest):
             "editor_asset_version": version,
             "student_app_version": student_app_asset_version(),
             "local_editor": settings.DEBUG,
+            "offline_export": settings.DEBUG and os.environ.get("MODU_LOCAL_OFFLINE") == "1",
+            "offline_import": bool(bank_enabled and user and (user.is_staff or user.is_superuser)),
             "local_editor_login": local_editor_login_enabled(request),
             "problem_bank_enabled": bank_enabled,
             "hosted_studio": hosted_studio,
