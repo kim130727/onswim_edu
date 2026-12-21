@@ -1,4 +1,4 @@
-﻿"""Local Ukrainian drafts from trusted Korean DSL. No writes to the source bank."""
+"""Local Ukrainian drafts from trusted Korean DSL. No writes to the source bank."""
 import argparse
 from contextlib import closing
 from functools import lru_cache
@@ -11,6 +11,7 @@ import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from modu_math.dsl.localization import PROTECTED_TOKENS as TOKEN
 from modu_math.dsl.problem_store import atomic_write, locale_path, file_lock
 from modu_math.dsl.symbol_roles import is_symbol_marker_text
 from tools.extract_dsl_localization import load_dsl_module
@@ -18,10 +19,6 @@ from tools.studio_uk_catalog import ROOT, editable, answer_ids
 
 WORK = ROOT / ".tmp" / "uk-review"
 BANK = ROOT / "data/problem-bank/master.sqlite"
-TOKEN = re.compile(
-    r"\$[^$\n]+\$|\\\(.*?\\\)|\\\[.*?\\\]|\\[A-Za-z]+(?:\{[^{}]*\})*|"
-    r"\{[^{}\n]+\}|[0-9]+(?:[.,][0-9]+)*|[A-Za-z]+|[ㄱ-ㅎ①-⑳○◯〇□△◇☆×÷±²³%°㎝㎜㎞㎡㎠=+*/^<>≤≥−-]"
-)
 HANGUL = re.compile("[가-힣]")
 
 
@@ -89,7 +86,12 @@ def sources(files):
 def stage(folder, pid, origin):
     if not re.fullmatch(r"[\w-]+", pid):
         raise ValueError("Invalid problem id")
-    if isinstance(origin, Path):
+    if origin is None:
+        from modu_math_web.editor.offline_transfer import canonical_source, package
+        item = package(ROOT / "examples/problems", pid, include_uk=False)
+        name = Path("examples/problems") / Path(item["source"]).with_suffix(".dsl.py")
+        files = [(name.as_posix(), canonical_source(item["artifacts"]).encode())]
+    elif isinstance(origin, Path):
         files = [(origin.relative_to(ROOT).as_posix(), origin.read_bytes())]
     else:
         with closing(sqlite3.connect(BANK.as_uri() + "?mode=ro", uri=True)) as db:
@@ -184,7 +186,9 @@ def setup(folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--files", action="store_true", help="Use examples/problems/ko instead of master.sqlite")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--files", action="store_true", help="Use examples/problems/ko instead of master.sqlite")
+    inputs.add_argument("--offline", action="store_true", help="Translate saved offline MCP drafts")
     parser.add_argument("--id", action="append")
     parser.add_argument("--limit", type=int, default=3)
     mode = parser.add_mutually_exclusive_group()
@@ -195,7 +199,11 @@ def main():
     setup(WORK)
     errors = 0
     if args.google or args.pilot or not args.serve:
-        items = dict(sources(args.files))
+        if args.offline:
+            items = {p.name: None for p in sorted((ROOT / "examples/problems/drafts/offline").glob("*"))
+                     if p.is_dir() and re.fullmatch(r"[\w-]+", p.name)}
+        else:
+            items = dict(sources(args.files))
         known = {p.stem for folder in (ROOT, WORK) for p in (folder / "locales/uk").rglob("*.json")}
         failed = WORK / "failed"
         pending = [pid for pid in items if pid not in known and not (failed / (pid + ".txt")).exists()]

@@ -729,6 +729,7 @@ class PostgresRepository:
         actor: str = "editor",
         reason: str = "Create problem",
         new_identity_only: bool = False,
+        uk_draft=None,
     ):
         raw = encode(artifacts)
         candidate_digest = digest(raw.encode())
@@ -787,6 +788,9 @@ class PostgresRepository:
                     """,
                     (editor_id, source_path),
                 )
+                if uk_draft:
+                    from .studio_locales import attach_uk
+                    attach_uk(conn, uk_draft, postgres=True)
                 return self.get(editor_id, cur=cur)
 
     def verify(self) -> dict[str, int]:

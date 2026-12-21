@@ -57,63 +57,35 @@ export const InteractiveWidgetHost: React.FC<InteractiveWidgetHostProps> = ({
   element,
   scale,
   interactive = true,
+  onStateChange,
 }) => {
   const spec = widgetSpecFromElement(element);
+  const elementId = element.id ?? spec?.kind ?? "interactive_widget";
+
+  const handleStateChange = useCallback(
+    (state: WidgetInteractionState) => {
+      onStateChange?.(elementId, state);
+    },
+    [elementId, onStateChange],
+  );
+
   if (!spec) return null;
+
+  const definition = getInteractiveWidgetDefinition(spec.kind);
+  if (!definition) return null;
 
   const attributes = asRecord(element.attributes);
   const x = readNumber(attributes.x) ?? 0;
   const y = readNumber(attributes.y) ?? 0;
   const width = Math.max(40, readNumber(attributes.width) ?? 320);
   const height = Math.max(40, readNumber(attributes.height) ?? 240);
-
-  const renderWidget = () => {
-    switch (spec.kind) {
-      case "protractor_2d":
-        return (
-          <Protractor2DWidget
-            width={width}
-            height={height}
-            rawProps={spec.props}
-            interactive={interactive}
-          />
-        );
-      case "voxel_3d":
-        return (
-          <LazyVoxel3DWidget
-            width={width}
-            height={height}
-            rawProps={spec.props}
-            interactive={interactive}
-          />
-        );
-      case "solid_3d":
-        return (
-          <LazySolid3DWidget
-            width={width}
-            height={height}
-            rawProps={spec.props}
-            interactive={interactive}
-          />
-        );
-      case "graph_2d":
-        return (
-          <Graph2DWidget
-            width={width}
-            height={height}
-            rawProps={spec.props}
-            interactive={interactive}
-          />
-        );
-      default:
-        return null;
-    }
-  };
+  const WidgetComponent = definition.Component;
 
   return (
     <div
-      data-interactive-widget={element.id ?? spec.kind}
+      data-interactive-widget={elementId}
       data-widget-kind={spec.kind}
+      data-widget-category={definition.category}
       style={{
         position: "absolute",
         left: x * scale,
@@ -124,7 +96,17 @@ export const InteractiveWidgetHost: React.FC<InteractiveWidgetHostProps> = ({
       }}
     >
       <WidgetErrorBoundary>
-        <Suspense fallback={null}>{renderWidget()}</Suspense>
+        <Suspense fallback={null}>
+          <WidgetComponent
+            width={width}
+            height={height}
+            rawProps={spec.props}
+            interactive={interactive}
+            mode={spec.mode}
+            evaluation={spec.evaluation}
+            onStateChange={onStateChange ? handleStateChange : undefined}
+          />
+        </Suspense>
       </WidgetErrorBoundary>
     </div>
   );

@@ -1,15 +1,19 @@
 import { useUi } from "../editorLanguage";
 import { useState, type ReactNode } from "react";
 import { ToolbarIcon, type ToolName, type ShapePreset } from "./KonvaToolbar";
-import { aidDefaults, aidNames, type VisualAid } from "@modu/student-renderer";
+import { aidDefaults, aidNames, type InteractiveWidgetKind, type VisualAid } from "@modu/student-renderer";
 import "./insert-panel.css";
 
-const aidCards = {
+const aidCards: Record<VisualAid["kind"], readonly [string, string, ReactNode]> = {
   decimal: ["수와 연산", "소수 막대 소수판 10칸 100칸", <path d="M2 6h20v12H2zM7 6v12m5-12v12m5-12v12M4 8v8m5-8v8"/>],
+  fraction: ["수와 연산", "분수 대분수 가분수 막대 원", <path d="M3 6h18v12H3zM9 6v12m6-12v12M5 8v8m6-8v8"/>],
+  numberLine: ["수와 연산", "수직선 정수 유리수 눈금", <path d="M2 12h18m0 0-3-3m3 3-3 3M6 9v6m6-6v6m5-6v6"/>],
   ruler: ["측정", "길이 눈금 cm 센티미터", <path d="M1 6h22v12H1zM5 6v6m3-6v3m4-3v6m4-6v3m3-3v6"/>],
   clock: ["측정", "시간 시각 아날로그", <><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3"/></>],
   bars: ["자료와 가능성", "통계 막대 차트", <path d="M2 2v20h20M6 20v-8h3v8m3 0V5h3v15m3 0v-9h3v9"/>],
-} as const;
+  band: ["자료와 가능성", "통계 띠그래프 백분율 비율", <path d="M2 8h20v8H2zM9 8v8m6-8v8"/>],
+  pie: ["자료와 가능성", "통계 원그래프 백분율 비율", <><circle cx="12" cy="12" r="9"/><path d="M12 12V3m0 9 7.8 4.5M12 12l-6.4 6.4"/></>],
+};
 
 interface InsertPanelProps {
   hidden: boolean;
@@ -36,7 +40,7 @@ interface InsertPanelProps {
   onAddBaseTenHundred: () => void;
   onAddBaseTenTen: () => void;
   onAddBaseTenOne: () => void;
-  onAddInteractiveWidget: (kind: "protractor_2d" | "graph_2d" | "voxel_3d" | "solid_3d") => void;
+  onAddInteractiveWidget: (kind: InteractiveWidgetKind) => void;
 }
 
 interface ShapePaletteSection {
@@ -338,6 +342,21 @@ export function InsertPanel(props: InsertPanelProps) {
   add("수와 연산", ui("십 모형"), "baseTen10", props.onAddBaseTenTen, ui("수 모형 10"));
   add("수와 연산", ui("일 모형"), "baseTen1", props.onAddBaseTenOne, ui("수 모형 1"));
   add("도형과 작도", ui("모눈종이"), "graphPaper", props.onAddGraphPaper, ui("격자"));
+  tools.push({
+    id: "widgetGeometry",
+    group: "도형과 작도",
+    label: ui("동적 도형"),
+    keywords: ui("삼각형 각도 원 대칭 동적 기하"),
+    preview: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polygon points="12,4 20,19 4,19" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <circle cx="12" cy="4" r="2" fill="currentColor" />
+        <circle cx="20" cy="19" r="2" fill="currentColor" />
+        <circle cx="4" cy="19" r="2" fill="currentColor" />
+      </svg>
+    ),
+    run: () => props.onAddInteractiveWidget("geometry_2d"),
+  });
   add("도형과 작도", ui("쌓기나무"), "widgetVoxel", () => props.onAddInteractiveWidget("voxel_3d"));
   add("도형과 작도", ui("입체도형"), "widgetSolid", () => props.onAddInteractiveWidget("solid_3d"));
   add("측정", ui("각도기"), "widgetProtractor", () => props.onAddInteractiveWidget("protractor_2d"));
@@ -346,7 +365,7 @@ export function InsertPanel(props: InsertPanelProps) {
 
   for (const aid of aidDefaults) {
     const [group, keywords, icon] = aidCards[aid.kind];
-    tools.push({ id: aid.kind, label: ui(aidNames[aid.kind]), group, keywords,
+    tools.push({ id: `aid_${aid.kind}`, label: ui(aidNames[aid.kind]), group, keywords,
       preview: <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>, run: () => props.onAid(aid) });
   }
 

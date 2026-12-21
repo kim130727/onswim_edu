@@ -1,13 +1,17 @@
 import { useState } from "react";
 import {
+  defaultGeometry2DProps,
   defaultGraph2DProps,
   defaultProtractorProps,
   defaultSolid3DProps,
   defaultVoxel3DProps,
+  normalizeGeometry2DProps,
   normalizeGraph2DProps,
   normalizeProtractorProps,
   normalizeSolid3DProps,
   normalizeVoxel3DProps,
+  type Geometry2DPreset,
+  type Geometry2DSymmetryAxis,
   type InteractiveWidgetSpec,
   type Solid3DItemSpec,
 } from "@modu/student-renderer";
@@ -69,7 +73,105 @@ export function InteractiveWidgetInspector({
     );
   }
 
+  if (widget.kind === "geometry_2d") {
+    return (
+      <Geometry2DEditor
+        width={shape.width}
+        height={shape.height}
+        rawProps={widget.props}
+        onChange={updateProps}
+      />
+    );
+  }
+
   return null;
+}
+
+function Geometry2DEditor({
+  width,
+  height,
+  rawProps,
+  onChange,
+}: {
+  width: number;
+  height: number;
+  rawProps?: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+}) {
+  const props = normalizeGeometry2DProps(rawProps, width, height);
+  const update = (patch: Record<string, unknown>) =>
+    onChange({ ...(props as unknown as Record<string, unknown>), ...patch });
+
+  return (
+    <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        도형 프리셋
+        <select
+          value={props.preset}
+          onChange={(e) => {
+            const preset = e.target.value as Geometry2DPreset;
+            onChange(defaultGeometry2DProps(width, height, preset) as unknown as Record<string, unknown>);
+          }}
+        >
+          <option value="triangle">동적 삼각형</option>
+          <option value="angle">각도 측정</option>
+          <option value="circle">원과 반지름</option>
+          <option value="reflection">선대칭·점대칭</option>
+        </select>
+      </label>
+      {props.preset === "reflection" ? (
+        <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+          대칭 기준
+          <select
+            value={props.symmetryAxis ?? "vertical"}
+            onChange={(e) => update({ symmetryAxis: e.target.value as Geometry2DSymmetryAxis })}
+          >
+            <option value="vertical">세로 선대칭</option>
+            <option value="horizontal">가로 선대칭</option>
+            <option value="point">점대칭</option>
+          </select>
+        </label>
+      ) : null}
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+        <input
+          type="checkbox"
+          checked={Boolean(props.showGrid)}
+          onChange={(e) => update({ showGrid: e.target.checked })}
+        />
+        모눈 배경 표시
+      </label>
+      {(props.preset === "triangle" || props.preset === "angle") ? (
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+          <input
+            type="checkbox"
+            checked={Boolean(props.showAngles)}
+            onChange={(e) => update({ showAngles: e.target.checked })}
+          />
+          각도 표시
+        </label>
+      ) : null}
+      {(props.preset === "triangle" || props.preset === "circle") ? (
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+          <input
+            type="checkbox"
+            checked={Boolean(props.showLengths)}
+            onChange={(e) => update({ showLengths: e.target.checked })}
+          />
+          길이/반지름 표시
+        </label>
+      ) : null}
+      {props.preset === "triangle" ? (
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+          <input
+            type="checkbox"
+            checked={Boolean(props.showClassification)}
+            onChange={(e) => update({ showClassification: e.target.checked })}
+          />
+          삼각형 분류 배지 표시
+        </label>
+      ) : null}
+    </div>
+  );
 }
 
 function Voxel3DEditor({

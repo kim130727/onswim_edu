@@ -71,6 +71,8 @@ function aidHandles(a: VisualAid): Handle[] {
         },
       }));
     }
+    default:
+      return [];
   }
 }
 

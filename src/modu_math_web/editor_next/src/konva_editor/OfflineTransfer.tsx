@@ -2,7 +2,7 @@
 import { requestJson } from "../api/editorApi";
 import "./offlineTransfer.css";
 
-type Item = { problem_id: string; score: number };
+type Item = { problem_id: string; score: number; uk?: { strings: Record<string, unknown> } };
 type Row = {
   id: string;
   item?: Item;
@@ -10,6 +10,8 @@ type Row = {
   detail?: string;
   digest?: string;
   editor_id?: string;
+  uk_editor_id?: string;
+  uk_only?: boolean;
   excluded?: boolean;
 };
 const labels = { pending: "검사 전", ready: "신규 등록 가능", existing: "이미 등록됨", conflict: "충돌", created: "등록 완료", failed: "검사 실패" };
@@ -61,7 +63,7 @@ export function OfflineTransfer({ local, onRefresh }: { local: boolean; onRefres
             if (!result.item) throw Error(result.error || "내보내기 실패");
             items[i] = { ...row, item: result.item, status: "ready" };
           } else {
-            const result = await post<Pick<Row, "status" | "detail" | "digest" | "editor_id">>("studio/offline-import",
+            const result = await post<Pick<Row, "status" | "detail" | "digest" | "editor_id" | "uk_editor_id" | "uk_only">>("studio/offline-import",
               { mode: commit ? "create" : "check", item: row.item, digest: row.digest });
             items[i] = { ...row, ...result };
           }
@@ -97,8 +99,8 @@ export function OfflineTransfer({ local, onRefresh }: { local: boolean; onRefres
       onCancel={e => { if (busy) e.preventDefault(); }}
       onClose={() => { if (created) { setRows([]); onRefresh(); } }}>
       <header><strong>{title}</strong><button type="button" disabled={busy} onClick={() => dialog.current?.close()}>닫기</button></header>
-      <p>{local ? "저장한 한국어 초안을 검사합니다. 원본 PNG가 포함되므로 파일은 안전하게 보관하세요."
-        : "파일을 선택하면 서버에서 검사합니다. 기존 문항은 건너뛰고 신규 문항만 미검토 상태로 등록합니다."}</p>
+      <p>{local ? "준비된 우크라이나어 번역을 자동으로 포함합니다. 원본 PNG가 들어 있으므로 파일은 안전하게 보관하세요."
+        : "파일을 선택하면 서버에서 검사합니다. 기존 문항과 교정본은 유지하고 새 번역은 교정 대기로 등록합니다."}</p>
       {local && count > size && <header>
         <button type="button" disabled={busy || !page} onClick={() => void run(false, undefined, page-1)}>이전</button>
         {page+1} / {Math.ceil(count/size)} 묶음 · 총 {count}개
@@ -116,9 +118,15 @@ export function OfflineTransfer({ local, onRefresh }: { local: boolean; onRefres
           onChange={() => setRows(all => all.map(r => r.id === row.id ? { ...r, excluded: !r.excluded } : r))} />}
           {row.id}</label>
         <b>{local && row.status === "ready" ? "검사 통과" : labels[row.status]}</b>
+        {row.item && <small>{row.item.uk
+          ? (row.uk_only ? "우크라이나어만 추가" : "한국어 + 우크라이나어") +
+            " · 번역 " + Object.keys(row.item.uk.strings ?? {}).length + "개"
+          : "한국어만"}</small>}
         {row.detail && <small>{row.detail}</small>}
         {row.editor_id && ["existing","created"].includes(row.status) &&
           <a href={"?problem=" + encodeURIComponent(row.editor_id)} target="_blank" rel="noreferrer">온라인 문항 열기</a>}
+        {row.uk_editor_id && ["existing","created"].includes(row.status) &&
+          <a href={"?problem=" + encodeURIComponent(row.uk_editor_id)} target="_blank" rel="noreferrer">우크라이나어 열기</a>}
       </li>)}</ul>
       <button className="transfer-action" type="button" disabled={busy || !ready.length}
         onClick={() => local ? download() : void run(true)}>

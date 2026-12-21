@@ -54,6 +54,9 @@ apps/mobile/generated/examples/problems/
 # 다음 대상만 확인합니다. 네트워크 요청은 없습니다.
 .venv\Scripts\python.exe -m tools.translate_uk
 
+# 저장한 MCP 오프라인 초안 중 다음 10문항을 검사하고 번역합니다.
+.venv\Scripts\python.exe -m tools.translate_uk --offline --google --limit 10
+
 # 다음 3문항을 자동 번역하고 교정 화면을 엽니다.
 .venv\Scripts\python.exe -m tools.translate_uk --google --limit 3 --serve
 
@@ -71,6 +74,7 @@ apps/mobile/generated/examples/problems/
 - `.tmp/uk-review/` 안에 한국어 원본 사본, `locales/uk/` 번역과 `overrides/` 배치 보정을 둡니다. 이 폴더 전체가 교정 대기 상태입니다. 정리 전에 교정 내용을 백업합니다. 기존 번역과 같은 ID의 초안은 자동 선택에서 제외하며 직접 지정해도 기존 번역을 덮어쓰지 않습니다. 원본 사본이 달라지면 수동 대조가 필요합니다.
 - 숫자·수식·기호의 변경이나 순서 차이, 정답 대응 변경 등으로 실패하면 `.tmp/uk-review/failed/`에 사유를 기록합니다. 실패 건은 자동 배치에서 제외합니다. 우크라이나어의 자연스러운 어순 때문에 숫자 순서가 달라져도 검사에 걸릴 수 있습니다.
 - 원문과 번역, 단위, 줄바꿈, 선택 기호, 독립 풀이와 채점을 사람이 대조합니다. 풀이 데이터가 없으면 화면만 검토합니다. 앱 자체 안내와 선택 기호는 문장 번역 대상에서 제외될 수 있습니다.
+- `--offline`은 오프라인 에디터의 저장본과 배치 보정을 검사한 뒤 이관용 한국어 DSL 사본으로 번역합니다. `--id`로 한 문항을 지정할 수 있습니다. [초안 내보내기](../orchestration/studio.md#오프라인-신규-문항-이관)에서 번역 포함 여부를 확인합니다. 내보내기 자체는 Google에 요청을 보내지 않습니다.
 - 로컬 미리보기는 실제 학생 앱의 미리보기 경로를 사용합니다. 온라인 Studio의 교정본은 읽거나 갱신하지 않습니다. [Studio 교정 절차](studio/uk_pilot.md)와 학생 배포는 별도입니다.
 
 ## 작업 흐름

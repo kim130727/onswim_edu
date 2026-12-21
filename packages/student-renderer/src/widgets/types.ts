@@ -3,6 +3,7 @@ import { ONS_MATH_TOKENS } from "../mathTokens";
 export type InteractiveWidgetKind =
   | "protractor_2d"
   | "graph_2d"
+  | "geometry_2d"
   | "voxel_3d"
   | "solid_3d";
 
@@ -117,6 +118,28 @@ export interface Solid3DWidgetProps {
   allowOverlayCompare?: boolean;
   allowUnitCubeFill?: boolean;
   allowUnfoldNet?: boolean;
+}
+
+export interface Geometry2DPointSpec {
+  id: string;
+  label?: string;
+  x: number;
+  y: number;
+  draggable?: boolean;
+}
+
+export type Geometry2DPreset = "triangle" | "angle" | "circle" | "reflection";
+export type Geometry2DSymmetryAxis = "vertical" | "horizontal" | "point";
+
+export interface Geometry2DWidgetProps {
+  preset: Geometry2DPreset;
+  points: Geometry2DPointSpec[];
+  showGrid?: boolean;
+  snapStep?: number;
+  showAngles?: boolean;
+  showLengths?: boolean;
+  showClassification?: boolean;
+  symmetryAxis?: Geometry2DSymmetryAxis;
 }
 
 export interface InteractiveWidgetSpec {
@@ -463,5 +486,119 @@ export function normalizeGraph2DProps(raw: Record<string, unknown> | undefined):
     },
     series,
     allowOverlayDrag: typeof raw.allowOverlayDrag === "boolean" ? raw.allowOverlayDrag : true,
+  };
+}
+
+export function defaultGeometry2DProps(
+  width = 440,
+  height = 280,
+  preset: Geometry2DPreset = "triangle",
+): Geometry2DWidgetProps {
+  const cx = Math.round(width * 0.5);
+  const cy = Math.round(height * 0.54);
+  if (preset === "angle") {
+    return {
+      preset: "angle",
+      points: [
+        { id: "A", label: "A", x: Math.round(width * 0.78), y: Math.round(height * 0.72), draggable: true },
+        { id: "O", label: "O", x: Math.round(width * 0.28), y: Math.round(height * 0.72), draggable: false },
+        { id: "B", label: "B", x: Math.round(width * 0.66), y: Math.round(height * 0.28), draggable: true },
+      ],
+      showGrid: true,
+      snapStep: 10,
+      showAngles: true,
+      showLengths: false,
+      showClassification: false,
+    };
+  }
+  if (preset === "circle") {
+    return {
+      preset: "circle",
+      points: [
+        { id: "O", label: "O", x: cx, y: cy, draggable: true },
+        { id: "P", label: "P", x: cx + Math.round(Math.min(width, height) * 0.3), y: cy, draggable: true },
+      ],
+      showGrid: true,
+      snapStep: 10,
+      showAngles: false,
+      showLengths: true,
+      showClassification: false,
+    };
+  }
+  if (preset === "reflection") {
+    return {
+      preset: "reflection",
+      points: [
+        { id: "A", label: "A", x: Math.round(width * 0.22), y: Math.round(height * 0.74), draggable: true },
+        { id: "B", label: "B", x: Math.round(width * 0.4), y: Math.round(height * 0.74), draggable: true },
+        { id: "C", label: "C", x: Math.round(width * 0.36), y: Math.round(height * 0.26), draggable: true },
+      ],
+      showGrid: true,
+      snapStep: 10,
+      showAngles: false,
+      showLengths: false,
+      showClassification: false,
+      symmetryAxis: "vertical",
+    };
+  }
+  return {
+    preset: "triangle",
+    points: [
+      { id: "A", label: "A", x: cx, y: Math.round(height * 0.2), draggable: true },
+      { id: "B", label: "B", x: Math.round(width * 0.24), y: Math.round(height * 0.78), draggable: true },
+      { id: "C", label: "C", x: Math.round(width * 0.76), y: Math.round(height * 0.78), draggable: true },
+    ],
+    showGrid: true,
+    snapStep: 10,
+    showAngles: true,
+    showLengths: true,
+    showClassification: true,
+  };
+}
+
+export function normalizeGeometry2DProps(
+  raw: Record<string, unknown> | undefined,
+  width = 440,
+  height = 280,
+): Geometry2DWidgetProps {
+  const preset: Geometry2DPreset =
+    raw?.preset === "angle" || raw?.preset === "circle" || raw?.preset === "reflection"
+      ? raw.preset
+      : "triangle";
+  const fallback = defaultGeometry2DProps(width, height, preset);
+  if (!raw || typeof raw !== "object") return fallback;
+
+  const minPoints = preset === "circle" ? 2 : 3;
+  const parsedPoints: Geometry2DPointSpec[] = Array.isArray(raw.points)
+    ? raw.points
+        .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
+        .map((p, idx) => ({
+          id: typeof p.id === "string" && p.id.trim() ? p.id : `P${idx + 1}`,
+          label: typeof p.label === "string" ? p.label : undefined,
+          x: typeof p.x === "number" && Number.isFinite(p.x) ? p.x : (fallback.points[idx]?.x ?? width / 2),
+          y: typeof p.y === "number" && Number.isFinite(p.y) ? p.y : (fallback.points[idx]?.y ?? height / 2),
+          draggable: typeof p.draggable === "boolean" ? p.draggable : true,
+        }))
+    : [];
+
+  const points = parsedPoints.length >= minPoints ? parsedPoints : fallback.points;
+  const symmetryAxis: Geometry2DSymmetryAxis =
+    raw.symmetryAxis === "horizontal" || raw.symmetryAxis === "point"
+      ? raw.symmetryAxis
+      : fallback.symmetryAxis ?? "vertical";
+
+  return {
+    preset,
+    points,
+    showGrid: typeof raw.showGrid === "boolean" ? raw.showGrid : fallback.showGrid,
+    snapStep:
+      typeof raw.snapStep === "number" && Number.isFinite(raw.snapStep)
+        ? Math.max(0, Math.min(40, Math.round(raw.snapStep)))
+        : fallback.snapStep,
+    showAngles: typeof raw.showAngles === "boolean" ? raw.showAngles : fallback.showAngles,
+    showLengths: typeof raw.showLengths === "boolean" ? raw.showLengths : fallback.showLengths,
+    showClassification:
+      typeof raw.showClassification === "boolean" ? raw.showClassification : fallback.showClassification,
+    symmetryAxis,
   };
 }

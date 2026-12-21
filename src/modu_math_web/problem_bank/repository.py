@@ -312,6 +312,7 @@ class Repository:
         actor: str = "editor",
         reason: str = "Create problem",
         new_identity_only: bool = False,
+        uk_draft=None,
     ):
         raw = encode(artifacts)
         candidate_digest = digest(raw.encode())
@@ -357,6 +358,9 @@ class Repository:
                 "INSERT OR IGNORE INTO problem_files (editor_id, path) VALUES (?,?)",
                 (editor_id, source_path),
             )
+            if uk_draft:
+                from .studio_locales import attach_uk
+                attach_uk(db, uk_draft, postgres=False)
             return self.get(editor_id, db=db)
 
     def backup(self, destination: Path):

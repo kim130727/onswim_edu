@@ -430,10 +430,11 @@ export function PropertyPanel({
                 <SelectField
                   label={ui("위젯 유형")}
                   value={shape.widget.kind}
-                  options={["protractor_2d", "graph_2d", "voxel_3d", "solid_3d"]}
+                  options={["protractor_2d", "graph_2d", "geometry_2d", "voxel_3d", "solid_3d"]}
                   optionLabels={{
                     protractor_2d: "2D 각도기",
                     graph_2d: "2D 그래프",
+                    geometry_2d: "2D 동적 도형",
                     voxel_3d: "3D 쌓기나무",
                     solid_3d: "3D 입체도형",
                   }}

@@ -202,7 +202,7 @@ function write<T>(url: string, body: object, method = "POST") {
 
 export type LocaleDraft = {
   version: number;
-  unit: { grade: number; semester: number; number: number; topic: string; label: string };
+  unit: { grade: number | null; semester: number | null; number: number | null; topic: string; label: string };
   strings: Record<string, { source: string; translation: string }>;
 };
 

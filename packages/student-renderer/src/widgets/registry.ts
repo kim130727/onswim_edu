@@ -1,11 +1,14 @@
 import { lazy, type ComponentType } from "react";
+import { Geometry2DWidget } from "./geometry/Geometry2DWidget";
 import { Graph2DWidget } from "./graph/Graph2DWidget";
 import { Protractor2DWidget } from "./protractor/Protractor2DWidget";
 import {
+  defaultGeometry2DProps,
   defaultGraph2DProps,
   defaultProtractorProps,
   defaultSolid3DProps,
   defaultVoxel3DProps,
+  normalizeGeometry2DProps,
   normalizeGraph2DProps,
   normalizeProtractorProps,
   normalizeSolid3DProps,
@@ -115,6 +118,50 @@ function evaluateGraph2D(
   return { status: "passed" };
 }
 
+function evaluateGeometry2D(
+  state: WidgetInteractionState,
+  evaluation: Record<string, unknown>,
+): WidgetEvaluationResult {
+  const payload = state.payload;
+  if (typeof evaluation.targetAngleDeg === "number" && Number.isFinite(evaluation.targetAngleDeg)) {
+    const angleDeg = payload.angleDeg;
+    if (typeof angleDeg !== "number" || !Number.isFinite(angleDeg)) {
+      return { status: "failed", reason: "angle_missing" };
+    }
+    const tol =
+      typeof evaluation.toleranceDeg === "number" && Number.isFinite(evaluation.toleranceDeg)
+        ? Math.max(0, evaluation.toleranceDeg)
+        : 2;
+    return Math.abs(angleDeg - evaluation.targetAngleDeg) <= tol
+      ? { status: "passed" }
+      : { status: "failed", reason: "angle_out_of_tolerance" };
+  }
+
+  if (typeof evaluation.targetTriangleType === "string" && evaluation.targetTriangleType.trim()) {
+    const expected = evaluation.targetTriangleType.trim();
+    const match = payload.byAngle === expected || payload.bySide === expected;
+    return match
+      ? { status: "passed" }
+      : { status: "failed", reason: "triangle_type_mismatch" };
+  }
+
+  if (typeof evaluation.targetRadius === "number" && Number.isFinite(evaluation.targetRadius)) {
+    const radius = payload.radius;
+    if (typeof radius !== "number" || !Number.isFinite(radius)) {
+      return { status: "failed", reason: "radius_missing" };
+    }
+    const tol =
+      typeof evaluation.tolerance === "number" && Number.isFinite(evaluation.tolerance)
+        ? Math.max(0, evaluation.tolerance)
+        : 0.2;
+    return Math.abs(radius - evaluation.targetRadius) <= tol
+      ? { status: "passed" }
+      : { status: "failed", reason: "radius_out_of_tolerance" };
+  }
+
+  return { status: "unevaluated", reason: "unsupported_evaluation_rule" };
+}
+
 export const INTERACTIVE_WIDGET_REGISTRY: Readonly<
   Record<InteractiveWidgetKind, InteractiveWidgetDefinition>
 > = Object.freeze({
@@ -140,6 +187,18 @@ export const INTERACTIVE_WIDGET_REGISTRY: Readonly<
     normalizeProps: (raw) => normalizeGraph2DProps(raw),
     evaluate: evaluateGraph2D,
     Component: Graph2DWidget,
+  },
+  geometry_2d: {
+    kind: "geometry_2d",
+    category: "geometry",
+    label: "동적 도형",
+    version: 1,
+    supportsGraded: true,
+    defaultProps: (width, height) =>
+      defaultGeometry2DProps(width, height) as unknown as Record<string, unknown>,
+    normalizeProps: (raw, width, height) => normalizeGeometry2DProps(raw, width, height),
+    evaluate: evaluateGeometry2D,
+    Component: Geometry2DWidget,
   },
   voxel_3d: {
     kind: "voxel_3d",

@@ -18,6 +18,7 @@ export * from "./widgets/types";
 export * from "./widgets/registry";
 export * from "./widgets/InteractiveWidgetHost";
 export * from "./widgets/three/voxelMath";
+export * from "./widgets/geometry/geometryMath";
 export { ProgressButton } from "./ProgressButton";
 export { RocketBackToTop } from "./RocketBackToTop";
 export { AuthField } from "./AuthField";

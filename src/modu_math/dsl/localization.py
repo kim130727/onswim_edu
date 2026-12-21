@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import fields, is_dataclass, replace
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -239,3 +240,9 @@ def string_values(
         for field in fields(value):
             string_values(getattr(value, field.name), [*path, field.name], result,
                           field_name=field.name)
+
+
+PROTECTED_TOKENS = re.compile(
+    r"\$[^$\n]+\$|\\\(.*?\\\)|\\\[.*?\\\]|\\[A-Za-z]+(?:\{[^{}]*\})*|"
+    r"\{[^{}\n]+\}|[0-9]+(?:[.,][0-9]+)*|[A-Za-z]+|[ㄱ-ㅎ①-⑳○◯〇□△◇☆×÷±²³%°㎝㎜㎞㎡㎠=+*/^<>≤≥−-]"
+)

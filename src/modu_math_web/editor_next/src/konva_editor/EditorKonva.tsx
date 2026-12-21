@@ -24,10 +24,7 @@ import {
 import { problemJsonToLayoutPatches } from "../utils/problemJsonToLayoutPatches";
 import type { BaseTenBlockKind, EditorShape, EditorShapeDocument, InputInteraction, InputStyle, InteractiveWidgetShape } from "../types/editorShape";
 import {
-  defaultGraph2DProps,
-  defaultProtractorProps,
-  defaultSolid3DProps,
-  defaultVoxel3DProps,
+  createDefaultWidgetSpec,
   type InteractiveWidgetKind,
 } from "@modu/student-renderer";
 import type { ProblemJson } from "../types/problem";
@@ -1315,14 +1312,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
               y: workArea ? workArea.y : defaultBox.y,
             }
           : defaultBox;
-      const props =
-        kind === "protractor_2d"
-          ? defaultProtractorProps(box.width, box.height)
-          : kind === "graph_2d"
-            ? defaultGraph2DProps()
-            : kind === "voxel_3d"
-              ? defaultVoxel3DProps()
-              : defaultSolid3DProps();
       const shape: InteractiveWidgetShape = {
         id: nextId(`widget_${kind}`),
         type: "interactiveWidget",
@@ -1330,12 +1319,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         y: box.y,
         width: box.width,
         height: box.height,
-        widget: {
-          kind,
-          version: 1,
-          mode: "sandbox",
-          props: props as unknown as Record<string, unknown>,
-        },
+        widget: createDefaultWidgetSpec(kind, box.width, box.height),
         visible: true,
       };
       addShape(shape);

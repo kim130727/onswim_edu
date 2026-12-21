@@ -1,8 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
+  angleDegreesAtVertex,
   areVoxelShapesCongruent,
+  classifyTriangle,
   computeVoxelProjections,
+  createDefaultWidgetSpec,
+  evaluateInteractiveWidget,
+  getInteractiveWidgetDefinition,
+  isInteractiveWidgetKind,
+  listInteractiveWidgetDefinitions,
+  reflectPoint,
   RendererCanvas,
   type RendererData,
 } from "@modu/student-renderer";
@@ -239,5 +247,196 @@ describe("InteractiveWidgetHost & 2D/3D Widgets", () => {
 
     fireEvent.click(screen.getByTestId("graph-reset-btn"));
     expect(screen.queryByTestId("graph-bar-0-0")).not.toBeInTheDocument();
+  });
+
+  it("exposes all built-in widgets via registry and creates default specs", () => {
+    const all = listInteractiveWidgetDefinitions();
+    expect(all.map((d) => d.kind)).toEqual([
+      "protractor_2d",
+      "graph_2d",
+      "geometry_2d",
+      "voxel_3d",
+      "solid_3d",
+    ]);
+    expect(listInteractiveWidgetDefinitions("geometry").map((d) => d.kind)).toEqual([
+      "geometry_2d",
+      "voxel_3d",
+      "solid_3d",
+    ]);
+    expect(isInteractiveWidgetKind("protractor_2d")).toBe(true);
+    expect(isInteractiveWidgetKind("unknown_widget")).toBe(false);
+    expect(getInteractiveWidgetDefinition("unknown_widget")).toBeNull();
+
+    for (const def of all) {
+      const spec = createDefaultWidgetSpec(def.kind, 440, 280);
+      expect(spec.kind).toBe(def.kind);
+      expect(spec.version).toBe(def.version);
+      expect(spec.mode).toBe("sandbox");
+      expect(spec.props).toBeTruthy();
+    }
+  });
+
+  it("evaluates graded protractor_2d and graph_2d states and handles counterexamples", () => {
+    const protractorSpec = {
+      kind: "protractor_2d" as const,
+      version: 1,
+      mode: "graded" as const,
+      evaluation: { requirePerpendicular: true },
+    };
+    expect(
+      evaluateInteractiveWidget(protractorSpec, {
+        kind: "protractor_2d",
+        version: 1,
+        payload: { drawnLines: [{ isPerpendicular: true }] },
+      }),
+    ).toEqual({ status: "passed" });
+    expect(
+      evaluateInteractiveWidget(protractorSpec, {
+        kind: "protractor_2d",
+        version: 1,
+        payload: { drawnLines: [{ isPerpendicular: false }] },
+      }),
+    ).toEqual({ status: "failed", reason: "perpendicular_not_drawn" });
+
+    const angleSpec = {
+      kind: "protractor_2d" as const,
+      version: 1,
+      mode: "graded" as const,
+      evaluation: { targetAngleDeg: 37, toleranceDeg: 2 },
+    };
+    expect(
+      evaluateInteractiveWidget(angleSpec, {
+        kind: "protractor_2d",
+        version: 1,
+        payload: { angleDeg: 38.5 },
+      }),
+    ).toEqual({ status: "passed" });
+    expect(
+      evaluateInteractiveWidget(angleSpec, {
+        kind: "protractor_2d",
+        version: 1,
+        payload: { angleDeg: 42 },
+      }),
+    ).toEqual({ status: "failed", reason: "angle_out_of_tolerance" });
+
+    const graphSpec = {
+      kind: "graph_2d" as const,
+      version: 1,
+      mode: "graded" as const,
+      evaluation: { targetValues: [19.2, 18.4, 17.8, 17.4], tolerance: 0.1 },
+    };
+    expect(
+      evaluateInteractiveWidget(graphSpec, {
+        kind: "graph_2d",
+        version: 1,
+        payload: { values: [19.2, 18.4, 17.8, 17.4] },
+      }),
+    ).toEqual({ status: "passed" });
+    expect(
+      evaluateInteractiveWidget(graphSpec, {
+        kind: "graph_2d",
+        version: 1,
+        payload: { values: [19.2, 18.4, 17.0, 17.4] },
+      }),
+    ).toEqual({ status: "failed", reason: "value_mismatch" });
+
+    // Counterexamples: sandbox mode & kind mismatch
+    expect(
+      evaluateInteractiveWidget(
+        { kind: "graph_2d", version: 1, mode: "sandbox", evaluation: { targetValues: [1] } },
+        { kind: "graph_2d", version: 1, payload: { values: [1] } },
+      ),
+    ).toEqual({ status: "unevaluated", reason: "not_graded" });
+    expect(
+      evaluateInteractiveWidget(graphSpec, {
+        kind: "protractor_2d",
+        version: 1,
+        payload: {},
+      }),
+    ).toEqual({ status: "failed", reason: "widget_kind_mismatch" });
+  });
+
+  it("mounts geometry_2d widget presets (triangle, angle, circle, reflection) and evaluates graded rules", () => {
+    // Pure math checks
+    expect(angleDegreesAtVertex({ x: 10, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 10 })).toBeCloseTo(90, 4);
+    expect(
+      classifyTriangle({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 100 }),
+    ).toEqual({ byAngle: "직각삼각형", bySide: "이등변삼각형" });
+    expect(reflectPoint({ x: 30, y: 40 }, "vertical", { x: 100, y: 100 })).toEqual({ x: 170, y: 40 });
+    expect(reflectPoint({ x: 30, y: 40 }, "point", { x: 100, y: 100 })).toEqual({ x: 170, y: 160 });
+
+    const geometryRenderer: RendererData = {
+      view_box: { width: 640, height: 360 },
+      elements: [
+        {
+          id: "widget_geo_1",
+          type: "interactive_widget",
+          attributes: { x: 40, y: 30, width: 440, height: 280 },
+          widget: {
+            kind: "geometry_2d",
+            version: 1,
+            mode: "sandbox",
+            props: { preset: "triangle" },
+          },
+        },
+      ],
+    };
+
+    render(
+      <RendererCanvas
+        renderer={geometryRenderer}
+        fieldValues={null}
+        inputsEnabled={true}
+      />,
+    );
+
+    expect(screen.getByTestId("geometry-2d-widget")).toBeInTheDocument();
+    expect(screen.getByTestId("geometry-triangle")).toBeInTheDocument();
+    expect(screen.getByTestId("geometry-badge")).toHaveTextContent("삼각형");
+    expect(screen.getByTestId("geometry-point-A")).toBeInTheDocument();
+    expect(screen.getByTestId("geometry-reset-btn")).toBeInTheDocument();
+
+    // Graded evaluation checks (normal + counterexamples)
+    const angleSpec = {
+      kind: "geometry_2d" as const,
+      version: 1,
+      mode: "graded" as const,
+      evaluation: { targetAngleDeg: 60, toleranceDeg: 2 },
+    };
+    expect(
+      evaluateInteractiveWidget(angleSpec, {
+        kind: "geometry_2d",
+        version: 1,
+        payload: { angleDeg: 61.5 },
+      }),
+    ).toEqual({ status: "passed" });
+    expect(
+      evaluateInteractiveWidget(angleSpec, {
+        kind: "geometry_2d",
+        version: 1,
+        payload: { angleDeg: 75 },
+      }),
+    ).toEqual({ status: "failed", reason: "angle_out_of_tolerance" });
+
+    const triSpec = {
+      kind: "geometry_2d" as const,
+      version: 1,
+      mode: "graded" as const,
+      evaluation: { targetTriangleType: "직각삼각형" },
+    };
+    expect(
+      evaluateInteractiveWidget(triSpec, {
+        kind: "geometry_2d",
+        version: 1,
+        payload: { byAngle: "직각삼각형", bySide: "일반삼각형" },
+      }),
+    ).toEqual({ status: "passed" });
+    expect(
+      evaluateInteractiveWidget(triSpec, {
+        kind: "geometry_2d",
+        version: 1,
+        payload: { byAngle: "예각삼각형", bySide: "이등변삼각형" },
+      }),
+    ).toEqual({ status: "failed", reason: "triangle_type_mismatch" });
   });
 });

@@ -65,6 +65,38 @@ export function VisualAidDialog({ initial, editing, onApply, onClose }: {
             <button type="button" disabled={aid.entries.length >= 8}
               onClick={() => setAid({ ...aid, axisMax: undefined, entries: [...aid.entries, { label: "", value: 0 }] })}>항목 추가</button>
           </>}
+          {aid.kind === "fraction" && <>
+            <label>모양<select value={aid.layout} onChange={e => setAid({ ...aid, layout: e.target.value === "circle" ? "circle" : "bar" })}>
+              <option value="bar">막대형</option><option value="circle">원형</option>
+            </select></label>
+            {numberField("분자", aid.numerator, numerator => setAid({ ...aid, numerator }))}
+            {numberField("분모 (2~12)", aid.denominator, denominator => setAid({ ...aid, denominator }))}
+            {toggle("아래에 분수 표시", aid.showLabel, showLabel => setAid({ ...aid, showLabel }))}
+          </>}
+          {aid.kind === "numberLine" && <>
+            {numberField("최솟값", aid.min, min => setAid({ ...aid, min }))}
+            {numberField("최댓값", aid.max, max => setAid({ ...aid, max }))}
+            {numberField("큰 눈금 간격", aid.step, step => setAid({ ...aid, step }))}
+            {numberField("작은 눈금 분할 (1~5)", aid.subdivisions, subdivisions => setAid({ ...aid, subdivisions }))}
+            {toggle("눈금 숫자 표시", aid.showLabels, showLabels => setAid({ ...aid, showLabels }))}
+            {toggle("점 표시", aid.marker !== null, show => setAid({ ...aid, marker: show ? aid.min : null }))}
+            {aid.marker !== null && numberField("점 위치", aid.marker, marker => setAid({ ...aid, marker }), aid.step / Math.max(1, aid.subdivisions))}
+          </>}
+          {(aid.kind === "band" || aid.kind === "pie") && <>
+            {toggle("백분율(%) 표시", aid.showPercent, showPercent => setAid({ ...aid, showPercent }))}
+            {aid.entries.map((row, i) => {
+              const update = (next: typeof row) => setAid({ ...aid, entries: aid.entries.map((v, j) => i === j ? next : v) });
+              return <div className="aid-row" key={i}>
+                <label>항목 {i + 1}<input required maxLength={6} value={row.label} onChange={e => update({ ...row, label: e.target.value })}/></label>
+                {numberField(`비율(%) ${i + 1}`, row.value, value => update({ ...row, value }))}
+                <button type="button" aria-label={`항목 ${i + 1} 삭제`} disabled={aid.entries.length <= 2}
+                  onClick={() => setAid({ ...aid, entries: aid.entries.filter((_, j) => j !== i) })}>−</button>
+              </div>;
+            })}
+            <button type="button" disabled={aid.entries.length >= 6}
+              onClick={() => setAid({ ...aid, entries: [...aid.entries, { label: "", value: 10 }] })}>항목 추가</button>
+            <small>모든 항목 비율의 합계가 100%가 되도록 입력하세요.</small>
+          </>}
         </div>
       </div>
       <footer><button type="button" onClick={onClose}>취소</button>

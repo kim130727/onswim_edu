@@ -9,7 +9,7 @@ import tempfile
 
 from modu_math_web.problem_bank.pg_repository import PostgresRepository
 from modu_math_web.problem_bank.repository import digest
-from modu_math_web.problem_bank.studio_locales import SCHEMA, append_draft, read_draft
+from modu_math_web.problem_bank.studio_locales import SCHEMA, append_draft, offline_unit, read_draft
 from tools.extract_dsl_localization import extract_localization, load_dsl_module
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,12 +68,19 @@ def prepare(master, pid, editor_id, folder):
         if name.endswith(".dsl.py"):
             dsls.append(path)
     dsl, = dsls
-    doc = json.loads((ROOT / "locales/uk" / f"{pid}.json").read_text(encoding="utf8"))
+    stored = master.execute(
+        """SELECT bytes FROM problem_files JOIN source_files USING(path)
+           WHERE editor_id=? AND path=?""", (editor_id, f"locales/uk/{pid}.json")
+    ).fetchone()
+    doc = json.loads(stored[0] if stored else (ROOT / "locales/uk" / f"{pid}.json").read_bytes())
     if (doc["problem_id"], doc["source_language"], doc["target_language"]) != (pid, "ko", "uk"):
         raise ValueError("Incorrect locale identity")
     strings = editable(load_dsl_module(dsl), doc["strings"])
     source_id = dsl.relative_to(root).as_posix()
-    return source_id, digest(dsl.read_bytes()), source_unit(source_id), doc, strings
+    unit = offline_unit(source_id) if stored else source_unit(source_id)
+    if unit["topic"] in UK_NAMES:
+        unit["label"] = UK_NAMES[unit["topic"]]
+    return source_id, digest(dsl.read_bytes()), unit, doc, strings
 
 
 def build(folder, editor_id, source_id, doc, strings):

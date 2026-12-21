@@ -4,14 +4,32 @@ export type VisualAid =
   | { kind: "decimal"; value: number; places: 1 | 2; showValue: boolean }
   | { kind: "ruler"; length: number; millimeters: boolean; segment: number | null }
   | { kind: "clock"; hour: number; minute: number; numbers: boolean }
-  | { kind: "bars"; axisMax?: number; entries: { label: string; value: number }[]; unit: string; showValue: boolean };
+  | { kind: "bars"; axisMax?: number; entries: { label: string; value: number }[]; unit: string; showValue: boolean }
+  | { kind: "fraction"; numerator: number; denominator: number; layout: "bar" | "circle"; showLabel: boolean }
+  | { kind: "numberLine"; min: number; max: number; step: number; subdivisions: number; marker: number | null; showLabels: boolean }
+  | { kind: "band"; entries: { label: string; value: number }[]; showPercent: boolean }
+  | { kind: "pie"; entries: { label: string; value: number }[]; showPercent: boolean };
 
-export const aidNames = { decimal: "소수 시각화", ruler: "자", clock: "시계", bars: "막대그래프" };
+export const aidNames: Record<VisualAid["kind"], string> = {
+  decimal: "소수 시각화",
+  ruler: "자",
+  clock: "시계",
+  bars: "막대그래프",
+  fraction: "분수 시각화",
+  numberLine: "수직선 시각화",
+  band: "띠그래프",
+  pie: "원그래프",
+};
+
 export const aidDefaults: VisualAid[] = [
   { kind: "decimal", value: 0.7, places: 1, showValue: false },
+  { kind: "fraction", numerator: 3, denominator: 5, layout: "bar", showLabel: true },
+  { kind: "numberLine", min: 0, max: 5, step: 1, subdivisions: 2, marker: 2.5, showLabels: true },
   { kind: "ruler", length: 10, millimeters: true, segment: 6 },
   { kind: "clock", hour: 3, minute: 30, numbers: true },
   { kind: "bars", entries: [{ label: "사과", value: 4 }, { label: "배", value: 6 }, { label: "감", value: 3 }], unit: "개", showValue: false },
+  { kind: "band", entries: [{ label: "축구", value: 40 }, { label: "농구", value: 30 }, { label: "배구", value: 20 }, { label: "기타", value: 10 }], showPercent: true },
+  { kind: "pie", entries: [{ label: "독서", value: 35 }, { label: "운동", value: 25 }, { label: "음악", value: 25 }, { label: "기타", value: 15 }], showPercent: true },
 ];
 
 const ink = ONS_MATH_TOKENS.light.ink;
@@ -39,6 +57,35 @@ export function aidError(a: VisualAid): string {
       if (!a.entries.every(row => validText(row.label) && integer(row.value, 0, 9999))) return "항목명은 1~6자, 값은 0~9999 사이의 정수로 입력하세요.";
       if (new Set(a.entries.map(row => row.label.trim())).size !== a.entries.length) return "항목 이름이 겹치지 않게 입력하세요.";
       return (a.unit === "" || validText(a.unit)) && typeof a.showValue === "boolean" ? "" : "단위는 6자까지 입력하세요.";
+    case "fraction":
+      if (!integer(a.denominator, 2, 12)) return "분모는 2~12 사이의 정수로 입력하세요.";
+      if (!integer(a.numerator, 0, a.denominator * 3)) return `분자는 0~${a.denominator * 3} 사이의 정수로 입력하세요.`;
+      if (a.layout !== "bar" && a.layout !== "circle") return "표현 방식은 막대 또는 원 중에서 선택하세요.";
+      return typeof a.showLabel === "boolean" ? "" : "분수 표시 설정이 올바르지 않습니다.";
+    case "numberLine": {
+      if (!integer(a.min, -20, 19) || !integer(a.max, -19, 20) || a.min >= a.max) return "최솟값과 최댓값은 -20~20 사이의 정수로 입력하세요.";
+      if (!integer(a.step, 1, 10)) return "큰 눈금 간격은 1~10 사이의 정수로 입력하세요.";
+      const span = a.max - a.min;
+      const majorCount = span / a.step;
+      if (!Number.isInteger(majorCount) || majorCount < 2 || majorCount > 12) return "전체 범위가 큰 눈금 간격으로 2~12칸 나누어떨어지게 입력하세요.";
+      if (!integer(a.subdivisions, 1, 5)) return "작은 눈금 분할은 1~5 사이의 정수로 입력하세요.";
+      if (a.marker !== null) {
+        const subStep = a.step / a.subdivisions;
+        if (typeof a.marker !== "number" || !Number.isFinite(a.marker) || a.marker < a.min - 1e-8 || a.marker > a.max + 1e-8 || !precise((a.marker - a.min) / subStep, 1)) {
+          return "표시할 점은 수직선 범위 안의 눈금에 맞춰 입력하세요.";
+        }
+      }
+      return typeof a.showLabels === "boolean" ? "" : "눈금 숫자 표시 설정이 올바르지 않습니다.";
+    }
+    case "band":
+    case "pie": {
+      if (!Array.isArray(a.entries) || !integer(a.entries.length, 2, 6)) return "항목을 2~6개 입력하세요.";
+      if (!a.entries.every(row => validText(row.label) && integer(row.value, 1, 100))) return "항목명은 1~6자, 비율은 1~100 사이의 정수로 입력하세요.";
+      if (new Set(a.entries.map(row => row.label.trim())).size !== a.entries.length) return "항목 이름이 겹치지 않게 입력하세요.";
+      const total = a.entries.reduce((sum, row) => sum + row.value, 0);
+      if (total !== 100) return `백분율 합계가 100%가 되어야 합니다. (현재 ${total}%)`;
+      return typeof a.showPercent === "boolean" ? "" : "백분율 표시 설정이 올바르지 않습니다.";
+    }
     default: return "지원하지 않는 교구입니다.";
   }
 }
@@ -117,6 +164,171 @@ function render(a: VisualAid) {
           + text(x, 282, label, 16) + (a.showValue ? text(x, y(value) - 7, value, 16) : "");
       }).join("");
       return { width, height: 292, body: body + line(64, 56, 64, 256, 2) + line(64, 256, width - 12, 256, 2) };
+    }
+    case "fraction": {
+      const wholes = Math.max(1, Math.ceil(a.numerator / a.denominator));
+      const labelHeight = a.showLabel ? 44 : 0;
+      if (a.layout === "bar") {
+        const unitW = Math.max(180, Math.min(240, a.denominator * 28));
+        const gap = 16;
+        const barH = 48;
+        const width = wholes * unitW + (wholes - 1) * gap + 16;
+        const height = barH + 16 + labelHeight;
+        let body = "";
+        for (let u = 0; u < wholes; u++) {
+          const ox = 8 + u * (unitW + gap);
+          const cellW = unitW / a.denominator;
+          for (let i = 0; i < a.denominator; i++) {
+            const idx = u * a.denominator + i;
+            const filled = idx < a.numerator;
+            body += `<rect x="${ox + i * cellW}" y="8" width="${cellW}" height="${barH}" fill="${filled ? forest.stroke : forest.softFill}" stroke="${ink}" stroke-width="1.5"/>`;
+          }
+          body += `<rect x="${ox}" y="8" width="${unitW}" height="${barH}" fill="none" stroke="${ink}" stroke-width="2.2" rx="3"/>`;
+        }
+        if (a.showLabel) {
+          const cx = width / 2;
+          body += text(cx, barH + 30, a.numerator, 18)
+            + line(cx - 16, barH + 35, cx + 16, barH + 35, 2, ink)
+            + text(cx, barH + 53, a.denominator, 18);
+        }
+        return { width, height, body };
+      }
+      const r = 56;
+      const gap = 18;
+      const width = wholes * (r * 2) + (wholes - 1) * gap + 20;
+      const height = r * 2 + 20 + labelHeight;
+      let body = "";
+      for (let u = 0; u < wholes; u++) {
+        const cx = 10 + r + u * (r * 2 + gap);
+        const cy = 10 + r;
+        for (let i = 0; i < a.denominator; i++) {
+          const idx = u * a.denominator + i;
+          const filled = idx < a.numerator;
+          const a0 = -Math.PI / 2 + (2 * Math.PI * i) / a.denominator;
+          const a1 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / a.denominator;
+          const x0 = cx + r * Math.cos(a0);
+          const y0 = cy + r * Math.sin(a0);
+          const x1 = cx + r * Math.cos(a1);
+          const y1 = cy + r * Math.sin(a1);
+          const largeArc = a1 - a0 > Math.PI ? 1 : 0;
+          body += `<path d="M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${filled ? forest.stroke : forest.softFill}" stroke="${ink}" stroke-width="1.5"/>`;
+        }
+        body += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ink}" stroke-width="2.2"/>`;
+      }
+      if (a.showLabel) {
+        const cx = width / 2;
+        const base = r * 2 + 16;
+        body += text(cx, base + 18, a.numerator, 18)
+          + line(cx - 16, base + 23, cx + 16, base + 23, 2, ink)
+          + text(cx, base + 41, a.denominator, 18);
+      }
+      return { width, height, body };
+    }
+    case "numberLine": {
+      const majorCount = (a.max - a.min) / a.step;
+      const stepPx = Math.max(44, Math.min(72, 420 / majorCount));
+      const padL = 28;
+      const padR = 40;
+      const axisW = majorCount * stepPx;
+      const width = padL + axisW + padR;
+      const axisY = a.marker !== null ? 44 : 26;
+      const height = axisY + (a.showLabels ? 38 : 22);
+      const xOf = (v: number) => padL + ((v - a.min) / (a.max - a.min)) * axisW;
+      let body = line(padL - 8, axisY, padL + axisW + 18, axisY, 2.2, ink);
+      body += `<polygon points="${padL + axisW + 26},${axisY} ${padL + axisW + 14},${axisY - 6} ${padL + axisW + 14},${axisY + 6}" fill="${ink}"/>`;
+      const totalSub = majorCount * a.subdivisions;
+      body += range(totalSub + 1, i => {
+        const isMajor = i % a.subdivisions === 0;
+        const val = a.min + (i * a.step) / a.subdivisions;
+        const x = xOf(val);
+        const tickH = isMajor ? 10 : 6;
+        const tick = line(x, axisY - tickH, x, axisY + tickH, isMajor ? 2 : 1.2, ink);
+        const label = isMajor && a.showLabels ? text(x, axisY + 28, Math.round(val), 15) : "";
+        return tick + label;
+      });
+      if (a.marker !== null) {
+        const mx = xOf(a.marker);
+        const markerLabel = Number.isInteger(a.marker) ? String(a.marker) : Number(a.marker.toFixed(2)).toString();
+        body += `<circle cx="${mx}" cy="${axisY}" r="6.5" fill="${forest.stroke}" stroke="white" stroke-width="2"/>`;
+        body += text(mx, axisY - 15, markerLabel, 14);
+      }
+      return { width, height, body };
+    }
+    case "band": {
+      const chartColors = [forest.softFill, blue.softFill, amber.softFill, coral.softFill, "#e9d5ff", "#e2e8f0"];
+      const chartStrokes = [forest.stroke, blue.stroke, amber.stroke, coral.stroke, "#7e22ce", "#475569"];
+      const padL = 24;
+      const padR = 46;
+      const barW = 420;
+      const barY = 44;
+      const barH = 58;
+      const width = padL + barW + padR;
+      const height = 124;
+      let body = range(11, i => {
+        const pct = i * 10;
+        const x = padL + (barW * pct) / 100;
+        return line(x, barY - 8, x, barY, i % 5 === 0 ? 1.8 : 1, ink)
+          + (i % 2 === 0 ? text(x, barY - 14, pct, 12) : "");
+      });
+      body += text(padL + barW + 18, barY - 14, "(%)", 11, "start");
+      let acc = 0;
+      a.entries.forEach((entry, i) => {
+        const x = padL + (barW * acc) / 100;
+        const w = (barW * entry.value) / 100;
+        acc += entry.value;
+        const fill = chartColors[i % chartColors.length];
+        const stroke = chartStrokes[i % chartStrokes.length];
+        body += `<rect x="${x.toFixed(2)}" y="${barY}" width="${w.toFixed(2)}" height="${barH}" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>`;
+        if (w >= 34) {
+          const cx = x + w / 2;
+          body += text(cx, a.showPercent ? barY + 26 : barY + 34, entry.label, w < 52 ? 11 : 13);
+          if (a.showPercent) body += text(cx, barY + 45, `${entry.value}%`, w < 52 ? 10 : 12);
+        }
+      });
+      body += `<rect x="${padL}" y="${barY}" width="${barW}" height="${barH}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+      return { width, height, body };
+    }
+    case "pie": {
+      const chartColors = [forest.softFill, blue.softFill, amber.softFill, coral.softFill, "#e9d5ff", "#e2e8f0"];
+      const chartStrokes = [forest.stroke, blue.stroke, amber.stroke, coral.stroke, "#7e22ce", "#475569"];
+      const size = 280;
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = 104;
+      let body = "";
+      let acc = 0;
+      a.entries.forEach((entry, i) => {
+        const a0 = -Math.PI / 2 + (2 * Math.PI * acc) / 100;
+        const a1 = -Math.PI / 2 + (2 * Math.PI * (acc + entry.value)) / 100;
+        const mid = (a0 + a1) / 2;
+        acc += entry.value;
+        const x0 = cx + r * Math.cos(a0);
+        const y0 = cy + r * Math.sin(a0);
+        const x1 = cx + r * Math.cos(a1);
+        const y1 = cy + r * Math.sin(a1);
+        const largeArc = a1 - a0 > Math.PI ? 1 : 0;
+        const fill = chartColors[i % chartColors.length];
+        const stroke = chartStrokes[i % chartStrokes.length];
+        body += `<path d="M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        if (entry.value >= 8) {
+          const lr = r * 0.62;
+          const lx = cx + lr * Math.cos(mid);
+          const ly = cy + lr * Math.sin(mid);
+          body += text(lx, a.showPercent ? ly - 2 : ly + 5, entry.label, entry.value < 14 ? 11 : 13);
+          if (a.showPercent) body += text(lx, ly + 14, `${entry.value}%`, entry.value < 14 ? 10 : 12);
+        }
+      });
+      body += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ink}" stroke-width="2.2"/>`;
+      body += range(20, i => {
+        const ang = -Math.PI / 2 + (2 * Math.PI * i) / 20;
+        const major = i % 5 === 0;
+        const rIn = r - (major ? 7 : 4);
+        const tick = line(cx + rIn * Math.cos(ang), cy + rIn * Math.sin(ang), cx + r * Math.cos(ang), cy + r * Math.sin(ang), major ? 1.8 : 1, ink);
+        if (!major) return tick;
+        const tr = r + 15;
+        return tick + text(cx + tr * Math.cos(ang), cy + tr * Math.sin(ang) + 4, i * 5, 11);
+      });
+      return { width: size, height: size, body };
     }
   }
 }

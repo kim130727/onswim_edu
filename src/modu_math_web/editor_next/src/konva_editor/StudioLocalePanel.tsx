@@ -31,7 +31,7 @@ export function StudioLocalePanel({ editorId }: { editorId: string }) {
     <strong>{ui("우크라이나어 번역 초안")}</strong>
     {!draft && <button type="button" disabled={busy} onClick={() => void loadOrSave()}>{ui("번역 열기")}</button>}
     {draft && <form onSubmit={event => { event.preventDefault(); void loadOrSave(); }}>
-      <p>{locale === "ko" ? `${draft.unit.grade}학년 ${draft.unit.semester}학기 ${draft.unit.number}단원` : `${draft.unit.grade} клас · ${draft.unit.semester} семестр · Розділ ${draft.unit.number}`} · {draft.unit.topic} ({draft.unit.label})</p>
+      {draft.unit.grade && draft.unit.number && <p>{locale === "ko" ? `${draft.unit.grade}학년 ${draft.unit.semester}학기 ${draft.unit.number}단원` : `${draft.unit.grade} клас · ${draft.unit.semester} семестр · Розділ ${draft.unit.number}`} · {draft.unit.topic} ({draft.unit.label})</p>}
       <p>{ui("저장한 번역은 다음 빌드와 검토를 거쳐 반영됩니다.")}</p>
       {Object.entries(draft.strings).map(([key, row]) => <label key={key} style={{ display: "block", marginBottom: 8 }}>
         <small style={{ overflowWrap: "anywhere" }}>{key}</small><br />
