@@ -2,7 +2,7 @@
 
 ## Architecture
 
-For the current contracts see [Contracts](../contracts/README.md). The compiler can emit SVG previews on request.
+Before drafting or editing DSL, apply the [four change principles](../contracts/README.md#변경-기준). Check the expected answer independently and choose a component that preserves the intended interaction. The compiler can emit SVG previews on request.
 
 Authoring overview:
 
