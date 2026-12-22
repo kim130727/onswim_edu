@@ -1,12 +1,13 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
-import { normalizeGraph2DProps } from "../types";
+import { normalizeGraph2DProps, type WidgetInteractionState } from "../types";
 
 export interface Graph2DWidgetProps {
   width: number;
   height: number;
   rawProps?: Record<string, unknown>;
   interactive?: boolean;
+  onStateChange?: (state: WidgetInteractionState) => void;
 }
 
 function roundToStep(value: number, min: number, max: number, step: number): number {
@@ -21,6 +22,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
   height,
   rawProps,
   interactive = true,
+  onStateChange,
 }) => {
   const spec = useMemo(() => normalizeGraph2DProps(rawProps), [rawProps]);
   const [seriesValues, setSeriesValues] = useState<Array<Array<number | null>>>(() =>
@@ -28,6 +30,19 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
   );
   const [overlayBar, setOverlayBar] = useState(spec.chartType === "overlay_compare");
   const [activePoint, setActivePoint] = useState<{ seriesIdx: number; colIdx: number } | null>(null);
+
+  useEffect(() => {
+    if (!onStateChange) return;
+    onStateChange({
+      kind: "graph_2d",
+      version: 1,
+      payload: {
+        values: seriesValues[0] ?? [],
+        seriesValues,
+        overlayBar,
+      },
+    });
+  }, [onStateChange, seriesValues, overlayBar]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingRef = useRef<{ seriesIdx: number; colIdx: number } | null>(null);

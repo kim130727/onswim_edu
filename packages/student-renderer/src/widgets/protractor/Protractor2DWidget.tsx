@@ -1,12 +1,13 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
-import { normalizeProtractorProps } from "../types";
+import { normalizeProtractorProps, type WidgetInteractionState } from "../types";
 
 export interface Protractor2DWidgetProps {
   width: number;
   height: number;
   rawProps?: Record<string, unknown>;
   interactive?: boolean;
+  onStateChange?: (state: WidgetInteractionState) => void;
 }
 
 interface Pose {
@@ -31,6 +32,7 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
   height,
   rawProps,
   interactive = true,
+  onStateChange,
 }) => {
   const spec = useMemo(
     () => normalizeProtractorProps(rawProps, width, height),
@@ -50,6 +52,19 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
   const [drawnLines, setDrawnLines] = useState<Array<{ x1: number; y1: number; x2: number; y2: number; isPerpendicular: boolean }>>([]);
   const [snappedCenter, setSnappedCenter] = useState(false);
   const [snappedAngle, setSnappedAngle] = useState(false);
+
+  useEffect(() => {
+    if (!onStateChange) return;
+    onStateChange({
+      kind: "protractor_2d",
+      version: 1,
+      payload: {
+        pose,
+        angleDeg: Number(pose.angle.toFixed(1)),
+        drawnLines,
+      },
+    });
+  }, [onStateChange, pose, drawnLines]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragModeRef = useRef<"none" | "move" | "rotate">("none");
@@ -173,12 +188,15 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
 
   const handleDraw90Line = () => {
     if (!interactive || !spec.allowDrawPerpendicular) return;
-    const rad = ((pose.angle - 90) * Math.PI) / 180;
+    const snapped = applySnapping(pose.x, pose.y, pose.angle);
+    const rad = ((snapped.pose.angle - 90) * Math.PI) / 180;
     const len = spec.protractor.radius * 1.28;
-    const x2 = pose.x + Math.cos(rad) * len;
-    const y2 = pose.y + Math.sin(rad) * len;
-    const isPerpendicular = snappedCenter && snappedAngle;
-    setDrawnLines([{ x1: pose.x, y1: pose.y, x2, y2, isPerpendicular }]);
+    const x2 = snapped.pose.x + Math.cos(rad) * len;
+    const y2 = snapped.pose.y + Math.sin(rad) * len;
+    const isPerpendicular = snapped.centerHit && snapped.angleHit;
+    setSnappedCenter(snapped.centerHit);
+    setSnappedAngle(snapped.angleHit);
+    setDrawnLines([{ x1: snapped.pose.x, y1: snapped.pose.y, x2, y2, isPerpendicular }]);
   };
 
   const handleReset = () => {

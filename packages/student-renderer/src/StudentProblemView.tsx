@@ -5,6 +5,7 @@ import { prepareCanvasRenderer } from "./presentation";
 import { RendererCanvas } from "./RendererCanvas";
 import { translateStudent } from "./strings";
 import type { NormalizedStudentItem, StudentLocale } from "./types";
+import type { WidgetEvaluationResult, WidgetInteractionState } from "./widgets/types";
 
 export interface StudentProblemViewProps {
   item: NormalizedStudentItem;
@@ -13,6 +14,11 @@ export interface StudentProblemViewProps {
   locale: StudentLocale;
   onChange: (nextValue: unknown) => void;
   onAnswerSelected?: (nextValue: unknown) => void;
+  onWidgetStateChange?: (elementId: string, state: WidgetInteractionState) => void;
+  onWidgetEvaluationChange?: (
+    results: Record<string, WidgetEvaluationResult>,
+    summary: WidgetEvaluationResult,
+  ) => void;
   assetBaseUrl?: string;
   hidePanelInputs?: boolean;
   compact?: boolean;
@@ -32,6 +38,8 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
   locale,
   onChange,
   onAnswerSelected,
+  onWidgetStateChange,
+  onWidgetEvaluationChange,
   assetBaseUrl,
   hidePanelInputs = false,
   compact = false,
@@ -150,6 +158,8 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
                   setCanvasContainerWidth(containerW);
                 }
               }}
+              onWidgetStateChange={onWidgetStateChange}
+              onWidgetEvaluationChange={onWidgetEvaluationChange}
             />
           </div>
         )}

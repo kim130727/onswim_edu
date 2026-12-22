@@ -7,6 +7,8 @@ import { ONS_MATH_TOKENS } from "./mathTokens";
 import { ResponsiveTableCard, extractResponsiveTable } from "./ResponsiveTableCard";
 import { translateStudent } from "./strings";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
+import { evaluateInteractiveWidget, summarizeWidgetEvaluations } from "./widgets/registry";
+import type { WidgetEvaluationResult, WidgetInteractionState } from "./widgets/types";
 import {
   asRecord,
   computeCanvasMetrics,
@@ -215,6 +217,11 @@ export interface RendererCanvasProps {
   maxCanvasHeight?: number;
   onCanvasWidthChange?: (width: number) => void;
   onRenderedFontSizeChange?: (fontSize: number | null, containerWidth?: number) => void;
+  onWidgetStateChange?: (elementId: string, state: WidgetInteractionState) => void;
+  onWidgetEvaluationChange?: (
+    results: Record<string, WidgetEvaluationResult>,
+    summary: WidgetEvaluationResult,
+  ) => void;
 }
 
 export const RendererCanvas: React.FC<RendererCanvasProps> = ({
@@ -231,8 +238,11 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
   maxCanvasHeight,
   onCanvasWidthChange,
   onRenderedFontSizeChange,
+  onWidgetStateChange,
+  onWidgetEvaluationChange,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const widgetEvaluationsRef = useRef<Record<string, WidgetEvaluationResult>>({});
   const [containerWidth, setContainerWidth] = useState<number>(640);
   const [viewportHeight, setViewportHeight] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerHeight : 900,
@@ -1376,14 +1386,35 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
           ))}
 
           {/* Interactive Manipulative Widgets (2D/3D) */}
-          {widgetElements.map((element, index) => (
-            <InteractiveWidgetHost
-              key={element.id ?? `widget-${index}`}
-              element={element}
-              scale={metrics.scale}
-              interactive={inputsEnabled}
-            />
-          ))}
+          {widgetElements.map((element, index) => {
+            const widgetId = element.id ?? `widget-${index}`;
+            const rawWidget = (element.widget ?? asRecord(element.attributes).widget) as
+              | import("./widgets/types").InteractiveWidgetSpec
+              | undefined;
+            const handleWidgetState =
+              onWidgetStateChange || onWidgetEvaluationChange
+                ? (elementId: string, state: WidgetInteractionState) => {
+                    onWidgetStateChange?.(elementId, state);
+                    if (onWidgetEvaluationChange && rawWidget?.mode === "graded") {
+                      widgetEvaluationsRef.current = {
+                        ...widgetEvaluationsRef.current,
+                        [elementId]: evaluateInteractiveWidget(rawWidget, state),
+                      };
+                      const snapshot = { ...widgetEvaluationsRef.current };
+                      onWidgetEvaluationChange(snapshot, summarizeWidgetEvaluations(snapshot));
+                    }
+                  }
+                : undefined;
+            return (
+              <InteractiveWidgetHost
+                key={widgetId}
+                element={element}
+                scale={metrics.scale}
+                interactive={inputsEnabled}
+                onStateChange={handleWidgetState}
+              />
+            );
+          })}
 
           {/* Interactive Canvas Input Slots */}
           {slots.map((slot, index) => {

@@ -1,0 +1,34 @@
+[
+  {
+    "problem_id": "S3_초등_6_002777",
+    "version": "e61f06fef521d30d",
+    "draft_dir": "examples/problems/drafts/offline/S3_초등_6_002777/e61f06fef521d30d",
+    "source_png": "ko/TS_04.초등학교 6학년_02.주관식/1학기_01단원_분수의 나눗셈/S3_초등_6_002777.png",
+    "input_png_status": "copied",
+    "has_dsl": true,
+    "has_layout": true,
+    "has_renderer": true,
+    "has_semantic": true,
+    "has_solvable": true,
+    "has_uk_locale": false,
+    "uk_locale_path": null,
+    "has_uk_override": false,
+    "uk_override_path": null
+  },
+  {
+    "problem_id": "S3_초등_6_002778",
+    "version": "8e15d190e3911437",
+    "draft_dir": "examples/problems/drafts/offline/S3_초등_6_002778/8e15d190e3911437",
+    "source_png": "ko/TS_04.초등학교 6학년_02.주관식/1학기_01단원_분수의 나눗셈/S3_초등_6_002778.png",
+    "input_png_status": "copied",
+    "has_dsl": true,
+    "has_layout": true,
+    "has_renderer": true,
+    "has_semantic": true,
+    "has_solvable": true,
+    "has_uk_locale": false,
+    "uk_locale_path": null,
+    "has_uk_override": false,
+    "uk_override_path": null
+  }
+]

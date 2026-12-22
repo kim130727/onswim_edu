@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   angleDegreesAtVertex,
   areVoxelShapesCongruent,
@@ -12,6 +12,7 @@ import {
   listInteractiveWidgetDefinitions,
   reflectPoint,
   RendererCanvas,
+  summarizeWidgetEvaluations,
   type RendererData,
 } from "@modu/student-renderer";
 
@@ -438,5 +439,65 @@ describe("InteractiveWidgetHost & 2D/3D Widgets", () => {
         payload: { byAngle: "예각삼각형", bySide: "이등변삼각형" },
       }),
     ).toEqual({ status: "failed", reason: "triangle_type_mismatch" });
+  });
+
+  it("emits graded widget state and evaluation summary through RendererCanvas", () => {
+    const onState = vi.fn();
+    const onEval = vi.fn();
+    const gradedProtractor: RendererData = {
+      view_box: { width: 640, height: 360 },
+      elements: [
+        {
+          id: "graded_protractor",
+          type: "interactive_widget",
+          attributes: { x: 40, y: 30, width: 440, height: 280 },
+          widget: {
+            kind: "protractor_2d",
+            version: 1,
+            mode: "graded",
+            props: {
+              allowDrawPerpendicular: true,
+              showBaseLine: true,
+              baseLine: { x1: 60, y1: 200, x2: 380, y2: 200 },
+              protractor: { initialX: 220, initialY: 200, initialAngle: 0, radius: 100 },
+            },
+            evaluation: { requirePerpendicular: true },
+          },
+        },
+      ],
+    };
+
+    render(
+      <RendererCanvas
+        renderer={gradedProtractor}
+        fieldValues={null}
+        inputsEnabled={true}
+        onWidgetStateChange={onState}
+        onWidgetEvaluationChange={onEval}
+      />,
+    );
+
+    expect(onState).toHaveBeenCalled();
+    expect(onEval).toHaveBeenLastCalledWith(
+      { graded_protractor: { status: "failed", reason: "perpendicular_not_drawn" } },
+      { status: "failed", reason: "perpendicular_not_drawn" },
+    );
+
+    fireEvent.click(screen.getByTestId("protractor-draw-btn"));
+    expect(onEval).toHaveBeenLastCalledWith(
+      { graded_protractor: { status: "passed" } },
+      { status: "passed" },
+    );
+
+    expect(summarizeWidgetEvaluations({})).toEqual({
+      status: "unevaluated",
+      reason: "no_graded_widgets",
+    });
+    expect(
+      summarizeWidgetEvaluations({
+        a: { status: "passed" },
+        b: { status: "failed", reason: "value_mismatch" },
+      }),
+    ).toEqual({ status: "failed", reason: "value_mismatch" });
   });
 });

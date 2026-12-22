@@ -271,3 +271,18 @@ export function evaluateInteractiveWidget(
   }
   return def.evaluate(state, spec.evaluation);
 }
+
+export function summarizeWidgetEvaluations(
+  results: Record<string, WidgetEvaluationResult>,
+): WidgetEvaluationResult {
+  const entries = Object.values(results);
+  if (entries.length === 0) {
+    return { status: "unevaluated", reason: "no_graded_widgets" };
+  }
+  const failed = entries.find((r) => r.status === "failed");
+  if (failed) return failed;
+  if (entries.every((r) => r.status === "passed")) {
+    return { status: "passed" };
+  }
+  return { status: "unevaluated", reason: "pending_evaluation" };
+}
