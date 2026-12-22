@@ -98,6 +98,7 @@ export const InteractiveWidgetHost: React.FC<InteractiveWidgetHostProps> = ({
       <WidgetErrorBoundary>
         <Suspense fallback={null}>
           <WidgetComponent
+            key={JSON.stringify([elementId, spec.kind, spec.version, spec.props])}
             width={width}
             height={height}
             rawProps={spec.props}

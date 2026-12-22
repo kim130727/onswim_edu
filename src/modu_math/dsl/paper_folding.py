@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from typing import Literal
 
 from .models import CircleSlot, LineSlot, PathSlot, PolygonSlot
+from ..pipeline.math_contracts import positive_size
 
 CircleFoldStage = Literal["circle", "half", "opened_horizontal", "folded_diagonal", "opened_cross"]
 PaperFoldingSlot = CircleSlot | LineSlot | PathSlot | PolygonSlot
@@ -37,6 +38,7 @@ def circle_paper_slot(
     stroke: str = "#00AFA8",
     stroke_width: float = 1.5,
 ) -> CircleSlot:
+    positive_size(prefix, r)
     return CircleSlot(id=f"{prefix}.paper", prompt="", cx=cx, cy=cy, r=r, fill=fill, stroke=stroke, stroke_width=stroke_width)
 
 
@@ -50,6 +52,7 @@ def folded_half_circle_slots(
     stroke: str = "#00AFA8",
     stroke_width: float = 1.5,
 ) -> tuple[PaperFoldingSlot, ...]:
+    positive_size(prefix, r)
     d = (
         f"M {_fmt(cx - r)} {_fmt(cy)} "
         f"C {_fmt(cx - r * 0.96)} {_fmt(cy + r * 0.62)}, {_fmt(cx - r * 0.48)} {_fmt(cy + r * 0.92)}, {_fmt(cx)} {_fmt(cy + r * 0.92)} "
@@ -75,6 +78,7 @@ def opened_circle_with_fold_slots(
     stroke_width: float = 1.5,
     dash: str = "5 4",
 ) -> tuple[PaperFoldingSlot, ...]:
+    positive_size(prefix, r)
     rad = math.radians(angle)
     dx = r * math.cos(rad)
     dy = r * math.sin(rad)
@@ -106,6 +110,7 @@ def folded_circle_sector_slots(
     stroke_width: float = 1.5,
     show_edge: bool = True,
 ) -> tuple[PaperFoldingSlot, ...]:
+    positive_size(prefix, r)
     rad = math.radians(angle)
     tip = (cx + r * 0.22 * math.cos(rad), cy + r * 0.22 * math.sin(rad))
     left = (cx - r * 0.42, cy - r * 0.82)
@@ -143,6 +148,7 @@ def circle_fold_sequence_slots(
     show_folded_sector_edge: bool = True,
 ) -> tuple[PaperFoldingSlot, ...]:
     """Build an editable circle-paper folding sequence from ordinary slots."""
+    positive_size(prefix, r, gap)
     slots: list[PaperFoldingSlot] = []
     for index, stage in enumerate(stages, start=1):
         cx = x + (index - 1) * gap

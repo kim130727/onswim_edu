@@ -61,6 +61,27 @@ def test_core_contract_pipeline_and_svg() -> None:
     assert "</svg>" in svg
 
 
+@pytest.mark.parametrize("layer", ["semantic", "layout", "renderer"])
+def test_bundle_rejects_mixed_problem_ids_with_valid_refs(layer: str) -> None:
+    problem = _build_problem()
+    layout = compile_problem_template_to_layout(problem)
+    bundle = {
+        "semantic": compile_problem_template_to_semantic(problem),
+        "layout": layout,
+        "renderer": compile_renderer_json(layout),
+    }
+    bundle[layer]["problem_id"] = "other_problem"
+    with pytest.raises(CrossLayerValidationError, match="PROBLEM_ID_MISMATCH.*other_problem"):
+        validate_contract_bundle(**bundle)
+
+
+def test_same_answer_does_not_allow_mixed_problem_ids() -> None:
+    semantic = {"problem_id": "first", "answer": {"choices": []}}
+    solvable = {"problem_id": "second", "answer": {"choices": []}}
+    with pytest.raises(CrossLayerValidationError, match="PROBLEM_ID_MISMATCH.*solvable.problem_id"):
+        validate_semantic_solvable_answer_match(semantic, solvable)
+
+
 def test_contract_validation_fails_on_layout_source_ref_mismatch() -> None:
     problem = _build_problem()
     semantic = compile_problem_template_to_semantic(problem)

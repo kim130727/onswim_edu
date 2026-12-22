@@ -15,10 +15,14 @@ from urllib.parse import quote
 from find_source import INDEX, ROOT, find_source
 
 
+SRC = str(Path(__file__).resolve().parents[1] / "src")
+if SRC not in sys.path:
+    sys.path.insert(0, SRC)
+
+from modu_math.pipeline.author_contracts import ContractFailure, catalog, evaluate, prepare_slots, summarize
+
+
 def setup(root):
-    src = str(Path(__file__).resolve().parents[1] / "src")
-    if src not in sys.path:
-        sys.path.insert(0, src)
     import django
     from django.conf import settings
 
@@ -121,6 +125,8 @@ def batch(args, root):
                 try:
                     result = process("author", args, root)
                     state = "draft"
+                except ContractFailure as exc:
+                    state, result = "failed", {"error": str(exc)[:500], "contracts": exc.report}
                 except Exception as exc:
                     state, result = "failed", {"error": str(exc)[:500]}
             db.execute("UPDATE jobs SET state=?,result=?,attempts=attempts+1 WHERE batch=? AND pid=?",
@@ -197,7 +203,7 @@ def _process(action, args, root):
                                      (pid,)).fetchone())
         if png.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("PNG exceeds 8 MiB")
-        return {**source, "folder_labels": labels, "image": base64.b64encode(png.read_bytes()).decode("ascii"),
+        return {**source, "folder_labels": labels, "contracts": catalog(), "image": base64.b64encode(png.read_bytes()).decode("ascii"),
                 "existing_dsl": png.with_suffix(".dsl.py").is_file(),
                 "drafts": [p.name for p in _draft_folders(base)[:1]]}
 
@@ -205,7 +211,7 @@ def _process(action, args, root):
     from modu_math.dsl.exporter import export_layout_to_dsl_source
     from modu_math_web.editor.services.build import compile_problem_artifacts, _parse_solvable_schema_tag
     from modu_math_web.editor.services.problems import ARTIFACT_FILES, ProblemPaths, read_problem_detail
-    from modu_math_web.problem_bank.editor_core import compile_author_spec
+    from modu_math_web.problem_bank.editor_core import author_inputs, compile_author_spec
 
     if action == "author":
         spec = args["spec"]
@@ -227,9 +233,27 @@ def _process(action, args, root):
     url = "http://127.0.0.1:8000/editor-konva/?problem=" + quote(editor_id, safe="")
     submitted = args["test_answer"]
     created = False
-    def reopen():
+    input_report = {}
+
+    def reopen(before_save=None):
+        from modu_math_web.editor.services.visual_comparison import compare_preview
+        preflight = input_report
+        if before_save is None:
+            if (target / "author.json").is_file():
+                inputs = json.loads((target / "author.json").read_text(encoding="utf-8"))
+                _, preflight = prepare_slots(author_inputs(inputs)[2])
+            else:
+                preflight = evaluate({}, "requires")
         detail = read_problem_detail(editor_id)
-        result = check({k: detail[k] for k in ARTIFACT_FILES}, submitted)
+        artifacts = {k: detail[k] for k in ARTIFACT_FILES}
+        post = evaluate(artifacts, "ensures", enforce=True)
+        checks = preflight["checks"] + post["checks"]
+        if before_save is not None:
+            saved = evaluate({**artifacts, "before": before_save}, "invariants", enforce=True)
+            checks.extend(saved["checks"])
+        result = check(artifacts, submitted)
+        result["visual_comparison"] = compare_preview(png, artifacts.get("svg"))
+        result["contracts"] = {**summarize(checks), "repairs": preflight.get("repairs", [])}
         preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
         return {**result, "version": version, "editor_id": editor_id, "url": url,
                 "created": created, "preview": preview}
@@ -240,7 +264,7 @@ def _process(action, args, root):
             return reopen()
         if not spec.get("prompt") or not spec.get("answer"):
             raise ValueError("spec.prompt and spec.answer are required")
-        bundle = compile_author_spec(pid, spec)
+        bundle = compile_author_spec(pid, spec, input_report=input_report)
         dsl = export_layout_to_dsl_source(bundle["layout"], semantic=bundle["semantic"])
         dsl += f"\nSEMANTIC_OVERRIDE = {bundle['semantic']!r}\nSOLVABLE = {bundle['solvable']!r}\n"
         base.mkdir(parents=True, exist_ok=True)
@@ -256,9 +280,12 @@ def _process(action, args, root):
                 if re.fullmatch(r"problem\.solvable\.v[0-9.]+\.json", name):
                     continue
                 shutil.copy2(target / name, stage / name)
+            if not (stage / "input.png").exists():
+                shutil.copy2(png, stage / "input.png")
             paths = ProblemPaths(editor_id, "", root, stage, stage / "problem.dsl.py", "problem")
             paths.dsl_path.write_text(dsl, encoding="utf-8")
             built = compile_problem_artifacts(paths)
+            evaluate(built, "ensures", enforce=True)
             check(built, submitted)
             for key in ARTIFACT_FILES:
                 content = built[key] if key == "svg" else json.dumps(built[key], ensure_ascii=False, allow_nan=False)
@@ -280,7 +307,7 @@ def _process(action, args, root):
                 stage.rename(target)
                 installed = True
                 created = not before
-                saved = reopen()
+                saved = reopen(built)
             except BaseException:
                 if installed:
                     target.rename(stage)

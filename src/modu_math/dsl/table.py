@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .models import LineSlot, RectSlot, TextSlot
+from ..pipeline.math_contracts import Violation, positive_size
 
 TableSlot = RectSlot | LineSlot | TextSlot
 
@@ -34,6 +35,9 @@ def table_slots(
     if not col_widths or not row_heights:
         raise ValueError("table_slots requires at least one column and one row")
 
+    positive_size(prefix, *col_widths, *row_heights)
+    if len(cells) > len(row_heights) or any(len(row) > len(col_widths) for row in cells):
+        raise Violation(f"INVALID_TABLE {prefix} contains cells outside the grid")
     width = float(sum(col_widths))
     height = float(sum(row_heights))
     slots: list[TableSlot] = [

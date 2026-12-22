@@ -97,9 +97,14 @@ def _validate_element(element: dict[str, Any], path: str) -> None:
         if not isinstance(href, str) or not href.strip():
             raise RendererValidationError(f"{path}.attributes.href must be a non-empty string for image elements")
     if element_type == "interactive_widget":
+        from ..pipeline.widget_contracts import validate_widget
         widget = element.get("widget")
         if not isinstance(widget, dict) or not isinstance(widget.get("kind"), str) or not widget["kind"].strip():
             raise RendererValidationError(f"{path}.widget.kind must be a non-empty string for interactive_widget elements")
+        try:
+            validate_widget(widget)
+        except ValueError as exc:
+            raise RendererValidationError(f"{path}.widget: {exc}") from exc
 
 
 def validate_renderer_json(data: dict[str, Any]) -> None:

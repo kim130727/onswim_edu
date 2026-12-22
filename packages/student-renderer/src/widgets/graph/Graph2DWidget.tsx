@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
+import { tickValue } from "../interactionContracts";
 import { normalizeGraph2DProps, type WidgetInteractionState } from "../types";
 
 export interface Graph2DWidgetProps {
@@ -8,13 +9,6 @@ export interface Graph2DWidgetProps {
   rawProps?: Record<string, unknown>;
   interactive?: boolean;
   onStateChange?: (state: WidgetInteractionState) => void;
-}
-
-function roundToStep(value: number, min: number, max: number, step: number): number {
-  const clamped = Math.max(min, Math.min(max, value));
-  const steps = Math.round((clamped - min) / step);
-  const snapped = min + steps * step;
-  return Number(Math.max(min, Math.min(max, snapped)).toFixed(4));
 }
 
 export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
@@ -79,7 +73,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
 
   const yToValue = (y: number): number => {
     const ratio = (plotBottom - y) / plotHeight;
-    return roundToStep(min + ratio * valueRange, min, max, minorStep);
+    return tickValue(min + ratio * valueRange, min, max, minorStep);
   };
 
   const categories = spec.xAxis.categories;
@@ -105,7 +99,7 @@ export const Graph2DWidget: React.FC<Graph2DWidgetProps> = ({
     const svg = svgRef.current;
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
-    if (rect.height <= 0) return;
+    if (rect.height <= 0 || !Number.isFinite(clientY) || spec.series[seriesIdx]?.editable === false) return;
     const svgY = ((clientY - rect.top) / rect.height) * height;
     const nextVal = yToValue(svgY);
     setSeriesValues((prev) =>

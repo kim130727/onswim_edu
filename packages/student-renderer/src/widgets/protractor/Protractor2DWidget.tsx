@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
+import { perpendicular } from "../interactionContracts";
 import { normalizeProtractorProps, type WidgetInteractionState } from "../types";
 
 export interface Protractor2DWidgetProps {
@@ -155,6 +156,7 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
 
   const handlePointerMove = (e: React.PointerEvent<SVGElement>) => {
     if (!interactive || dragModeRef.current === "none") return;
+    if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return;
     e.stopPropagation();
     const pt = toSvgPoint(e.clientX, e.clientY);
     if (dragModeRef.current === "move") {
@@ -193,7 +195,8 @@ export const Protractor2DWidget: React.FC<Protractor2DWidgetProps> = ({
     const len = spec.protractor.radius * 1.28;
     const x2 = snapped.pose.x + Math.cos(rad) * len;
     const y2 = snapped.pose.y + Math.sin(rad) * len;
-    const isPerpendicular = snapped.centerHit && snapped.angleHit;
+    const isPerpendicular = snapped.centerHit && snapped.angleHit &&
+      perpendicular(spec.baseLine, x2 - snapped.pose.x, y2 - snapped.pose.y);
     setSnappedCenter(snapped.centerHit);
     setSnappedAngle(snapped.angleHit);
     setDrawnLines([{ x1: snapped.pose.x, y1: snapped.pose.y, x2, y2, isPerpendicular }]);

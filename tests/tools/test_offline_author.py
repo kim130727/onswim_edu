@@ -33,7 +33,10 @@ def test_author_reopen_and_preserve_edits(worker, tmp_path):
     dsl = draft / "problem.dsl.py"
     with dsl.open("a", encoding="utf8") as stream:
         stream.write("# edited")
-    assert worker("author", spec=spec, test_answer="5") == {**out, "created": False}
+    reopened = worker("author", spec=spec, test_answer="5")
+    assert out["contracts"]["checks"][-1]["phase"] == "invariants"
+    assert reopened["contracts"]["checks"] == out["contracts"]["checks"][:-1]
+    assert reopened == {**out, "created": False, "contracts": reopened["contracts"]}
     assert dsl.read_text(encoding="utf8").endswith("# edited")
     with pytest.raises(ValueError, match="answer"):
         worker("validate", version=out["version"], test_answer="6")
@@ -80,6 +83,92 @@ def test_offline_rejects_bad_input(worker, tmp_path):
     with pytest.raises(ValueError, match="answer"):
         worker("author", spec={"prompt": "2+2", "answer": {"value": "5"}}, test_answer="4")
     assert not list(tmp_path.rglob("*.dsl.py"))
+
+
+@pytest.mark.parametrize("slot,code", [
+    ({"kind": "fraction", "num": 1, "den": "0"}, "ZERO_DENOMINATOR"),
+    ({"kind": "number_line", "divisions": 0}, "INVALID_DIVISIONS"),
+])
+def test_invalid_inputs_never_replace_a_draft(worker, tmp_path, slot, code):
+    spec = {"prompt": "1+1", "answer": {"value": "2"}}
+    first = worker("author", spec=spec, test_answer="2")
+    path = tmp_path / first["editor_id"] / "author.json"
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match=code):
+        worker("author", spec=dict(spec, slots=[slot]), test_answer="2")
+    assert path.read_bytes() == before
+
+
+def test_zero_numerator_alias_is_repaired_and_rechecked(worker):
+    spec = {"prompt": "0/3", "answer": {"value": "0"},
+            "slots": [{"kind": "fraction", "numerator": 0, "denominator": 3, "x": 200, "y": 200}]}
+    result = worker("author", spec=spec, test_answer="0")
+    assert result["contracts"]["repairs"]
+    assert result["contracts"]["status"] == "PASS"
+    assert "num" not in spec["slots"][0]
+
+
+def test_math_intent_survives_offline_build_and_audit(worker, tmp_path):
+    from audit_author_contracts import audit
+
+    spec = {"prompt": "넓이를 구하세요.", "answer": {"value": "9", "unit": "cm²"},
+            "math": {"object": "square", "slot_id": "s", "operation": "area", "side": 3, "unit": "cm"},
+            "slots": [{"kind": "square", "id": "s", "side": 90, "x": 140, "y": 150}]}
+    report = worker("author", spec=spec, test_answer="9")
+    assert report["contracts"]["repairs"] == ["slots[0] square -> rect"]
+    assert next(audit(tmp_path))["status"] == "PASS"
+    assert "author_math" in (tmp_path / report["editor_id"] / "problem.semantic.json").read_text(encoding="utf8")
+
+
+def test_changed_json_on_reopen_rolls_back(worker, tmp_path, monkeypatch):
+    from modu_math_web.editor.services import problems
+
+    first = worker("author", spec={"prompt": "1+1", "answer": {"value": "2"}}, test_answer="2")
+    path = tmp_path / first["editor_id"] / "author.json"
+    before = path.read_bytes()
+    read = problems.read_problem_detail
+
+    def changed(pid):
+        detail = read(pid)
+        detail["layout"]["canvas"]["width"] += 1
+        return detail
+
+    monkeypatch.setattr(problems, "read_problem_detail", changed)
+    with pytest.raises(ValueError, match="ROUNDTRIP_CHANGED layout"):
+        worker("author", spec={"prompt": "2+2", "answer": {"value": "4"}}, test_answer="4")
+    assert path.read_bytes() == before
+
+
+def test_contract_audit_is_read_only_and_continues_after_errors(worker, tmp_path):
+    from audit_author_contracts import audit
+
+    worker("author", spec={"prompt": "1+1", "answer": {"value": "2"}}, test_answer="2")
+    (tmp_path / "broken.layout.json").write_text("{")
+    (tmp_path / "missing.dsl.py").write_text("raise AssertionError()")
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    assert sorted(row["status"] for row in audit(tmp_path)) == ["ERROR", "NOT_CHECKED", "PASS"]
+    assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+
+def test_batch_reports_contract_failure_and_retries_only_failed_input(worker):
+    context = worker("context")
+    assert "fraction.denominator.v1" in {rule["id"] for rule in context["contracts"]}
+    pid = context["id"]
+
+    def step(operation, **kwargs):
+        return worker("batch", batch_id="contracts", operation=operation, **kwargs)
+
+    step("start", problem_ids=[pid])
+    spec = {"layout_preset": "choice_grid_2x2", "cards": [{"fraction": {"num": 1, "den": 0}}],
+            "prompt": "1+1", "answer": {"value": "2"}}
+    failed = step("submit", spec=spec, test_answer="2")["last"]
+    assert failed["state"] == "failed"
+    assert failed["contracts"]["status"] == "FAIL"
+    assert "ZERO_DENOMINATOR" in failed["error"]
+    assert step("report")["items"][0]["contracts"] == failed["contracts"]
+    assert step("retry")["id"] == pid
+    fixed = step("submit", spec={"prompt": "1+1", "answer": {"value": "2"}}, test_answer="2")
+    assert fixed["last"]["contracts"]["status"] == "PASS"
 
 
 def test_batch_queue_100(worker, tmp_path):

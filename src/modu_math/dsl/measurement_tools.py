@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .models import CircleSlot, LineSlot, PathSlot, PolygonSlot, RectSlot, TextSlot
+from ..pipeline.math_contracts import Violation, number, positive_size
 
 MeasurementToolSlot = CircleSlot | LineSlot | PathSlot | PolygonSlot | RectSlot | TextSlot
 
@@ -16,6 +17,9 @@ def ruler_slots(
     fill: str = "#DDF6FF",
     stroke: str = "#19B5F2",
 ) -> tuple[MeasurementToolSlot, ...]:
+    if type(units) is not int or units <= 0:
+        raise Violation(f"INVALID_RULER {prefix} requires a positive unit count")
+    positive_size(prefix, unit_width, height)
     width = unit_width * units
     slots: list[MeasurementToolSlot] = [
         RectSlot(id=f"{prefix}.body", prompt="", x=x, y=y, width=width, height=height, fill=fill, stroke=stroke, stroke_width=1.2),
@@ -74,6 +78,10 @@ def compass_slots(
     pencil_y: float,
     scale: float = 1.0,
 ) -> tuple[MeasurementToolSlot, ...]:
+    positive_size(prefix, scale)
+    points = [(hinge_x, hinge_y), (needle_x, needle_y), (pencil_x, pencil_y)]
+    if len({(number(x, prefix), number(y, prefix)) for x, y in points}) != 3:
+        raise Violation(f"INVALID_COMPASS {prefix} requires three distinct points")
     metal = "#6D7378"
     dark = "#42474B"
     body = "#C7DCE3"
@@ -123,6 +131,8 @@ def compass_on_ruler_slots(
     hinge_y_offset: float = -96.0,
     scale: float = 1.0,
 ) -> tuple[MeasurementToolSlot, ...]:
+    if not all(0 <= number(mark, prefix) <= 3 for mark in (needle_mark, pencil_mark)):
+        raise Violation(f"INVALID_MARK {prefix} expected 0..3")
     ruler = ruler_slots(f"{prefix}.ruler", x=x, y=y, unit_width=unit_width, units=3)
     needle_x = x + needle_mark * unit_width
     pencil_x = x + pencil_mark * unit_width

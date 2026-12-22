@@ -712,7 +712,11 @@ def _text_width(text: str, font_size: float) -> float:
 
 
 def _normalize_shape_object(obj: ShapeObject) -> dict[str, Any]:
-    return asdict(obj)
+    from modu_math.pipeline.math_contracts import diagram_object
+
+    data = asdict(obj)
+    diagram_object(data)
+    return data
 
 
 def _build_reading_order(

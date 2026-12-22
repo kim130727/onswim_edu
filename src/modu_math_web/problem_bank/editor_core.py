@@ -10,11 +10,7 @@ from modu_math.layout.editor_overrides import (
     apply_editor_overrides,
 )
 from modu_math.layout.validate import validate_layout_json
-from modu_math.pipeline.answer_contracts import validate_answer_slot_contract
-from modu_math.pipeline.validate_contracts import (
-    validate_contract_bundle,
-    validate_semantic_solvable_answer_match,
-)
+from modu_math.pipeline.author_contracts import evaluate, prepare_slots
 from modu_math.renderer.compiler import compile_renderer_json
 from modu_math.renderer.svg.render import render_svg
 from modu_math_web.editor.services.build import _schema_validator
@@ -198,6 +194,8 @@ def candidate(repository, editor_id, revision, expected_digest, patches):
         "svg": "",
     }
     validate(compiled)
+    evaluate({**compiled, "previous_layout": baseline["layout"]}, "invariants",
+             operation="edit", enforce=True)
     before = {slot["id"]: slot for slot in baseline["layout"]["slots"]}
     diff = [
         {"target": slot["id"], "before": before.get(slot["id"]), "after": slot}
@@ -224,7 +222,7 @@ def interactions(document, collection="slots"):
     }
 
 
-def validate(artifacts):
+def validate_schemas(artifacts):
     semantic, solvable, layout, renderer = (
         artifacts[key] for key in ("semantic", "solvable", "layout", "renderer")
     )
@@ -236,13 +234,13 @@ def validate(artifacts):
         if version not in ("v1", "v1.1", "v1.2", "v1.3"):
             raise ValueError("Unsupported solvable schema")
         _schema_validator(f"schema/solvable/solvable.{version}.json").validate(solvable)
-        validate_contract_bundle(semantic, layout, renderer)
-        validate_semantic_solvable_answer_match(semantic, solvable)
-        validate_answer_slot_contract(
-            layout=layout, semantic=semantic, solvable=solvable
-        )
     except Exception as exc:
         raise ValueError(getattr(exc, "message", str(exc))) from exc
+
+
+def validate(artifacts):
+    validate_schemas(artifacts)
+    evaluate(artifacts, "ensures", enforce=True)
     return {
         "schema": "passed",
         "answer_contract": "passed",
@@ -617,6 +615,9 @@ def compile_layout_patches(baseline, patches):
         "svg": "",
     }
     verify_compiled_artifacts(compiled)
+    if isinstance(compiled.get("semantic"), dict):
+        evaluate({**compiled, "previous_layout": baseline["layout"]}, "invariants",
+                 operation="edit", enforce=True)
     return compiled, applied
 
 
@@ -684,6 +685,8 @@ def compile_answer_review(baseline, review):
         "svg": "",
     }
     verify_compiled_artifacts(compiled, require_answer_sync=True)
+    from modu_math.pipeline.math_contracts import independent_answer
+    independent_answer(semantic)
     return compiled
 
 
@@ -1658,7 +1661,31 @@ def _expand_layout_preset(spec: dict[str, Any], canvas_w: int) -> list[dict[str,
     )
 
 
-def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]:
+def author_inputs(spec):
+    """Expand the same presets for authoring and read-only contract audits."""
+    prompt_text = str(spec.get("prompt") or "").strip()
+    canvas_raw = spec.get("canvas") if isinstance(spec.get("canvas"), dict) else {}
+    canvas_w = max(200, min(2000, int(round(_num(canvas_raw.get("width"), 900)))))
+    canvas_h = max(200, min(2000, int(round(_num(canvas_raw.get("height"), 600)))))
+
+    if spec.get("layout_preset"):
+        preset_generated = _expand_layout_preset(spec, canvas_w)
+        extra_slots = spec.get("slots") if isinstance(spec.get("slots"), list) else []
+        raw_slots = [*preset_generated, *extra_slots]
+    else:
+        raw_slots = spec.get("slots", [])
+    if not isinstance(raw_slots, list) or (not raw_slots and not prompt_text):
+        raise ValueError("slots must be a non-empty list")
+    if len(raw_slots) > 200:
+        raise ValueError("slots cannot exceed 200 items")
+
+    for idx, entry in enumerate(raw_slots):
+        if not isinstance(entry, dict):
+            raise ValueError(f"slot[{idx}] must be an object")
+    return canvas_w, canvas_h, raw_slots
+
+
+def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=None) -> dict[str, Any]:
     """Compile a declarative JSON ProblemAuthorSpec into validated Studio artifacts.
 
     Safely builds a modu_math.dsl.ProblemTemplate without executing arbitrary Python,
@@ -1688,20 +1715,10 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
     prompt_text = str(spec.get("prompt") or "").strip()
     problem_type = str(spec.get("problem_type") or "authored").strip()[:100] or "authored"
 
-    canvas_raw = spec.get("canvas") if isinstance(spec.get("canvas"), dict) else {}
-    canvas_w = max(200, min(2000, int(round(_num(canvas_raw.get("width"), 900)))))
-    canvas_h = max(200, min(2000, int(round(_num(canvas_raw.get("height"), 600)))))
-
-    if spec.get("layout_preset"):
-        preset_generated = _expand_layout_preset(spec, canvas_w)
-        extra_slots = spec.get("slots") if isinstance(spec.get("slots"), list) else []
-        raw_slots = [*preset_generated, *extra_slots]
-    else:
-        raw_slots = spec.get("slots", [])
-    if not isinstance(raw_slots, list) or (not raw_slots and not prompt_text):
-        raise ValueError("slots must be a non-empty list")
-    if len(raw_slots) > 200:
-        raise ValueError("slots cannot exceed 200 items")
+    canvas_w, canvas_h, raw_slots = author_inputs(spec)
+    raw_slots, report = prepare_slots(raw_slots)
+    if input_report is not None:
+        input_report.update(report)
 
     raw_answer = spec.get("answer") if isinstance(spec.get("answer"), dict) else {}
     has_external_choices = bool(
@@ -1718,8 +1735,6 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
     seen_ids: set[str] = set()
 
     for idx, entry in enumerate(raw_slots):
-        if not isinstance(entry, dict):
-            raise ValueError(f"slot[{idx}] must be an object")
         kind = str(entry.get("kind") or "").strip().lower()
         slot_id = str(entry.get("id") or f"slot.{kind}_{idx}").strip()[:120]
         if not slot_id or slot_id in seen_ids:
@@ -1967,6 +1982,8 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any]) -> dict[str, Any]
     svg = render_svg(renderer)
     semantic = compile_problem_template_to_semantic(template)
     semantic["problem_type"] = problem_type
+    if "math" in spec:
+        semantic.setdefault("metadata", {})["author_math"] = deepcopy(spec["math"])
     if prompt_text:
         semantic["prompt"] = prompt_text
         meta = semantic.setdefault("metadata", {})

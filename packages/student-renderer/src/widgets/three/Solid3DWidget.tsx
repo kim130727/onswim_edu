@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
+import { canFill } from "../interactionContracts";
 import { normalizeSolid3DProps, type Solid3DItemSpec } from "../types";
 import {
   addTextbookLighting,
@@ -48,7 +49,9 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 }) => {
   const spec = useMemo(() => normalizeSolid3DProps(rawProps), [rawProps]);
   const [overlayMode, setOverlayMode] = useState(false);
-  const [unitCubesOn, setUnitCubesOn] = useState(false);
+  const [fillRequested, setUnitCubesOn] = useState(false);
+  const fillAvailable = spec.allowUnitCubeFill && canFill(spec.solids);
+  const unitCubesOn = fillAvailable && fillRequested;
   const [activePreset, setActivePreset] = useState<CameraPreset>("isometric");
   const [webglReady, setWebglReady] = useState(true);
 
@@ -219,9 +222,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 
       // Optional 1cm^3 unit cube fill for cuboids/cubes
       if (unitCubesOn && (item.shape === "cuboid" || item.shape === "cube")) {
-        const cols = Math.min(8, Math.max(1, Math.round(w)));
-        const rows = Math.min(8, Math.max(1, Math.round(h)));
-        const deps = Math.min(8, Math.max(1, Math.round(d)));
+        const cols = w, rows = h, deps = d;
         const unitGroup = new THREE.Group();
         const originX = meshGroup.position.x - w / 2 + 0.5;
         const originY = meshGroup.position.y - h / 2 + 0.5;
@@ -381,7 +382,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
               {overlayMode ? "나란히 보기" : "겹쳐 비교하기"}
             </button>
           )}
-          {spec.allowUnitCubeFill && (
+          {fillAvailable && (
             <button
               type="button"
               data-testid="solid-unit-cube-btn"

@@ -116,6 +116,21 @@ def test_missing_log(tmp_path):
     assert data["sources"]["mcp_log_found"] is False and data["runs"] == []
 
 
+def test_contract_audit_requires_local_editor(tmp_path):
+    from django.test import Client, override_settings
+
+    client = Client()
+    url = "/api/editor/mcp-metrics/?view=contracts"
+    (tmp_path / "demo.dsl.py").write_text("raise AssertionError()")
+    with override_settings(DEBUG=True, PROBLEMS_ROOT=tmp_path):
+        local = client.get(url, HTTP_HOST="localhost", REMOTE_ADDR="127.0.0.1").json()
+        assert local["counts"] == {"NOT_CHECKED": 1}
+        assert local["issues"][0]["editor_id"] == "demo.dsl.py"
+        full = client.get(url + "&quality=1", HTTP_HOST="localhost", REMOTE_ADDR="127.0.0.1").json()
+        assert full["quality"] and full["rules"]["visual.source"] == 1
+        assert client.get(url, HTTP_HOST="localhost", REMOTE_ADDR="192.168.1.10").status_code == 404
+
+
 def test_mcp_metrics_view_local_only(metrics, monkeypatch):
     from django.test import Client, override_settings
 

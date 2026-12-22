@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
+import { addVoxel } from "../interactionContracts";
 import { normalizeVoxel3DProps } from "../types";
 import {
   addTextbookLighting,
@@ -155,10 +156,6 @@ export const Voxel3DWidget: React.FC<Voxel3DWidgetProps> = ({
   const centerRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.5, 0));
 
   const pointerDownRef = useRef<{ x: number; y: number; yaw: number; pitch: number; moved: boolean } | null>(null);
-  const extraLimitRef = useRef(spec.extraBlocksLimit ?? 0);
-  extraLimitRef.current = spec.extraBlocksLimit ?? 0;
-  const baseKeysRef = useRef(new Set(spec.baseBlocks.map(voxelKey)));
-  baseKeysRef.current = new Set(spec.baseBlocks.map(voxelKey));
 
   // Initialize Three.js scene once
   useEffect(() => {
@@ -336,7 +333,7 @@ export const Voxel3DWidget: React.FC<Voxel3DWidgetProps> = ({
     const start = pointerDownRef.current;
     pointerDownRef.current = null;
     if (!interactive || !start || start.moved) return;
-    if (extraLimitRef.current <= 0) return;
+    if ((spec.extraBlocksLimit ?? 0) <= 0) return;
 
     // Raycast click on cube face to attach/detach an extra wooden block
     const canvas = canvasRef.current;
@@ -376,18 +373,7 @@ export const Voxel3DWidget: React.FC<Voxel3DWidgetProps> = ({
       data.coord[1] + Math.round(n.y),
       data.coord[2] + Math.round(n.z),
     ];
-    if (nextCoord[1] < 0) return; // keep above floor
-
-    const nextKey = voxelKey(nextCoord);
-    if (baseKeysRef.current.has(nextKey)) return;
-
-    setExtraBlocks((prev) => {
-      if (prev.some((c) => voxelKey(c) === nextKey)) return prev;
-      if (prev.length >= extraLimitRef.current) {
-        return [...prev.slice(1), nextCoord];
-      }
-      return [...prev, nextCoord];
-    });
+    setExtraBlocks(prev => addVoxel(spec, prev, nextCoord));
   };
 
   const presetLabels: Array<[CameraPreset, string]> = [

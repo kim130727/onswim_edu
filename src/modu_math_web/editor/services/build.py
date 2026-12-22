@@ -4,6 +4,7 @@ import importlib.util
 import json
 import time
 import uuid
+from copy import deepcopy
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -278,6 +279,9 @@ def compile_problem_artifacts(problem_paths, *, include_svg: bool = True) -> dic
     fit_shared_text = False
     from modu_math.layout.shared_layout import override_path, read_overrides
     editor_overrides_path = override_path(problem_paths.dsl_path)
+    previous_layout = None
+    if (semantic.get("metadata") or {}).get("author_math"):
+        previous_layout = deepcopy(layout)
     if editor_overrides_path.exists():
         editor_overrides = json.loads(
             editor_overrides_path.read_text(encoding="utf-8-sig")
@@ -471,6 +475,12 @@ def compile_problem_artifacts(problem_paths, *, include_svg: bool = True) -> dic
         deleted_slots=deleted_answer_slots,
     )
 
+    if previous_layout is not None:
+        from modu_math.pipeline.author_contracts import evaluate
+        from modu_math.pipeline.math_contracts import independent_answer
+        evaluate({"previous_layout": previous_layout, "semantic": semantic, "layout": layout},
+                 "invariants", operation="edit", enforce=True)
+        independent_answer(semantic)
     return {"semantic": semantic, "layout": layout, "renderer": renderer,
             "solvable": solvable, "svg": svg}
 

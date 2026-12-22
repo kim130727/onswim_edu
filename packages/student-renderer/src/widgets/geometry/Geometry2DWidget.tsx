@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
+import { movePoint } from "../interactionContracts";
 import {
   normalizeGeometry2DProps,
   type Geometry2DPointSpec,
@@ -162,11 +163,9 @@ export const Geometry2DWidget: React.FC<InteractiveWidgetComponentProps> = ({
       if (!interactive || !draggingId) return;
       const pt = clientToSvg(e.clientX, e.clientY);
       if (!pt) return;
-      setPoints((prev) =>
-        prev.map((item) => (item.id === draggingId ? { ...item, x: pt.x, y: pt.y } : item)),
-      );
+      setPoints(prev => movePoint(spec.preset, prev, draggingId, pt));
     },
-    [interactive, draggingId, clientToSvg],
+    [interactive, draggingId, clientToSvg, spec.preset],
   );
 
   const handlePointerUp = useCallback(() => {

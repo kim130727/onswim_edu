@@ -251,11 +251,26 @@ def _collect_renderer_elements(renderer: dict[str, Any]) -> list[dict[str, Any]]
     return flat
 
 
+def _validate_problem_ids(**layers: dict[str, Any]) -> None:
+    # Partial payloads (e.g. answer-only comparisons) rely on separate schema checks.
+    ids = [(name, data["problem_id"]) for name, data in layers.items() if "problem_id" in data]
+    if not ids:
+        return
+    first, expected = ids[0]
+    for name, actual in ids[1:]:
+        if actual != expected:
+            raise CrossLayerValidationError(
+                f"PROBLEM_ID_MISMATCH: $.{first}.problem_id={expected!r} "
+                f"differs from $.{name}.problem_id={actual!r}"
+            )
+
+
 def validate_contract_bundle(
     semantic: dict[str, Any],
     layout: dict[str, Any],
     renderer: dict[str, Any],
 ) -> None:
+    _validate_problem_ids(semantic=semantic, layout=layout, renderer=renderer)
     semantic_ids = _collect_semantic_ids(semantic)
     required_layout_ids = _collect_required_layout_ids(semantic)
     layout_ids, layout_source_refs, layout_mode = _collect_layout_ids(layout)
@@ -344,6 +359,7 @@ def validate_semantic_solvable_answer_match(
     semantic: dict[str, Any],
     solvable: dict[str, Any],
 ) -> None:
+    _validate_problem_ids(semantic=semantic, solvable=solvable)
     semantic_answer = semantic.get("answer")
     solvable_answer = solvable.get("answer")
 

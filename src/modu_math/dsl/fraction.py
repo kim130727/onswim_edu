@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .models.base import LineSlot, TextSlot
+from ..pipeline.math_contracts import denominator_value, positive_size
 
 
 def fraction_slots(
@@ -28,6 +29,8 @@ def fraction_slots(
     This helper keeps the authored DSL compact while preserving canonical
     layout/editor compatibility because it expands to ordinary TextSlot/LineSlot.
     """
+    denominator_value(denominator, id_prefix)
+    positive_size(id_prefix, bar_width)
     center_bar_y = (numerator_y + denominator_y) * 0.5 if bar_y is None else bar_y
     half_width = max(1.0, float(bar_width) * 0.5)
 

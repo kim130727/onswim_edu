@@ -2,6 +2,24 @@
   container-type: inline-size;
 }
 
+.mcp-contracts { flex: none; }
+.mcp-contracts .mcp-metrics-actions { justify-content: space-between; }
+.mcp-contracts .mcp-metrics-actions h3 { margin: 0; }
+.mcp-contracts .mcp-metrics-sources { margin-block: 16px; }
+.mcp-contracts :is(select, button) {
+  min-height: 48px;
+  max-width: 100%;
+  font: inherit;
+  color: var(--mm-color-text-primary);
+  background: var(--mm-color-bg-surface);
+  border: 1px solid var(--mm-color-border-subtle);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.mcp-contracts .mcp-metrics-table td { white-space: normal; overflow-wrap: anywhere; }
+.mcp-contracts .mcp-metrics-table { min-width: 620px; }
+.mcp-contracts .mcp-metrics-table-wrap { max-height: 24rem; }
+
 .mcp-metrics-actions {
   display: flex;
   align-items: center;

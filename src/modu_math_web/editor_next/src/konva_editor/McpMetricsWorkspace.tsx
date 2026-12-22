@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUi } from "../editorLanguage";
 import "./mcp-metrics.css";
+import { ContractAudit } from "./ContractAudit";
 
 type Check = "ok" | "warn" | "bad" | "unknown";
 type MetricKey = "tool_calls" | "ai_steps" | "compactions" | "source_reads" | "elapsed_sec";
@@ -160,6 +161,7 @@ export function McpMetricsWorkspace({ onClose, onOpenProblem }: {
       </header>
 
       <div className="mcp-metrics-body">
+        <ContractAudit onOpenProblem={onOpenProblem} />
         {error && <p className="mcp-metrics-alert is-bad" role="alert">{ui("현황을 불러오지 못했습니다.")} {error}</p>}
 
         {data && (

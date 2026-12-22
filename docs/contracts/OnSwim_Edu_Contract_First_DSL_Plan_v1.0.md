@@ -8,6 +8,8 @@
 
 ## 0. 요약 및 의사결정
 
+구현 범위와 검사 실행법은 [검사 등록과 재검증](../core/verification/README.md#검사-등록과-재검증)을 따른다. 아래의 교구별 계약, 별도 스키마와 단계별 수용 기준은 설계 제안이다.
+
 온쉼에듀의 기존 Python DSL을 유지하면서 Rattle의 사전조건(requires), 사후조건(ensures), 불변조건(invariants) 개념을 적용한다. Component First를 단순한 작성 권장 사항이 아닌 **실행 가능한 Component Selection Contract**로 승격한다.
 
 - **권장:** 현행 엔진과 데이터 계약을 재사용하여 작은 Contract Layer를 추가한다.
@@ -30,7 +32,7 @@
 4. JSON 스키마 준수나 교차 참조 일치만으로 수학적 정답이나 원본 일치가 보장되지는 않음.
 5. MD 규칙과 실제 검증 코드가 따로 관리되면 규칙 변경이 프로그램에 반영되지 않을 수 있음.
 
-### 1.2 4대 원칙
+### 1.2 설계 원칙
 
 | 원칙 | 결정할 내용 | 강제 방법 |
 |---|---|---|
@@ -38,6 +40,7 @@
 | Semantic First | 수학적 대상의 의미·관계 | DomainObject, 수식·조건·정답 |
 | Component First | 적합한 전용 교구 | 선택 계약, 교구 레지스트리 |
 | Verification First | 통과·실패의 명확한 기준 | 사전에 작성한 정상/반례 테스트, 자동 검사 |
+| Regression First | 발견된 오류의 재발 방지 | [실패 사례의 계약화](README.md#실패-사례의-계약화)에 따른 회귀 검사 |
 
 사용자가 정의한 핵심 원칙: 동일한 수학적 의미를 표현하는 검증된 상위 컴포넌트가 존재한다면, 하위 기본 요소를 조합하여 재구현하지 않는다. 컴포넌트 선택은 Contract를 따르고 Verification Engine에서 준수 여부를 검증한다.
 
@@ -459,7 +462,7 @@ onswim_edu/
 
 ## 16. 최종 결정 제안
 
-온쉼에듀의 최상위 설계 원칙으로 Contract First·Semantic First·Component First·Verification First를 채택한다. Python DSL을 계약의 구현체로 유지하고, AI는 승인된 계약에 맞는 저작물을 만드는 생산자로, Verification Engine은 계약을 실행하는 검증자로, Harness는 생산·재검증의 제어자로 운영한다.
+온쉼에듀의 최상위 설계 원칙으로 Contract First·Semantic First·Component First·Verification First·Regression First를 채택한다. Python DSL을 계약의 구현체로 유지하고, AI는 승인된 계약에 맞는 저작물을 만드는 생산자로, Verification Engine은 계약을 실행하는 검증자로, Harness는 생산·재검증의 제어자로 운영한다.
 
 **성공 기준은 계약 파일이 많아지는 것이 아니라, 기존 기능을 유지하면서 문항당 작성·수정 비용이 감소하고 의미가 보존되며 오류가 명확히 검출되는 것이다.**
 
