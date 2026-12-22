@@ -17,6 +17,35 @@ def test_visual_comparison(tmp_path):
     assert png.read_bytes() == before
 
 
+def test_visual_comparison_renders_hangul_with_bundled_font(tmp_path):
+    import subprocess
+    from modu_math_web.editor.services.visual_comparison import EDITOR, RASTERIZE
+
+    ga_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">'
+        "<style>@font-face { font-family: 'X'; src: url('https://example.com/x.ttf'); }</style>"
+        '<text x="20" y="55" font-family="\'Noto Sans KR\', sans-serif" font-size="40">가</text>'
+        "</svg>"
+    )
+    ha_svg = ga_svg.replace(">가<", ">하<")
+    raster = subprocess.run(
+        ["node", "-e", RASTERIZE],
+        input=ga_svg.replace(
+            "<style>@font-face { font-family: 'X'; src: url('https://example.com/x.ttf'); }</style>", ""
+        ).replace('font-family="\'Noto Sans KR\', sans-serif"', 'font-family="Poor Story"').encode("utf-8"),
+        cwd=EDITOR,
+        capture_output=True,
+        timeout=8,
+        check=True,
+    )
+    png = tmp_path / "ga.png"
+    png.write_bytes(raster.stdout)
+    same = compare_preview(png, ga_svg)
+    diff = compare_preview(png, ha_svg)
+    assert same["status"] == "MATCH" and same["ink_difference"] == 0.0
+    assert diff["status"] in {"MATCH", "REVIEW"} and diff["ink_difference"] > 0.05
+
+
 def test_blank_and_invalid_sources(tmp_path):
     png = tmp_path / "blank.png"
     Image.new("RGB", (100, 50), "white").save(png)

@@ -76,8 +76,8 @@
         "text": "÷",
         "style_role": "body",
         "x": 381.48,
-        "y": 200.08,
-        "font_size": 75.11,
+        "y": 190.0,
+        "font_size": 64.0,
         "anchor": "middle",
         "fill": "#1E293B"
       }
@@ -90,8 +90,8 @@
         "text": "3",
         "style_role": "body",
         "x": 509.13,
-        "y": 208.02,
-        "font_size": 75.11,
+        "y": 196.0,
+        "font_size": 64.0,
         "anchor": "middle",
         "fill": "#1E293B"
       }
@@ -102,9 +102,9 @@
       "prompt": "",
       "content": {
         "text": "9",
-        "x": 150.94,
-        "y": 202.28,
-        "font_size": 75,
+        "x": 148.9,
+        "y": 179.4,
+        "font_size": 64,
         "anchor": "middle",
         "fill": "#1E293B",
         "style_role": "body"
@@ -116,9 +116,9 @@
       "prompt": "",
       "content": {
         "text": "3",
-        "x": 214.31,
-        "y": 149.78,
-        "font_size": 75,
+        "x": 203.02,
+        "y": 134.6,
+        "font_size": 64,
         "anchor": "middle",
         "fill": "#1E293B",
         "style_role": "body"
@@ -129,10 +129,10 @@
       "kind": "line",
       "prompt": "",
       "content": {
-        "x1": 183.19,
-        "y1": 176.03,
-        "x2": 245.44,
-        "y2": 176.03,
+        "x1": 176.46,
+        "y1": 157.0,
+        "x2": 229.58,
+        "y2": 157.0,
         "stroke": "#1E293B",
         "stroke_width": 2.2
       }
@@ -143,9 +143,9 @@
       "prompt": "",
       "content": {
         "text": "4",
-        "x": 214.31,
-        "y": 247.28,
-        "font_size": 75,
+        "x": 203.02,
+        "y": 217.8,
+        "font_size": 64,
         "anchor": "middle",
         "fill": "#1E293B",
         "style_role": "body"
