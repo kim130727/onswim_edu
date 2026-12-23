@@ -36,6 +36,8 @@ UI를 수정할 때는 [DESIGN.md](DESIGN.md)를 먼저 읽고, 구성 요소·�
 
 # 오프라인 한국어 문항 원본 조회
 
+- 한 문항은 기본적으로 `get_problem_context` → `author_offline_problem` 두 호출로 작성한다. OpenCode에서 도구 검색이 필요하면 두 도구를 함께 찾는다. 응답의 `authoring` 예시와 `contracts`를 먼저 활용하고 일반적인 작성에는 소스·폴더·다른 초안을 탐색하지 않는다. 예시의 답을 복사하지 않고 원본을 직접 푼다.
+- `image_roles` 순서대로 `source`는 원본, `preview`는 작성 결과다. 첨부된 미리보기를 원본과 대조하고, 누락되면 응답의 에디터 URL이나 SVG를 사용한다. 별도 변환 스크립트를 만들지 않는다. 작성 도구가 이미 검증한 초안은 직접 수정한 경우에만 재검증한다.
 - 여러 문항은 `batch_author_problems`의 같은 batch_id로 진행한다. start에 problem_ids 또는 filters를 넣고 응답의 id와 PNG를 사용한다. 폴더 분류보다 실제 원본을 우선한다. 이미 받은 원본은 다시 조회하지 않는다. submit에 problem_id·spec·test_answer를 전달한 뒤 last와 다음 이미지를 구분한다. 판독이 어려우면 skip에 사유를 기록한다. next는 중단 지점부터 이어가며 report는 10개씩, retry는 실패 건만 다시 대기시킨다. draft는 시각 검토 전 상태다.
 - 오프라인 문항 작성은 `onswim_offline` MCP의 `get_problem_context(problem_id)`로 시작한다. 반환된 PNG를 한 번 읽고 원문과 수식을 확인해 직접 풀이한다. 원본은 보존하고 오프라인 초안은 문항 ID당 최신본 하나만 유지한다. 같은 문항을 수정할 때는 기존 경로에 검증된 결과를 반영하며 이전 버전 폴더를 추가하지 않는다. 환경 진단이 필요할 때만 `get_offline_status`를 호출한다.
 - `author_offline_problem(problem_id, spec, test_answer)`에 표준 ProblemAuthorSpec과 별도로 계산한 학생 답을 전달한다. 예시 `{"title":"덧셈","prompt":"2+3은 얼마인가요?","answer":{"value":"5"}}`의 test_answer는 "5"다. 교구는 slots에 넣는다. 지문을 중복 삽입하지 않는다.

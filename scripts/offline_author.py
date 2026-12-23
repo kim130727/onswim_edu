@@ -10,6 +10,7 @@ import sqlite3
 import sys
 import tempfile
 from contextlib import closing
+from io import BytesIO
 from urllib.parse import quote
 
 from find_source import INDEX, ROOT, find_source
@@ -129,6 +130,9 @@ def batch(args, root):
                     state, result = "failed", {"error": str(exc)[:500], "contracts": exc.report}
                 except Exception as exc:
                     state, result = "failed", {"error": str(exc)[:500]}
+            # Transport the last preview once, outside the persisted job and next source.
+            if preview_png := result.pop("preview_png", None):
+                response["preview_png"] = preview_png
             db.execute("UPDATE jobs SET state=?,result=?,attempts=attempts+1 WHERE batch=? AND pid=?",
                        (state, json.dumps(result), name, pid))
             response["last"] = {"problem_id": pid, "state": state, **result}
@@ -180,6 +184,25 @@ def _snapshot(directory):
     return files
 
 
+AUTHORING = {
+    "usage": "원본을 직접 풀고 예시의 값과 보기 수를 원본에 맞춘다. prompt는 자동 표시된다. 단답형은 answer.value와 별도 test_answer를 쓴다.",
+    "choice_example": {
+        "spec": {
+            "title": "분수 비교", "prompt": "더 큰 분수를 고르세요.", "problem_type": "multiple_choice",
+            "layout_preset": "choice_grid_2x2",
+            "cards": [{"label": "①", "fraction": {"num": 1, "den": 3}},
+                      {"label": "②", "fraction": {"num": 2, "den": 3}}],
+            "answer": {"value": "②", "choices": [
+                {"id": "choice.1", "label": "①", "text": "1/3", "value": "①"},
+                {"id": "choice.2", "label": "②", "text": "2/3", "value": "②"},
+            ]},
+        },
+        "test_answer": "②",
+    },
+    "layout": "카드는 text, fraction 또는 mixed_fraction(whole,num,den)을 쓴다. 복합식은 slots에 id,kind,x,y와 text 또는 분수 필드를 넣는다. 마지막 분모까지 여백을 두고 out_of_bounds 시 행 간격과 auto_fit.padding_y(예: 60)를 조정한다.",
+}
+
+
 def _process(action, args, root):
     if action == "batch":
         return batch(args, root)
@@ -203,7 +226,8 @@ def _process(action, args, root):
                                      (pid,)).fetchone())
         if png.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("PNG exceeds 8 MiB")
-        return {**source, "folder_labels": labels, "contracts": catalog(), "image": base64.b64encode(png.read_bytes()).decode("ascii"),
+        return {**source, "folder_labels": labels, "authoring": AUTHORING,
+                "contracts": catalog(), "image": base64.b64encode(png.read_bytes()).decode("ascii"),
                 "existing_dsl": png.with_suffix(".dsl.py").is_file(),
                 "drafts": [p.name for p in _draft_folders(base)[:1]]}
 
@@ -252,7 +276,11 @@ def _process(action, args, root):
             saved = evaluate({**artifacts, "before": before_save}, "invariants", enforce=True)
             checks.extend(saved["checks"])
         result = check(artifacts, submitted)
-        result["visual_comparison"] = compare_preview(png, artifacts.get("svg"))
+        raster = BytesIO()
+        result["visual_comparison"] = compare_preview(png, artifacts.get("svg"), preview_png=raster)
+        # Leave room in the worker pipe for an 8 MiB source PNG and JSON metadata.
+        if 0 < raster.tell() <= 768 * 1024:
+            result["preview_png"] = base64.b64encode(raster.getbuffer()).decode("ascii")
         result["contracts"] = {**summarize(checks), "repairs": preflight.get("repairs", [])}
         preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
         return {**result, "version": version, "editor_id": editor_id, "url": url,

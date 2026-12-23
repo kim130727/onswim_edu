@@ -25,6 +25,8 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   const problem_id = "초등_001";
   writeFileSync(join(ko, problem_id + ".png"), Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
+  const nextId = "초등_002";
+  copyFileSync(join(ko, problem_id + ".png"), join(ko, nextId + ".png"));
   execFileSync(python, [join(scripts, "build_source_index.py")]);
   const client = new Client({ name: "offline-test", version: "1" });
   await client.connect(new StdioClientTransport({
@@ -42,23 +44,44 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
     return result.content;
   };
   const start = performance.now();
-  assert.equal((await call("get_problem_context"))[1].mimeType, "image/png");
+  const context = await call("get_problem_context");
+  assert.equal(context[1].mimeType, "image/png");
+  const guide = JSON.parse(context[0].text).authoring;
+  assert.ok(guide.choice_example.spec.answer.choices.length >= 2);
   const spec = { prompt: "2+3은 얼마인가요?", answer: { value: "5" } };
-  const draft = JSON.parse((await call("author_offline_problem", { spec, test_answer: "5" }))[0].text);
+  const authored = await call("author_offline_problem", { spec, test_answer: "5" });
+  const draft = JSON.parse(authored[0].text);
+  assert.equal(authored[1]?.mimeType, "image/png", authored[0].text);
+  assert.deepEqual(draft.image_roles, ["preview"]);
+  assert.equal(draft.preview_png, undefined);
   assert.ok(draft.created && draft.grading_checked);
   t.diagnostic(`context + author: ${Math.round(performance.now() - start)} ms`);
   const check = await call("validate_offline_problem", { version: draft.version, test_answer: "5" });
   assert.equal(JSON.parse(check[0].text).editor_id, draft.editor_id);
+  assert.equal(check[1].mimeType, "image/png");
   const batch = { batch_id: "test" };
-  const first = await call("batch_author_problems", { ...batch, operation: "start", problem_ids: [problem_id] });
+  const first = await call("batch_author_problems", { ...batch, operation: "start", problem_ids: [problem_id, nextId] });
   assert.equal(first[1].mimeType, "image/png");
+  assert.deepEqual(JSON.parse(first[0].text).authoring, guide);
   const last = await call("batch_author_problems", { ...batch, operation: "submit",
-    spec: { prompt: "3+3", answer: { value: "6" } }, test_answer: "6" });
+    ...guide.choice_example });
   const summary = JSON.parse(last[0].text);
-  assert.equal(summary.counts.draft, 1);
+  assert.equal(summary.counts.draft, 1, last[0].text);
+  assert.equal(summary.id, nextId);
+  assert.equal(summary.last.problem_id, problem_id);
+  assert.deepEqual(summary.image_roles, ["source", "preview"]);
+  assert.equal(last[1].data, first[1].data);
+  assert.equal(last[2].mimeType, "image/png");
+  assert.notEqual(last[2].data, last[1].data);
+  const end = await call("batch_author_problems", { ...batch, operation: "submit",
+    problem_id: nextId, spec, test_answer: "5" });
+  assert.deepEqual(JSON.parse(end[0].text).image_roles, ["preview"]);
+  const report = await call("batch_author_problems", { ...batch, operation: "report" });
+  assert.equal(report.length, 1);
+  assert.equal(JSON.parse(report[0].text).items[0].preview_png, undefined);
   assert.equal(summary.last.url, draft.url);
   assert.deepEqual(JSON.parse((await call("get_problem_context"))[0].text).drafts, [draft.version]);
-  await call("validate_offline_problem", { version: draft.version, test_answer: "6" });
+  await call("validate_offline_problem", { version: draft.version, test_answer: guide.choice_example.test_answer });
 });
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {

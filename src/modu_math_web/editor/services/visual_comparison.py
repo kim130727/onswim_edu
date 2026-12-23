@@ -54,7 +54,7 @@ def _ink(image):
     return normalized.resize((32, 32), Image.Resampling.BOX)
 
 
-def compare_preview(source: Path, svg: str):
+def compare_preview(source: Path, svg: str, *, preview_png: BytesIO | None = None):
     """MATCH is similarity of ink distributions only, never content approval."""
     if not source.is_file() or not svg:
         return {"status": "NOT_CHECKED", "message": "Missing PNG or SVG"}
@@ -79,6 +79,8 @@ def compare_preview(source: Path, svg: str):
             capture_output=True, timeout=8, check=True,
         )
         preview = _read_png(BytesIO(raster.stdout))
+        if preview_png is not None:
+            preview_png.write(raster.stdout)
         a, b = _ink(original), _ink(preview)
         if a is None or b is None:
             return {"status": "REVIEW", "message": "No visible content in source or preview"}

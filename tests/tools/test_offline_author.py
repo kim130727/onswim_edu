@@ -26,6 +26,7 @@ def test_author_reopen_and_preserve_edits(worker, tmp_path):
     assert base64.b64decode(context["image"]) == b"test PNG bytes"
     spec = {"prompt": "2+3은 얼마인가요?", "answer": {"value": "5"}}
     out = worker("author", spec=spec, test_answer="5")
+    assert "preview_png" not in out and out["preview"].endswith("problem.svg")
     assert out["grading_checked"] and out["auto_score"] >= 70
     assert worker("context")["drafts"] == [out["version"]]
     draft = tmp_path / out["editor_id"]

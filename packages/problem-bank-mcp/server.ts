@@ -57,11 +57,15 @@ async function call(action: string, input: object): Promise<unknown> {
 }
 
 function result(value: unknown) {
-  if (typeof value === "object" && value && "image" in value && typeof value.image === "string") {
-    const { image, ...info } = value;
+  if (offline && typeof value === "object" && value && ("image" in value || "preview_png" in value)) {
+    const { image, preview_png, ...info } = value as Record<string, unknown>;
+    const images = [
+      { role: "source", data: image },
+      { role: "preview", data: preview_png },
+    ].flatMap(({ role, data }) => typeof data === "string" ? [{ role, data }] : []);
     return { content: [
-      { type: "text" as const, text: JSON.stringify(info) },
-      { type: "image" as const, data: image, mimeType: "image/png" },
+      { type: "text" as const, text: JSON.stringify({ ...info, image_roles: images.map(i => i.role) }) },
+      ...images.map(({ data }) => ({ type: "image" as const, data, mimeType: "image/png" })),
     ] };
   }
   if (typeof value === "object" && value !== null && "data" in value && "mimeType" in value &&
@@ -159,17 +163,17 @@ if (offline) {
     }).catch(() => false);
     return { ...status as object, editor };
   });
-  tool("get_problem_context", "Get original PNG, path and current local draft ID in one call.", source,
+  tool("get_problem_context", "Start a single problem here. Read the original PNG once and use authoring examples to call author_offline_problem directly.", source,
     args => localWorker("context", args));
   const spec = z.record(z.string(), z.unknown()).describe(
       "ProblemAuthorSpec {title,prompt,problem_type,slots,answer:{value,unit?,choices?,answer_key?}}. " +
       "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
-  tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Replaces the current draft at its stable URL. No publishing.", {
+  tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Compare returned preview PNG or editor URL with source. Validate separately only after manual edits. Replaces current draft at stable URL. No publishing.", {
     ...source, ...test, spec,
   }, args => localWorker("author", args));
   tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
     "Read each PNG, solve it, submit its id as problem_id with spec and test_answer. " +
-    "Each step returns the next image. next resumes, skip needs reason, retry requeues failed only. " +
+    "Use authoring examples. image_roles identifies next source and last preview. next only resumes, skip needs reason, retry requeues failed only. " +
     "report returns 10 rows from offset. Drafts require visual review.", {
     batch_id: z.string().min(1).max(64),
     operation: z.enum(["start", "next", "submit", "skip", "retry", "report"]),
