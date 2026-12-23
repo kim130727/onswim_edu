@@ -46,6 +46,7 @@ import type { LayerOrderAction } from "./editor_ux/layerOrder";
 import { expandSelectionWithGroups, findGroupForShape, hasGroupedSelection, type EditorGroupMap } from "./editor_ux/editorGroups";
 import { createShapeFromDrag } from "./drawShape";
 import { insertPolygonVertex, removePolygonVertex, updatePolygonVertex } from "./editor_ux/polygonVertices";
+import { parseQuadraticArcPath, QuadraticArcHandles, updateQuadraticArcShape } from "./editor_ux/quadraticArcHandles";
 import { SpatialSnapIndex } from "./editor_ux/spatialIndex";
 import {
   DEFAULT_SMART_SNAP_CONFIG,
@@ -429,7 +430,10 @@ export function KonvaStage({
       shapes.some(
         (candidate) =>
           candidate.id === selectedShapeIds[0] &&
-          (candidate.type === "line" || candidate.type === "connector" || candidate.type === "circle"),
+          (candidate.type === "line" ||
+            candidate.type === "connector" ||
+            candidate.type === "circle" ||
+            Boolean(parseQuadraticArcPath(candidate))),
       );
     const selectedNodes = answerReviewMode || drawingPreset || hasDirectControls || shapes.some(s => s.locked && selectedShapeIds.includes(s.id))
       ? []
@@ -755,7 +759,8 @@ export function KonvaStage({
   const directShape = selected?.type === "circle" ? selected : single;
   const selectedLine = selected?.type === "line" ? selected : null;
   const selectedConnector = selected?.type === "connector" ? selected : null;
-  const selectedAdjustablePath = selected?.type === "path" && adjustableShapePoint(selected) ? selected : null;
+  const selectedQuadraticArc = selected?.type === "path" && parseQuadraticArcPath(selected) ? selected : null;
+  const selectedAdjustablePath = !selectedQuadraticArc && selected?.type === "path" && adjustableShapePoint(selected) ? selected : null;
   const selectedTable = selected?.type === "table" ? selected : null;
   const aid = useMemo(() => single?.type === "image" ? readVisualAid(single.src) : null, [single]);
   const ui = useUi();
@@ -764,6 +769,7 @@ export function KonvaStage({
     : drawingPreset === "triangle" ? (waitingForEnd ? (drawPointsRef.current.length === 2 ? "세 번째 꼭짓점을 찍으세요" : "두 번째 꼭짓점을 찍으세요") : "세 꼭짓점을 찍거나 드래그하세요")
     : waitingForEnd ? "끝점을 찍으세요"
     : single?.type === "circle" && single.radius * scale >= 18 ? "파란 점은 중심 이동 · 초록 점은 반지름 조절"
+    : selectedQuadraticArc ? "양 끝점을 도형 꼭짓점에 맞추고, 파란 중간점으로 호의 휨을 조절하세요"
     : selectedLine || selectedConnector ? "양 끝점을 끌어 조절하세요"
     : aid?.kind === "clock" ? "시침과 분침 끝의 점을 끌어 보세요"
     : aid?.kind === "ruler" && aid.segment !== null ? "선분 끝을 끌어 길이를 조절하세요"
@@ -1173,6 +1179,42 @@ export function KonvaStage({
       onSnapTelemetry?.({ badge: snapped.badge, guides: snapped.guides.length, markers: snapped.markers.length });
     }
     previewOrCommit(updatePolygonVertex(shape, vertexIndex, { x: snapped.x, y: snapped.y }), commit);
+  };
+
+  const updateQuadraticArcHandle = (
+    shape: PathShape,
+    handle: "start" | "mid" | "end",
+    event: Konva.KonvaEventObject<DragEvent>,
+    commit: boolean,
+  ) => {
+    event.cancelBubble = true;
+    const rawPoint = pointFromEvent(event);
+    if (!rawPoint) return;
+    const snapped =
+      handle === "mid"
+        ? { x: rawPoint.x, y: rawPoint.y, guides: [], markers: [], badge: undefined }
+        : snapPoint(rawPoint, spatialIndex, snapConfig, scale, new Set([shape.id]), {
+            forceAngleStep: Boolean(event.evt?.shiftKey),
+            bypass: Boolean(event.evt?.altKey),
+          });
+    if (commit) {
+      setSnapGuides([]);
+      setSnapMarkers([]);
+      setTransformHud(null);
+    } else {
+      setSnapGuides(snapped.guides);
+      setSnapMarkers(snapped.markers);
+      setTransformHud({
+        x: snapped.x + 10 / Math.max(0.25, scale),
+        y: snapped.y + 10 / Math.max(0.25, scale),
+        text: handle === "mid"
+          ? `호 조절 (${Math.round(snapped.x)}, ${Math.round(snapped.y)})`
+          : snapped.badge
+            ? `${Math.round(snapped.x)}, ${Math.round(snapped.y)} · ${snapped.badge}`
+            : `${Math.round(snapped.x)}, ${Math.round(snapped.y)}`,
+      });
+    }
+    previewOrCommit(updateQuadraticArcShape(shape, handle, { x: snapped.x, y: snapped.y }), commit);
   };
 
   const updatePathAdjustment = (shape: Extract<EditorShape, { type: "path" }>, event: Konva.KonvaEventObject<DragEvent>, commit: boolean) => {
@@ -2028,6 +2070,14 @@ export function KonvaStage({
               onEndpointDragEnd={(endpoint, event) => updateConnectorEndpoint(selectedConnector, endpoint, event, true)}
               onControlDrag={(event) => updateConnectorControl(selectedConnector, event, false)}
               onControlDragEnd={(event) => updateConnectorControl(selectedConnector, event, true)}
+            />
+          ) : null}
+          {selectedQuadraticArc ? (
+            <QuadraticArcHandles
+              shape={selectedQuadraticArc}
+              scale={scale}
+              onHandleDrag={(handle, event) => updateQuadraticArcHandle(selectedQuadraticArc, handle, event, false)}
+              onHandleDragEnd={(handle, event) => updateQuadraticArcHandle(selectedQuadraticArc, handle, event, true)}
             />
           ) : null}
           {selectedAdjustablePath ? (

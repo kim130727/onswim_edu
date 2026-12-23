@@ -201,7 +201,13 @@ AUTHORING = {
         },
         "test_answer": "②",
     },
-    "layout": "카드는 text, fraction 또는 mixed_fraction(whole,num,den)을 쓴다. 복합식은 slots에 id,kind,x,y와 text 또는 분수 필드를 넣는다. 마지막 분모까지 여백을 두고 out_of_bounds 시 행 간격과 auto_fit.padding_y(예: 60)를 조정한다.",
+    "layout": (
+        "카드는 text, fraction 또는 mixed_fraction(whole,num,den)을 쓴다. 복합식은 slots에 id,kind,x,y와 text 또는 분수 필드를 넣는다. "
+        "입체도형은 kind='solid_3d'(shape: cuboid/cube/prism/pyramid/cylinder/cone/sphere, baseSides, basePolygon, vertexLabels, rotation, cameraAngles, lockCamera), "
+        "전개도는 kind='net_2d'(baseSides, lateralWidths, topAttachIndex, bottomAttachIndex, netVertexLabels), "
+        "선분 길이 점선 호는 kind='dimension_arc'(x1,y1,x2,y2,bulge,label|fraction,unit)을 우선 사용한다. "
+        "마지막 분모까지 여백을 두고 out_of_bounds 시 행 간격과 auto_fit.padding_y(예: 60)를 조정한다."
+    ),
 }
 
 

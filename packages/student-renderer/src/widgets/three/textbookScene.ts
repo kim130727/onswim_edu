@@ -67,14 +67,14 @@ export function applyCameraOrbit(
 }
 
 export function addTextbookLighting(scene: THREE.Scene): void {
-  const ambient = new THREE.AmbientLight(0xffffff, 0.78);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.92);
   scene.add(ambient);
 
-  const keyLight = new THREE.DirectionalLight(0xffffff, 0.52);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 0.48);
   keyLight.position.set(6, 12, 8);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xfff7ed, 0.28);
+  const fillLight = new THREE.DirectionalLight(0xffffff, 0.28);
   fillLight.position.set(-8, 4, -6);
   scene.add(fillLight);
 }
@@ -89,16 +89,18 @@ export function createOutlinedMesh(
   },
 ): THREE.Group {
   const group = new THREE.Group();
-  const isTranslucent = (options.opacity ?? 1) < 0.99;
+  const opacity = options.opacity ?? 1;
+  const isTranslucent = opacity < 0.99;
+  const allowDepthWrite = opacity >= 0.75;
 
   const material = new THREE.MeshLambertMaterial({
     color: new THREE.Color(options.color),
     transparent: isTranslucent,
-    opacity: options.opacity ?? 1,
+    opacity,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
-    depthWrite: !isTranslucent,
+    depthWrite: allowDepthWrite,
   });
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -108,22 +110,23 @@ export function createOutlinedMesh(
   const solidEdges = new THREE.LineSegments(
     edgesGeom,
     new THREE.LineBasicMaterial({
-      color: new THREE.Color(options.edgeColor ?? "#334155"),
-      transparent: isTranslucent,
-      opacity: isTranslucent ? 0.7 : 0.95,
+      color: new THREE.Color(options.edgeColor ?? "#1e293b"),
+      transparent: !allowDepthWrite,
+      opacity: allowDepthWrite ? 0.95 : 0.72,
     }),
   );
+  solidEdges.renderOrder = 3;
   group.add(solidEdges);
 
   if (options.showHiddenEdges) {
     const hiddenEdges = new THREE.LineSegments(
       edgesGeom,
       new THREE.LineDashedMaterial({
-        color: new THREE.Color(options.edgeColor ?? "#475569"),
-        dashSize: 0.14,
-        gapSize: 0.1,
+        color: new THREE.Color(options.edgeColor ?? "#334155"),
+        dashSize: 0.24,
+        gapSize: 0.16,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.52,
         depthTest: false,
       }),
     );

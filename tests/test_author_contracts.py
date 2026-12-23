@@ -261,3 +261,58 @@ def test_solid_3d_slot_compiles_and_validates_extended_props():
         assert row["status"] == "FAIL"
 
 
+def test_choice_grid_enforces_readable_canvas_fonts_and_tight_card_height():
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    spec = {
+        "title": "나눗셈 비교",
+        "prompt": "바르게 계산한 것을 찾아 기호를 쓰세요.",
+        "problem_type": "multiple_choice",
+        "layout_preset": "choice_grid_2x2",
+        "cards": [
+            {"label": "㉠", "text": "6 ÷ 3 = 2"},
+            {"label": "㉡", "text": "6 ÷ 3 = 3"},
+        ],
+        "answer": {
+            "value": "㉠",
+            "choices": [
+                {"id": "choice.1", "label": "㉠", "text": "6 ÷ 3 = 2", "value": "㉠"},
+                {"id": "choice.2", "label": "㉡", "text": "6 ÷ 3 = 3", "value": "㉡"},
+            ],
+        },
+    }
+    bundle = compile_author_spec("TEST_READABLE_CARDS", spec)
+    slots = bundle["layout"]["slots"]
+    card_texts = [s for s in slots if s.get("kind") == "text" and s["id"].endswith(".text")]
+    card_boxes = [s for s in slots if s.get("kind") == "rect" and s["id"].endswith(".box")]
+    assert card_texts and all(s["content"]["font_size"] >= 36 for s in card_texts)
+    assert card_boxes and all(s["content"]["height"] <= 100 for s in card_boxes)
+
+
+def test_dimension_arc_expands_into_dashed_bezier_paths_and_label():
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    spec = {
+        "title": "정삼각형 변 치수",
+        "prompt": "한 변의 길이가 주어진 정삼각형입니다.",
+        "problem_type": "short_answer",
+        "slots": [
+            {"id": "tri", "kind": "polygon", "points": [[250, 140], [150, 313], [350, 313]], "stroke": "#15803D"},
+            {"id": "dim_side", "kind": "dimension_arc", "x1": 250, "y1": 140, "x2": 350, "y2": 313,
+             "bulge": -36, "fraction": {"num": 2, "den": 7}, "unit": "m"},
+        ],
+        "answer": {"value": "2/7"},
+    }
+    bundle = compile_author_spec("TEST_DIM_ARC", spec)
+    slots = bundle["layout"]["slots"]
+    paths = [s for s in slots if s.get("kind") == "path"]
+    assert len(paths) == 1
+    assert paths[0]["content"].get("stroke_dasharray") == "5 4"
+    assert paths[0]["content"].get("x") == 0.0 and paths[0]["content"].get("y") == 0.0
+    assert paths[0]["content"].get("d", "").startswith("M ") and " Q " in paths[0]["content"].get("d", "")
+    assert any(s["id"].endswith(".frac.bar") for s in slots)
+    assert any(s["id"].endswith(".unit") and s["content"]["text"] == "m" for s in slots)
+
+
+
+

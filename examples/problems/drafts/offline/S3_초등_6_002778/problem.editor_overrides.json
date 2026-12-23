@@ -1,0 +1,20 @@
+{
+  "slots": {
+    "dim_tri.frac": {
+      "x": 304.17,
+      "y": 178.94,
+      "align": "left"
+    },
+    "slot.square": {
+      "x": 496,
+      "y": 146.1,
+      "width": 255.35,
+      "height": 256.92
+    },
+    "dim_tri.unit": {
+      "x": 358.6,
+      "y": 239.94
+    }
+  },
+  "version": 1
+}

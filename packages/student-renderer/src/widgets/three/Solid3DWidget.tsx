@@ -35,6 +35,19 @@ function buildSolidGeometry(item: Solid3DItemSpec): THREE.BufferGeometry {
     case "cylinder":
       return new THREE.CylinderGeometry(w / 2, w / 2, h, 32);
     case "prism": {
+      if (item.basePolygon && item.basePolygon.length >= 3) {
+        const shape = new THREE.Shape();
+        item.basePolygon.forEach(([px, pz], idx) => {
+          // Shape XY maps to world X, -Z after rotateX(-PI/2)
+          if (idx === 0) shape.moveTo(px, -pz);
+          else shape.lineTo(px, -pz);
+        });
+        shape.closePath();
+        const geom = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+        geom.rotateX(-Math.PI / 2);
+        geom.translate(0, -h / 2, 0);
+        return geom;
+      }
       const sides = Math.max(3, Math.min(12, Math.round(item.baseSides ?? 3)));
       return new THREE.CylinderGeometry(w / 2, w / 2, h, sides);
     }
@@ -73,6 +86,11 @@ function getVertexPositions(item: Solid3DItemSpec): THREE.Vector3[] {
     ];
   }
   if (item.shape === "prism") {
+    if (item.basePolygon && item.basePolygon.length >= 3) {
+      const top = item.basePolygon.map(([px, pz]) => new THREE.Vector3(px, hh, pz));
+      const bottom = item.basePolygon.map(([px, pz]) => new THREE.Vector3(px, -hh, pz));
+      return [...top, ...bottom];
+    }
     const sides = Math.max(3, Math.min(12, Math.round(item.baseSides ?? 3)));
     const top: THREE.Vector3[] = [];
     const bottom: THREE.Vector3[] = [];
@@ -108,18 +126,15 @@ function createVertexLabelSprite(text: string): THREE.Sprite | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.clearRect(0, 0, 64, 64);
-  ctx.beginPath();
-  ctx.arc(32, 32, 24, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "#0f766e";
-  ctx.stroke();
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "700 30px sans-serif";
+  ctx.font = "700 34px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text.slice(0, 2), 32, 33);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
+  ctx.strokeText(text.slice(0, 2), 32, 34);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText(text.slice(0, 2), 32, 34);
   const texture = new THREE.CanvasTexture(canvas);
   texture.needsUpdate = true;
   const material = new THREE.SpriteMaterial({
@@ -128,31 +143,60 @@ function createVertexLabelSprite(text: string): THREE.Sprite | null {
     depthTest: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(0.75, 0.75, 1);
+  sprite.scale.set(0.62, 0.62, 1);
   sprite.renderOrder = 20;
   return sprite;
 }
 
 export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
+  width,
   rawProps,
   interactive = true,
 }) => {
   const spec = useMemo(() => normalizeSolid3DProps(rawProps), [rawProps]);
   const [overlayMode, setOverlayMode] = useState(false);
   const [fillRequested, setUnitCubesOn] = useState(false);
-  const [unfoldNetOn, setUnfoldNetOn] = useState(false);
+  const [unfoldNetOn, setUnfoldNetOn] = useState(() => spec.initialView === "net");
   const fillAvailable = spec.allowUnitCubeFill && canFill(spec.solids);
   const unitCubesOn = fillAvailable && fillRequested;
   const [activePreset, setActivePreset] = useState<CameraPreset>("isometric");
   const [webglReady, setWebglReady] = useState(true);
+  const [measuredWidth, setMeasuredWidth] = useState<number>(width || 320);
+  const isCompact = measuredWidth < 260;
+  const canOrbit = interactive && !spec.lockCamera && !unfoldNetOn;
+  const hasActionButtons =
+    (spec.allowOverlayCompare && spec.solids.length >= 2) ||
+    fillAvailable ||
+    (spec.allowUnfoldNet && !spec.lockView);
+  const showToolbar = interactive && (!spec.lockCamera || hasActionButtons);
+
+  useEffect(() => {
+    setUnfoldNetOn(spec.initialView === "net");
+  }, [spec.initialView]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const defaultIsoAngles = useMemo<SphericalAngles>(
+    () =>
+      spec.cameraAngles
+        ? {
+            yaw: (spec.cameraAngles.yaw * Math.PI) / 180,
+            pitch: (spec.cameraAngles.pitch * Math.PI) / 180,
+          }
+        : { ...CAMERA_PRESET_ANGLES.isometric },
+    [spec.cameraAngles],
+  );
+
   const rootGroupRef = useRef<THREE.Group | null>(null);
-  const anglesRef = useRef<SphericalAngles>({ ...CAMERA_PRESET_ANGLES.isometric });
+  const anglesRef = useRef<SphericalAngles>({ ...defaultIsoAngles });
   const targetAnglesRef = useRef<SphericalAngles | null>(null);
   const pointerDownRef = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
+
+  useEffect(() => {
+    anglesRef.current = { ...defaultIsoAngles };
+    targetAnglesRef.current = null;
+  }, [defaultIsoAngles]);
 
   const cameraFraming = useMemo(() => {
     const gap = 1.8;
@@ -205,7 +249,10 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
     const spanY = Math.max(2, maxY - minY);
     const spanZ = Math.max(2, maxZ - minZ);
     const diag = Math.hypot(spanX, spanY, spanZ);
-    const frustumSize = Math.max(spanY * 1.9, diag * 1.15, 6);
+    const hasLabels = spec.solids.some((s) => (s.vertexLabels && s.vertexLabels.length > 0) || s.showDimensions !== false);
+    const frustumSize = hasLabels
+      ? Math.max(spanY * 1.42, diag * 1.04, 4.2)
+      : Math.max(spanY * 1.22, diag * 0.92, 3.2);
     const target = new THREE.Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
     return { frustumSize, target };
   }, [spec.solids, overlayMode]);
@@ -263,7 +310,8 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver(() => {
         const nw = Math.max(120, container.clientWidth || 360);
-        const nh = Math.max(120, container.clientHeight || 220);
+        const nh = Math.max(100, container.clientHeight || 200);
+        setMeasuredWidth(nw);
         renderer.setSize(nw, nh, false);
         updateOrthoCameraAspect(camera, nw, nh, frustumSizeRef.current);
       });
@@ -294,7 +342,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 
     spec.solids.forEach((item, idx) => {
       const geom = buildSolidGeometry(item);
-      const opacity = overlayMode ? (idx === 0 ? 0.35 : 0.62) : unitCubesOn ? 0.22 : 0.88;
+      const opacity = overlayMode ? (idx === 0 ? 0.35 : 0.62) : unitCubesOn ? 0.22 : 0.94;
       const meshGroup = createOutlinedMesh(geom, {
         color: item.color ?? ONS_MATH_TOKENS.light.widget3D.solidPrimary,
         opacity,
@@ -314,6 +362,12 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
         meshGroup.position.set(w / 2 - 1.5, h / 2, d / 2 - 1);
       } else {
         meshGroup.position.set(cursorX + w / 2 + ox, h / 2 + oy, oz);
+      }
+      const rx = ((item.rotation?.x ?? 0) * Math.PI) / 180;
+      const ry = ((item.rotation?.y ?? item.rotationY ?? 0) * Math.PI) / 180;
+      const rz = ((item.rotation?.z ?? 0) * Math.PI) / 180;
+      if (rx || ry || rz) {
+        meshGroup.rotation.set(rx, ry, rz);
       }
       cursorX += w + gap;
 
@@ -360,18 +414,19 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 
   const handleSelectPreset = (preset: CameraPreset) => {
     setActivePreset(preset);
-    targetAnglesRef.current = { ...CAMERA_PRESET_ANGLES[preset] };
+    targetAnglesRef.current =
+      preset === "isometric" ? { ...defaultIsoAngles } : { ...CAMERA_PRESET_ANGLES[preset] };
   };
 
   const handleReset = () => {
     setOverlayMode(false);
     setUnitCubesOn(false);
-    setUnfoldNetOn(false);
+    setUnfoldNetOn(spec.initialView === "net");
     handleSelectPreset("isometric");
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!interactive) return;
+    if (!canOrbit) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     targetAnglesRef.current = null;
@@ -384,7 +439,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!interactive || !pointerDownRef.current) return;
+    if (!canOrbit || !pointerDownRef.current) return;
     e.stopPropagation();
     const dx = e.clientX - pointerDownRef.current.x;
     const dy = e.clientY - pointerDownRef.current.y;
@@ -397,10 +452,10 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 
   return (
     <div
-      ref={containerRef}
       data-testid="solid-3d-widget"
       style={{
-        position: "relative",
+        display: "flex",
+        flexDirection: "column",
         width: "100%",
         height: "100%",
         borderRadius: 10,
@@ -411,191 +466,227 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
         userSelect: "none",
       }}
     >
-      {webglReady ? (
-        <canvas
-          ref={canvasRef}
-          data-testid="solid-3d-canvas"
-          style={{ width: "100%", height: "100%", display: "block", cursor: interactive ? "grab" : "default" }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={() => {
-            pointerDownRef.current = null;
-          }}
-          onPointerCancel={() => {
-            pointerDownRef.current = null;
-          }}
-        />
-      ) : (
+      {/* Dedicated non-overlapping toolbar row above the 3D stage */}
+      {showToolbar && (
         <div
-          data-testid="solid-3d-fallback"
           style={{
-            width: "100%",
-            height: "100%",
+            flex: "0 0 auto",
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            fontSize: 12,
-            color: "#475569",
+            justifyContent: "space-between",
+            gap: 4,
+            padding: isCompact ? "4px 6px" : "5px 6px",
+            borderBottom: "1px solid #f1f5f9",
+            background: "#f8fafc",
+            minHeight: 28,
           }}
         >
-          3D 입체도형 ({spec.solids.length}개)
+          {canOrbit && !isCompact ? (
+            <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
+              {(
+                [
+                  ["isometric", "입체"],
+                  ["top", "위"],
+                  ["front", "앞"],
+                  ["side", "옆"],
+                ] as Array<[CameraPreset, string]>
+              ).map(([preset, label]) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset)}
+                  style={{
+                    padding: "2px 6px",
+                    borderRadius: 6,
+                    border: activePreset === preset ? "1px solid #34785C" : `1px solid ${ONS_MATH_TOKENS.light.border}`,
+                    background: activePreset === preset ? "#34785C" : ONS_MATH_TOKENS.light.surface,
+                    color: activePreset === preset ? "#ffffff" : ONS_MATH_TOKENS.light.inkMuted,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    whiteSpace: "nowrap",
+                    cursor: "pointer",
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span style={{ fontSize: 10, color: "#64748b", whiteSpace: "nowrap" }}>
+              {canOrbit ? "드래그 회전" : ""}
+            </span>
+          )}
+
+          <div style={{ display: "flex", gap: 3, flexShrink: 0, alignItems: "center" }}>
+            {spec.allowOverlayCompare && spec.solids.length >= 2 && (
+              <button
+                type="button"
+                data-testid="solid-overlay-btn"
+                onClick={() => setOverlayMode((v) => !v)}
+                style={{
+                  padding: "2px 7px",
+                  borderRadius: 6,
+                  border: overlayMode ? "1px solid #7c3aed" : "1px solid #cbd5e1",
+                  background: overlayMode ? "#ede9fe" : "#ffffff",
+                  color: overlayMode ? "#6d28d9" : "#334155",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  cursor: "pointer",
+                }}
+              >
+                {overlayMode ? "나란히" : "겹쳐 비교"}
+              </button>
+            )}
+            {fillAvailable && (
+              <button
+                type="button"
+                data-testid="solid-unit-cube-btn"
+                onClick={() => setUnitCubesOn((v) => !v)}
+                style={{
+                  padding: "2px 7px",
+                  borderRadius: 6,
+                  border: unitCubesOn ? "1px solid #0284c7" : "1px solid #cbd5e1",
+                  background: unitCubesOn ? "#e0f2fe" : "#ffffff",
+                  color: unitCubesOn ? "#0369a1" : "#334155",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  cursor: "pointer",
+                }}
+              >
+                1cm³
+              </button>
+            )}
+            {spec.allowUnfoldNet && !spec.lockView && (
+              <button
+                type="button"
+                data-testid="solid-unfold-net-btn"
+                onClick={() => setUnfoldNetOn((v) => !v)}
+                style={{
+                  padding: "2px 7px",
+                  borderRadius: 6,
+                  border: unfoldNetOn ? "1px solid #34785C" : "1px solid #cbd5e1",
+                  background: unfoldNetOn ? "#34785C" : "#ffffff",
+                  color: unfoldNetOn ? "#ffffff" : "#334155",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  cursor: "pointer",
+                }}
+              >
+                {unfoldNetOn ? "입체 보기" : "전개도"}
+              </button>
+            )}
+            {!spec.lockCamera && (
+              <button
+                type="button"
+                data-testid="solid-reset-btn"
+                onClick={handleReset}
+                title="시점 초기화"
+                style={{
+                  padding: "2px 6px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#334155",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  cursor: "pointer",
+                }}
+              >
+                {isCompact ? "↺" : "초기화"}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      {unfoldNetOn && <SolidNetView solids={spec.solids} />}
-
-      {/* Top-left view presets */}
-      {interactive && (
-        <div style={{ position: "absolute", top: 6, left: 6, display: "flex", gap: 3 }}>
-          {(
-            [
-              ["isometric", "입체"],
-              ["top", "위"],
-              ["front", "앞"],
-              ["side", "옆"],
-            ] as Array<[CameraPreset, string]>
-          ).map(([preset, label]) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => handleSelectPreset(preset)}
-              style={{
-                padding: "2px 7px",
-                borderRadius: 6,
-                border: activePreset === preset ? "1px solid #34785C" : `1px solid ${ONS_MATH_TOKENS.light.border}`,
-                background: activePreset === preset ? "#34785C" : ONS_MATH_TOKENS.light.surface,
-                color: activePreset === preset ? "#ffffff" : ONS_MATH_TOKENS.light.inkMuted,
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Top-right compare / unit-cube / reset controls */}
-      {interactive && (
-        <div style={{ position: "absolute", top: 6, right: 6, display: "flex", gap: 4, flexWrap: "wrap" }}>
-          {spec.allowOverlayCompare && spec.solids.length >= 2 && (
-            <button
-              type="button"
-              data-testid="solid-overlay-btn"
-              onClick={() => setOverlayMode((v) => !v)}
-              style={{
-                padding: "2px 8px",
-                borderRadius: 6,
-                border: overlayMode ? "1px solid #7c3aed" : "1px solid #cbd5e1",
-                background: overlayMode ? "#ede9fe" : "#ffffff",
-                color: overlayMode ? "#6d28d9" : "#334155",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {overlayMode ? "나란히 보기" : "겹쳐 비교하기"}
-            </button>
-          )}
-          {fillAvailable && (
-            <button
-              type="button"
-              data-testid="solid-unit-cube-btn"
-              onClick={() => setUnitCubesOn((v) => !v)}
-              style={{
-                padding: "2px 8px",
-                borderRadius: 6,
-                border: unitCubesOn ? "1px solid #0284c7" : "1px solid #cbd5e1",
-                background: unitCubesOn ? "#e0f2fe" : "#ffffff",
-                color: unitCubesOn ? "#0369a1" : "#334155",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              1cm³ 채우기
-            </button>
-          )}
-          {spec.allowUnfoldNet && (
-            <button
-              type="button"
-              data-testid="solid-unfold-net-btn"
-              onClick={() => setUnfoldNetOn((v) => !v)}
-              style={{
-                padding: "2px 8px",
-                borderRadius: 6,
-                border: unfoldNetOn ? "1px solid #34785C" : "1px solid #cbd5e1",
-                background: unfoldNetOn ? "#34785C" : "#ffffff",
-                color: unfoldNetOn ? "#ffffff" : "#334155",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {unfoldNetOn ? "입체 보기" : "전개도 보기"}
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="solid-reset-btn"
-            onClick={handleReset}
-            style={{
-              padding: "2px 7px",
-              borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
-              color: "#334155",
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            초기화
-          </button>
-        </div>
-      )}
-
-      {/* Bottom dimension badges */}
+      {/* 3D stage below toolbar — never covered by buttons */}
       <div
+        ref={containerRef}
         style={{
-          position: "absolute",
-          bottom: 6,
-          left: 6,
-          right: 6,
-          display: "flex",
-          gap: 6,
-          flexWrap: "wrap",
-          pointerEvents: "none",
+          position: "relative",
+          flex: "1 1 auto",
+          minHeight: 0,
+          width: "100%",
         }}
       >
-        {spec.solids.map((s) =>
-          s.showDimensions !== false ? (
-            <span
-              key={s.id}
-              style={{
-                padding: "2px 7px",
-                borderRadius: 6,
-                background: "rgba(255,255,255,0.92)",
-                border: "1px solid #e2e8f0",
-                fontSize: 11,
-                fontWeight: 600,
-                color: "#1e293b",
-              }}
-            >
-              {s.label ? `${s.label}: ` : ""}
-              {s.shape === "cube"
-                ? `한 모서리 ${s.dimensions.w} ${s.dimensions.unit ?? "cm"}`
-                : s.shape === "sphere"
-                  ? `지름 ${s.dimensions.w} ${s.dimensions.unit ?? "cm"}`
-                  : s.shape === "cylinder" || s.shape === "cone"
-                    ? `지름 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
-                    : s.shape === "prism" || s.shape === "pyramid"
-                      ? `${s.baseSides ?? (s.shape === "prism" ? 3 : 4)}각${s.shape === "prism" ? "기둥" : "뿔"} · 밑면 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
-                      : `${s.dimensions.w}×${s.dimensions.d}×${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`}
-            </span>
-          ) : null,
+        {webglReady ? (
+          <canvas
+            ref={canvasRef}
+            data-testid="solid-3d-canvas"
+            style={{ width: "100%", height: "100%", display: "block", cursor: canOrbit ? "grab" : "default" }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={() => {
+              pointerDownRef.current = null;
+            }}
+            onPointerCancel={() => {
+              pointerDownRef.current = null;
+            }}
+          />
+        ) : (
+          <div
+            data-testid="solid-3d-fallback"
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 12,
+              color: "#475569",
+            }}
+          >
+            3D 입체도형 ({spec.solids.length}개)
+          </div>
         )}
+
+        {unfoldNetOn && <SolidNetView solids={spec.solids} />}
+
+        {/* Bottom dimension badges */}
+        <div
+          style={{
+            position: "absolute",
+            bottom: 6,
+            left: 6,
+            right: 6,
+            display: "flex",
+            gap: 6,
+            flexWrap: "wrap",
+            pointerEvents: "none",
+          }}
+        >
+          {spec.solids.map((s) =>
+            s.showDimensions !== false ? (
+              <span
+                key={s.id}
+                style={{
+                  padding: "2px 7px",
+                  borderRadius: 6,
+                  background: "rgba(255,255,255,0.92)",
+                  border: "1px solid #e2e8f0",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#1e293b",
+                }}
+              >
+                {s.label ? `${s.label}: ` : ""}
+                {s.shape === "cube"
+                  ? `한 모서리 ${s.dimensions.w} ${s.dimensions.unit ?? "cm"}`
+                  : s.shape === "sphere"
+                    ? `지름 ${s.dimensions.w} ${s.dimensions.unit ?? "cm"}`
+                    : s.shape === "cylinder" || s.shape === "cone"
+                      ? `지름 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
+                      : s.shape === "prism" || s.shape === "pyramid"
+                        ? `${s.baseSides ?? (s.shape === "prism" ? 3 : 4)}각${s.shape === "prism" ? "기둥" : "뿔"} · 밑면 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
+                        : `${s.dimensions.w}×${s.dimensions.d}×${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`}
+              </span>
+            ) : null,
+          )}
+        </div>
       </div>
     </div>
   );

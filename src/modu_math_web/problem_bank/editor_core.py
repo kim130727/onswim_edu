@@ -2,7 +2,8 @@
 
 from copy import deepcopy
 from dataclasses import replace
-from math import cos, isfinite, pi, sin, sqrt
+from math import cos, hypot, isfinite, pi, sin, sqrt
+import re
 from typing import Any
 
 from modu_math.layout.editor_overrides import (
@@ -998,8 +999,11 @@ def _expand_choice_card_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]
 
     x = _num(entry.get("x"))
     y = _num(entry.get("y"))
+    has_frac = isinstance(entry.get("fraction"), dict) or isinstance(entry.get("mixed_fraction"), dict)
+    font_size = max(14, _opt_int(entry.get("font_size")) or 38)
+    default_h = max(112.0, round(font_size * 2.95)) if has_frac else max(76.0, round(font_size * 2.15))
     width = max(40.0, _num(entry.get("width"), 180.0))
-    height = max(40.0, _num(entry.get("height"), 120.0))
+    height = max(40.0, _num(entry.get("height"), default_h))
     rx = _opt_num(entry.get("rx"))
     ry = _opt_num(entry.get("ry"))
     radius = 12.0 if rx is None and ry is None else (rx if rx is not None else ry)
@@ -1007,7 +1011,6 @@ def _expand_choice_card_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]
     stroke = _opt_str(entry.get("stroke")) or "#CBD5E1"
     stroke_width = _opt_num(entry.get("stroke_width")) or 2.0
     sem_role = _opt_str(entry.get("semantic_role"))
-    font_size = max(14, _opt_int(entry.get("font_size")) or 32)
     text_fill = _opt_str(entry.get("text_fill")) or "#1E293B"
 
     expanded: list[Any] = [
@@ -1029,14 +1032,19 @@ def _expand_choice_card_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]
 
     label = _opt_str(entry.get("label"))
     if label:
-        label_fs = max(14, _opt_int(entry.get("label_font_size")) or 26)
+        label_fs = max(14, _opt_int(entry.get("label_font_size")) or 30)
         label_fill = _opt_str(entry.get("label_fill")) or "#475569"
+        label_y = (
+            round(y + height * 0.5 + label_fs * 0.35, 1)
+            if not has_frac and height <= 96.0
+            else round(y + label_fs + 8.0, 1)
+        )
         expanded.append(
             TextSlot(
                 id=f"{slot_id}.label",
                 text=label,
                 x=round(x + 14.0, 1),
-                y=round(y + label_fs + 8.0, 1),
+                y=label_y,
                 anchor="start",
                 font_size=label_fs,
                 fill=label_fill,
@@ -1089,6 +1097,131 @@ def _expand_choice_card_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]
                     semantic_role=sem_role,
                 )
             )
+
+    return expanded
+
+
+def _expand_dimension_arc_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand a textbook sky-blue dashed dimension arc with a centered label or fraction."""
+    from modu_math.dsl import PathSlot, TextSlot
+
+    x1 = _num(entry.get("x1"), 0.0)
+    y1 = _num(entry.get("y1"), 0.0)
+    x2 = _num(entry.get("x2"), 120.0)
+    y2 = _num(entry.get("y2"), 0.0)
+    dx = x2 - x1
+    dy = y2 - y1
+    length = hypot(dx, dy)
+    if length < 1e-6:
+        raise ValueError(f"dimension_arc slot {slot_id!r} requires distinct endpoints")
+
+    bulge = _opt_num(entry.get("bulge"))
+    if bulge is None:
+        bulge = round(min(48.0, max(18.0, length * 0.14)), 1)
+    nx, ny = -dy / length, dx / length
+    mx, my = (x1 + x2) * 0.5, (y1 + y2) * 0.5
+    # Control point so B(0.5) = M + bulge * N
+    cpx = mx + 2.0 * bulge * nx
+    cpy = my + 2.0 * bulge * ny
+
+    def bezier(t: float) -> tuple[float, float]:
+        u = 1.0 - t
+        return (
+            u * u * x1 + 2.0 * u * t * cpx + t * t * x2,
+            u * u * y1 + 2.0 * u * t * cpy + t * t * y2,
+        )
+
+    stroke = _opt_str(entry.get("stroke")) or "#38BDF8"
+    stroke_width = _opt_num(entry.get("stroke_width")) or 2.2
+    stroke_dasharray = _opt_str(entry.get("stroke_dasharray")) or "5 4"
+    text_fill = _opt_str(entry.get("text_fill")) or "#1E293B"
+    sem_role = _opt_str(entry.get("semantic_role"))
+    font_size = max(14, _opt_int(entry.get("font_size")) or 28)
+    label_pos = min(0.82, max(0.18, _num(entry.get("label_pos"), 0.5)))
+    label_text = _opt_str(entry.get("label")) or _opt_str(entry.get("text"))
+    unit_text = _opt_str(entry.get("unit"))
+
+    expanded: list[Any] = [
+        PathSlot(
+            id=f"{slot_id}.arc",
+            d=f"M {x1:.1f} {y1:.1f} Q {cpx:.1f} {cpy:.1f} {x2:.1f} {y2:.1f}",
+            fill="none",
+            stroke=stroke,
+            stroke_width=stroke_width,
+            stroke_dasharray=stroke_dasharray,
+            semantic_role=sem_role,
+        )
+    ]
+
+    lx, ly = bezier(label_pos)
+    if isinstance(entry.get("mixed_fraction"), dict):
+        fx = lx - (font_size * 0.45 if unit_text else 0.0)
+        expanded.extend(
+            _expand_mixed_fraction_preset(
+                f"{slot_id}.mf",
+                entry["mixed_fraction"],
+                default_x=fx,
+                default_y=ly,
+                default_font_size=font_size,
+                default_fill=text_fill,
+                default_stroke=text_fill,
+                default_semantic_role=sem_role,
+            )
+        )
+        if unit_text:
+            expanded.append(
+                TextSlot(
+                    id=f"{slot_id}.unit",
+                    text=unit_text,
+                    x=round(fx + font_size * 1.45, 1),
+                    y=round(ly + font_size * 0.32, 1),
+                    anchor="start",
+                    font_size=font_size,
+                    fill=text_fill,
+                    semantic_role=sem_role,
+                )
+            )
+    elif isinstance(entry.get("fraction"), dict):
+        fx = lx - (font_size * 0.35 if unit_text else 0.0)
+        expanded.extend(
+            _expand_fraction_preset(
+                f"{slot_id}.frac",
+                entry["fraction"],
+                default_x=fx,
+                default_y=ly,
+                default_font_size=font_size,
+                default_fill=text_fill,
+                default_stroke=text_fill,
+                default_semantic_role=sem_role,
+            )
+        )
+        if unit_text:
+            expanded.append(
+                TextSlot(
+                    id=f"{slot_id}.unit",
+                    text=unit_text,
+                    x=round(fx + font_size * 0.95, 1),
+                    y=round(ly + font_size * 0.32, 1),
+                    anchor="start",
+                    font_size=font_size,
+                    fill=text_fill,
+                    semantic_role=sem_role,
+                )
+            )
+    elif label_text:
+        full_label = f"{label_text} {unit_text}".strip() if unit_text else label_text
+        expanded.append(
+            TextSlot(
+                id=f"{slot_id}.label",
+                text=full_label,
+                x=round(lx, 1),
+                y=round(ly + font_size * 0.35, 1),
+                anchor="middle",
+                font_size=font_size,
+                fill=text_fill,
+                semantic_role=sem_role,
+            )
+        )
 
     return expanded
 
@@ -1320,6 +1453,14 @@ def _slot_visual_bounds(slot: dict[str, Any]) -> tuple[float, float, float, floa
         if not xs or not ys:
             return None
         return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+    if kind == "path":
+        d_str = str(content.get("d") or "")
+        nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", d_str)]
+        if len(nums) >= 2:
+            xs = nums[0::2]
+            ys = nums[1::2]
+            return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+        return None
     if kind in {"text", "label"}:
         x = _opt_num(content.get("x"))
         y = _opt_num(content.get("y"))
@@ -1348,7 +1489,7 @@ def _auto_fit_layout(
     padding_x: float = 24.0,
     padding_y: float = 18.0,
     max_scale: float = 1.65,
-    min_font_size: int = 24,
+    min_font_size: int = 34,
     max_height: int = 760,
 ) -> dict[str, Any]:
     """Tight-crop dead whitespace, scale visual diagram slots to fill canvas width, and tighten canvas height."""
@@ -1410,14 +1551,26 @@ def _auto_fit_layout(
         content = slot.get("content")
         if not isinstance(content, dict):
             continue
-        for kx in ("x", "cx", "x1", "x2"):
-            val = _opt_num(content.get(kx))
-            if val is not None:
-                content[kx] = tx(val)
-        for ky in ("y", "cy", "y1", "y2"):
-            val = _opt_num(content.get(ky))
-            if val is not None:
-                content[ky] = ty(val)
+        is_path = slot.get("kind") == "path" and isinstance(content.get("d"), str)
+        if is_path:
+            ox = _opt_num(content.get("x")) or 0.0
+            oy = _opt_num(content.get("y")) or 0.0
+
+            def _scale_pair(m: re.Match[str]) -> str:
+                return f"{tx(float(m.group(1)) + ox):.1f} {ty(float(m.group(2)) + oy):.1f}"
+
+            content["d"] = re.sub(r"(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", _scale_pair, content["d"])
+            content["x"] = 0.0
+            content["y"] = 0.0
+        else:
+            for kx in ("x", "cx", "x1", "x2"):
+                val = _opt_num(content.get(kx))
+                if val is not None:
+                    content[kx] = tx(val)
+            for ky in ("y", "cy", "y1", "y2"):
+                val = _opt_num(content.get(ky))
+                if val is not None:
+                    content[ky] = ty(val)
         for ks in ("width", "height", "r", "rx", "ry"):
             val = _opt_num(content.get(ks))
             if val is not None and val > 0:
@@ -1434,9 +1587,20 @@ def _auto_fit_layout(
             content["stroke_width"] = round(sw * stroke_scale, 2)
         fs = _opt_num(content.get("font_size"))
         if fs is not None and fs > 0:
-            content["font_size"] = max(min_font_size, min(44, int(round(fs * scale))))
+            effective_min_fs = max(min_font_size, int(round(canvas_w * 0.04)))
+            content["font_size"] = max(effective_min_fs, min(52, int(round(fs * scale))))
 
-    canvas["height"] = max(240, int(round(target_y0 + content_h * scale + padding_y)))
+    post_max_y = target_y0 + content_h * scale
+    for slot in visual_slots:
+        b = _slot_visual_bounds(slot)
+        if b is not None:
+            post_max_y = max(post_max_y, b[3])
+        if slot.get("kind") in {"text", "label"} and isinstance(slot.get("content"), dict):
+            cy = _opt_num(slot["content"].get("y"))
+            cfs = _opt_num(slot["content"].get("font_size")) or 20.0
+            if cy is not None:
+                post_max_y = max(post_max_y, cy + cfs * 1.2)
+    canvas["height"] = max(240, int(round(post_max_y + padding_y)))
     return layout
 
 
@@ -1563,10 +1727,15 @@ def _expand_layout_preset(spec: dict[str, Any], canvas_w: int) -> list[dict[str,
         if not isinstance(cards, list) or not cards:
             raise ValueError("layout_preset 'choice_grid_2x2' requires a non-empty 'cards' list")
         cols = 2 if len(cards) >= 4 else len(cards)
-        gap = 20.0
+        gap = 16.0
         card_w = round((inner_w - gap * (cols - 1)) / cols, 1)
-        card_h = float(_num(spec.get("card_height"), 150.0))
-        start_y = 24.0
+        has_any_frac = any(
+            isinstance(c, dict) and (isinstance(c.get("fraction"), dict) or isinstance(c.get("mixed_fraction"), dict))
+            for c in cards
+        )
+        default_card_h = 124.0 if has_any_frac else 88.0
+        card_h = float(_num(spec.get("card_height"), default_card_h))
+        start_y = 20.0
         for idx, card in enumerate(cards):
             if not isinstance(card, dict):
                 continue
@@ -1581,13 +1750,13 @@ def _expand_layout_preset(spec: dict[str, Any], canvas_w: int) -> list[dict[str,
                 "y": cy,
                 "width": card_w,
                 "height": card_h,
-                "rx": 16,
-                "ry": 16,
+                "rx": 14,
+                "ry": 14,
                 "fill": card.get("fill") or "#FFFFFF",
                 "stroke": card.get("stroke") or "#CBD5E1",
                 "stroke_width": _opt_num(card.get("stroke_width")) or 2.2,
-                "font_size": _opt_int(card.get("font_size")) or 30,
-                "label_font_size": _opt_int(card.get("label_font_size")) or 22,
+                "font_size": _opt_int(card.get("font_size")) or 38,
+                "label_font_size": _opt_int(card.get("label_font_size")) or 30,
                 **{k: v for k, v in card.items() if k in {"label", "text", "fraction", "mixed_fraction", "text_fill", "label_fill"}},
             })
         if isinstance(spec.get("number_line"), dict):
@@ -1883,17 +2052,30 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 diagram_ids.append(slot_id)
             else:
                 answer_ids.append(slot_id)
-        elif kind in {"interactive_widget", "solid_3d"}:
+        elif kind in {"interactive_widget", "solid_3d", "net_2d"}:
             if isinstance(entry.get("widget"), dict):
                 widget_spec = deepcopy(entry["widget"])
             else:
-                wkind = "solid_3d" if kind == "solid_3d" else str(entry.get("widget_kind") or "solid_3d")
+                wkind = "solid_3d" if kind in {"solid_3d", "net_2d"} else str(entry.get("widget_kind") or "solid_3d")
                 raw_props = entry.get("props") if isinstance(entry.get("props"), dict) else {}
-                if kind == "solid_3d" and not raw_props and isinstance(entry.get("solids"), list):
+                if kind in {"solid_3d", "net_2d"} and not raw_props and isinstance(entry.get("solids"), list):
                     raw_props = {
                         k: deepcopy(entry[k])
-                        for k in ("solids", "allowOverlayCompare", "allowUnitCubeFill", "allowUnfoldNet")
+                        for k in (
+                            "solids", "allowOverlayCompare", "allowUnitCubeFill", "allowUnfoldNet",
+                            "cameraAngles", "lockCamera", "initialView", "lockView",
+                        )
                         if k in entry
+                    }
+                if kind == "net_2d":
+                    raw_props = {
+                        **raw_props,
+                        "initialView": "net",
+                        "lockView": True,
+                        "lockCamera": True,
+                        "allowOverlayCompare": False,
+                        "allowUnitCubeFill": False,
+                        "allowUnfoldNet": False,
                     }
                 widget_spec = {
                     "kind": wkind,
@@ -1910,7 +2092,7 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 widget=widget_spec,
             )
             diagram_ids.append(slot_id)
-        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line"}:
+        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line", "dimension_arc"}:
             if kind == "fraction":
                 preset_slots = _expand_fraction_preset(slot_id, entry)
             elif kind == "mixed_fraction":
@@ -1919,6 +2101,8 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 preset_slots = _expand_choice_card_preset(slot_id, entry)
             elif kind == "pattern_block":
                 preset_slots = _expand_pattern_block_preset(slot_id, entry)
+            elif kind == "dimension_arc":
+                preset_slots = _expand_dimension_arc_preset(slot_id, entry)
             else:
                 preset_slots = _expand_number_line_preset(slot_id, entry)
             for ps in preset_slots:

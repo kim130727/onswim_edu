@@ -707,7 +707,8 @@ def list_problem_directories(*, include_artifacts: bool = False) -> list[dict[st
                 "language": None,
                 "canonical_problem_id": None,
                 "equivalent_problem_ids": {},
-                "has_input_png": False,
+                "has_input_png": (child / "input.png").exists()
+                or (child / f"{artifact_base}.png").exists(),
                 "has_dsl": True,
                 "has_semantic": False,
                 "has_solvable": False,

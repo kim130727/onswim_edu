@@ -107,6 +107,15 @@ export interface Solid3DItemSpec {
   label?: string;
   shape: "cuboid" | "cube" | "cylinder" | "prism" | "pyramid" | "cone" | "sphere" | "slanted_prism";
   baseSides?: number;
+  /** Optional custom 2D base polygon [[x, z], ...] for trapezoidal / irregular prisms. */
+  basePolygon?: Array<[number, number]>;
+  baseAttachIndex?: number;
+  topAttachIndex?: number;
+  bottomAttachIndex?: number;
+  lateralWidths?: number[];
+  netVertexLabels?: string[];
+  rotationY?: number;
+  rotation?: { x?: number; y?: number; z?: number };
   vertexLabels?: string[];
   dimensions: { w: number; d: number; h: number; unit?: string };
   position?: { x: number; y: number; z: number };
@@ -120,6 +129,14 @@ export interface Solid3DWidgetProps {
   allowOverlayCompare?: boolean;
   allowUnitCubeFill?: boolean;
   allowUnfoldNet?: boolean;
+  /** Optional initial camera angle in degrees (e.g. { yaw: 34, pitch: 24 }). */
+  cameraAngles?: { yaw: number; pitch: number };
+  /** Lock 3D orbit/view controls (for fixed textbook diagrams with external callout arrows). */
+  lockCamera?: boolean;
+  /** Start in 3D view or 2D net view. */
+  initialView?: "3d" | "net";
+  /** Prevent toggling between 3D and 2D net (e.g. "name this solid from its net" questions). */
+  lockView?: boolean;
 }
 
 export interface Geometry2DPointSpec {
@@ -373,8 +390,49 @@ export function normalizeSolid3DProps(raw: Record<string, unknown> | undefined):
                 : shape === "pyramid"
                   ? 4
                   : undefined;
+          const baseAttachIndex =
+            typeof s.baseAttachIndex === "number" && Number.isFinite(s.baseAttachIndex)
+              ? Math.max(0, Math.trunc(s.baseAttachIndex))
+              : undefined;
+          const topAttachIndex =
+            typeof s.topAttachIndex === "number" && Number.isFinite(s.topAttachIndex)
+              ? Math.max(0, Math.trunc(s.topAttachIndex))
+              : undefined;
+          const bottomAttachIndex =
+            typeof s.bottomAttachIndex === "number" && Number.isFinite(s.bottomAttachIndex)
+              ? Math.max(0, Math.trunc(s.bottomAttachIndex))
+              : undefined;
+          const basePolygon = Array.isArray(s.basePolygon)
+            ? s.basePolygon
+                .filter(
+                  (pt): pt is [number, number] =>
+                    Array.isArray(pt) &&
+                    pt.length >= 2 &&
+                    typeof pt[0] === "number" &&
+                    Number.isFinite(pt[0]) &&
+                    typeof pt[1] === "number" &&
+                    Number.isFinite(pt[1]),
+                )
+                .map((pt) => [pt[0], pt[1]] as [number, number])
+            : undefined;
+          const lateralWidths = Array.isArray(s.lateralWidths)
+            ? s.lateralWidths.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0)
+            : undefined;
+          const netVertexLabels = Array.isArray(s.netVertexLabels)
+            ? s.netVertexLabels.filter((v): v is string => typeof v === "string")
+            : undefined;
           const vertexLabels = Array.isArray(s.vertexLabels)
             ? s.vertexLabels.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+            : undefined;
+          const rotationY =
+            typeof s.rotationY === "number" && Number.isFinite(s.rotationY) ? s.rotationY : undefined;
+          const rawRot = s.rotation && typeof s.rotation === "object" ? (s.rotation as Record<string, unknown>) : null;
+          const rotation = rawRot
+            ? {
+                ...(typeof rawRot.x === "number" && Number.isFinite(rawRot.x) ? { x: rawRot.x } : {}),
+                ...(typeof rawRot.y === "number" && Number.isFinite(rawRot.y) ? { y: rawRot.y } : {}),
+                ...(typeof rawRot.z === "number" && Number.isFinite(rawRot.z) ? { z: rawRot.z } : {}),
+              }
             : undefined;
           const w = num(dims.w, 3);
           const radial = shape === "cube" || shape === "cylinder" || shape === "prism" || shape === "pyramid" || shape === "cone" || shape === "sphere";
@@ -385,6 +443,14 @@ export function normalizeSolid3DProps(raw: Record<string, unknown> | undefined):
             label: typeof s.label === "string" ? s.label : undefined,
             shape,
             ...(baseSides !== undefined ? { baseSides } : {}),
+            ...(basePolygon && basePolygon.length >= 3 ? { basePolygon } : {}),
+            ...(baseAttachIndex !== undefined ? { baseAttachIndex } : {}),
+            ...(topAttachIndex !== undefined ? { topAttachIndex } : {}),
+            ...(bottomAttachIndex !== undefined ? { bottomAttachIndex } : {}),
+            ...(lateralWidths && lateralWidths.length > 0 ? { lateralWidths } : {}),
+            ...(netVertexLabels && netVertexLabels.length > 0 ? { netVertexLabels } : {}),
+            ...(rotationY !== undefined ? { rotationY } : {}),
+            ...(rotation && Object.keys(rotation).length > 0 ? { rotation } : {}),
             ...(vertexLabels && vertexLabels.length > 0 ? { vertexLabels } : {}),
             dimensions: {
               w,
@@ -402,11 +468,28 @@ export function normalizeSolid3DProps(raw: Record<string, unknown> | undefined):
         })
     : [];
 
+  const rawAngles =
+    raw.cameraAngles && typeof raw.cameraAngles === "object"
+      ? (raw.cameraAngles as Record<string, unknown>)
+      : null;
+  const cameraAngles =
+    rawAngles &&
+    typeof rawAngles.yaw === "number" &&
+    Number.isFinite(rawAngles.yaw) &&
+    typeof rawAngles.pitch === "number" &&
+    Number.isFinite(rawAngles.pitch)
+      ? { yaw: rawAngles.yaw, pitch: Math.max(-85, Math.min(85, rawAngles.pitch)) }
+      : undefined;
+
   return {
     solids: solids.length > 0 ? solids : fallback.solids,
     allowOverlayCompare: typeof raw.allowOverlayCompare === "boolean" ? raw.allowOverlayCompare : true,
     allowUnitCubeFill: typeof raw.allowUnitCubeFill === "boolean" ? raw.allowUnitCubeFill : true,
     allowUnfoldNet: typeof raw.allowUnfoldNet === "boolean" ? raw.allowUnfoldNet : false,
+    ...(cameraAngles ? { cameraAngles } : {}),
+    ...(typeof raw.lockCamera === "boolean" ? { lockCamera: raw.lockCamera } : {}),
+    ...(raw.initialView === "net" || raw.initialView === "3d" ? { initialView: raw.initialView } : {}),
+    ...(typeof raw.lockView === "boolean" ? { lockView: raw.lockView } : {}),
   };
 }
 

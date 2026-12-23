@@ -86,6 +86,8 @@ _SOLID_SHAPES = frozenset({
 
 
 def _solid(props):
+    if "initialView" in props:
+        _require(props["initialView"] in ("3d", "net"), "solid.initialView")
     _require(isinstance(props.get("solids", []), list), "solids")
     for solid in props.get("solids", []):
         _require(isinstance(solid, dict), "solid")
@@ -94,6 +96,26 @@ def _solid(props):
         if "baseSides" in solid:
             sides = solid["baseSides"]
             _require(type(sides) is int and 3 <= sides <= 12, "solid.baseSides")
+        if "basePolygon" in solid:
+            bp = solid["basePolygon"]
+            _require(
+                isinstance(bp, list) and len(bp) >= 3
+                and all(isinstance(p, list) and len(p) >= 2 and _numeric(p[0]) and _numeric(p[1]) for p in bp),
+                "solid.basePolygon",
+            )
+        for idx_key in ("baseAttachIndex", "topAttachIndex", "bottomAttachIndex"):
+            if idx_key in solid:
+                idx = solid[idx_key]
+                _require(type(idx) is int and 0 <= idx <= 11, f"solid.{idx_key}")
+        if "lateralWidths" in solid:
+            lw = solid["lateralWidths"]
+            _require(isinstance(lw, list) and len(lw) >= 3 and all(_numeric(v) and v > 0 for v in lw), "solid.lateralWidths")
+        if "netVertexLabels" in solid:
+            nl = solid["netVertexLabels"]
+            _require(isinstance(nl, list) and all(isinstance(v, str) for v in nl), "solid.netVertexLabels")
+        if "rotation" in solid:
+            rot = solid["rotation"]
+            _require(isinstance(rot, dict) and all(_numeric(rot[k]) for k in ("x", "y", "z") if k in rot), "solid.rotation")
         if "vertexLabels" in solid:
             labels = solid["vertexLabels"]
             _require(

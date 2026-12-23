@@ -193,11 +193,50 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [activeSourceProblem, setActiveSourceProblem] = useState<StudioSourceItem | null>(null);
   const [activeProblemHasInputPng, setActiveProblemHasInputPng] = useState(false);
 
-  useEffect(() => {
-    if (activeSourceProblem) {
-      prefetchSourceImage(activeSourceProblem.thumbnail_url, activeSourceProblem.image_url);
+  const effectiveSourceProblem = useMemo<StudioSourceItem | null>(() => {
+    if (activeSourceProblem) return activeSourceProblem;
+    if (!activeProblemHasInputPng || !selectedProblemId || selectedProblemId === initialProblem.id) {
+      return null;
     }
-  }, [activeSourceProblem]);
+    const assetUrl = `/api/editor/assets/${selectedProblemId.split("/").map(encodeURIComponent).join("/")}/input.png`;
+    const stem = selectedProblemId.split("/").pop() || selectedProblemId;
+    return {
+      id: 0,
+      editor_id: selectedProblemId,
+      title: stem,
+      subject: "",
+      grade: "",
+      semester: "",
+      unit: "",
+      language: "ko",
+      image_key: "",
+      thumbnail_key: "",
+      image_hash: "",
+      thumbnail_hash: "",
+      image_url: assetUrl,
+      thumbnail_url: assetUrl,
+      compression_mode: "lossless",
+      image_width: 0,
+      image_height: 0,
+      image_size: 0,
+      thumbnail_size: 0,
+      source_reference: `${selectedProblemId}/input.png`,
+      license_status: "local",
+      authoring_status: "unreviewed",
+      work_state: "local",
+      assigned_to: null,
+      claimed_by: null,
+      claim_expires_at: null,
+      created_at: "",
+      updated_at: "",
+    };
+  }, [activeSourceProblem, activeProblemHasInputPng, selectedProblemId]);
+
+  useEffect(() => {
+    if (effectiveSourceProblem) {
+      prefetchSourceImage(effectiveSourceProblem.thumbnail_url, effectiveSourceProblem.image_url);
+    }
+  }, [effectiveSourceProblem]);
 
   useEffect(() => {
     let active = true;
@@ -3036,17 +3075,17 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             />
           ) : (
           <div className="editor-source-workspace" style={{ position: "relative" }}>
-            {activeSourceProblem && showSourceComparePanel && (
+            {effectiveSourceProblem && showSourceComparePanel && (
               <SourceImageComparePanel
-                source={activeSourceProblem}
+                source={effectiveSourceProblem}
                 currentEditorId={selectedProblemId}
-                canLinkCurrent={selectedProblemId !== initialProblem.id}
+                canLinkCurrent={Boolean(activeSourceProblem) && selectedProblemId !== initialProblem.id}
                 busy={sourceActionBusy}
                 error={sourceActionError}
                 onHide={() => setShowSourceComparePanel(false)}
                 onOpenLinkedProblem={(editorId) => void openProblem(editorId)}
                 onLinkCurrentProblem={(source) => {
-                  if (sourceActionBusy || selectedProblemId === initialProblem.id) return;
+                  if (!activeSourceProblem || source.id <= 0 || sourceActionBusy || selectedProblemId === initialProblem.id) return;
                   setSourceActionBusy(true);
                   setSourceActionError("");
                   void linkStudioSource(source.id, selectedProblemId)
@@ -3059,7 +3098,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                     .finally(() => setSourceActionBusy(false));
                 }}
                 onStartManualAuthoring={(source) => {
-                  if (sourceActionBusy) return;
+                  if (!activeSourceProblem || source.id <= 0 || sourceActionBusy) return;
                   setSourceActionBusy(true);
                   setSourceActionError("");
                   void (async () => {
@@ -3093,7 +3132,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 }}
               />
             )}
-            {activeSourceProblem && !showSourceComparePanel && (
+            {effectiveSourceProblem && !showSourceComparePanel && (
               <button
                 type="button"
                 className="source-compare-reopen-btn"
