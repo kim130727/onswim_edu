@@ -402,6 +402,7 @@ def summarize(metrics_path: Path, *, agent_roots: list[tuple[str, Path]] | None 
             mcp_tools[event["tool"]] = mcp_tools.get(event["tool"], 0) + 1
         scores = [e["auto_score"] for e in run.events if isinstance(e.get("auto_score"), (int, float))]
         versions = [e["version"] for e in run.events if e.get("version") and e.get("ok")]
+        editor_ids = [e["editor_id"] for e in run.events if e.get("editor_id") and e.get("ok")]
         row: dict[str, Any] = {
             "id": f"{run.session}:{run.problem_id}:{_iso(run.started)}",
             "problem_id": run.problem_id,
@@ -416,11 +417,16 @@ def summarize(metrics_path: Path, *, agent_roots: list[tuple[str, Path]] | None 
             "mcp_tools": sorted(mcp_tools.items(), key=lambda item: -item[1]),
             "auto_score": scores[-1] if scores else None,
             "version": versions[-1] if versions else None,
+            "editor_id": editor_ids[-1] if editor_ids else None,
             "last_error": next((e.get("error") for e in reversed(run.events) if not e.get("ok")), None),
             "agent": None,
         }
-        if row["version"] and run.problem_id:
-            editor_id = f"drafts/offline/{run.problem_id}/{row['version']}"
+        if run.problem_id and (row["editor_id"] or row["version"] or completed):
+            editor_id = row["editor_id"] or (
+                f"drafts/offline/{run.problem_id}/{row['version']}" if row["version"]
+                else f"drafts/offline/{run.problem_id}"
+            )
+            row["editor_id"] = editor_id
             row["editor_url"] = "/editor-konva/?problem=" + editor_id.replace("/", "%2F")
         session = _match_session(run.started, end, run.problem_id, sessions)
         agent = _agent_metrics(session, run.problem_id, run.started, end) if session else None

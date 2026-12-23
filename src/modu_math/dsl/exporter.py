@@ -15,6 +15,7 @@ from .models.base import (
     Group,
     IconSlot,
     ImageSlot,
+    InteractiveWidgetSlot,
     LabelSlot,
     LineSlot,
     PathSlot,
@@ -120,7 +121,7 @@ def _render_problem_template_source(
     lines: list[str] = [
         "from __future__ import annotations",
         "",
-        "from modu_math.dsl import Arrow, AvatarSlot, BlankSlot, Canvas, ChoiceSlot, Circle, CircleSlot, Constraint, Cube, DiagramTemplate, FractionAreaModel, Grid, Group, IconSlot, ImageSlot, LabelSlot, LineSlot, PathSlot, PolygonSlot, ProblemTemplate, RectSlot, Region, ShapeObject, TextBoxSlot, TextSlot, Triangle",
+        "from modu_math.dsl import Arrow, AvatarSlot, BlankSlot, Canvas, ChoiceSlot, Circle, CircleSlot, Constraint, Cube, DiagramTemplate, FractionAreaModel, Grid, Group, IconSlot, ImageSlot, InteractiveWidgetSlot, LabelSlot, LineSlot, PathSlot, PolygonSlot, ProblemTemplate, RectSlot, Region, ShapeObject, TextBoxSlot, TextSlot, Triangle",
         "",
         f"def {function_name}() -> ProblemTemplate:",
     ]
@@ -445,6 +446,22 @@ def _slot_kwargs(
             out.append(("stroke", slot.stroke))
         if slot.stroke_width is not None:
             out.append(("stroke_width", slot.stroke_width))
+        return out
+    if isinstance(slot, InteractiveWidgetSlot):
+        out = [
+            ("id", slot.id),
+            ("prompt", slot.prompt),
+            ("x", slot.x),
+            ("y", slot.y),
+            ("width", slot.width),
+            ("height", slot.height),
+            ("widget", slot.widget),
+            ("__ctor__", "InteractiveWidgetSlot"),
+        ]
+        if slot.transform is not None:
+            out.append(("transform", slot.transform))
+        if slot.semantic_role is not None:
+            out.append(("semantic_role", slot.semantic_role))
         return out
     if isinstance(slot, RectSlot):
         out = [
@@ -1032,6 +1049,25 @@ def _slot_expr(
             )
         return ast.Call(
             func=ast.Name(id="BlankSlot", ctx=ast.Load()),
+            args=[],
+            keywords=keywords,
+        )
+    if isinstance(slot, InteractiveWidgetSlot):
+        keywords = [
+            ast.keyword(arg="id", value=ast.Constant(value=slot.id)),
+            ast.keyword(arg="prompt", value=ast.Constant(value=slot.prompt)),
+            ast.keyword(arg="x", value=ast.Constant(value=slot.x)),
+            ast.keyword(arg="y", value=ast.Constant(value=slot.y)),
+            ast.keyword(arg="width", value=ast.Constant(value=slot.width)),
+            ast.keyword(arg="height", value=ast.Constant(value=slot.height)),
+            ast.keyword(arg="widget", value=ast.parse(repr(slot.widget), mode="eval").body),
+        ]
+        if slot.transform is not None:
+            keywords.append(ast.keyword(arg="transform", value=ast.Constant(value=slot.transform)))
+        if slot.semantic_role is not None:
+            keywords.append(ast.keyword(arg="semantic_role", value=ast.Constant(value=slot.semantic_role)))
+        return ast.Call(
+            func=ast.Name(id="InteractiveWidgetSlot", ctx=ast.Load()),
             args=[],
             keywords=keywords,
         )
@@ -1654,6 +1690,19 @@ def _slot_from_layout(
             fill=_string(content.get("fill"), None),
             stroke=_string(content.get("stroke"), None),
             stroke_width=_number_or_none(content.get("stroke_width")),
+        )
+    if kind == "interactive_widget":
+        raw_widget = content.get("widget")
+        return InteractiveWidgetSlot(
+            id=slot_id,
+            prompt=prompt,
+            x=float(_number_or_none(content.get("x")) or 0.0),
+            y=float(_number_or_none(content.get("y")) or 0.0),
+            width=float(_number_or_none(content.get("width")) or 420.0),
+            height=float(_number_or_none(content.get("height")) or 280.0),
+            widget=dict(raw_widget) if isinstance(raw_widget, Mapping) else {},
+            transform=_string(content.get("transform"), None),
+            semantic_role=_string(content.get("semantic_role"), None),
         )
     if kind == "label":
         return LabelSlot(

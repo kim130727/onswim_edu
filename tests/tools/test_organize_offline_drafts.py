@@ -21,7 +21,7 @@ def test_organize_offline_drafts_copies_problem_png_and_links_uk_locale(tmp_path
     png.write_bytes(b"fake-png-bytes")
     build_index(problems_root)
 
-    draft = problems_root / "drafts/offline/S3_elem_3_0001/abcdef0123456789"
+    draft = problems_root / "drafts/offline/S3_elem_3_0001"
     draft.mkdir(parents=True)
     (draft / "problem.dsl.py").write_text("# dsl\n", encoding="utf-8")
     (draft / "problem.layout.json").write_text("{}", encoding="utf-8")

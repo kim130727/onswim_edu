@@ -275,19 +275,22 @@ def test_list_endpoint_includes_0001_if_present(tmp_path: Path) -> None:
 def test_local_offline_drafts_keep_versions_and_expose_korean_prompt(tmp_path: Path) -> None:
     client = _setup_django(tmp_path)
     prefix = "drafts/offline/S3_초등_6_002778/"
-    ids = [prefix + version for version in ("751c53e2fdcccaeb", "8e15d190e3911437")]
+    flat_id = "drafts/offline/S3_초등_6_010262"
+    ids = [flat_id, *(prefix + version for version in ("751c53e2fdcccaeb", "8e15d190e3911437"))]
     for key in ids:
         directory = _write_problem(tmp_path, key, "PROBLEM_TEMPLATE = None")
         semantic = {"metadata": {"title": "한 변의 길이", "presentation_prompt": "몇 m인지 구해 보세요."}}
         (directory / "problem.semantic.json").write_text(json.dumps(semantic), encoding="utf-8")
     _write_problem(tmp_path, prefix + "tmp/draft", "PROBLEM_TEMPLATE = None")
+    _write_problem(tmp_path, "drafts/offline/.staging-abc/draft", "PROBLEM_TEMPLATE = None")
+    _write_problem(tmp_path, "drafts/offline/.replacing-S3_초등_6_010262", "PROBLEM_TEMPLATE = None")
     _write_problem(tmp_path, "drafts/other", "PROBLEM_TEMPLATE = None")
     rows = {p["problem_id"]: p for p in client.get("/api/editor/problems/").json()["problems"]}
     assert set(rows) == {*ids, "drafts/other"}
     assert rows["drafts/other"]["language"] is None
+    assert rows[flat_id]["offline_draft"]["source_id"] == "S3_초등_6_010262"
     for key in ids:
         assert rows[key]["language"] == "ko"
-        assert rows[key]["offline_draft"]["source_id"] == "S3_초등_6_002778"
         assert rows[key]["offline_draft"]["prompt"] == "몇 m인지 구해 보세요."
         assert client.get(f"/api/editor/problems/{quote(key)}/").json()["problem_id"] == key
 

@@ -1,0 +1,1 @@
+{"title": "마름모의 한 변의 길이", "prompt": "둘레가 48.4 cm인 마름모의 한 변의 길이는 몇 cm인지 구해 보세요.", "problem_type": "short_answer", "slots": [], "answer": {"value": "12.1", "unit": "cm", "explanation": "마름모는 네 변의 길이가 모두 같으므로 (한 변의 길이) = 48.4 ÷ 4 = 12.1 (cm)입니다."}}

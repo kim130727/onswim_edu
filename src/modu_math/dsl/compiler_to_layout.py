@@ -15,6 +15,7 @@ from .models.base import (
     Group,
     IconSlot,
     ImageSlot,
+    InteractiveWidgetSlot,
     LabelSlot,
     LineSlot,
     PathSlot,
@@ -370,6 +371,25 @@ def _normalize_slot(slot: AuthoringSlot) -> dict[str, Any]:
             content["stroke"] = slot.stroke
         if slot.stroke_width is not None:
             content["stroke_width"] = float(slot.stroke_width)
+        return {
+            "id": slot.id,
+            "kind": slot.kind,
+            "prompt": slot.prompt or "",
+            "content": content,
+        }
+
+    if isinstance(slot, InteractiveWidgetSlot):
+        content = {
+            "x": float(slot.x),
+            "y": float(slot.y),
+            "width": float(slot.width),
+            "height": float(slot.height),
+            "widget": dict(slot.widget),
+        }
+        if slot.transform is not None:
+            content["transform"] = slot.transform
+        if slot.semantic_role is not None:
+            content["semantic_role"] = slot.semantic_role
         return {
             "id": slot.id,
             "kind": slot.kind,

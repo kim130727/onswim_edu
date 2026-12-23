@@ -105,7 +105,9 @@ export interface Voxel3DWidgetProps {
 export interface Solid3DItemSpec {
   id: string;
   label?: string;
-  shape: "cuboid" | "cube" | "cylinder" | "prism" | "slanted_prism";
+  shape: "cuboid" | "cube" | "cylinder" | "prism" | "pyramid" | "cone" | "sphere" | "slanted_prism";
+  baseSides?: number;
+  vertexLabels?: string[];
   dimensions: { w: number; d: number; h: number; unit?: string };
   position?: { x: number; y: number; z: number };
   color?: string;
@@ -351,7 +353,7 @@ export function normalizeSolid3DProps(raw: Record<string, unknown> | undefined):
   const num = (v: unknown, fb: number) =>
     typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fb;
 
-  const validShapes = new Set(["cuboid", "cube", "cylinder", "prism", "slanted_prism"]);
+  const validShapes = new Set(["cuboid", "cube", "cylinder", "prism", "pyramid", "cone", "sphere", "slanted_prism"]);
   const solids: Solid3DItemSpec[] = Array.isArray(raw.solids)
     ? raw.solids
         .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
@@ -362,13 +364,28 @@ export function normalizeSolid3DProps(raw: Record<string, unknown> | undefined):
           const shape = typeof s.shape === "string" && validShapes.has(s.shape)
             ? (s.shape as Solid3DItemSpec["shape"])
             : "cuboid";
+          const rawSides = s.baseSides;
+          const baseSides =
+            typeof rawSides === "number" && Number.isFinite(rawSides)
+              ? Math.max(3, Math.min(12, Math.round(rawSides)))
+              : shape === "prism"
+                ? 3
+                : shape === "pyramid"
+                  ? 4
+                  : undefined;
+          const vertexLabels = Array.isArray(s.vertexLabels)
+            ? s.vertexLabels.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+            : undefined;
           const w = num(dims.w, 3);
-          const d = shape === "cube" ? w : shape === "cylinder" || shape === "prism" ? w : num(dims.d, 2);
-          const h = shape === "cube" ? w : num(dims.h, 3);
+          const radial = shape === "cube" || shape === "cylinder" || shape === "prism" || shape === "pyramid" || shape === "cone" || shape === "sphere";
+          const d = radial ? w : num(dims.d, 2);
+          const h = shape === "cube" || shape === "sphere" ? w : num(dims.h, 3);
           return {
             id: typeof s.id === "string" && s.id ? s.id : `solid_${idx + 1}`,
             label: typeof s.label === "string" ? s.label : undefined,
             shape,
+            ...(baseSides !== undefined ? { baseSides } : {}),
+            ...(vertexLabels && vertexLabels.length > 0 ? { vertexLabels } : {}),
             dimensions: {
               w,
               d,

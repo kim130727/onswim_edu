@@ -54,9 +54,11 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   assert.equal(authored[1]?.mimeType, "image/png", authored[0].text);
   assert.deepEqual(draft.image_roles, ["preview"]);
   assert.equal(draft.preview_png, undefined);
+  assert.equal(draft.editor_id, `drafts/offline/${problem_id}`);
+  assert.equal(draft.version, undefined);
   assert.ok(draft.created && draft.grading_checked);
   t.diagnostic(`context + author: ${Math.round(performance.now() - start)} ms`);
-  const check = await call("validate_offline_problem", { version: draft.version, test_answer: "5" });
+  const check = await call("validate_offline_problem", { test_answer: "5" });
   assert.equal(JSON.parse(check[0].text).editor_id, draft.editor_id);
   assert.equal(check[1].mimeType, "image/png");
   const batch = { batch_id: "test" };
@@ -80,8 +82,8 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   assert.equal(report.length, 1);
   assert.equal(JSON.parse(report[0].text).items[0].preview_png, undefined);
   assert.equal(summary.last.url, draft.url);
-  assert.deepEqual(JSON.parse((await call("get_problem_context"))[0].text).drafts, [draft.version]);
-  await call("validate_offline_problem", { version: draft.version, test_answer: guide.choice_example.test_answer });
+  assert.deepEqual(JSON.parse((await call("get_problem_context"))[0].text).drafts, [problem_id]);
+  await call("validate_offline_problem", { test_answer: guide.choice_example.test_answer });
 });
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {

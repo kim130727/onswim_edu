@@ -80,10 +80,26 @@ def _voxel(props):
             seen.add(tuple(block))
 
 
+_SOLID_SHAPES = frozenset({
+    "cuboid", "cube", "cylinder", "prism", "pyramid", "cone", "sphere", "slanted_prism",
+})
+
+
 def _solid(props):
     _require(isinstance(props.get("solids", []), list), "solids")
     for solid in props.get("solids", []):
         _require(isinstance(solid, dict), "solid")
+        if "shape" in solid:
+            _require(solid["shape"] in _SOLID_SHAPES, "solid.shape")
+        if "baseSides" in solid:
+            sides = solid["baseSides"]
+            _require(type(sides) is int and 3 <= sides <= 12, "solid.baseSides")
+        if "vertexLabels" in solid:
+            labels = solid["vertexLabels"]
+            _require(
+                isinstance(labels, list) and all(isinstance(v, str) and v.strip() for v in labels),
+                "solid.vertexLabels",
+            )
         dims = solid.get("dimensions", {})
         _require(isinstance(dims, dict), "dimensions")
         sides = [dims[k] for k in ("w", "d", "h") if k in dims]

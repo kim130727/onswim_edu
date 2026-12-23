@@ -4,7 +4,7 @@ export type InlineMathToken =
   | { type: "superscript"; value: string };
 
 const INLINE_MATH_RE =
-  /(\d+)?\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}|\^\{([^{}]+)\}|\^([0-9+-]+)/g;
+  /(\d+)?\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}|(?<![\dA-Za-z_./])(\d+)\s+(\d+)\s*\/\s*(\d+)(?![\dA-Za-z_./])|(?<![\dA-Za-z_./])(\d+|□)\s*\/\s*(\d+|□)(?![\dA-Za-z_./])|\^\{([^{}]+)\}|\^([0-9+-]+)/g;
 
 export function hasInlineMath(text: string): boolean {
   if (!text) return false;
@@ -30,8 +30,21 @@ export function parseInlineMathTokens(text: string): InlineMathToken[] {
         numerator: match[2],
         denominator: match[3],
       });
+    } else if (match[4] !== undefined && match[5] !== undefined && match[6] !== undefined) {
+      tokens.push({
+        type: "fraction",
+        whole: match[4],
+        numerator: match[5],
+        denominator: match[6],
+      });
+    } else if (match[7] !== undefined && match[8] !== undefined) {
+      tokens.push({
+        type: "fraction",
+        numerator: match[7],
+        denominator: match[8],
+      });
     } else {
-      const sup = match[4] ?? match[5] ?? "";
+      const sup = match[9] ?? match[10] ?? "";
       if (sup) {
         tokens.push({ type: "superscript", value: sup });
       }

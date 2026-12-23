@@ -1,0 +1,218 @@
+from __future__ import annotations
+
+from modu_math.dsl import Arrow, AvatarSlot, BlankSlot, Canvas, ChoiceSlot, Circle, CircleSlot, Constraint, Cube, DiagramTemplate, FractionAreaModel, Grid, Group, IconSlot, ImageSlot, LabelSlot, LineSlot, PathSlot, PolygonSlot, ProblemTemplate, RectSlot, Region, ShapeObject, TextBoxSlot, TextSlot, Triangle
+
+def build_problem_template() -> ProblemTemplate:
+    canvas = Canvas(
+        width=900,
+        height=275,
+        coordinate_mode='logical',
+    )
+    regions = (
+        Region(
+            id='region.stem',
+            role='stem',
+            flow='vertical',
+            slot_ids=('slot.question',),
+        ),
+        Region(
+            id='region.diagram',
+            role='diagram',
+            flow='absolute',
+            slot_ids=('bar1',
+             'bar2',
+             'bar3',
+             'lhs',
+             'den1',
+             'op1',
+             'op2_num',
+             'den2',
+             'op3',
+             'den3',
+             'op4',
+             'slot.b1',
+             'slot.b2',
+             'slot.b3',
+             'slot.b4'),
+        ),
+    )
+    slots = (
+        TextBoxSlot(
+            id='slot.question',
+            prompt='',
+            text='12.4 ÷ 4를 계산한 것입니다. □ 안에 알맞은 수를 써넣으세요.',
+            style_role='body',
+            x=24.0,
+            y=8.0,
+            width=852.0,
+            height=80.0,
+            font_size=28,
+            line_height=1.35,
+            semantic_role='question',
+        ),
+        TextSlot(
+            id='lhs',
+            prompt='',
+            text='12.4 ÷ 4 =',
+            style_role='body',
+            x=24.0,
+            y=174.73,
+            font_size=33,
+        ),
+        BlankSlot(
+            id='slot.b1',
+            prompt='',
+            placeholder='',
+            x=214.91,
+            y=106.0,
+            width=82.91,
+            height=45.82,
+        ),
+        LineSlot(
+            id='bar1',
+            prompt='',
+            x1=206.18,
+            y1=164.91,
+            x2=306.55,
+            y2=164.91,
+            stroke='#1E293B',
+            stroke_width=2.09,
+        ),
+        TextSlot(
+            id='den1',
+            prompt='',
+            text='10',
+            style_role='body',
+            x=256.36,
+            y=204.18,
+            font_size=31,
+            anchor='middle',
+        ),
+        TextSlot(
+            id='op1',
+            prompt='',
+            text='÷ 4 =',
+            style_role='body',
+            x=362.18,
+            y=174.73,
+            font_size=33,
+            anchor='middle',
+        ),
+        BlankSlot(
+            id='slot.b2',
+            prompt='',
+            placeholder='',
+            x=424.36,
+            y=106.0,
+            width=82.91,
+            height=45.82,
+        ),
+        TextSlot(
+            id='op2_num',
+            prompt='',
+            text='÷ 4',
+            style_role='body',
+            x=516.0,
+            y=139.82,
+            font_size=31,
+        ),
+        LineSlot(
+            id='bar2',
+            prompt='',
+            x1=420.0,
+            y1=164.91,
+            x2=572.73,
+            y2=164.91,
+            stroke='#1E293B',
+            stroke_width=2.09,
+        ),
+        TextSlot(
+            id='den2',
+            prompt='',
+            text='10',
+            style_role='body',
+            x=496.36,
+            y=204.18,
+            font_size=31,
+            anchor='middle',
+        ),
+        TextSlot(
+            id='op3',
+            prompt='',
+            text='=',
+            style_role='body',
+            x=602.18,
+            y=174.73,
+            font_size=33,
+            anchor='middle',
+        ),
+        BlankSlot(
+            id='slot.b3',
+            prompt='',
+            placeholder='',
+            x=634.91,
+            y=106.0,
+            width=76.36,
+            height=45.82,
+        ),
+        LineSlot(
+            id='bar3',
+            prompt='',
+            x1=627.27,
+            y1=164.91,
+            x2=718.91,
+            y2=164.91,
+            stroke='#1E293B',
+            stroke_width=2.09,
+        ),
+        TextSlot(
+            id='den3',
+            prompt='',
+            text='10',
+            style_role='body',
+            x=673.09,
+            y=204.18,
+            font_size=31,
+            anchor='middle',
+        ),
+        TextSlot(
+            id='op4',
+            prompt='',
+            text='=',
+            style_role='body',
+            x=751.64,
+            y=174.73,
+            font_size=33,
+            anchor='middle',
+        ),
+        BlankSlot(
+            id='slot.b4',
+            prompt='',
+            placeholder='',
+            x=784.36,
+            y=140.91,
+            width=91.64,
+            height=48.0,
+        ),
+    )
+    diagrams = (
+    )
+    groups = (
+    )
+    constraints = (
+    )
+    return ProblemTemplate(
+        id='S3_초등_6_002792',
+        title='12.4 ÷ 4를 분수로 계산하기',
+        canvas=canvas,
+        regions=regions,
+        slots=slots,
+        diagrams=diagrams,
+        groups=groups,
+        constraints=constraints,
+    )
+
+PROBLEM_TEMPLATE = build_problem_template()
+
+SEMANTIC_OVERRIDE = {'problem_id': 'S3_초등_6_002792', 'problem_type': 'short_answer', 'metadata': {'title': '12.4 ÷ 4를 분수로 계산하기', 'tags': [], 'question': '12.4 ÷ 4를 계산한 것입니다. □ 안에 알맞은 수를 써넣으세요.', 'required_layout_ids': ['bar1', 'bar2', 'bar3'], 'extraction_confidence': 1.0, 'presentation_prompt': '12.4 ÷ 4를 계산한 것입니다. □ 안에 알맞은 수를 써넣으세요.'}, 'domain': {'objects': [{'id': 'bar1', 'type': 'line_slot', 'properties': {'x1': 212.0, 'y1': 206.0, 'x2': 304.0, 'y2': 206.0, 'stroke': '#1E293B', 'stroke_width': 2.0, 'stroke_dasharray': None, 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'bar1'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'bar2', 'type': 'line_slot', 'properties': {'x1': 408.0, 'y1': 206.0, 'x2': 548.0, 'y2': 206.0, 'stroke': '#1E293B', 'stroke_width': 2.0, 'stroke_dasharray': None, 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'bar2'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'bar3', 'type': 'line_slot', 'properties': {'x1': 598.0, 'y1': 206.0, 'x2': 682.0, 'y2': 206.0, 'stroke': '#1E293B', 'stroke_width': 2.0, 'stroke_dasharray': None, 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'bar3'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'den1', 'type': 'text', 'properties': {'text': '10'}, 'refs': [{'kind': 'slot', 'id': 'den1'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'den2', 'type': 'text', 'properties': {'text': '10'}, 'refs': [{'kind': 'slot', 'id': 'den2'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'den3', 'type': 'text', 'properties': {'text': '10'}, 'refs': [{'kind': 'slot', 'id': 'den3'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'lhs', 'type': 'text', 'properties': {'text': '12.4 ÷ 4 ='}, 'refs': [{'kind': 'slot', 'id': 'lhs'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'op1', 'type': 'text', 'properties': {'text': '÷ 4 ='}, 'refs': [{'kind': 'slot', 'id': 'op1'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'op2_num', 'type': 'text', 'properties': {'text': '÷ 4'}, 'refs': [{'kind': 'slot', 'id': 'op2_num'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'op3', 'type': 'text', 'properties': {'text': '='}, 'refs': [{'kind': 'slot', 'id': 'op3'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'op4', 'type': 'text', 'properties': {'text': '='}, 'refs': [{'kind': 'slot', 'id': 'op4'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.b1', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b1'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.b2', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b2'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.b3', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b3'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.b4', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b4'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.question', 'type': 'question', 'properties': {'text': '12.4 ÷ 4를 계산한 것입니다. □ 안에 알맞은 수를 써넣으세요.', 'width': 852, 'height': 80}, 'refs': [{'kind': 'slot', 'id': 'slot.question'}, {'kind': 'region', 'id': 'region.stem'}], 'confidence': 1.0}], 'relations': [], 'confidence': 1.0}, 'answer': {'value': {'"slot.b1"': '124', '"slot.b2"': '124', '"slot.b3"': '31', '"slot.b4"': '3.1'}, 'unit': '', 'choices': [], 'blanks': [{'slot_id': 'slot.b1', 'value': '124'}, {'slot_id': 'slot.b2', 'value': '124'}, {'slot_id': 'slot.b3', 'value': '31'}, {'slot_id': 'slot.b4', 'value': '3.1'}], 'answer_key': [], 'explanation': '12.4 = 124/10이므로 12.4 ÷ 4 = 124/10 ÷ 4 = (124 ÷ 4)/10 = 31/10 = 3.1입니다.'}, 'prompt': '12.4 ÷ 4를 계산한 것입니다. □ 안에 알맞은 수를 써넣으세요.'}
+SOLVABLE = {'schema': 'modu.solvable.v1.2', 'problem_id': 'S3_초등_6_002792', 'problem_type': 'short_answer', 'inputs': {'target_label': '12.4 ÷ 4를 분수로 계산하기', 'unit': ''}, 'given': [], 'target': {'ref': 'answer', 'type': 'short_answer'}, 'method': 'authored', 'plan': [], 'steps': [], 'checks': [], 'answer': {'value': {'"slot.b1"': '124', '"slot.b2"': '124', '"slot.b3"': '31', '"slot.b4"': '3.1'}, 'unit': '', 'choices': [], 'blanks': [{'slot_id': 'slot.b1', 'value': '124'}, {'slot_id': 'slot.b2', 'value': '124'}, {'slot_id': 'slot.b3', 'value': '31'}, {'slot_id': 'slot.b4', 'value': '3.1'}], 'answer_key': [], 'explanation': '12.4 = 124/10이므로 12.4 ÷ 4 = 124/10 ÷ 4 = (124 ÷ 4)/10 = 31/10 = 3.1입니다.'}}

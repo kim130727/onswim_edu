@@ -1,0 +1,26 @@
+{
+  "schema": "modu.solvable.v1.2",
+  "problem_id": "S3_초등_6_002785",
+  "problem_type": "short_answer",
+  "inputs": {
+    "target_label": "전개도로 만든 입체도형",
+    "unit": ""
+  },
+  "given": [],
+  "target": {
+    "ref": "answer",
+    "type": "short_answer"
+  },
+  "method": "authored",
+  "plan": [],
+  "steps": [],
+  "checks": [],
+  "answer": {
+    "value": "오각기둥, 오각기둥",
+    "unit": "",
+    "choices": [],
+    "blanks": [],
+    "answer_key": [],
+    "explanation": "두 전개도 모두 밑면의 모양이 오각형이고 옆면의 모양이 직사각형이므로 오각기둥이 됩니다."
+  }
+}

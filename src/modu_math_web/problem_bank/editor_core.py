@@ -1288,7 +1288,7 @@ def _slot_visual_bounds(slot: dict[str, Any]) -> tuple[float, float, float, floa
     if not isinstance(content, dict) or content.get("visible") is False:
         return None
     pad = float(content.get("stroke_width") or 0.0) * 0.5
-    if kind in {"rect", "text_box", "blank", "image", "table"}:
+    if kind in {"rect", "text_box", "blank", "image", "table", "interactive_widget"}:
         x = _opt_num(content.get("x"))
         y = _opt_num(content.get("y"))
         w = _opt_num(content.get("width"))
@@ -1696,6 +1696,7 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
         Canvas,
         ChoiceSlot,
         CircleSlot,
+        InteractiveWidgetSlot,
         LineSlot,
         PolygonSlot,
         ProblemTemplate,
@@ -1882,6 +1883,33 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 diagram_ids.append(slot_id)
             else:
                 answer_ids.append(slot_id)
+        elif kind in {"interactive_widget", "solid_3d"}:
+            if isinstance(entry.get("widget"), dict):
+                widget_spec = deepcopy(entry["widget"])
+            else:
+                wkind = "solid_3d" if kind == "solid_3d" else str(entry.get("widget_kind") or "solid_3d")
+                raw_props = entry.get("props") if isinstance(entry.get("props"), dict) else {}
+                if kind == "solid_3d" and not raw_props and isinstance(entry.get("solids"), list):
+                    raw_props = {
+                        k: deepcopy(entry[k])
+                        for k in ("solids", "allowOverlayCompare", "allowUnitCubeFill", "allowUnfoldNet")
+                        if k in entry
+                    }
+                widget_spec = {
+                    "kind": wkind,
+                    "version": int(entry.get("version") or 1),
+                    "mode": str(entry.get("mode") or "sandbox"),
+                    "props": deepcopy(raw_props),
+                }
+            slot = InteractiveWidgetSlot(
+                id=slot_id,
+                x=float(_opt_num(entry.get("x")) or 40.0),
+                y=float(_opt_num(entry.get("y")) or 120.0),
+                width=float(_opt_num(entry.get("width")) or 320.0),
+                height=float(_opt_num(entry.get("height")) or 240.0),
+                widget=widget_spec,
+            )
+            diagram_ids.append(slot_id)
         elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line"}:
             if kind == "fraction":
                 preset_slots = _expand_fraction_preset(slot_id, entry)
@@ -1984,6 +2012,8 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
     semantic["problem_type"] = problem_type
     if "math" in spec:
         semantic.setdefault("metadata", {})["author_math"] = deepcopy(spec["math"])
+    if isinstance(spec.get("contract_exemptions"), dict):
+        semantic.setdefault("metadata", {})["contract_exemptions"] = deepcopy(spec["contract_exemptions"])
     if prompt_text:
         semantic["prompt"] = prompt_text
         meta = semantic.setdefault("metadata", {})

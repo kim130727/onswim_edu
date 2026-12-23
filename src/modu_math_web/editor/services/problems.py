@@ -731,7 +731,7 @@ def list_problem_directories(*, include_artifacts: bool = False) -> list[dict[st
             language, canonical_problem_id = _language_problem_metadata(relative_id)
             if not alias and relative_id.startswith("drafts/offline/"):
                 # Temporary staging directories must never appear as selectable revisions.
-                match = re.fullmatch(r"drafts/offline/([\w-]+)/[0-9a-f]{16}", relative_id)
+                match = re.fullmatch(r"drafts/offline/([\w-]+)(?:/[0-9a-f]{16})?", relative_id)
                 if not match:
                     continue
                 language = "ko"

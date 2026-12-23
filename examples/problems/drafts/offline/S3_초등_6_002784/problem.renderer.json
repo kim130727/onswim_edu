@@ -1,0 +1,710 @@
+{
+  "problem_id": "S3_초등_6_002784",
+  "view_box": {
+    "width": 900.0,
+    "height": 510.0,
+    "background": "#FFFFFF"
+  },
+  "elements": [
+    {
+      "id": "slot.question.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 24.0,
+        "y": 8.0,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "width": 852.0,
+        "height": 42.0,
+        "max_width": 852.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 24.0,
+        "data-box-y": 8.0,
+        "data-box-width": 852.0,
+        "data-box-height": 42.0,
+        "data-text-align": "left",
+        "data-vertical-align": "top",
+        "data-line-height": 1.35,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.question",
+      "refs": {
+        "layout_slot_id": "slot.question"
+      },
+      "text": "□ 안에 각 부분의 이름을 써넣으세요."
+    },
+    {
+      "id": "slot.purple.bottom.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            260.0,
+            255.0
+          ],
+          [
+            331.0,
+            307.0
+          ],
+          [
+            304.0,
+            391.0
+          ],
+          [
+            216.0,
+            391.0
+          ],
+          [
+            189.0,
+            307.0
+          ]
+        ],
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0,
+        "fill": "#C4A8D6"
+      },
+      "source_ref": "slot.purple.bottom",
+      "refs": {
+        "layout_slot_id": "slot.purple.bottom"
+      }
+    },
+    {
+      "id": "slot.purple.top.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            260.0,
+            95.0
+          ],
+          [
+            331.0,
+            147.0
+          ],
+          [
+            304.0,
+            231.0
+          ],
+          [
+            216.0,
+            231.0
+          ],
+          [
+            189.0,
+            147.0
+          ]
+        ],
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0,
+        "fill": "#E9DDF1"
+      },
+      "source_ref": "slot.purple.top",
+      "refs": {
+        "layout_slot_id": "slot.purple.top"
+      }
+    },
+    {
+      "id": "slot.green.bottom.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            738.0,
+            350.0
+          ],
+          [
+            699.0,
+            418.0
+          ],
+          [
+            621.0,
+            418.0
+          ],
+          [
+            582.0,
+            350.0
+          ],
+          [
+            621.0,
+            282.0
+          ],
+          [
+            699.0,
+            282.0
+          ]
+        ],
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0,
+        "fill": "#9BD0C5"
+      },
+      "source_ref": "slot.green.bottom",
+      "refs": {
+        "layout_slot_id": "slot.green.bottom"
+      }
+    },
+    {
+      "id": "slot.green.top.polygon",
+      "type": "polygon",
+      "attributes": {
+        "points": [
+          [
+            738.0,
+            200.0
+          ],
+          [
+            699.0,
+            268.0
+          ],
+          [
+            621.0,
+            268.0
+          ],
+          [
+            582.0,
+            200.0
+          ],
+          [
+            621.0,
+            132.0
+          ],
+          [
+            699.0,
+            132.0
+          ]
+        ],
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0,
+        "fill": "#C9E8E2"
+      },
+      "source_ref": "slot.green.top",
+      "refs": {
+        "layout_slot_id": "slot.green.top"
+      }
+    },
+    {
+      "id": "slot.box.1.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 40.0,
+        "y": 210.0,
+        "width": 110.0,
+        "height": 48.0,
+        "fill": "#FFFFFF",
+        "stroke": "#4A90E2",
+        "stroke-width": 2.0,
+        "rx": 12.0,
+        "ry": 12.0
+      },
+      "source_ref": "slot.box.1",
+      "refs": {
+        "layout_slot_id": "slot.box.1"
+      }
+    },
+    {
+      "id": "slot.box.2.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 400.0,
+        "y": 70.0,
+        "width": 140.0,
+        "height": 48.0,
+        "fill": "#FFFFFF",
+        "stroke": "#4A90E2",
+        "stroke-width": 2.0,
+        "rx": 12.0,
+        "ry": 12.0
+      },
+      "source_ref": "slot.box.2",
+      "refs": {
+        "layout_slot_id": "slot.box.2"
+      }
+    },
+    {
+      "id": "slot.box.3.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 380.0,
+        "y": 226.0,
+        "width": 130.0,
+        "height": 48.0,
+        "fill": "#FFFFFF",
+        "stroke": "#4A90E2",
+        "stroke-width": 2.0,
+        "rx": 12.0,
+        "ry": 12.0
+      },
+      "source_ref": "slot.box.3",
+      "refs": {
+        "layout_slot_id": "slot.box.3"
+      }
+    },
+    {
+      "id": "slot.box.4.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 380.0,
+        "y": 430.0,
+        "width": 140.0,
+        "height": 48.0,
+        "fill": "#FFFFFF",
+        "stroke": "#4A90E2",
+        "stroke-width": 2.0,
+        "rx": 12.0,
+        "ry": 12.0
+      },
+      "source_ref": "slot.box.4",
+      "refs": {
+        "layout_slot_id": "slot.box.4"
+      }
+    },
+    {
+      "id": "slot.box.5.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 720.0,
+        "y": 70.0,
+        "width": 140.0,
+        "height": 48.0,
+        "fill": "#FFFFFF",
+        "stroke": "#4A90E2",
+        "stroke-width": 2.0,
+        "rx": 12.0,
+        "ry": 12.0
+      },
+      "source_ref": "slot.box.5",
+      "refs": {
+        "layout_slot_id": "slot.box.5"
+      }
+    },
+    {
+      "id": "slot.purple.v0.line",
+      "type": "line",
+      "attributes": {
+        "x1": 260.0,
+        "y1": 95.0,
+        "x2": 260.0,
+        "y2": 255.0,
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.purple.v0",
+      "refs": {
+        "layout_slot_id": "slot.purple.v0"
+      }
+    },
+    {
+      "id": "slot.purple.v1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 331.0,
+        "y1": 147.0,
+        "x2": 331.0,
+        "y2": 307.0,
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.purple.v1",
+      "refs": {
+        "layout_slot_id": "slot.purple.v1"
+      }
+    },
+    {
+      "id": "slot.purple.v2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 304.0,
+        "y1": 231.0,
+        "x2": 304.0,
+        "y2": 391.0,
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.purple.v2",
+      "refs": {
+        "layout_slot_id": "slot.purple.v2"
+      }
+    },
+    {
+      "id": "slot.purple.v3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 216.0,
+        "y1": 231.0,
+        "x2": 216.0,
+        "y2": 391.0,
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.purple.v3",
+      "refs": {
+        "layout_slot_id": "slot.purple.v3"
+      }
+    },
+    {
+      "id": "slot.purple.v4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 189.0,
+        "y1": 147.0,
+        "x2": 189.0,
+        "y2": 307.0,
+        "stroke": "#6B4C7A",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.purple.v4",
+      "refs": {
+        "layout_slot_id": "slot.purple.v4"
+      }
+    },
+    {
+      "id": "slot.green.v0.line",
+      "type": "line",
+      "attributes": {
+        "x1": 738.0,
+        "y1": 200.0,
+        "x2": 738.0,
+        "y2": 350.0,
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.green.v0",
+      "refs": {
+        "layout_slot_id": "slot.green.v0"
+      }
+    },
+    {
+      "id": "slot.green.v1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 699.0,
+        "y1": 268.0,
+        "x2": 699.0,
+        "y2": 418.0,
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.green.v1",
+      "refs": {
+        "layout_slot_id": "slot.green.v1"
+      }
+    },
+    {
+      "id": "slot.green.v2.line",
+      "type": "line",
+      "attributes": {
+        "x1": 621.0,
+        "y1": 268.0,
+        "x2": 621.0,
+        "y2": 418.0,
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.green.v2",
+      "refs": {
+        "layout_slot_id": "slot.green.v2"
+      }
+    },
+    {
+      "id": "slot.green.v3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 582.0,
+        "y1": 200.0,
+        "x2": 582.0,
+        "y2": 350.0,
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.green.v3",
+      "refs": {
+        "layout_slot_id": "slot.green.v3"
+      }
+    },
+    {
+      "id": "slot.green.v4.line",
+      "type": "line",
+      "attributes": {
+        "x1": 621.0,
+        "y1": 132.0,
+        "x2": 621.0,
+        "y2": 282.0,
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.green.v4",
+      "refs": {
+        "layout_slot_id": "slot.green.v4"
+      }
+    },
+    {
+      "id": "slot.green.v5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 699.0,
+        "y1": 132.0,
+        "x2": 699.0,
+        "y2": 282.0,
+        "stroke": "#2F6F66",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.green.v5",
+      "refs": {
+        "layout_slot_id": "slot.green.v5"
+      }
+    },
+    {
+      "id": "slot.arr.1.line",
+      "type": "line",
+      "attributes": {
+        "x1": 150.0,
+        "y1": 234.0,
+        "x2": 216.0,
+        "y2": 234.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.1",
+      "refs": {
+        "layout_slot_id": "slot.arr.1"
+      }
+    },
+    {
+      "id": "slot.arr.2a.line",
+      "type": "line",
+      "attributes": {
+        "x1": 420.0,
+        "y1": 118.0,
+        "x2": 280.0,
+        "y2": 165.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.2a",
+      "refs": {
+        "layout_slot_id": "slot.arr.2a"
+      }
+    },
+    {
+      "id": "slot.arr.2b.line",
+      "type": "line",
+      "attributes": {
+        "x1": 520.0,
+        "y1": 118.0,
+        "x2": 650.0,
+        "y2": 165.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.2b",
+      "refs": {
+        "layout_slot_id": "slot.arr.2b"
+      }
+    },
+    {
+      "id": "slot.height.line.line",
+      "type": "line",
+      "attributes": {
+        "x1": 350.0,
+        "y1": 170.0,
+        "x2": 350.0,
+        "y2": 330.0,
+        "stroke": "#1f2937",
+        "stroke-width": 2.0,
+        "stroke-dasharray": "6 5"
+      },
+      "source_ref": "slot.height.line",
+      "refs": {
+        "layout_slot_id": "slot.height.line"
+      }
+    },
+    {
+      "id": "slot.height.top.line",
+      "type": "line",
+      "attributes": {
+        "x1": 350.0,
+        "y1": 170.0,
+        "x2": 370.0,
+        "y2": 170.0,
+        "stroke": "#1f2937",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.height.top",
+      "refs": {
+        "layout_slot_id": "slot.height.top"
+      }
+    },
+    {
+      "id": "slot.height.bot.line",
+      "type": "line",
+      "attributes": {
+        "x1": 350.0,
+        "y1": 330.0,
+        "x2": 370.0,
+        "y2": 330.0,
+        "stroke": "#1f2937",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.height.bot",
+      "refs": {
+        "layout_slot_id": "slot.height.bot"
+      }
+    },
+    {
+      "id": "slot.arr.3.line",
+      "type": "line",
+      "attributes": {
+        "x1": 380.0,
+        "y1": 250.0,
+        "x2": 354.0,
+        "y2": 250.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.3",
+      "refs": {
+        "layout_slot_id": "slot.arr.3"
+      }
+    },
+    {
+      "id": "slot.arr.4a.line",
+      "type": "line",
+      "attributes": {
+        "x1": 410.0,
+        "y1": 430.0,
+        "x2": 305.0,
+        "y2": 391.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.4a",
+      "refs": {
+        "layout_slot_id": "slot.arr.4a"
+      }
+    },
+    {
+      "id": "slot.arr.4b.line",
+      "type": "line",
+      "attributes": {
+        "x1": 500.0,
+        "y1": 430.0,
+        "x2": 621.0,
+        "y2": 418.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.4b",
+      "refs": {
+        "layout_slot_id": "slot.arr.4b"
+      }
+    },
+    {
+      "id": "slot.arr.5.line",
+      "type": "line",
+      "attributes": {
+        "x1": 790.0,
+        "y1": 118.0,
+        "x2": 719.0,
+        "y2": 166.0,
+        "stroke": "#C2185B",
+        "stroke-width": 2.0
+      },
+      "source_ref": "slot.arr.5",
+      "refs": {
+        "layout_slot_id": "slot.arr.5"
+      }
+    },
+    {
+      "id": "slot.num.1.text",
+      "type": "text",
+      "attributes": {
+        "x": 77.0,
+        "y": 191.0,
+        "fill": "#2F6FB0",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "symbol_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.num.1",
+      "refs": {
+        "layout_slot_id": "slot.num.1"
+      },
+      "text": "①"
+    },
+    {
+      "id": "slot.num.2.text",
+      "type": "text",
+      "attributes": {
+        "x": 458.0,
+        "y": 64.0,
+        "fill": "#2F6FB0",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "symbol_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.num.2",
+      "refs": {
+        "layout_slot_id": "slot.num.2"
+      },
+      "text": "②"
+    },
+    {
+      "id": "slot.num.3.text",
+      "type": "text",
+      "attributes": {
+        "x": 427.0,
+        "y": 218.0,
+        "fill": "#2F6FB0",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "symbol_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.num.3",
+      "refs": {
+        "layout_slot_id": "slot.num.3"
+      },
+      "text": "③"
+    },
+    {
+      "id": "slot.num.4.text",
+      "type": "text",
+      "attributes": {
+        "x": 445.0,
+        "y": 412.0,
+        "fill": "#2F6FB0",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "symbol_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.num.4",
+      "refs": {
+        "layout_slot_id": "slot.num.4"
+      },
+      "text": "④"
+    },
+    {
+      "id": "slot.num.5.text",
+      "type": "text",
+      "attributes": {
+        "x": 790.0,
+        "y": 64.0,
+        "fill": "#2F6FB0",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "data-semantic-role": "symbol_label",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.num.5",
+      "refs": {
+        "layout_slot_id": "slot.num.5"
+      },
+      "text": "⑤"
+    }
+  ],
+  "contract_version": "modu_math.renderer.v2"
+}

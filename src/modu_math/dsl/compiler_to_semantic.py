@@ -15,6 +15,7 @@ from .models.base import (
     CircleSlot,
     IconSlot,
     ImageSlot,
+    InteractiveWidgetSlot,
     LabelSlot,
     LineSlot,
     PathSlot,
@@ -125,6 +126,19 @@ def compile_problem_template_to_semantic(
             )
             if question_text is None and slot.prompt:
                 question_text = slot.prompt
+            continue
+
+        if isinstance(slot, InteractiveWidgetSlot):
+            required_layout_ids.append(slot.id)
+            domain_objects.append(
+                DomainObject(
+                    id=slot.id,
+                    type="interactive_widget",
+                    refs=_refs_for_slot(slot.id, region),
+                    properties={"widget": dict(slot.widget)},
+                    layout_required=True,
+                )
+            )
             continue
 
         if isinstance(slot, LabelSlot):

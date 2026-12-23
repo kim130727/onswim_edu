@@ -259,6 +259,21 @@ def _element_to_svg_lines(element: RenderElement, depth: int = 1) -> list[str]:
         return lines
 
     tag = "path" if element.type == "fill_path" else element.type
+    if tag == "interactive_widget":
+        wx = float(attrs.get("x", 0))
+        wy = float(attrs.get("y", 0))
+        ww = float(attrs.get("width", 320))
+        wh = float(attrs.get("height", 220))
+        wspec = element.widget if isinstance(getattr(element, "widget", None), dict) else {}
+        wkind = str(wspec.get("kind") or "widget")
+        cx = wx + ww / 2.0
+        cy = wy + wh / 2.0
+        return [
+            f'{indent}<g id="{escape(element.id)}">',
+            f'{indent}  <rect x="{_float_str(wx)}" y="{_float_str(wy)}" width="{_float_str(ww)}" height="{_float_str(wh)}" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />',
+            f'{indent}  <text x="{_float_str(cx)}" y="{_float_str(cy)}" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">{escape(wkind)}</text>',
+            f"{indent}</g>",
+        ]
     if tag == "image" and "href" in attrs and "xlink:href" not in attrs:
         attrs["xlink:href"] = attrs["href"]
         attrs_str = _attrs_to_str(attrs)

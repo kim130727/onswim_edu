@@ -1,0 +1,655 @@
+{
+  "problem_id": "S3_초등_6_002785",
+  "problem_type": "short_answer",
+  "metadata": {
+    "title": "전개도로 만든 입체도형",
+    "tags": [],
+    "question": "전개도를 접었을 때 만들어지는 입체도형의 이름을 각각 써 보세요.",
+    "required_layout_ids": [
+      "slot.net1.row",
+      "slot.net1.fold1",
+      "slot.net1.fold2",
+      "slot.net1.fold3",
+      "slot.net1.fold4",
+      "slot.net1.attTop",
+      "slot.net1.attBot",
+      "slot.net1.top",
+      "slot.net1.bottom",
+      "slot.net2.row",
+      "slot.net2.fold1",
+      "slot.net2.fold2",
+      "slot.net2.fold3",
+      "slot.net2.fold4",
+      "slot.net2.attTop",
+      "slot.net2.attBot",
+      "slot.net2.top",
+      "slot.net2.bottom"
+    ],
+    "extraction_confidence": 1.0,
+    "presentation_prompt": "전개도를 접었을 때 만들어지는 입체도형의 이름을 각각 써 보세요.",
+    "presentation_sources": {
+      "question": [
+        "slot.question"
+      ],
+      "instruction": [],
+      "choice": [],
+      "answer_prompt": []
+    }
+  },
+  "domain": {
+    "objects": [
+      {
+        "id": "slot.ans1",
+        "type": "text",
+        "properties": {
+          "text": "(            )"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.ans1"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.ans2",
+        "type": "text",
+        "properties": {
+          "text": "(            )"
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.ans2"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.attBot",
+        "type": "line_slot",
+        "properties": {
+          "x1": 240.0,
+          "y1": 240.0,
+          "x2": 300.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.attBot"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.attTop",
+        "type": "line_slot",
+        "properties": {
+          "x1": 240.0,
+          "y1": 160.0,
+          "x2": 300.0,
+          "y2": 160.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.attTop"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.bottom",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              240.0,
+              240.0
+            ],
+            [
+              300.0,
+              240.0
+            ],
+            [
+              310.0,
+              276.0
+            ],
+            [
+              270.0,
+              300.0
+            ],
+            [
+              230.0,
+              276.0
+            ]
+          ],
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "fill": "#F8CBD8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.bottom"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.fold1",
+        "type": "line_slot",
+        "properties": {
+          "x1": 180.0,
+          "y1": 160.0,
+          "x2": 180.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.fold1"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.fold2",
+        "type": "line_slot",
+        "properties": {
+          "x1": 240.0,
+          "y1": 160.0,
+          "x2": 240.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.fold2"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.fold3",
+        "type": "line_slot",
+        "properties": {
+          "x1": 300.0,
+          "y1": 160.0,
+          "x2": 300.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.fold3"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.fold4",
+        "type": "line_slot",
+        "properties": {
+          "x1": 360.0,
+          "y1": 160.0,
+          "x2": 360.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.fold4"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.row",
+        "type": "rect_slot",
+        "properties": {
+          "x": 120.0,
+          "y": 160.0,
+          "width": 300.0,
+          "height": 80.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "rx": null,
+          "ry": null,
+          "fill": "#F8CBD8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.row"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net1.top",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              240.0,
+              160.0
+            ],
+            [
+              300.0,
+              160.0
+            ],
+            [
+              310.0,
+              124.0
+            ],
+            [
+              270.0,
+              100.0
+            ],
+            [
+              230.0,
+              124.0
+            ]
+          ],
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "fill": "#F8CBD8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net1.top"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.attBot",
+        "type": "line_slot",
+        "properties": {
+          "x1": 640.0,
+          "y1": 240.0,
+          "x2": 700.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.attBot"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.attTop",
+        "type": "line_slot",
+        "properties": {
+          "x1": 640.0,
+          "y1": 160.0,
+          "x2": 700.0,
+          "y2": 160.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.attTop"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.bottom",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              640.0,
+              240.0
+            ],
+            [
+              700.0,
+              240.0
+            ],
+            [
+              710.0,
+              276.0
+            ],
+            [
+              670.0,
+              300.0
+            ],
+            [
+              630.0,
+              276.0
+            ]
+          ],
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "fill": "#F8CBD8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.bottom"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.fold1",
+        "type": "line_slot",
+        "properties": {
+          "x1": 580.0,
+          "y1": 160.0,
+          "x2": 580.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.fold1"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.fold2",
+        "type": "line_slot",
+        "properties": {
+          "x1": 640.0,
+          "y1": 160.0,
+          "x2": 640.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.fold2"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.fold3",
+        "type": "line_slot",
+        "properties": {
+          "x1": 700.0,
+          "y1": 160.0,
+          "x2": 700.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.fold3"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.fold4",
+        "type": "line_slot",
+        "properties": {
+          "x1": 760.0,
+          "y1": 160.0,
+          "x2": 760.0,
+          "y2": 240.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "stroke_dasharray": "6 5",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.fold4"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.row",
+        "type": "rect_slot",
+        "properties": {
+          "x": 520.0,
+          "y": 160.0,
+          "width": 300.0,
+          "height": 80.0,
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "rx": null,
+          "ry": null,
+          "fill": "#F8CBD8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.row"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.net2.top",
+        "type": "polygon_slot",
+        "properties": {
+          "points": [
+            [
+              640.0,
+              160.0
+            ],
+            [
+              700.0,
+              160.0
+            ],
+            [
+              710.0,
+              124.0
+            ],
+            [
+              670.0,
+              100.0
+            ],
+            [
+              630.0,
+              124.0
+            ]
+          ],
+          "stroke": "#333333",
+          "stroke_width": 2.0,
+          "fill": "#F8CBD8",
+          "semantic_role": null
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.net2.top"
+          },
+          {
+            "kind": "region",
+            "id": "region.diagram"
+          }
+        ],
+        "layout_required": true,
+        "confidence": 1.0
+      },
+      {
+        "id": "slot.question",
+        "type": "question",
+        "properties": {
+          "text": "전개도를 접었을 때 만들어지는 입체도형의 이름을 각각 써 보세요.",
+          "width": 852,
+          "height": 80
+        },
+        "refs": [
+          {
+            "kind": "slot",
+            "id": "slot.question"
+          },
+          {
+            "kind": "region",
+            "id": "region.stem"
+          }
+        ],
+        "confidence": 1.0
+      }
+    ],
+    "relations": [],
+    "confidence": 1.0
+  },
+  "answer": {
+    "blanks": [],
+    "choices": [],
+    "answer_key": [],
+    "confidence": 1.0,
+    "value": "오각기둥, 오각기둥",
+    "unit": "",
+    "explanation": "두 전개도 모두 밑면의 모양이 오각형이고 옆면의 모양이 직사각형이므로 오각기둥이 됩니다."
+  },
+  "prompt": "전개도를 접었을 때 만들어지는 입체도형의 이름을 각각 써 보세요."
+}

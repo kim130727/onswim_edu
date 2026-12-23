@@ -166,9 +166,11 @@ def process(action, args, root=ROOT):
 
 
 def _draft_folders(base):
-    return sorted((p.parent for p in base.glob("*/problem.dsl.py")
-                   if re.fullmatch("[0-9a-f]{16}", p.parent.name)),
-                  key=lambda d: (-(d / "problem.dsl.py").stat().st_mtime_ns, d.name))
+    flat = [base] if (base / "problem.dsl.py").is_file() else []
+    legacy = sorted((p.parent for p in base.glob("*/problem.dsl.py")
+                     if re.fullmatch("[0-9a-f]{16}", p.parent.name)),
+                    key=lambda d: (-(d / "problem.dsl.py").stat().st_mtime_ns, d.name))
+    return flat + legacy
 
 
 def _snapshot(directory):
@@ -216,7 +218,8 @@ def _process(action, args, root):
         raise ValueError("Expected a single PNG stem")
     source = find_source(pid, root)
     png = root / source["source"]
-    base = root / "drafts/offline" / pid
+    drafts_root = root / "drafts/offline"
+    base = drafts_root / pid
     if base.resolve() != base or not base.is_relative_to(root):
         raise ValueError("Invalid draft root")
     if action == "context":
@@ -237,20 +240,29 @@ def _process(action, args, root):
     from modu_math_web.editor.services.problems import ARTIFACT_FILES, ProblemPaths, read_problem_detail
     from modu_math_web.problem_bank.editor_core import author_inputs, compile_author_spec
 
+    version = None
     if action == "author":
         spec = args["spec"]
         drafts = _draft_folders(base)
         if len(drafts) > 1:
             raise ValueError("Multiple legacy drafts found. Move older copies outside the upload folder first.")
-        # Keep the existing editor URL stable. New IDs depend only on the source.
-        version = drafts[0].name if drafts else hashlib.sha256(pid.encode()).hexdigest()[:16]
+        existing_draft = drafts[0] if drafts else None
+        target = base
     elif action == "validate":
-        version = args["version"]
-        if not re.fullmatch("[0-9a-f]{16}", version):
-            raise ValueError("Invalid draft version")
+        version = args.get("version")
+        if version:
+            if not re.fullmatch("[0-9a-f]{16}", version):
+                raise ValueError("Invalid draft version")
+            target = base / version
+        else:
+            target = base
+            if not (target / "problem.dsl.py").is_file():
+                drafts = _draft_folders(base)
+                if len(drafts) == 1 and drafts[0] != base:
+                    target = drafts[0]
+                    version = target.name
     else:
         raise ValueError("Unknown action")
-    target = base / version
     if target.resolve() != target:
         raise ValueError("Invalid draft path")
     editor_id = target.relative_to(root).as_posix()
@@ -283,20 +295,24 @@ def _process(action, args, root):
             result["preview_png"] = base64.b64encode(raster.getbuffer()).decode("ascii")
         result["contracts"] = {**summarize(checks), "repairs": preflight.get("repairs", [])}
         preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
-        return {**result, "version": version, "editor_id": editor_id, "url": url,
-                "created": created, "preview": preview}
+        out = {**result, "editor_id": editor_id, "url": url,
+               "created": created, "preview": preview}
+        if version:
+            out["version"] = version
+        return out
 
     if action == "author":
-        before = _snapshot(target)
-        if before and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
+        source_draft = existing_draft if existing_draft is not None else target
+        before = _snapshot(source_draft)
+        if before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
             return reopen()
         if not spec.get("prompt") or not spec.get("answer"):
             raise ValueError("spec.prompt and spec.answer are required")
         bundle = compile_author_spec(pid, spec, input_report=input_report)
         dsl = export_layout_to_dsl_source(bundle["layout"], semantic=bundle["semantic"])
         dsl += f"\nSEMANTIC_OVERRIDE = {bundle['semantic']!r}\nSOLVABLE = {bundle['solvable']!r}\n"
-        base.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=base) as tmp:
+        drafts_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=drafts_root, prefix=".staging-") as tmp:
             stage = Path(tmp) / "draft"
             stage.mkdir()
             # Retain editor adjustments and local assets, but rebuild every generated file.
@@ -307,7 +323,7 @@ def _process(action, args, root):
                     continue
                 if re.fullmatch(r"problem\.solvable\.v[0-9.]+\.json", name):
                     continue
-                shutil.copy2(target / name, stage / name)
+                shutil.copy2(source_draft / name, stage / name)
             if not (stage / "input.png").exists():
                 shutil.copy2(png, stage / "input.png")
             paths = ProblemPaths(editor_id, "", root, stage, stage / "problem.dsl.py", "problem")
@@ -323,12 +339,13 @@ def _process(action, args, root):
                     output = stage / f"problem.solvable.{tag}.json"
                 output.write_text(content, encoding="utf-8")
             (stage / "author.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
-            if _snapshot(target) != before:
+            if _snapshot(source_draft) != before:
                 raise ValueError("Draft changed during compilation. Retry with the current draft.")
-            previous = base / ".replacing"
+            previous = drafts_root / f".replacing-{pid}"
             if previous.exists():
                 raise ValueError("Interrupted save. Check .replacing before continuing.")
-            if before:
+            had_target = target.exists()
+            if had_target:
                 target.rename(previous)
             installed = False
             try:
@@ -339,10 +356,10 @@ def _process(action, args, root):
             except BaseException:
                 if installed:
                     target.rename(stage)
-                if before:
+                if had_target:
                     previous.rename(target)
                 raise
-            if before:
+            if had_target:
                 previous.rename(Path(tmp) / "retired")
             return saved
 

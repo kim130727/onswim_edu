@@ -28,7 +28,8 @@ def test_author_reopen_and_preserve_edits(worker, tmp_path):
     out = worker("author", spec=spec, test_answer="5")
     assert "preview_png" not in out and out["preview"].endswith("problem.svg")
     assert out["grading_checked"] and out["auto_score"] >= 70
-    assert worker("context")["drafts"] == [out["version"]]
+    assert out["editor_id"] == "drafts/offline/초등_테스트" and "version" not in out
+    assert worker("context")["drafts"] == ["초등_테스트"]
     draft = tmp_path / out["editor_id"]
     assert "<svg" in (draft / "problem.svg").read_text(encoding="utf8")
     dsl = draft / "problem.dsl.py"
@@ -40,7 +41,7 @@ def test_author_reopen_and_preserve_edits(worker, tmp_path):
     assert reopened == {**out, "created": False, "contracts": reopened["contracts"]}
     assert dsl.read_text(encoding="utf8").endswith("# edited")
     with pytest.raises(ValueError, match="answer"):
-        worker("validate", version=out["version"], test_answer="6")
+        worker("validate", test_answer="6")
 
 
 def test_replace_keeps_one_uploadable_draft_and_stable_url(worker, tmp_path):
@@ -50,13 +51,13 @@ def test_replace_keeps_one_uploadable_draft_and_stable_url(worker, tmp_path):
     spec = {"prompt": "2+2", "answer": {"value": "4"}}
     latest = worker("author", spec=spec, test_answer="4")
     assert latest["url"] == first["url"] and not latest["created"]
-    assert worker("context")["drafts"] == [first["version"]]
+    assert worker("context")["drafts"] == ["초등_테스트"]
     assert list(tmp_path.rglob("problem.dsl.py")) == [folder / "problem.dsl.py"]
     assert "2+2" in (folder / "author.json").read_text()
     assert (folder / "note.txt").read_text() == "preserve"
     with pytest.raises(ValueError, match="answer"):
         worker("author", spec={"prompt": "3+3", "answer": {"value": "6"}}, test_answer="7")
-    assert worker("validate", version=first["version"], test_answer="4")["grading_checked"]
+    assert worker("validate", test_answer="4")["grading_checked"]
 
 
 def test_failed_reopen_restores_last_good_draft(worker, tmp_path, monkeypatch):

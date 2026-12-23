@@ -1,0 +1,192 @@
+{
+  "problem_id": "S3_초등_6_002782",
+  "view_box": {
+    "width": 900.0,
+    "height": 354.0,
+    "background": "#FFFFFF"
+  },
+  "elements": [
+    {
+      "id": "slot.question.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 24.0,
+        "y": 8.0,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 28.0,
+        "width": 852.0,
+        "height": 42.0,
+        "max_width": 852.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 24.0,
+        "data-box-y": 8.0,
+        "data-box-width": 852.0,
+        "data-box-height": 42.0,
+        "data-text-align": "left",
+        "data-vertical-align": "top",
+        "data-line-height": 1.35,
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.question",
+      "refs": {
+        "layout_slot_id": "slot.question"
+      },
+      "text": "각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요."
+    },
+    {
+      "id": "tbl_h1.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 488.8,
+        "y": 105.51,
+        "width": 107.17,
+        "height": 75.02,
+        "fill": "#FCE7F3",
+        "stroke": "#F472B6",
+        "stroke-width": 1.55
+      },
+      "source_ref": "tbl_h1",
+      "refs": {
+        "layout_slot_id": "tbl_h1"
+      }
+    },
+    {
+      "id": "tbl_h2.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 488.8,
+        "y": 180.53,
+        "width": 107.17,
+        "height": 96.45,
+        "fill": "#FCE7F3",
+        "stroke": "#F472B6",
+        "stroke-width": 1.55
+      },
+      "source_ref": "tbl_h2",
+      "refs": {
+        "layout_slot_id": "tbl_h2"
+      }
+    },
+    {
+      "id": "tbl_t1.text",
+      "type": "text",
+      "attributes": {
+        "x": 542.38,
+        "y": 152.66,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 26.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "tbl_t1",
+      "refs": {
+        "layout_slot_id": "tbl_t1"
+      },
+      "text": "밑면"
+    },
+    {
+      "id": "tbl_t2.text",
+      "type": "text",
+      "attributes": {
+        "x": 542.38,
+        "y": 238.4,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 26.0,
+        "text-anchor": "middle"
+      },
+      "source_ref": "tbl_t2",
+      "refs": {
+        "layout_slot_id": "tbl_t2"
+      },
+      "text": "옆면"
+    },
+    {
+      "id": "slot.b_base.blank",
+      "type": "rect",
+      "attributes": {
+        "x": 597.432,
+        "y": 114.08,
+        "width": 278.57,
+        "height": 57.87,
+        "fill": "#ffffff",
+        "stroke": "#111111",
+        "stroke-width": 1.5
+      },
+      "source_ref": "slot.b_base",
+      "refs": {
+        "layout_slot_id": "slot.b_base"
+      }
+    },
+    {
+      "id": "slot.b_side.blank",
+      "type": "rect",
+      "attributes": {
+        "x": 595.97,
+        "y": 189.1,
+        "width": 280.03,
+        "height": 79.31,
+        "fill": "#ffffff",
+        "stroke": "#111111",
+        "stroke-width": 1.5
+      },
+      "source_ref": "slot.b_side",
+      "refs": {
+        "layout_slot_id": "slot.b_side"
+      }
+    },
+    {
+      "id": "prism_3d.widget",
+      "type": "interactive_widget",
+      "attributes": {
+        "x": 22.54,
+        "y": 8.82,
+        "width": 455.08,
+        "height": 360.55
+      },
+      "source_ref": "prism_3d",
+      "refs": {
+        "layout_slot_id": "prism_3d"
+      },
+      "widget": {
+        "kind": "solid_3d",
+        "mode": "sandbox",
+        "props": {
+          "allowOverlayCompare": false,
+          "allowUnfoldNet": false,
+          "allowUnitCubeFill": false,
+          "solids": [
+            {
+              "color": "#99F6E4",
+              "dimensions": {
+                "d": 4,
+                "h": 3,
+                "unit": "cm",
+                "w": 5
+              },
+              "id": "prism1",
+              "label": "사각기둥",
+              "shape": "cuboid",
+              "showDimensions": false,
+              "showHiddenEdges": true,
+              "vertexLabels": [
+                "ㄱ",
+                "ㄴ",
+                "ㄷ",
+                "ㄹ",
+                "ㅁ",
+                "ㅂ",
+                "ㅅ",
+                "ㅇ"
+              ]
+            }
+          ]
+        },
+        "version": 1
+      }
+    }
+  ],
+  "contract_version": "modu_math.renderer.v2"
+}

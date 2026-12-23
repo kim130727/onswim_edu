@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { ONS_MATH_TOKENS } from "../../mathTokens";
 import { canFill } from "../interactionContracts";
 import { normalizeSolid3DProps, type Solid3DItemSpec } from "../types";
+import { SolidNetView } from "./SolidNetView";
 import {
   addTextbookLighting,
   applyCameraOrbit,
@@ -33,14 +34,103 @@ function buildSolidGeometry(item: Solid3DItemSpec): THREE.BufferGeometry {
     }
     case "cylinder":
       return new THREE.CylinderGeometry(w / 2, w / 2, h, 32);
-    case "prism":
-      return new THREE.CylinderGeometry(w / 2, w / 2, h, 3);
+    case "prism": {
+      const sides = Math.max(3, Math.min(12, Math.round(item.baseSides ?? 3)));
+      return new THREE.CylinderGeometry(w / 2, w / 2, h, sides);
+    }
+    case "pyramid": {
+      const sides = Math.max(3, Math.min(12, Math.round(item.baseSides ?? 4)));
+      return new THREE.ConeGeometry(w / 2, h, sides);
+    }
+    case "cone":
+      return new THREE.ConeGeometry(w / 2, h, 32);
+    case "sphere":
+      return new THREE.SphereGeometry(w / 2, 24, 16);
     case "slanted_prism":
       return createSlantedPrismGeometry(w, h, d);
     case "cuboid":
     default:
       return new THREE.BoxGeometry(w, h, d);
   }
+}
+
+function getVertexPositions(item: Solid3DItemSpec): THREE.Vector3[] {
+  const { w, d, h } = item.dimensions;
+  const hw = w / 2;
+  const hh = (item.shape === "cube" || item.shape === "sphere" ? w : h) / 2;
+  const hd = (item.shape === "cube" ? w : d) / 2;
+
+  if (item.shape === "cuboid" || item.shape === "cube") {
+    return [
+      new THREE.Vector3(-hw, hh, -hd),
+      new THREE.Vector3(-hw, hh, hd),
+      new THREE.Vector3(hw, hh, hd),
+      new THREE.Vector3(hw, hh, -hd),
+      new THREE.Vector3(-hw, -hh, -hd),
+      new THREE.Vector3(-hw, -hh, hd),
+      new THREE.Vector3(hw, -hh, hd),
+      new THREE.Vector3(hw, -hh, -hd),
+    ];
+  }
+  if (item.shape === "prism") {
+    const sides = Math.max(3, Math.min(12, Math.round(item.baseSides ?? 3)));
+    const top: THREE.Vector3[] = [];
+    const bottom: THREE.Vector3[] = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i * 2 * Math.PI) / sides;
+      const x = hw * Math.sin(a);
+      const z = hw * Math.cos(a);
+      top.push(new THREE.Vector3(x, hh, z));
+      bottom.push(new THREE.Vector3(x, -hh, z));
+    }
+    return [...top, ...bottom];
+  }
+  if (item.shape === "pyramid") {
+    const sides = Math.max(3, Math.min(12, Math.round(item.baseSides ?? 4)));
+    const pts: THREE.Vector3[] = [new THREE.Vector3(0, hh, 0)];
+    for (let i = 0; i < sides; i++) {
+      const a = (i * 2 * Math.PI) / sides;
+      pts.push(new THREE.Vector3(hw * Math.sin(a), -hh, hw * Math.cos(a)));
+    }
+    return pts;
+  }
+  if (item.shape === "cone") {
+    return [new THREE.Vector3(0, hh, 0)];
+  }
+  return [];
+}
+
+function createVertexLabelSprite(text: string): THREE.Sprite | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.beginPath();
+  ctx.arc(32, 32, 24, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "#0f766e";
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "700 30px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text.slice(0, 2), 32, 33);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+  });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(0.75, 0.75, 1);
+  sprite.renderOrder = 20;
+  return sprite;
 }
 
 export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
@@ -50,6 +140,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
   const spec = useMemo(() => normalizeSolid3DProps(rawProps), [rawProps]);
   const [overlayMode, setOverlayMode] = useState(false);
   const [fillRequested, setUnitCubesOn] = useState(false);
+  const [unfoldNetOn, setUnfoldNetOn] = useState(false);
   const fillAvailable = spec.allowUnitCubeFill && canFill(spec.solids);
   const unitCubesOn = fillAvailable && fillRequested;
   const [activePreset, setActivePreset] = useState<CameraPreset>("isometric");
@@ -77,8 +168,16 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 
     spec.solids.forEach((s) => {
       const w = s.dimensions.w;
-      const h = s.shape === "cube" ? w : s.dimensions.h;
-      const d = s.shape === "cube" || s.shape === "cylinder" || s.shape === "prism" ? w : s.dimensions.d;
+      const h = s.shape === "cube" || s.shape === "sphere" ? w : s.dimensions.h;
+      const d =
+        s.shape === "cube" ||
+        s.shape === "cylinder" ||
+        s.shape === "prism" ||
+        s.shape === "pyramid" ||
+        s.shape === "cone" ||
+        s.shape === "sphere"
+          ? w
+          : s.dimensions.d;
       const ox = s.position?.x ?? 0;
       const oy = s.position?.y ?? 0;
       const oz = s.position?.z ?? 0;
@@ -220,6 +319,20 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
 
       root.add(meshGroup);
 
+      // Render 3D vertex label sprites (e.g. ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅅ, ㅇ)
+      if (item.vertexLabels && item.vertexLabels.length > 0 && !overlayMode) {
+        const positions = getVertexPositions(item);
+        const count = Math.min(positions.length, item.vertexLabels.length);
+        for (let vi = 0; vi < count; vi++) {
+          const sprite = createVertexLabelSprite(item.vertexLabels[vi]);
+          if (!sprite) continue;
+          const pos = positions[vi];
+          const dir = pos.clone().normalize();
+          sprite.position.copy(meshGroup.position).add(pos).add(dir.multiplyScalar(0.42));
+          root.add(sprite);
+        }
+      }
+
       // Optional 1cm^3 unit cube fill for cuboids/cubes
       if (unitCubesOn && (item.shape === "cuboid" || item.shape === "cube")) {
         const cols = w, rows = h, deps = d;
@@ -253,6 +366,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
   const handleReset = () => {
     setOverlayMode(false);
     setUnitCubesOn(false);
+    setUnfoldNetOn(false);
     handleSelectPreset("isometric");
   };
 
@@ -328,6 +442,8 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
         </div>
       )}
 
+      {unfoldNetOn && <SolidNetView solids={spec.solids} />}
+
       {/* Top-left view presets */}
       {interactive && (
         <div style={{ position: "absolute", top: 6, left: 6, display: "flex", gap: 3 }}>
@@ -401,6 +517,25 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
               1cm³ 채우기
             </button>
           )}
+          {spec.allowUnfoldNet && (
+            <button
+              type="button"
+              data-testid="solid-unfold-net-btn"
+              onClick={() => setUnfoldNetOn((v) => !v)}
+              style={{
+                padding: "2px 8px",
+                borderRadius: 6,
+                border: unfoldNetOn ? "1px solid #34785C" : "1px solid #cbd5e1",
+                background: unfoldNetOn ? "#34785C" : "#ffffff",
+                color: unfoldNetOn ? "#ffffff" : "#334155",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {unfoldNetOn ? "입체 보기" : "전개도 보기"}
+            </button>
+          )}
           <button
             type="button"
             data-testid="solid-reset-btn"
@@ -451,11 +586,13 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
               {s.label ? `${s.label}: ` : ""}
               {s.shape === "cube"
                 ? `한 모서리 ${s.dimensions.w} ${s.dimensions.unit ?? "cm"}`
-                : s.shape === "cylinder"
-                  ? `지름 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
-                  : s.shape === "prism"
-                    ? `밑면 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
-                    : `${s.dimensions.w}×${s.dimensions.d}×${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`}
+                : s.shape === "sphere"
+                  ? `지름 ${s.dimensions.w} ${s.dimensions.unit ?? "cm"}`
+                  : s.shape === "cylinder" || s.shape === "cone"
+                    ? `지름 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
+                    : s.shape === "prism" || s.shape === "pyramid"
+                      ? `${s.baseSides ?? (s.shape === "prism" ? 3 : 4)}각${s.shape === "prism" ? "기둥" : "뿔"} · 밑면 ${s.dimensions.w} · 높이 ${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`
+                      : `${s.dimensions.w}×${s.dimensions.d}×${s.dimensions.h} ${s.dimensions.unit ?? "cm"}`}
             </span>
           ) : null,
         )}

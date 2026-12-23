@@ -1,0 +1,26 @@
+{
+  "schema": "modu.solvable.v1.2",
+  "problem_id": "S3_초등_6_002784",
+  "problem_type": "short_answer",
+  "inputs": {
+    "target_label": "각기둥의 구성 요소",
+    "unit": ""
+  },
+  "given": [],
+  "target": {
+    "ref": "answer",
+    "type": "short_answer"
+  },
+  "method": "authored",
+  "plan": [],
+  "steps": [],
+  "checks": [],
+  "answer": {
+    "value": "① 옆면, ② 밑면, ③ 높이, ④ 꼭짓점, ⑤ 모서리",
+    "unit": "",
+    "choices": [],
+    "blanks": [],
+    "answer_key": [],
+    "explanation": "각기둥에서 두 밑면과 만나는 면은 옆면, 서로 평행하고 합동인 두 면은 밑면, 두 면이 만나는 선분은 모서리, 모서리가 만나는 점은 꼭짓점, 두 밑면 사이의 거리는 높이입니다. 각기둥을 옆으로 눕혀도 각 구성 요소의 이름은 바뀌지 않습니다."
+  }
+}

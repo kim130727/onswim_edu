@@ -104,7 +104,9 @@ def package(root, pid, *, include_uk=True):
     if not ID.fullmatch(pid):
         raise ValueError("잘못된 문항 ID")
     base = root / "drafts/offline" / pid
-    drafts = [p for p in base.glob("*/problem.dsl.py") if re.fullmatch("[0-9a-f]{16}", p.parent.name)]
+    flat = [base / "problem.dsl.py"] if (base / "problem.dsl.py").is_file() else []
+    legacy = [p for p in base.glob("*/problem.dsl.py") if re.fullmatch("[0-9a-f]{16}", p.parent.name)]
+    drafts = flat + legacy
     if len(drafts) != 1 or drafts[0].resolve() != drafts[0]:
         raise ValueError("문항당 오프라인 초안이 하나여야 합니다.")
     index = root / ".modu-cache/source-index.sqlite3"

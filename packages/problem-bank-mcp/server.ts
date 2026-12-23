@@ -92,6 +92,7 @@ function recordMetric(name: string, args: Record<string, unknown>, started: numb
       mode: offline ? "offline" : "online", tool: name,
       problem_id: text(args.problem_id) ?? text(args.editor_id) ?? null,
       batch_id: text(args.batch_id), version: text(pick(value, "version")),
+      editor_id: text(pick(value, "editor_id")),
       auto_score: typeof score === "number" ? score : undefined,
       ok: error === undefined, error: error === undefined ? undefined
         : (error instanceof Error ? error.message : String(error)).slice(0, 300),
@@ -188,7 +189,7 @@ if (offline) {
     include_next: z.boolean().optional(),
   }, args => localWorker("batch", args));
   tool("validate_offline_problem", "Recheck a saved local draft after editing.", {
-    ...source, ...test, version: z.string().regex(/^[0-9a-f]{16}$/),
+    ...source, ...test, version: z.string().regex(/^[0-9a-f]{16}$/).optional(),
   }, args => localWorker("validate", args));
 } else {
   registerOnline();

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import "./CanvasDigitInput.css";
+import { hasInlineMath, InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
 import { PanelChoiceGroup } from "./PanelChoiceGroup";
 import { translateStudent } from "./strings";
@@ -155,7 +156,11 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                       />
                     </div>
                   )}
-                  {fieldUnit && <span className="modu-answer-unit">{fieldUnit}</span>}
+                  {fieldUnit && (
+                    <span className="modu-answer-unit">
+                      <InlineMathText text={fieldUnit} />
+                    </span>
+                  )}
                   {!math && !symbol && (
                     <button type="button" className="modu-keypad-action"
                       aria-label={translateStudent(locale, "keypad")} aria-expanded={open} disabled={!enabled}
@@ -168,6 +173,16 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                     </button>
                   )}
                 </div>
+                {current && hasInlineMath(current) && (
+                  <div className="mm-answer-math-preview" aria-live="polite">
+                    <InlineMathText text={current} />
+                    {fieldUnit && (
+                      <span className="mm-answer-math-preview-unit">
+                        <InlineMathText text={fieldUnit} />
+                      </span>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

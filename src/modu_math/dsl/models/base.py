@@ -176,6 +176,18 @@ class ImageSlot(SlotBase):
 
 
 @dataclass(frozen=True)
+class InteractiveWidgetSlot(SlotBase):
+    x: float = 0.0
+    y: float = 0.0
+    width: float = 420.0
+    height: float = 280.0
+    widget: dict[str, Any] = field(default_factory=dict)
+    transform: str | None = None
+    semantic_role: str | None = None
+    kind: str = "interactive_widget"
+
+
+@dataclass(frozen=True)
 class AvatarSlot(SlotBase):
     framing: str = "upper"
     skin: str = "warm_peach"

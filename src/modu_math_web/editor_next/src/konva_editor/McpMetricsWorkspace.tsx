@@ -31,6 +31,7 @@ type Run = {
   mcp_tools: [string, number][];
   auto_score: number | null;
   version: string | null;
+  editor_id?: string | null;
   editor_url?: string;
   last_error: string | null;
   tool_calls: number | null;
@@ -314,9 +315,18 @@ export function McpMetricsWorkspace({ onClose, onOpenProblem }: {
                       </ul>
                     </>
                   )}
-                  {selected.editor_url && selected.version && (
+                  {selected.editor_url && (
                     onOpenProblem ? (
-                      <button type="button" className="mcp-metrics-open" onClick={() => onOpenProblem(`drafts/offline/${selected.problem_id}/${selected.version}`)}>
+                      <button
+                        type="button"
+                        className="mcp-metrics-open"
+                        onClick={() => onOpenProblem(
+                          selected.editor_id
+                            ?? (selected.version
+                              ? `drafts/offline/${selected.problem_id}/${selected.version}`
+                              : `drafts/offline/${selected.problem_id}`),
+                        )}
+                      >
                         {ui("에디터에서 열기")}
                       </button>
                     ) : (

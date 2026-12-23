@@ -53,22 +53,24 @@ def organize_offline_drafts(
     if not drafts_root.is_dir():
         return report
 
-    for problem_dir in sorted(p for p in drafts_root.iterdir() if p.is_dir()):
+    for problem_dir in sorted(p for p in drafts_root.iterdir() if p.is_dir() and not p.name.startswith(".")):
         pid = problem_dir.name
+        has_flat = (problem_dir / "problem.dsl.py").is_file()
         versions = sorted(
             (v for v in problem_dir.iterdir() if v.is_dir() and VERSION_RE.fullmatch(v.name)),
             key=lambda p: p.stat().st_mtime_ns,
             reverse=True,
         )
-        if not versions:
-            report["warnings"].append(f"{pid}: 유효한 버전 폴더가 없습니다.")
+        if not has_flat and not versions:
+            report["warnings"].append(f"{pid}: 유효한 초안 파일(problem.dsl.py)이 없습니다.")
             continue
-        if len(versions) > 1:
+        if len(versions) > 1 or (has_flat and versions):
             report["warnings"].append(
-                f"{pid}: 버전 폴더가 {len(versions)}개 있습니다 ({[v.name for v in versions]}). 최신본 1개만 유지해야 합니다."
+                f"{pid}: 버전 폴더가 {len(versions) + (1 if has_flat else 0)}개 있습니다 ({[v.name for v in versions]}). 최신본 1개만 유지해야 합니다."
             )
 
-        active = versions[0]
+        active = problem_dir if has_flat else versions[0]
+        active_version = None if has_flat else active.name
         source_png = _lookup_source_png(pid, problems_root)
         target_png = active / "input.png"
         png_action = "missing_source"
@@ -85,7 +87,7 @@ def organize_offline_drafts(
 
         entry = {
             "problem_id": pid,
-            "version": active.name,
+            "version": active_version,
             "draft_dir": active.relative_to(repo_root).as_posix(),
             "source_png": source_png.relative_to(problems_root).as_posix() if source_png else None,
             "input_png_status": png_action,

@@ -7,6 +7,13 @@ from decimal import Decimal, InvalidOperation
 from typing import Callable
 
 from .answer_contracts import AnswerContractError, validate_answer_slot_contract
+from .prompt_contracts import (
+    choice_format_prompt,
+    fraction_notation_prompt,
+    multi_blank_prompt,
+    solid_component_usage,
+    visual_slot_required,
+)
 from .widget_contracts import renderer_widgets
 from .math_contracts import (
     Violation, author_geometry, canonical_shapes, check_edit, denominator_value, independent_answer,
@@ -128,6 +135,16 @@ RULES = (
          validate_semantic_solvable_answer_match, "Match problem IDs and answers."),
     Rule("answer.bindings.v1", "ensures", ("layout", "semantic", "solvable"),
          _bindings, "Bind answers to the submitted slots."),
+    Rule("prompt.multi_blank.v1", "ensures", ("semantic", "layout"),
+         multi_blank_prompt, "Use separate blank slots when a prompt contains multiple □ blanks."),
+    Rule("prompt.fraction_notation.v1", "ensures", ("semantic", "layout"),
+         fraction_notation_prompt, "Use fraction slots instead of plain slash notation in prompts."),
+    Rule("prompt.choice_format.v1", "ensures", ("semantic", "layout"),
+         choice_format_prompt, "Use choices or choice slots for multiple-choice/selection prompts."),
+    Rule("solid.component.v1", "ensures", ("semantic", "layout"),
+         solid_component_usage, "Use solid widgets or an explicit math.reason instead of raw 3D line/polygon drawings."),
+    Rule("prompt.visual_slot.v1", "ensures", ("semantic", "layout"),
+         visual_slot_required, "Provide visual slots when a prompt references cards, figures, tables, or dialogs."),
     Rule("storage.roundtrip.v1", "invariants", ("before", "semantic", "solvable", "layout", "renderer"),
          _roundtrip, "Preserve all four JSON artifacts across save and reopen."),
 )
