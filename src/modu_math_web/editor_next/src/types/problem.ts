@@ -45,6 +45,7 @@ export interface MathTextProps extends Record<string, unknown> {
   verticalAlign?: "top" | "middle" | "bottom";
   lineHeight?: number;
   sourceKind?: "text" | "text_box";
+  sourceSlotIds?: string[];
 }
 
 export type MathTextObject = BaseProblemObject<"math_text", MathTextProps>;

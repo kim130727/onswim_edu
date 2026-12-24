@@ -448,6 +448,100 @@ def test_compile_answer_review_preserves_canvas_select_and_recovers_scalar_solva
         ans = compiled[key]["answer"]
         assert isinstance(ans, dict)
         assert ans["presentation"]["mode"] == "canvas_select"
+
+
+def test_compile_layout_patches_handles_composite_mixed_fraction_add_update_delete(trial):
+    import pytest
+    from modu_math_web.problem_bank.editor_core import compile_layout_patches
+
+    repo, path = trial
+    baseline = repo.get(path)["artifacts"]
+    region_id = baseline["layout"]["regions"][0]["id"]
+
+    # 1. Add a mixed fraction text_box -> expands into .whole, .num, .bar, .den
+    added, _ = compile_layout_patches(
+        baseline,
+        [
+            {
+                "op": "add",
+                "target": "slot.math.mixed_fraction",
+                "value": {
+                    "kind": "text_box",
+                    "region_id": region_id,
+                    "content": {
+                        "text": "1\\frac{2}{5}",
+                        "x": 200,
+                        "y": 140,
+                        "width": 70,
+                        "height": 64,
+                        "font_size": 28,
+                        "fill": "#1E293B",
+                    },
+                },
+            }
+        ],
+    )
+    by_id = {s["id"]: s for s in added["layout"]["slots"]}
+    assert {"slot.math.mixed_fraction.whole", "slot.math.mixed_fraction.num", "slot.math.mixed_fraction.bar", "slot.math.mixed_fraction.den"}.issubset(by_id)
+    assert by_id["slot.math.mixed_fraction.whole"]["content"]["text"] == "1"
+    assert by_id["slot.math.mixed_fraction.num"]["content"]["text"] == "2"
+    assert by_id["slot.math.mixed_fraction.den"]["content"]["text"] == "5"
+
+    # 2. Update geometry/style via composite base ID (keeping fraction value intact)
+    updated, applied = compile_layout_patches(
+        added,
+        [
+            {
+                "op": "update",
+                "target": "slot.math.mixed_fraction",
+                "value": {
+                    "text": "1\\frac{2}{5}",
+                    "x": 260,
+                    "y": 160,
+                    "width": 72,
+                    "height": 64,
+                    "font_size": 30,
+                    "fill": "#0F172A",
+                },
+            }
+        ],
+    )
+    assert applied and applied[0]["target"] == "slot.math.mixed_fraction"
+    by_id2 = {s["id"]: s for s in updated["layout"]["slots"]}
+    assert by_id2["slot.math.mixed_fraction.whole"]["content"]["text"] == "1"
+    assert by_id2["slot.math.mixed_fraction.num"]["content"]["text"] == "2"
+    assert by_id2["slot.math.mixed_fraction.den"]["content"]["text"] == "5"
+    assert by_id2["slot.math.mixed_fraction.num"]["content"]["font_size"] == 30
+    assert by_id2["slot.math.mixed_fraction.bar"]["content"]["x1"] > by_id["slot.math.mixed_fraction.bar"]["content"]["x1"]
+
+    # 3. Partial update (e.g. only x or align) must not raise Layout slot not found
+    partial, _ = compile_layout_patches(
+        updated,
+        [{"op": "update", "target": "slot.math.mixed_fraction", "value": {"x": 300}}],
+    )
+    by_id3 = {s["id"]: s for s in partial["layout"]["slots"]}
+    assert by_id3["slot.math.mixed_fraction.bar"]["content"]["x1"] > by_id2["slot.math.mixed_fraction.bar"]["content"]["x1"]
+
+    # 4. Counterexample: changing fraction numeric value in layout edit is blocked by layout.edit.v1
+    from modu_math.pipeline.author_contracts import ContractFailure
+    with pytest.raises(ContractFailure, match="FRACTION_CHANGED"):
+        compile_layout_patches(
+            partial,
+            [{"op": "update", "target": "slot.math.mixed_fraction", "value": {"text": "3\\frac{4}{7}"}}],
+        )
+
+    # 5. Delete via composite base ID removes all 4 sub-slots (when not locked by semantic invariants)
+    no_sem = {**partial, "semantic": None}
+    deleted, _ = compile_layout_patches(
+        no_sem,
+        [{"op": "delete", "target": "slot.math.mixed_fraction"}],
+    )
+    remaining_ids = {s["id"] for s in deleted["layout"]["slots"]}
+    assert not any(sid.startswith("slot.math.mixed_fraction.") for sid in remaining_ids)
+
+    # 6. Counterexample: genuinely nonexistent slot still raises ValueError
+    with pytest.raises(ValueError, match="Layout slot not found: slot.math.nonexistent"):
+        compile_layout_patches(deleted, [{"op": "update", "target": "slot.math.nonexistent", "value": {"x": 10}}])
         assert ans["presentation"]["review"]["mode"] == "canvas_select"
         assert len(ans["choices"]) == 2
         assert ans["choices"][1]["source_refs"] == ["slot.b2"]

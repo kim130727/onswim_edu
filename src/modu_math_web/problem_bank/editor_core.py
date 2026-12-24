@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from modu_math.layout.editor_overrides import (
+    _expand_fraction_override_slots,
     _normalize_slot_patch,
     apply_editor_overrides,
 )
@@ -403,6 +404,118 @@ def apply_editor_patches(repository, editor_id, revision, expected_digest, patch
     return current, compiled, applied
 
 
+_FRACTION_SUB_SUFFIXES = (".whole", ".num", ".bar", ".den")
+
+
+def _fraction_sub_slots(slots: list[dict], target: str) -> list[dict]:
+    """Return composite fraction sub-slots for `target` when `.num`, `.den`, and `.bar` exist."""
+    expected = {f"{target}{suffix}" for suffix in _FRACTION_SUB_SUFFIXES}
+    matched = [slot for slot in slots if slot.get("id") in expected]
+    matched_ids = {slot.get("id") for slot in matched}
+    if {f"{target}.num", f"{target}.den", f"{target}.bar"}.issubset(matched_ids):
+        return matched
+    return []
+
+
+def _fraction_sub_slots_box(frac_sub: list[dict]) -> dict[str, float]:
+    """Estimate the editor bounding box of composite fraction sub-slots."""
+    by_id = {slot.get("id", ""): slot for slot in frac_sub}
+    bar = next((s for sid, s in by_id.items() if sid.endswith(".bar")), None)
+    num = next((s for sid, s in by_id.items() if sid.endswith(".num")), None)
+    whole = next((s for sid, s in by_id.items() if sid.endswith(".whole")), None)
+    bar_c = (bar or {}).get("content") or {}
+    num_c = (num or {}).get("content") or {}
+    whole_c = (whole or {}).get("content") or {}
+    font_size = float(num_c.get("font_size") or 28)
+    bar_x1 = float(bar_c.get("x1") or 0)
+    bar_x2 = float(bar_c.get("x2") or (bar_x1 + 30))
+    bar_y = float(bar_c.get("y1") or 0)
+    min_x = min(bar_x1, bar_x2)
+    max_x = max(bar_x1, bar_x2)
+    if whole:
+        whole_x = float(whole_c.get("x") or (min_x - font_size))
+        min_x = min(min_x, whole_x - font_size * 0.5)
+    height = max(50.0, round(font_size * 2.2, 2))
+    width = max(36.0, round(max_x - min_x + 6.0, 2))
+    return {
+        "x": round(min_x - 3.0, 2),
+        "y": round(bar_y - height / 2.0, 2),
+        "width": width,
+        "height": height,
+    }
+
+
+def _replace_slots_in_layout(
+    layout: dict,
+    slots: list[dict],
+    remove_ids: set[str],
+    replacement_slots: list[dict],
+    region_id: str | None,
+) -> list[dict]:
+    """Replace `remove_ids` with `replacement_slots` in `slots`, regions, and reading_order."""
+    insert_at: int | None = None
+    for idx, slot in enumerate(slots):
+        if slot.get("id") in remove_ids:
+            insert_at = idx
+            break
+    kept = [slot for slot in slots if slot.get("id") not in remove_ids]
+    if insert_at is None:
+        next_slots = [*kept, *replacement_slots]
+    else:
+        next_slots = [*kept[:insert_at], *replacement_slots, *kept[insert_at:]]
+
+    replacement_ids = [slot["id"] for slot in replacement_slots if isinstance(slot.get("id"), str)]
+    for region in layout.get("regions") or []:
+        if not isinstance(region, dict) or not isinstance(region.get("slot_ids"), list):
+            continue
+        r_ids = region["slot_ids"]
+        r_insert: int | None = None
+        for idx, sid in enumerate(r_ids):
+            if sid in remove_ids:
+                r_insert = idx
+                break
+        filtered = [sid for sid in r_ids if sid not in remove_ids]
+        if region.get("id") == region_id and replacement_ids:
+            if r_insert is not None:
+                filtered = [*filtered[:r_insert], *replacement_ids, *filtered[r_insert:]]
+            else:
+                for sid in replacement_ids:
+                    if sid not in filtered:
+                        filtered.append(sid)
+        region["slot_ids"] = filtered
+
+    reading_order = layout.get("reading_order")
+    if isinstance(reading_order, list):
+        ro_insert: int | None = None
+        for idx, sid in enumerate(reading_order):
+            if sid in remove_ids:
+                ro_insert = idx
+                break
+        filtered_ro = [sid for sid in reading_order if sid not in remove_ids]
+        if ro_insert is not None and replacement_ids:
+            filtered_ro = [*filtered_ro[:ro_insert], *replacement_ids, *filtered_ro[ro_insert:]]
+        layout["reading_order"] = filtered_ro
+
+    return next_slots
+
+
+def _propagate_fraction_metadata(
+    expanded_slots: list[dict],
+    region_id: str | None,
+    semantic_role: Any = None,
+    semantic_role_source: Any = None,
+) -> list[dict]:
+    for slot in expanded_slots:
+        if region_id:
+            slot["region_id"] = region_id
+        content = slot.setdefault("content", {})
+        if isinstance(semantic_role, str) and semantic_role.strip():
+            content["semantic_role"] = semantic_role
+            if semantic_role_source in ("explicit", "inferred"):
+                content["semantic_role_source"] = semantic_role_source
+    return expanded_slots
+
+
 def compile_layout_patches(baseline, patches):
     if not isinstance(patches, list):
         raise ValueError("Expected a list of layout patches")
@@ -436,12 +549,12 @@ def compile_layout_patches(baseline, patches):
 
         if op == "delete":
             before_len = len(slots)
-            slots = [slot for slot in slots if slot.get("id") != target]
-            for region in layout.get("regions") or []:
-                if isinstance(region, dict) and isinstance(region.get("slot_ids"), list):
-                    region["slot_ids"] = [sid for sid in region["slot_ids"] if sid != target]
-            if isinstance(layout.get("reading_order"), list):
-                layout["reading_order"] = [sid for sid in layout["reading_order"] if sid != target]
+            remove_ids = {target} if any(slot.get("id") == target for slot in slots) else set()
+            if not remove_ids:
+                frac_sub = _fraction_sub_slots(slots, target)
+                remove_ids = {slot["id"] for slot in frac_sub if isinstance(slot.get("id"), str)}
+            if remove_ids:
+                slots = _replace_slots_in_layout(layout, slots, remove_ids, [], None)
             if len(slots) != before_len:
                 applied.append({"target": target, "op": "delete", "fields": []})
             continue
@@ -522,6 +635,19 @@ def compile_layout_patches(baseline, patches):
                 for k, v in normalized_value.items()
                 if k not in {"id", "kind", "type", "region_id"}
             }
+            if kind in {"text", "text_box"}:
+                expanded = _expand_fraction_override_slots(target, content)
+                if expanded:
+                    _propagate_fraction_metadata(
+                        expanded,
+                        region_id,
+                        content.get("semantic_role"),
+                        content.get("semantic_role_source"),
+                    )
+                    remove_ids = {target} | {f"{target}{suffix}" for suffix in _FRACTION_SUB_SUFFIXES}
+                    slots = _replace_slots_in_layout(layout, slots, remove_ids, expanded, region_id)
+                    applied.append({"target": target, "op": "add", "fields": sorted(content.keys())})
+                    continue
             new_slot = {
                 "id": target,
                 "kind": kind,
@@ -567,7 +693,57 @@ def compile_layout_patches(baseline, patches):
                         )
                 continue
             if found is None:
-                raise ValueError(f"Layout slot not found: {target}")
+                frac_sub = _fraction_sub_slots(slots, target)
+                if not frac_sub:
+                    raise ValueError(f"Layout slot not found: {target}")
+                raw_update = (
+                    {**value["content"], **{k: v for k, v in value.items() if k != "content"}}
+                    if isinstance(value.get("content"), dict)
+                    else value
+                )
+                region_id = (
+                    raw_update.get("region_id")
+                    if isinstance(raw_update.get("region_id"), str) and raw_update.get("region_id")
+                    else next(
+                        (s.get("region_id") for s in frac_sub if isinstance(s.get("region_id"), str) and s.get("region_id")),
+                        fallback_region,
+                    )
+                )
+                num_slot = next((s for s in frac_sub if s.get("id") == f"{target}.num"), {})
+                num_content = num_slot.get("content") if isinstance(num_slot.get("content"), dict) else {}
+                sem_role = raw_update.get("semantic_role", num_content.get("semantic_role"))
+                sem_role_source = raw_update.get("semantic_role_source", num_content.get("semantic_role_source"))
+
+                effective_update = dict(raw_update)
+                if any(k in effective_update for k in ("x", "y", "width", "height")):
+                    box = _fraction_sub_slots_box(frac_sub)
+                    for k, default_val in box.items():
+                        effective_update.setdefault(k, default_val)
+
+                remove_ids = {s["id"] for s in frac_sub if isinstance(s.get("id"), str)}
+                expanded = _expand_fraction_override_slots(
+                    target, effective_update, layout={**layout, "slots": slots}
+                )
+                if expanded:
+                    _propagate_fraction_metadata(expanded, region_id, sem_role, sem_role_source)
+                    slots = _replace_slots_in_layout(layout, slots, remove_ids, expanded, region_id)
+                else:
+                    normalized_value, _ = _normalize_slot_patch("text_box", effective_update)
+                    new_content = {
+                        k: v
+                        for k, v in normalized_value.items()
+                        if k not in {"id", "kind", "type", "region_id"}
+                    }
+                    new_slot = {
+                        "id": target,
+                        "kind": "text_box",
+                        "prompt": "",
+                        "region_id": region_id,
+                        "content": new_content,
+                    }
+                    slots = _replace_slots_in_layout(layout, slots, remove_ids, [new_slot], region_id)
+                applied.append({"target": target, "op": "update", "fields": sorted(raw_update.keys())})
+                continue
             slot_kind = found.get("kind")
             raw_update = (
                 {**value["content"], **{k: v for k, v in value.items() if k != "content"}}
@@ -1099,6 +1275,767 @@ def _expand_choice_card_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]
             )
 
     return expanded
+
+
+def _make_blank_slot(
+    slot_id: str,
+    entry: dict[str, Any],
+    *,
+    default_x: float | None = None,
+    default_y: float | None = None,
+    default_width: float = 58.0,
+    default_height: float = 44.0,
+) -> Any:
+    from modu_math.dsl import BlankSlot
+
+    bx = _opt_num(entry.get("x"))
+    if bx is None:
+        bx = default_x
+    by = _opt_num(entry.get("y"))
+    if by is None:
+        by = default_y
+    bw = _opt_num(entry.get("width"))
+    if bw is None and bx is not None:
+        bw = default_width
+    bh = _opt_num(entry.get("height"))
+    if bh is None and by is not None:
+        bh = default_height
+    decorative = bool(entry.get("decorative", False))
+    raw_interaction = entry.get("interaction")
+    interaction: dict[str, Any] | None
+    if bx is not None and by is not None and not decorative:
+        interaction = {"role": "answer", "type": "input", "include_in_submission": True}
+        if isinstance(raw_interaction, dict):
+            interaction.update(deepcopy(raw_interaction))
+    elif isinstance(raw_interaction, dict):
+        interaction = deepcopy(raw_interaction)
+    else:
+        interaction = None
+    raw_input_style = entry.get("input_style")
+    return BlankSlot(
+        id=slot_id,
+        answer_key=_opt_str(entry.get("answer_key")),
+        placeholder=str(entry.get("placeholder") or ""),
+        x=bx,
+        y=by,
+        width=bw,
+        height=bh,
+        fill=_opt_str(entry.get("fill")) or "#FFFFFF",
+        stroke=_opt_str(entry.get("stroke")) or ("#38BDF8" if bx is not None else None),
+        stroke_width=_opt_num(entry.get("stroke_width")) or (2.0 if bx is not None else None),
+        decorative=decorative,
+        interaction=interaction,
+        input_style=deepcopy(raw_input_style) if isinstance(raw_input_style, dict) else None,
+    )
+
+
+def _expand_math_expr_preset(slot_id: str, entry: dict[str, Any]) -> tuple[list[Any], dict[str, float]]:
+    """Expand a unified horizontal math expression (numbers, ops, fractions, mixed fractions, inline blanks)."""
+    from modu_math.dsl import LineSlot, RectSlot, TextSlot
+
+    raw_items = entry.get("items")
+    if not isinstance(raw_items, list) or not raw_items:
+        raise ValueError(f"math_expr slot {slot_id!r} requires non-empty items")
+
+    x = _num(entry.get("x"), 120.0)
+    y = _num(entry.get("y"), 200.0)
+    font_size = max(14, _opt_int(entry.get("font_size")) or 32)
+    gap = _num(entry.get("gap"), round(font_size * 0.44, 1))
+    fill = _opt_str(entry.get("fill")) or "#1E293B"
+    stroke = _opt_str(entry.get("stroke")) or "#1E293B"
+    sem_role = _opt_str(entry.get("semantic_role"))
+
+    cursor = x
+    body_slots: list[Any] = []
+    max_above = font_size * 0.65
+    max_below = font_size * 0.55
+
+    for idx, raw_tok in enumerate(raw_items):
+        tok = {"kind": "text", "text": str(raw_tok)} if not isinstance(raw_tok, dict) else raw_tok
+        tkind = str(tok.get("kind") or "text").strip().lower()
+        tid = str(tok.get("id") or f"{slot_id}.t{idx}")
+
+        if tkind in {"text", "op", "operator", "number"}:
+            text = str(tok.get("text") or tok.get("value") or "")
+            tfs = max(12, _opt_int(tok.get("font_size")) or font_size)
+            tw = max(float(tfs) * 0.72, len(text) * tfs * 0.68)
+            body_slots.append(
+                TextSlot(
+                    id=tid,
+                    text=text,
+                    x=round(cursor + tw * 0.5, 1),
+                    y=round(y + tfs * 0.34, 1),
+                    anchor="middle",
+                    font_size=tfs,
+                    fill=_opt_str(tok.get("fill")) or fill,
+                    semantic_role=sem_role,
+                )
+            )
+            cursor += tw + gap
+        elif tkind == "blank":
+            bw = max(32.0, _num(tok.get("width"), round(font_size * 1.85, 1)))
+            bh = max(28.0, _num(tok.get("height"), round(font_size * 1.4, 1)))
+            body_slots.append(
+                _make_blank_slot(
+                    tid,
+                    tok,
+                    default_x=round(cursor, 1),
+                    default_y=round(y - bh * 0.5, 1),
+                    default_width=bw,
+                    default_height=bh,
+                )
+            )
+            max_above = max(max_above, bh * 0.5 + 4.0)
+            max_below = max(max_below, bh * 0.5 + 4.0)
+            cursor += bw + gap
+        elif tkind == "fraction":
+            ffs = max(12, _opt_int(tok.get("font_size")) or max(14, int(round(font_size * 0.84))))
+            has_num_blank = isinstance(tok.get("num_blank"), dict)
+            has_den_blank = isinstance(tok.get("den_blank"), dict)
+            if has_num_blank or has_den_blank:
+                nb = tok.get("num_blank") if has_num_blank else {}
+                db = tok.get("den_blank") if has_den_blank else {}
+                bw = max(
+                    _num(nb.get("width"), round(ffs * 1.75, 1)) if has_num_blank else 0.0,
+                    _num(db.get("width"), round(ffs * 1.75, 1)) if has_den_blank else 0.0,
+                    len(str(tok.get("num", tok.get("numerator", "")))) * ffs * 0.65 + 12.0,
+                    len(str(tok.get("den", tok.get("denominator", "")))) * ffs * 0.65 + 12.0,
+                    44.0,
+                )
+                bar_w = round(bw + 10.0, 1)
+                cx = round(cursor + bar_w * 0.5, 1)
+                body_slots.append(
+                    LineSlot(
+                        id=f"{tid}.bar",
+                        x1=round(cx - bar_w * 0.5, 1),
+                        y1=round(y, 1),
+                        x2=round(cx + bar_w * 0.5, 1),
+                        y2=round(y, 1),
+                        stroke=_opt_str(tok.get("stroke")) or stroke,
+                        stroke_width=2.2,
+                        semantic_role=sem_role,
+                    )
+                )
+                if has_num_blank:
+                    nb_w = max(32.0, _num(nb.get("width"), round(ffs * 1.7, 1)))
+                    nb_h = max(26.0, _num(nb.get("height"), round(ffs * 1.35, 1)))
+                    nb_id = str(nb.get("id") or f"{tid}.num_blank")
+                    body_slots.append(
+                        _make_blank_slot(
+                            nb_id,
+                            nb,
+                            default_x=round(cx - nb_w * 0.5, 1),
+                            default_y=round(y - nb_h - 8.0, 1),
+                            default_width=nb_w,
+                            default_height=nb_h,
+                        )
+                    )
+                    max_above = max(max_above, nb_h + 12.0)
+                else:
+                    num_txt = str(tok.get("num", tok.get("numerator", "")))
+                    body_slots.append(
+                        TextSlot(
+                            id=f"{tid}.num",
+                            text=num_txt,
+                            x=cx,
+                            y=round(y - 10.0, 1),
+                            anchor="middle",
+                            font_size=ffs,
+                            fill=fill,
+                            semantic_role=sem_role,
+                        )
+                    )
+                    max_above = max(max_above, ffs + 14.0)
+                if has_den_blank:
+                    db_w = max(32.0, _num(db.get("width"), round(ffs * 1.7, 1)))
+                    db_h = max(26.0, _num(db.get("height"), round(ffs * 1.35, 1)))
+                    db_id = str(db.get("id") or f"{tid}.den_blank")
+                    body_slots.append(
+                        _make_blank_slot(
+                            db_id,
+                            db,
+                            default_x=round(cx - db_w * 0.5, 1),
+                            default_y=round(y + 8.0, 1),
+                            default_width=db_w,
+                            default_height=db_h,
+                        )
+                    )
+                    max_below = max(max_below, db_h + 12.0)
+                else:
+                    den_txt = str(tok.get("den", tok.get("denominator", "")))
+                    body_slots.append(
+                        TextSlot(
+                            id=f"{tid}.den",
+                            text=den_txt,
+                            x=cx,
+                            y=round(y + ffs + 6.0, 1),
+                            anchor="middle",
+                            font_size=ffs,
+                            fill=fill,
+                            semantic_role=sem_role,
+                        )
+                    )
+                    max_below = max(max_below, ffs + 12.0)
+                cursor += bar_w + gap
+            else:
+                num_s = str(tok.get("num", tok.get("numerator", "")))
+                den_s = str(tok.get("den", tok.get("denominator", "")))
+                bar_w = _opt_num(tok.get("bar_width")) or round(max(32.0, max(len(num_s), len(den_s), 1) * ffs * 0.68 + 14.0), 1)
+                cx = round(cursor + bar_w * 0.5, 1)
+                body_slots.extend(
+                    _expand_fraction_preset(
+                        tid,
+                        {**tok, "x": cx, "y": y, "font_size": ffs, "bar_width": bar_w},
+                        default_fill=fill,
+                        default_stroke=stroke,
+                        default_semantic_role=sem_role,
+                    )
+                )
+                max_above = max(max_above, ffs + 14.0)
+                max_below = max(max_below, ffs + 12.0)
+                cursor += bar_w + gap
+        elif tkind == "mixed_fraction":
+            ffs = max(12, _opt_int(tok.get("font_size")) or max(14, int(round(font_size * 0.84))))
+            whole_s = str(tok.get("whole", ""))
+            num_s = str(tok.get("num", tok.get("numerator", "")))
+            den_s = str(tok.get("den", tok.get("denominator", "")))
+            wfs = int(round(ffs * 1.15))
+            whole_w = max(float(wfs), len(whole_s) * wfs * 0.62)
+            bar_w = _opt_num(tok.get("bar_width")) or round(max(32.0, max(len(num_s), len(den_s), 1) * ffs * 0.68 + 14.0), 1)
+            wgap = round(max(10.0, ffs * 0.42), 1)
+            total_w = whole_w + wgap + bar_w
+            body_slots.extend(
+                _expand_mixed_fraction_preset(
+                    tid,
+                    {**tok, "x": cursor, "y": y, "align": "left", "font_size": ffs, "bar_width": bar_w},
+                    default_fill=fill,
+                    default_stroke=stroke,
+                    default_semantic_role=sem_role,
+                )
+            )
+            max_above = max(max_above, ffs + 14.0)
+            max_below = max(max_below, ffs + 12.0)
+            cursor += total_w + gap
+        else:
+            raise ValueError(f"unsupported math_expr item kind: {tkind!r}")
+
+    expr_w = max(40.0, cursor - x - gap)
+    bounds = {
+        "x": round(x, 1),
+        "y": round(y - max_above, 1),
+        "width": round(expr_w, 1),
+        "height": round(max_above + max_below, 1),
+        "cx": round(x + expr_w * 0.5, 1),
+        "cy": round(y, 1),
+    }
+    expanded: list[Any] = []
+    if isinstance(entry.get("box"), dict):
+        bcfg = entry["box"]
+        px = _num(bcfg.get("padding_x"), 18.0)
+        py = _num(bcfg.get("padding_y"), 12.0)
+        rx = _num(bcfg.get("rx"), 10.0)
+        bx = round(bounds["x"] - px, 1)
+        by = round(bounds["y"] - py, 1)
+        bw = round(bounds["width"] + 2.0 * px, 1)
+        bh = round(bounds["height"] + 2.0 * py, 1)
+        bounds.update(x=bx, y=by, width=bw, height=bh)
+        expanded.append(
+            RectSlot(
+                id=f"{slot_id}.box",
+                x=bx,
+                y=by,
+                width=bw,
+                height=bh,
+                rx=rx,
+                ry=_num(bcfg.get("ry"), rx),
+                fill=_opt_str(bcfg.get("fill")) or "#FDE2D8",
+                stroke=_opt_str(bcfg.get("stroke")) or "none",
+                stroke_width=_opt_num(bcfg.get("stroke_width")),
+                semantic_role=sem_role,
+            )
+        )
+    expanded.extend(body_slots)
+    return expanded, bounds
+
+
+def _expand_tape_diagram_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand a segmented tape/bar model with dividers and sky-blue dimension arcs."""
+    from modu_math.dsl import LineSlot, RectSlot
+
+    segments = entry.get("segments")
+    if not isinstance(segments, list) or not segments:
+        raise ValueError(f"tape_diagram slot {slot_id!r} requires non-empty segments")
+    x = _num(entry.get("x"), 80.0)
+    y = _num(entry.get("y"), 140.0)
+    total_w = max(40.0, _num(entry.get("width"), 720.0))
+    height = max(20.0, _num(entry.get("height"), 44.0))
+    stroke = _opt_str(entry.get("stroke")) or "#334155"
+    stroke_width = _opt_num(entry.get("stroke_width")) or 1.8
+    sem_role = _opt_str(entry.get("semantic_role"))
+    weights = [float(seg.get("weight", 1.0)) for seg in segments]
+    total_weight = sum(weights)
+    if total_weight <= 0:
+        raise ValueError(f"tape_diagram slot {slot_id!r} requires positive segment weights")
+
+    default_fills = ("#FBC8BD", "#A8D5A2", "#BFDBFE", "#FDE68A")
+    expanded: list[Any] = []
+    cur_x = x
+    for idx, seg in enumerate(segments):
+        seg_w = total_w * (weights[idx] / total_weight)
+        fill = _opt_str(seg.get("fill")) or default_fills[idx % len(default_fills)]
+        expanded.append(
+            RectSlot(
+                id=f"{slot_id}.seg{idx}",
+                x=round(cur_x, 1),
+                y=round(y, 1),
+                width=round(seg_w, 1),
+                height=round(height, 1),
+                fill=fill,
+                stroke=stroke,
+                stroke_width=stroke_width,
+                semantic_role=sem_role,
+            )
+        )
+        parts = int(seg.get("parts", 1))
+        div_style = str(seg.get("divider") or "solid").strip().lower()
+        dash = "4 3" if div_style == "dashed" else None
+        for p in range(1, parts):
+            dx = round(cur_x + seg_w * (p / parts), 1)
+            expanded.append(
+                LineSlot(
+                    id=f"{slot_id}.seg{idx}.div{p}",
+                    x1=dx,
+                    y1=round(y, 1),
+                    x2=dx,
+                    y2=round(y + height, 1),
+                    stroke=stroke,
+                    stroke_width=1.4,
+                    stroke_dasharray=dash,
+                    semantic_role=sem_role,
+                )
+            )
+        top_label = _opt_str(seg.get("top_label"))
+        if top_label:
+            expanded.extend(
+                _expand_dimension_arc_preset(
+                    f"{slot_id}.seg{idx}.top_arc",
+                    {
+                        "x1": round(cur_x, 1),
+                        "y1": round(y - 2.0, 1),
+                        "x2": round(cur_x + seg_w, 1),
+                        "y2": round(y - 2.0, 1),
+                        "bulge": -min(36.0, max(18.0, seg_w * 0.08)),
+                        "label": top_label,
+                        "font_size": max(14, _opt_int(entry.get("font_size")) or 22),
+                        "semantic_role": sem_role,
+                    },
+                )
+            )
+        bottom_groups = int(seg.get("bottom_groups") or 0)
+        if bottom_groups >= 1:
+            gw = seg_w / bottom_groups
+            for g in range(bottom_groups):
+                gx1 = round(cur_x + g * gw, 1)
+                gx2 = round(cur_x + (g + 1) * gw, 1)
+                expanded.extend(
+                    _expand_dimension_arc_preset(
+                        f"{slot_id}.seg{idx}.bot_arc{g}",
+                        {
+                            "x1": gx1,
+                            "y1": round(y + height + 2.0, 1),
+                            "x2": gx2,
+                            "y2": round(y + height + 2.0, 1),
+                            "bulge": min(28.0, max(14.0, gw * 0.12)),
+                            "semantic_role": sem_role,
+                        },
+                    )
+                )
+        cur_x += seg_w
+    return expanded
+
+
+def _expand_math_flow_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand a math relation flowchart (math_expr nodes + curved labeled arrows + optional blanks)."""
+    from modu_math.dsl import PathSlot, PolygonSlot, RectSlot, TextSlot
+
+    nodes = entry.get("nodes")
+    edges = entry.get("edges") or []
+    if not isinstance(nodes, list) or not nodes:
+        raise ValueError(f"math_flow slot {slot_id!r} requires non-empty nodes")
+
+    sem_role = _opt_str(entry.get("semantic_role"))
+    expanded: list[Any] = []
+    if isinstance(entry.get("box"), dict):
+        bcfg = entry["box"]
+        rx = _num(bcfg.get("rx"), 16.0)
+        expanded.append(
+            RectSlot(
+                id=f"{slot_id}.bg",
+                x=_num(bcfg.get("x"), 60.0),
+                y=_num(bcfg.get("y"), 80.0),
+                width=max(80.0, _num(bcfg.get("width"), 780.0)),
+                height=max(80.0, _num(bcfg.get("height"), 320.0)),
+                rx=rx,
+                ry=_num(bcfg.get("ry"), rx),
+                fill=_opt_str(bcfg.get("fill")) or "#E8F5EC",
+                stroke=_opt_str(bcfg.get("stroke")) or "none",
+                stroke_width=_opt_num(bcfg.get("stroke_width")),
+                semantic_role=sem_role,
+            )
+        )
+
+    node_bounds: dict[str, dict[str, float]] = {}
+    for n_idx, node in enumerate(nodes):
+        nid = str(node.get("id") or f"n{n_idx}")
+        nslots, nbounds = _expand_math_expr_preset(f"{slot_id}.{nid}", node)
+        expanded.extend(nslots)
+        node_bounds[nid] = nbounds
+
+    for e_idx, edge in enumerate(edges):
+        src = node_bounds.get(str(edge.get("from") or ""))
+        dst = node_bounds.get(str(edge.get("to") or ""))
+        if src is None or dst is None:
+            raise ValueError(f"math_flow edge[{e_idx}] references unknown node")
+        side = str(edge.get("side") or "bottom").strip().lower()
+        if side == "left":
+            x1, y1 = src["x"] - 10.0, src["cy"]
+            x2, y2 = dst["x"] - 10.0, dst["cy"]
+            default_bulge = -55.0
+        elif side == "right":
+            x1, y1 = src["x"] + src["width"] + 10.0, src["cy"]
+            x2, y2 = dst["x"] + dst["width"] + 10.0, dst["cy"]
+            default_bulge = 55.0
+        else:
+            x1, y1 = src["cx"], src["y"] + src["height"] + 6.0
+            x2, y2 = dst["cx"], dst["y"] - 6.0
+            default_bulge = 0.0
+
+        dx, dy = x2 - x1, y2 - y1
+        length = max(1.0, hypot(dx, dy))
+        nx, ny = -dy / length, dx / length
+        bulge = _num(edge.get("bulge"), default_bulge)
+        mx, my = (x1 + x2) * 0.5, (y1 + y2) * 0.5
+        cpx, cpy = mx + 2.0 * bulge * nx, my + 2.0 * bulge * ny
+        stroke = _opt_str(edge.get("stroke")) or "#EF4444"
+        stroke_width = _opt_num(edge.get("stroke_width")) or 2.2
+        eid = f"{slot_id}.e{e_idx}"
+
+        expanded.append(
+            PathSlot(
+                id=f"{eid}.curve",
+                d=f"M {x1:.1f} {y1:.1f} Q {cpx:.1f} {cpy:.1f} {x2:.1f} {y2:.1f}",
+                fill="none",
+                stroke=stroke,
+                stroke_width=stroke_width,
+                semantic_role=sem_role,
+            )
+        )
+        # Arrowhead tangent at t=1 is (x2 - cpx, y2 - cpy)
+        tx, ty = x2 - cpx, y2 - cpy
+        tlen = max(1e-6, hypot(tx, ty))
+        ux, uy = tx / tlen, ty / tlen
+        pnx, pny = -uy, ux
+        hl, hw = 9.0, 3.5
+        bx, by = x2 - ux * hl, y2 - uy * hl
+        expanded.append(
+            PolygonSlot(
+                id=f"{eid}.head",
+                points=(
+                    (round(x2, 1), round(y2, 1)),
+                    (round(bx + pnx * hw, 1), round(by + pny * hw, 1)),
+                    (round(bx - pnx * hw, 1), round(by - pny * hw, 1)),
+                ),
+                fill=stroke,
+                stroke="none",
+                semantic_role=sem_role,
+            )
+        )
+
+        # Midpoint label / fraction / blank
+        lx = 0.25 * x1 + 0.5 * cpx + 0.25 * x2
+        ly = 0.25 * y1 + 0.5 * cpy + 0.25 * y2
+        unit_text = _opt_str(edge.get("unit"))
+        efs = max(14, _opt_int(edge.get("font_size")) or 22)
+        if isinstance(edge.get("blank"), dict):
+            bcfg = edge["blank"]
+            bw = max(36.0, _num(bcfg.get("width"), 62.0))
+            bh = max(32.0, _num(bcfg.get("height"), 48.0))
+            bid = str(bcfg.get("id") or f"{eid}.blank")
+            expanded.append(
+                _make_blank_slot(
+                    bid,
+                    bcfg,
+                    default_x=round(lx - bw * 0.5, 1),
+                    default_y=round(ly - bh * 0.5, 1),
+                    default_width=bw,
+                    default_height=bh,
+                )
+            )
+            if unit_text:
+                expanded.append(
+                    TextSlot(
+                        id=f"{eid}.unit",
+                        text=unit_text,
+                        x=round(lx + bw * 0.5 + 8.0, 1),
+                        y=round(ly + efs * 0.34, 1),
+                        anchor="start",
+                        font_size=efs,
+                        fill="#1E293B",
+                        semantic_role=sem_role,
+                    )
+                )
+        elif isinstance(edge.get("fraction"), dict):
+            fcfg = edge["fraction"]
+            f_num_s = str(fcfg.get("num", fcfg.get("numerator", "")))
+            f_den_s = str(fcfg.get("den", fcfg.get("denominator", "")))
+            f_bar_w = _opt_num(fcfg.get("bar_width")) or round(max(32.0, max(len(f_num_s), len(f_den_s), 1) * efs * 0.68 + 14.0), 1)
+            expanded.extend(
+                _expand_fraction_preset(
+                    f"{eid}.frac",
+                    {**fcfg, "x": round(lx, 1), "y": round(ly, 1), "font_size": efs, "bar_width": f_bar_w},
+                    default_semantic_role=sem_role,
+                )
+            )
+            if unit_text:
+                expanded.append(
+                    TextSlot(
+                        id=f"{eid}.unit",
+                        text=unit_text,
+                        x=round(lx + f_bar_w * 0.5 + 10.0, 1),
+                        y=round(ly + efs * 0.34, 1),
+                        anchor="start",
+                        font_size=efs,
+                        fill="#1E293B",
+                        semantic_role=sem_role,
+                    )
+                )
+        elif _opt_str(edge.get("label")):
+            lbl = f"{_opt_str(edge.get('label'))} {unit_text}".strip() if unit_text else str(edge["label"])
+            expanded.append(
+                TextSlot(
+                    id=f"{eid}.label",
+                    text=lbl,
+                    x=round(lx, 1),
+                    y=round(ly + efs * 0.34, 1),
+                    anchor="middle",
+                    font_size=efs,
+                    fill="#1E293B",
+                    semantic_role=sem_role,
+                )
+            )
+    return expanded
+
+
+def _expand_dialogue_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand character dialogue with deterministic boy/girl avatars and speech bubbles."""
+    from modu_math.dsl import TextSlot
+    from modu_math.dsl.characters import character_body_slots, person_slots, speech_balloon_slots
+
+    speakers = entry.get("speakers")
+    if not isinstance(speakers, list) or not speakers:
+        raise ValueError(f"dialogue slot {slot_id!r} requires non-empty speakers")
+
+    seed = int(entry.get("seed") or 0)
+    boy_palettes = (("#3b2820", "#ea580c"), ("#1e293b", "#2563eb"), ("#451a03", "#16a34a"))
+    girl_palettes = (("#3b2820", "#ec4899"), ("#4a2c2a", "#8b5cf6"), ("#27272a", "#f59e0b"))
+    count = len(speakers)
+    expanded: list[Any] = []
+
+    for idx, sp in enumerate(speakers):
+        name = str(sp.get("name") or f"학생{idx + 1}").strip()
+        text = str(sp.get("text") or "").strip()
+        if not text:
+            raise ValueError(f"dialogue speaker[{idx}] requires non-empty text")
+        raw_gender = str(sp.get("gender") or "random").strip().lower()
+        h_val = sum(ord(ch) for ch in f"{slot_id}:{name}:{idx}:{seed}")
+        gender = ("girl" if h_val % 2 else "boy") if raw_gender not in {"boy", "girl"} else raw_gender
+        hair, shirt = (girl_palettes if gender == "girl" else boy_palettes)[h_val % 3]
+        hair = _opt_str(sp.get("hair")) or hair
+        shirt = _opt_str(sp.get("shirt")) or shirt
+        glasses = bool(sp.get("glasses", (h_val % 3 == 0) and gender == "boy"))
+        pigtails = bool(sp.get("pigtails", gender == "girl"))
+        bow = _opt_str(sp.get("bow")) or ("#f43f5e" if gender == "girl" and h_val % 2 == 0 else None)
+
+        if count == 1:
+            bubble_cx = _num(sp.get("bubble_cx"), 340.0)
+            bubble_cy = _num(sp.get("bubble_cy"), 215.0)
+            bubble_w = _num(sp.get("bubble_width"), 520.0)
+            bubble_h = _num(sp.get("bubble_height"), 170.0)
+            char_cx = _num(sp.get("cx"), 700.0)
+            head_cy = _num(sp.get("head_cy"), 290.0)
+            tail_x = round(bubble_cx + bubble_w * 0.34, 1)
+            tail_y = round(head_cy - 34.0, 1)
+        else:
+            step = 820.0 / count
+            char_cx = _num(sp.get("cx"), round(40.0 + step * (idx + 0.5), 1))
+            bubble_cx = _num(sp.get("bubble_cx"), char_cx)
+            bubble_cy = _num(sp.get("bubble_cy"), 165.0)
+            bubble_w = _num(sp.get("bubble_width"), min(340.0, round(step - 28.0, 1)))
+            bubble_h = _num(sp.get("bubble_height"), 115.0)
+            head_cy = _num(sp.get("head_cy"), 305.0)
+            tail_x = round(char_cx, 1)
+            tail_y = round(head_cy - 34.0, 1)
+
+        prefix = f"{slot_id}.sp{idx}"
+        expanded.extend(
+            speech_balloon_slots(
+                f"{prefix}.balloon",
+                cx=bubble_cx,
+                cy=bubble_cy,
+                width=bubble_w,
+                height=bubble_h,
+                tail_x=tail_x,
+                tail_y=tail_y,
+                text=text,
+                stroke=_opt_str(sp.get("bubble_stroke")) or "#94A3B8",
+                font_size=max(16, _opt_int(sp.get("font_size")) or 22),
+            )
+        )
+        if gender == "girl":
+            expanded.extend(
+                person_slots(
+                    f"{prefix}.char",
+                    cx=char_cx,
+                    head_cy=head_cy,
+                    hair=hair,
+                    shirt=shirt,
+                    bow=bow,
+                    pigtails=pigtails,
+                )
+            )
+        else:
+            expanded.extend(
+                character_body_slots(
+                    f"{prefix}.char",
+                    cx=char_cx,
+                    head_cy=head_cy,
+                    hair=hair,
+                    shirt=shirt,
+                    glasses=glasses,
+                )
+            )
+        expanded.append(
+            TextSlot(
+                id=f"{prefix}.name",
+                text=name,
+                x=round(char_cx, 1),
+                y=round(head_cy + 115.0, 1),
+                anchor="middle",
+                font_size=20,
+                fill="#1E293B",
+            )
+        )
+    return expanded
+
+
+def _expand_arrow_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand a callout arrow into a shortened shaft LineSlot plus filled arrowhead PolygonSlot(s)."""
+    from modu_math.dsl import LineSlot, PolygonSlot
+
+    x1 = _num(entry.get("x1"), 0.0)
+    y1 = _num(entry.get("y1"), 0.0)
+    x2 = _num(entry.get("x2"), 80.0)
+    y2 = _num(entry.get("y2"), 0.0)
+    dx, dy = x2 - x1, y2 - y1
+    length = hypot(dx, dy)
+    if length < 1e-6:
+        raise ValueError(f"arrow slot {slot_id!r} requires distinct endpoints")
+    ux, uy = dx / length, dy / length
+    nx, ny = -uy, ux
+
+    stroke = _opt_str(entry.get("stroke")) or "#DB2777"
+    stroke_width = _opt_num(entry.get("stroke_width")) or 2.0
+    stroke_dasharray = _opt_str(entry.get("stroke_dasharray"))
+    sem_role = _opt_str(entry.get("semantic_role"))
+    head_len = min(length * 0.45, max(5.0, _num(entry.get("head_length"), 9.5)))
+    head_w = max(3.0, _num(entry.get("head_width"), 7.0))
+    arrow_end = bool(entry.get("arrow_end", True))
+    arrow_start = bool(entry.get("arrow_start", False))
+
+    sx1 = x1 + ux * (head_len * 0.65) if arrow_start else x1
+    sy1 = y1 + uy * (head_len * 0.65) if arrow_start else y1
+    sx2 = x2 - ux * (head_len * 0.65) if arrow_end else x2
+    sy2 = y2 - uy * (head_len * 0.65) if arrow_end else y2
+
+    expanded: list[Any] = [
+        LineSlot(
+            id=f"{slot_id}.shaft",
+            x1=round(sx1, 1),
+            y1=round(sy1, 1),
+            x2=round(sx2, 1),
+            y2=round(sy2, 1),
+            stroke=stroke,
+            stroke_width=stroke_width,
+            stroke_dasharray=stroke_dasharray,
+            semantic_role=sem_role,
+        )
+    ]
+    if arrow_end:
+        bx, by = x2 - ux * head_len, y2 - uy * head_len
+        hw = head_w * 0.5
+        expanded.append(
+            PolygonSlot(
+                id=f"{slot_id}.head",
+                points=(
+                    (round(x2, 1), round(y2, 1)),
+                    (round(bx + nx * hw, 1), round(by + ny * hw, 1)),
+                    (round(bx - nx * hw, 1), round(by - ny * hw, 1)),
+                ),
+                fill=stroke,
+                stroke="none",
+                semantic_role=sem_role,
+            )
+        )
+    if arrow_start:
+        bx, by = x1 + ux * head_len, y1 + uy * head_len
+        hw = head_w * 0.5
+        expanded.append(
+            PolygonSlot(
+                id=f"{slot_id}.head_start",
+                points=(
+                    (round(x1, 1), round(y1, 1)),
+                    (round(bx + nx * hw, 1), round(by + ny * hw, 1)),
+                    (round(bx - nx * hw, 1), round(by - ny * hw, 1)),
+                ),
+                fill=stroke,
+                stroke="none",
+                semantic_role=sem_role,
+            )
+        )
+    return expanded
+
+
+def _expand_right_angle_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand a right-angle square marker at vertex (x, y) into a PathSlot."""
+    from modu_math.dsl import PathSlot
+
+    vx = _num(entry.get("x"), _num(entry.get("vx"), 0.0))
+    vy = _num(entry.get("y"), _num(entry.get("vy"), 0.0))
+    size = max(4.0, _num(entry.get("size"), 10.0))
+    quadrant = str(entry.get("quadrant") or "bl").strip().lower()
+    dirs = {
+        "tr": ((1.0, 0.0), (0.0, -1.0)),
+        "tl": ((-1.0, 0.0), (0.0, -1.0)),
+        "br": ((1.0, 0.0), (0.0, 1.0)),
+        "bl": ((-1.0, 0.0), (0.0, 1.0)),
+    }
+    (u1x, u1y), (u2x, u2y) = dirs.get(quadrant, dirs["bl"])
+    p1x, p1y = vx + u1x * size, vy + u1y * size
+    cx, cy = vx + (u1x + u2x) * size, vy + (u1y + u2y) * size
+    p2x, p2y = vx + u2x * size, vy + u2y * size
+    stroke = _opt_str(entry.get("stroke")) or "#EC4899"
+    stroke_width = _opt_num(entry.get("stroke_width")) or 1.6
+    sem_role = _opt_str(entry.get("semantic_role"))
+    return [
+        PathSlot(
+            id=f"{slot_id}.mark",
+            d=f"M {p1x:.1f} {p1y:.1f} L {cx:.1f} {cy:.1f} L {p2x:.1f} {p2y:.1f}",
+            fill="none",
+            stroke=stroke,
+            stroke_width=stroke_width,
+            semantic_role=sem_role,
+        )
+    ]
 
 
 def _expand_dimension_arc_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
@@ -1902,6 +2839,7 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
     stem_ids: list[str] = []
     diagram_ids: list[str] = []
     answer_ids: list[str] = []
+    canvas_blank_ids: list[str] = []
     seen_ids: set[str] = set()
 
     for idx, entry in enumerate(raw_slots):
@@ -1990,6 +2928,15 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
             )
             diagram_ids.append(slot_id)
         elif kind == "line":
+            if entry.get("arrow_end") or entry.get("arrow_start"):
+                preset_slots = _expand_arrow_preset(slot_id, entry)
+                for ps in preset_slots:
+                    if ps.id in seen_ids:
+                        raise ValueError(f"duplicate expanded slot id: {ps.id!r}")
+                    seen_ids.add(ps.id)
+                    slots.append(ps)
+                    diagram_ids.append(ps.id)
+                continue
             slot = LineSlot(
                 id=slot_id,
                 x1=_num(entry.get("x1")),
@@ -2036,20 +2983,45 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
             )
             answer_ids.append(slot_id)
         elif kind == "blank":
+            bx = _opt_num(entry.get("x"))
+            by = _opt_num(entry.get("y"))
+            decorative = bool(entry.get("decorative", False))
+            raw_interaction = entry.get("interaction")
+            interaction: dict[str, Any] | None
+            if bx is not None and by is not None and not decorative:
+                interaction = {"role": "answer", "type": "input", "include_in_submission": True}
+                if isinstance(raw_interaction, dict):
+                    interaction.update(deepcopy(raw_interaction))
+            elif isinstance(raw_interaction, dict):
+                interaction = deepcopy(raw_interaction)
+            else:
+                interaction = None
+            raw_input_style = entry.get("input_style")
             slot = BlankSlot(
                 id=slot_id,
                 answer_key=_opt_str(entry.get("answer_key")),
                 placeholder=str(entry.get("placeholder") or ""),
-                x=_opt_num(entry.get("x")),
-                y=_opt_num(entry.get("y")),
+                x=bx,
+                y=by,
                 width=_opt_num(entry.get("width")),
                 height=_opt_num(entry.get("height")),
                 fill=_opt_str(entry.get("fill")),
                 stroke=_opt_str(entry.get("stroke")),
                 stroke_width=_opt_num(entry.get("stroke_width")),
+                decorative=decorative,
+                interaction=interaction,
+                input_style=deepcopy(raw_input_style) if isinstance(raw_input_style, dict) else None,
             )
             if slot.x is not None and slot.y is not None:
                 diagram_ids.append(slot_id)
+                if (
+                    not decorative
+                    and isinstance(interaction, dict)
+                    and interaction.get("role") == "answer"
+                    and interaction.get("type") == "input"
+                    and interaction.get("include_in_submission") is not False
+                ):
+                    canvas_blank_ids.append(slot_id)
             else:
                 answer_ids.append(slot_id)
         elif kind in {"interactive_widget", "solid_3d", "net_2d"}:
@@ -2092,7 +3064,7 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 widget=widget_spec,
             )
             diagram_ids.append(slot_id)
-        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line", "dimension_arc"}:
+        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line", "dimension_arc", "arrow", "right_angle", "math_expr", "tape_diagram", "math_flow", "dialogue"}:
             if kind == "fraction":
                 preset_slots = _expand_fraction_preset(slot_id, entry)
             elif kind == "mixed_fraction":
@@ -2103,6 +3075,18 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 preset_slots = _expand_pattern_block_preset(slot_id, entry)
             elif kind == "dimension_arc":
                 preset_slots = _expand_dimension_arc_preset(slot_id, entry)
+            elif kind == "arrow":
+                preset_slots = _expand_arrow_preset(slot_id, entry)
+            elif kind == "right_angle":
+                preset_slots = _expand_right_angle_preset(slot_id, entry)
+            elif kind == "math_expr":
+                preset_slots, _ = _expand_math_expr_preset(slot_id, entry)
+            elif kind == "tape_diagram":
+                preset_slots = _expand_tape_diagram_preset(slot_id, entry)
+            elif kind == "math_flow":
+                preset_slots = _expand_math_flow_preset(slot_id, entry)
+            elif kind == "dialogue":
+                preset_slots = _expand_dialogue_preset(slot_id, entry)
             else:
                 preset_slots = _expand_number_line_preset(slot_id, entry)
             for ps in preset_slots:
@@ -2111,6 +3095,17 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 seen_ids.add(ps.id)
                 slots.append(ps)
                 diagram_ids.append(ps.id)
+                if (
+                    isinstance(ps, BlankSlot)
+                    and ps.x is not None
+                    and ps.y is not None
+                    and not ps.decorative
+                    and isinstance(ps.interaction, dict)
+                    and ps.interaction.get("role") == "answer"
+                    and ps.interaction.get("type") == "input"
+                    and ps.interaction.get("include_in_submission") is not False
+                ):
+                    canvas_blank_ids.append(ps.id)
             continue
         else:
             raise ValueError(f"unsupported slot kind: {kind!r}")
@@ -2234,6 +3229,70 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
         "blanks": [b for b in (raw_answer.get("blanks") if isinstance(raw_answer.get("blanks"), list) else []) if _keep_answer_entry(b)],
         "answer_key": [k for k in (raw_answer.get("answer_key") if isinstance(raw_answer.get("answer_key"), list) else []) if _keep_answer_entry(k)],
     }
+    if isinstance(raw_answer.get("presentation"), dict):
+        answer_obj["presentation"] = deepcopy(raw_answer["presentation"])
+    if canvas_blank_ids:
+        if not answer_obj["blanks"] and not answer_obj["answer_key"]:
+            if len(canvas_blank_ids) == 1 and isinstance(answer_val, (str, int, float)) and not isinstance(answer_val, bool) and str(answer_val).strip():
+                val_str = str(answer_val).strip()
+                sid = canvas_blank_ids[0]
+                answer_obj["blanks"] = [{"slot_id": sid, "value": val_str, "expected": val_str}]
+                answer_obj["answer_key"] = [{"slot_id": sid, "value": val_str}]
+            elif isinstance(answer_val, dict):
+                blanks_gen = []
+                key_gen = []
+                for sid in canvas_blank_ids:
+                    if sid in answer_val:
+                        val_str = str(answer_val[sid])
+                        blanks_gen.append({"slot_id": sid, "value": val_str, "expected": val_str})
+                        key_gen.append({"slot_id": sid, "value": val_str})
+                if blanks_gen:
+                    answer_obj["blanks"] = blanks_gen
+                    answer_obj["answer_key"] = key_gen
+        elif answer_obj["blanks"] and not answer_obj["answer_key"]:
+            key_gen = []
+            for item in answer_obj["blanks"]:
+                if not isinstance(item, dict):
+                    continue
+                sid = item.get("slot_id") or item.get("blank_id") or item.get("id")
+                if not isinstance(sid, str) or not sid.strip():
+                    continue
+                val = item["expected"] if "expected" in item else item.get("value", "")
+                entry_key: dict[str, Any] = {"slot_id": sid, "value": val}
+                if isinstance(item.get("unit"), str) and item["unit"]:
+                    entry_key["unit"] = item["unit"]
+                key_gen.append(entry_key)
+            answer_obj["answer_key"] = key_gen
+        elif answer_obj["answer_key"] and not answer_obj["blanks"]:
+            blanks_gen = []
+            for item in answer_obj["answer_key"]:
+                if not isinstance(item, dict):
+                    continue
+                sid = item.get("slot_id") or item.get("blank_id") or item.get("id")
+                if not isinstance(sid, str) or not sid.strip():
+                    continue
+                val = item.get("value", "")
+                entry_blank: dict[str, Any] = {"slot_id": sid, "value": val, "expected": val}
+                if isinstance(item.get("unit"), str) and item["unit"]:
+                    entry_blank["unit"] = item["unit"]
+                blanks_gen.append(entry_blank)
+            answer_obj["blanks"] = blanks_gen
+
+        bound_ids = [
+            str(item.get("slot_id") or item.get("blank_id") or item.get("id"))
+            for item in answer_obj["answer_key"]
+            if isinstance(item, dict)
+            and (item.get("slot_id") or item.get("blank_id") or item.get("id")) in canvas_blank_ids
+        ]
+        if bound_ids and set(canvas_blank_ids).issubset(set(bound_ids)):
+            canvas_bindings = {f"{sid}.blank": idx for idx, sid in enumerate(bound_ids)}
+            pres = answer_obj.get("presentation")
+            if not isinstance(pres, dict):
+                answer_obj["presentation"] = {"mode": "canvas_slots", "canvas_bindings": canvas_bindings}
+                renderer["field_bindings"] = dict(canvas_bindings)
+            elif pres.get("mode") == "canvas_slots":
+                pres.setdefault("canvas_bindings", canvas_bindings)
+                renderer.setdefault("field_bindings", dict(pres["canvas_bindings"]))
     if isinstance(raw_answer.get("explanation"), str) and raw_answer["explanation"].strip():
         answer_obj["explanation"] = raw_answer["explanation"].strip()
 

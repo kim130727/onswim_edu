@@ -158,3 +158,62 @@ test("vertical and horizontal text box resizing produces correct layout patches"
   const bothPatches = problemJsonToLayoutPatches(base, nextBoth);
   assert.deepEqual(bothPatches, [{ target: "slot.caption", op: "update", value: { width: 160, height: 80 } }]);
 });
+
+test("composite mixed_fraction round-trips without spurious patches and emits full update or sub-slot deletes", () => {
+  const layout = {
+    canvas: { width: 800, height: 500 },
+    regions: [
+      {
+        id: "region.diagram",
+        role: "diagram",
+        slot_ids: [
+          "slot.math.mixed_fraction.whole",
+          "slot.math.mixed_fraction.num",
+          "slot.math.mixed_fraction.bar",
+          "slot.math.mixed_fraction.den",
+        ],
+      },
+    ],
+    slots: [
+      { id: "slot.math.mixed_fraction.whole", kind: "text", content: { text: "1", x: 185, y: 208, font_size: 28, anchor: "middle", fill: "#111827" } },
+      { id: "slot.math.mixed_fraction.num", kind: "text", content: { text: "2", x: 220, y: 190, font_size: 28, anchor: "middle", fill: "#111827" } },
+      { id: "slot.math.mixed_fraction.bar", kind: "line", content: { x1: 204, y1: 200, x2: 236, y2: 200, stroke: "#111827", stroke_width: 2 } },
+      { id: "slot.math.mixed_fraction.den", kind: "text", content: { text: "5", x: 220, y: 226, font_size: 28, anchor: "middle", fill: "#111827" } },
+    ],
+  };
+
+  // Unchanged round-trip must emit zero patches
+  const base = problemDetailToCanonicalProblem({ problem_id: "S3_초등_3_008739", layout });
+  const doc = problemJsonToEditorDocument(base);
+  const unchanged = editorDocumentToProblemJson(doc, base);
+  assert.deepEqual(problemJsonToLayoutPatches(base, unchanged), []);
+
+  // Editing the fraction emits a single update with full geometry and text
+  doc.shapes[0].x += 30;
+  doc.shapes[0].latex = "2\\frac{3}{5}";
+  const edited = editorDocumentToProblemJson(doc, base);
+  const editPatches = problemJsonToLayoutPatches(base, edited);
+  assert.equal(editPatches.length, 1);
+  assert.equal(editPatches[0].target, "slot.math.mixed_fraction");
+  assert.equal(editPatches[0].op, "update");
+  assert.equal(editPatches[0].value.text, "2\\frac{3}{5}");
+  assert.equal(typeof editPatches[0].value.x, "number");
+  assert.equal(typeof editPatches[0].value.y, "number");
+  assert.equal(typeof editPatches[0].value.width, "number");
+  assert.equal(typeof editPatches[0].value.height, "number");
+
+  // Deleting the fraction emits delete patches for all 4 underlying sub-slots
+  const deletedDoc = { ...doc, shapes: [] };
+  const deleted = editorDocumentToProblemJson(deletedDoc, base);
+  const delPatches = problemJsonToLayoutPatches(base, deleted);
+  assert.deepEqual(
+    delPatches.map((p) => p.target).sort(),
+    [
+      "slot.math.mixed_fraction.bar",
+      "slot.math.mixed_fraction.den",
+      "slot.math.mixed_fraction.num",
+      "slot.math.mixed_fraction.whole",
+    ],
+  );
+  assert.ok(delPatches.every((p) => p.op === "delete"));
+});

@@ -55,6 +55,8 @@
 
 현재 [묶음 검사 테스트](../../tests/test_core_pipeline.py)는 잘못된 참조와 정답 불일치를 각각 검사한다. [교구와 검산 테스트](../../tests/test_math_contracts.py)는 명시한 직사각형의 교구 선택과 작도 예외, 넓이와 단위를 확인한다. 지문에서 저작 의도를 자동 추론하거나 작도 사유가 적절한지 판단하는 일은 사람의 검토가 필요하다.
 
+웹에디터와 백엔드 패치 경계(`load → EditorDocument → ProblemJson → patches → compile_layout_patches`)의 `requires`·`ensures`·`invariants` 계약은 [editorBoundaryContracts.ts](../../src/modu_math_web/editor_next/src/utils/editorBoundaryContracts.ts), [프론트 계약 테스트](../../src/modu_math_web/editor_next/scripts/editor-boundary-contracts.test.mjs), [교차 경계 테스트](../../tests/problem_bank/test_editor_boundary_contracts.py)에서 강제한다.
+
 ## 데이터 계약 변경 순서
 
 1. 대상 버전과 기존 문항 호환 범위를 정하고 [실제 예제](../../tests/fixtures/problems)를 고른다.

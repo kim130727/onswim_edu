@@ -70,19 +70,30 @@ function deletePatches(object: ProblemObject): LayoutPatch[] {
   if (object.type === "table") {
     return (object.props.sourceSlotIds ?? tableSlotIds(object)).map((target) => ({ target, op: "delete" as const }));
   }
+  if (object.type === "math_text" && Array.isArray(object.props.sourceSlotIds) && object.props.sourceSlotIds.length) {
+    return object.props.sourceSlotIds.map((target) => ({ target, op: "delete" as const }));
+  }
   return [{ target: object.id, op: "delete" }];
 }
 
 function updatePatch(baseObject: ProblemObject, object: ProblemObject): LayoutPatch | null {
-  const value = changedFields(updateValue(baseObject, baseObject), updateValue(baseObject, object));
+  const nextFields = updateValue(baseObject, object);
+  const value = changedFields(updateValue(baseObject, baseObject), nextFields);
   if (!Object.keys(value).length) return null;
   if (typeof value.semantic_role === "string" && value.semantic_role.trim() && !value.semantic_role_source) {
     value.semantic_role_source = "explicit";
   }
+  // Composite fraction objects map to `.whole/.num/.bar/.den` sub-slots on the
+  // backend, so send the full geometry and text whenever any field changes.
+  const isCompositeFraction =
+    baseObject.type === "math_text" &&
+    Array.isArray(baseObject.props.sourceSlotIds) &&
+    baseObject.props.sourceSlotIds.length > 0;
+  const patchValue = isCompositeFraction ? { ...nextFields, ...value } : value;
   return {
     target: object.id,
     op: "update",
-    value,
+    value: patchValue,
   };
 }
 

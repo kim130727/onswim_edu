@@ -165,6 +165,8 @@ export type MathShape = BaseShape & {
   fill?: string;
   color?: string;
   stroke?: string;
+  align?: "left" | "center" | "right";
+  sourceSlotIds?: string[];
 };
 
 export type BaseTenBlockKind = "thousand" | "hundred" | "ten" | "one";

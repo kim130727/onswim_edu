@@ -47,6 +47,8 @@ function Invoke-EditorBuild {
     try {
         npm run typecheck
         if ($LASTEXITCODE -ne 0) { throw "Editor typecheck failed" }
+        npm run test:contracts
+        if ($LASTEXITCODE -ne 0) { throw "Editor boundary contract tests failed" }
         npm run build
         if ($LASTEXITCODE -ne 0) { throw "Editor build failed" }
     }

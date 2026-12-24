@@ -3,6 +3,7 @@ import { encodeAvatarUri, isAvatarUri, normalizeAvatarConfig } from "../konva_ed
 import { encodeIconUri, isIconUri, normalizeMathIconConfig } from "../konva_editor/icons/mathIconCatalog";
 import { editorAuthHeaders } from "../auth/session";
 import { localizePathData } from "../utils/pathData";
+import { assertMergedObjectsTrackSources } from "../utils/editorBoundaryContracts";
 
 export interface ProblemSummary {
   problem_id: string;
@@ -624,7 +625,9 @@ export function problemDetailToCanonicalProblem(detail: ProblemDetailResponse): 
       detail.problem_id,
       renderer.elements,
       slotRegions,
+      slotRoles,
     );
+    assertMergedObjectsTrackSources(fracObjects, fracConsumed);
     const remaining = renderer.elements.filter((el) => !fracConsumed.has(sourceId(el)));
     objects = [
       ...fracObjects,
@@ -643,6 +646,7 @@ export function problemDetailToCanonicalProblem(detail: ProblemDetailResponse): 
       layout.slots,
       slotRegions,
     );
+    assertMergedObjectsTrackSources(fracObjects, fracConsumed);
     const remaining = layout.slots.filter((s) => !fracConsumed.has(s.id));
     objects = [
       ...fracObjects,
@@ -674,6 +678,7 @@ function rendererElementsToFractionObjects(
   problemId: string,
   elements: RendererElement[],
   slotRegions: Map<string, string>,
+  slotRoles?: Map<string, { role: string; source?: "explicit" | "inferred" }>,
 ): { objects: ProblemObject[]; consumedSlotIds: Set<string> } {
   const groups = new Map<string, RendererElement[]>();
   for (const element of elements) {
@@ -733,6 +738,7 @@ function rendererElementsToFractionObjects(
     const y = Math.round(barY - height / 2);
     const x = Math.round(leftX);
 
+    const roleMeta = slotRoles?.get(base) || slotRoles?.get(sourceId(numEl));
     objects.push({
       id: base,
       type: "math_text",
@@ -749,6 +755,8 @@ function rendererElementsToFractionObjects(
         lineHeight: 1.25,
         sourceKind: "text_box",
         sourceRegionId: slotRegions.get(base) || slotRegions.get(sourceId(numEl)),
+        sourceSlotIds: group.map((el) => sourceId(el)),
+        ...(roleMeta ? { semantic_role: roleMeta.role, ...(roleMeta.source ? { semantic_role_source: roleMeta.source } : {}) } : {}),
       },
     });
 
@@ -835,6 +843,7 @@ function layoutSlotsToFractionObjects(
         lineHeight: 1.25,
         sourceKind: "text_box",
         sourceRegionId: slotRegions.get(base) || slotRegions.get(numSlot.id),
+        sourceSlotIds: group.map((s) => s.id),
       },
     });
 
