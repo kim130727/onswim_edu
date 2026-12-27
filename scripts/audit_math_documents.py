@@ -20,18 +20,37 @@ from scripts.build_source_index import INDEX, ROOT
 # Observations from the source PNG, independent of any particular draft revision.
 OBSERVATIONS = {
     "P3_1_01_00040_00469": "식과 답 두 줄, 개 단위는 답에만 표시",
+    "P3_1_01_00040_02135": "세로셈 덧셈 664+257, 받아올림 2칸과 결과 3칸 자리값 정렬 입력",
+    "S3_elem_3_008540": "세로셈 곱셈 869×4, 자리값 점선 안내선과 부분곱 240 분홍 강조, 4지 수식 박스 선택",
+    "S3_elem_3_008631": "수 모형(십모형·일모형) 3등분 화살표 도식, 69÷3=□ 장식 빈칸과 5지선다",
+    "S3_elem_3_008728": "자동차 2대씩 7묶음 중 3묶음 색칠, 말풍선 캐릭터 2명과 문장 내 세로 분수 선택",
+    "S3_elem_3_008745": "물병 가·나 비커 들이 비교 그림, 소문항 (1)(2) 문장 내 괄호 선택지",
+    "S3_초등_3_009171": "4선 노트 위 1 mm 올바른 표기 시각 비교 선택(텍스트만으로 환원 불가)",
+    "S3_초등_4_007711": "동일 자료의 막대그래프·꺾은선그래프 병렬 배치, 대각선 축 제목과 인라인 괄호 선택 3개",
     "S3_초등_4_007769": "날짜와 키 표, 두 꺾은선그래프 선택지. 폴더명은 막대그래프",
     "S3_초등_4_007866": "모양 조각과 목표 외곽선, OX 선택. 완성 예시는 해설",
+    "S3_초등_4_007974": "나무 막대 각 가·나를 화살표로 겹쳐 비교하는 2단계 도식과 문장 내 괄호 선택",
+    "S3_초등_5_002917": "겨냥도 입체도형 4개(숨은선 점선)와 하단 괄호 복수 ○표 선택, 하단 행은 정답 예시",
     "S3_초등_5_004536": "대분수 덧셈과 풀이의 통분 단계를 분리",
     "S3_초등_6_002777": "마름모의 대각선 길이와 직각, 넓이 단위",
     "S3_초등_6_002780": "분자 빈칸은 기호, 자연수 목록은 별도 응답",
     "S3_초등_6_002782": "각기둥과 밑면·옆면 표의 두 응답",
     "S3_초등_6_002794": "마름모 그림과 둘레 지문, 한 변의 길이 응답",
     "S3_초등_6_002808": "어림 결과 세 개 중 선택, 주관식 폴더",
+    "S3_초등_6_002835": "칠판 위 5개 묶음 빗금(탈리 마크) 득표수와 백분율(%) 단답 응답",
+    "S3_초등_6_003055": "정오각기둥과 6개 방향 투영도 복수 선택, 방향 화살표 그림은 해설 전용",
+    "S3_중등_1_000175": "캔버스 없는 문서 전용 둥근 보기 박스 내 2×3 좌표 목록",
+    "S3_중등_1_000652": "소문항 (1)(2)별 독립 다각형·연장선·내각 호 표기와 개별 각도 응답",
     "S3_중등_1_000706": "사분원 바깥 음영, 둘레와 넓이의 단위 구별",
+    "S3_중등_1_000727": "밑줄 강조 지문('아닌')과 숨은선 포함 입체도형 5지 복수 선택",
     "S3_중등_2_017615": "기울기와 점 조건, 세로로 나열한 수식 선택지",
     "S3_중등_3_003131": "근호 안팎의 제곱 구분, 두 행의 선택지",
+    "S3_중등_3_003226": "선분 윗줄 기호, 지문 우측 원·현·수선·직각·점선 치수호 도형과 근호 5지선다",
+    "S3_고등_1_006619": "지문 우측 이차함수 좌표 그래프, 2열 <보기> 박스(ㄱ~ㅁ)와 조합 5지선다",
+    "S3_고등_1_006928": "캔버스 없는 문서 전용 <보기> 박스(ㄱ~ㄷ)와 조합 5지선다",
+    "S3_고등_1_007075": "유리식 덧셈 간략화 수식 응답과 등호 정렬 단계별 풀이 해설",
     "S3_고등_1_007186": "무리함수 식과 삼각형 조건, 교점 그래프는 해설 전용",
+    "S3_고등_1_007191": "지문 우측 다중 간선 경로 그래프(입구-쉼터-약수터)와 5지선다",
 }
 
 
@@ -51,8 +70,14 @@ FEATURES = {
                 "없는 슬롯 참조", "test_choices_and_external_answer"),
     "EDT-001": ("교구 크기 변경", "interactive_widget", "등비 변경 후 나머지 내용 동일",
                 "한 축만 확대", "test_widget_edit"),
+    "EDT-002": ("교구 위치 이동", "interactive_widget", "좌표 이동 후 의미·참조 유지, (0,0) 무변경",
+                "단일 축만 패치하거나 비유한 좌표", "test_widget_move_and_svg_scene"),
+    "LAY-001": ("반응형 문서 흐름", "viewport_width > 0", "문단 흐름과 비율 유지 뷰포트 분리",
+                "0 이하 뷰포트 허용 또는 확대 왜곡", "test_flow_and_viewport"),
     "IO-001": ("Layout 왕복", "Layout v1", "저장된 Renderer와 재컴파일 결과 일치",
                "슬롯 순서 손실", "test_document_roundtrip"),
+    "IO-002": ("SVG 좌표 투영", "graphic blocks", "viewBox·그리기 순서·읽기 순서 보존",
+               "정답 노출 또는 원본 Layout 변형", "test_widget_move_and_svg_scene"),
 }
 
 
@@ -102,18 +127,19 @@ def sample(rows, limit):
 
 def features(doc):
     kinds = {b.kind for b in doc.blocks}
+    has_widget = any(t == "interactive_widget" for _, t in doc.describe()["graphic_objects"])
     flags = {
         "DOC-001": "paragraph" in kinds, "GFX-001": "graphic" in kinds,
         "GFX-002": doc.unlisted_edges, "ANS-001": "answer_field" in kinds,
         "ANS-002": doc.blank_refs, "ANS-003": doc.choice_refs,
-        "EDT-001": any(t == "interactive_widget" for _, t in doc.describe()["graphic_objects"]),
-        "IO-001": True,
+        "EDT-001": has_widget, "EDT-002": has_widget,
+        "LAY-001": True, "IO-001": True, "IO-002": "graphic" in kinds,
     }
     return [key for key, enabled in flags.items() if enabled]
 
 
 def audit_bundle(prefix, pid):
-    result = {"status": "NOT_CHECKED", "features": [], "widget_edits": 0}
+    result = {"status": "NOT_CHECKED", "features": [], "widget_edits": 0, "widget_moves": 0}
     def artifact(ext):
         return prefix.parent / (prefix.name + "." + ext)
 
@@ -141,6 +167,14 @@ def audit_bundle(prefix, pid):
         if compile_renderer_json(restored) != renderer:
             raise ValueError("renderer mismatch")
         result["renderer"] = "PASS"
+        mobile_flow = doc.flow(360)
+        desktop_flow = doc.flow(1200)
+        scene = doc.svg_scene()
+        if len(mobile_flow) != len(doc.blocks) or len(desktop_flow) != len(doc.blocks):
+            raise ValueError("flow block count mismatch")
+        if scene["width"] != doc.view_box[2] or scene["height"] != doc.view_box[3]:
+            raise ValueError("svg scene dimension mismatch")
+        result["flow"] = "PASS"
         validate_contract_bundle(semantic, layout, renderer)
         for key, kind in result["graphic_objects"]:
             if kind == "interactive_widget":
@@ -151,6 +185,13 @@ def audit_bundle(prefix, pid):
                 if MathDocument(changed, semantic).describe() != doc.describe():
                     raise ValueError("changed response bindings")
                 result["widget_edits"] += 1
+                move = json.loads(json.dumps(doc.widget_move_patch(key, 10, -5)))
+                moved = doc.apply_patch(move, semantic)
+                moved_layout = json.loads(json.dumps(moved.to_layout()))
+                validate_contract_bundle(semantic, moved_layout, compile_renderer_json(moved_layout))
+                if MathDocument(moved_layout, semantic).describe() != doc.describe():
+                    raise ValueError("changed response bindings on move")
+                result["widget_moves"] += 1
         solve = read(solvable)
         result["answer_differences"] = sorted(
             k for k in semantic["answer"].keys() | solve["answer"].keys()
@@ -219,9 +260,19 @@ def survey(root, limit=100):
                     "source_observed": sum(r["evidence_status"] == "source_observed" for r in rows),
                     "image_only": sum(not r["bundles"] and r["source_status"] == "indexed" for r in rows),
                     "bundles": counts(results),
+                    "document_only_bundles": sum(
+                        not any(b["kind"] == "graphic" for b in r.get("document_blocks", []))
+                        for r in results if "document_blocks" in r
+                    ),
+                    "mixed_bundles": sum(
+                        any(b["kind"] == "graphic" for b in r.get("document_blocks", []))
+                        for r in results if "document_blocks" in r
+                    ),
                     "roundtrip_pass": sum(r.get("roundtrip") == "PASS" for r in results),
                     "renderer_pass": sum(r.get("renderer") == "PASS" for r in results),
-                    "widget_edits": sum(r["widget_edits"] for r in results)},
+                    "flow_pass": sum(r.get("flow") == "PASS" for r in results),
+                    "widget_edits": sum(r["widget_edits"] for r in results),
+                    "widget_moves": sum(r["widget_moves"] for r in results)},
         "sample_ids": [r["problem_id"] for r in selected],
         "image_review_ids": [r["problem_id"] for r in images], "records": rows,
     }

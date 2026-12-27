@@ -21,6 +21,12 @@ def _positive(value):
     return value
 
 
+def _finite(value):
+    if type(value) not in (int, float) or not isfinite(value):
+        raise ValueError("expected a finite number")
+    return value
+
+
 def _unique(refs):
     if any(not isinstance(ref, str) or not ref.strip() for ref in refs) or len(set(refs)) != len(refs):
         raise ValueError("empty or duplicate reference")
@@ -120,12 +126,84 @@ class MathDocument:
         # Dict insertion order retains paint order independently of reading order.
         return deepcopy({**self._layout, "slots": list(self._slots.values())})
 
+    def flow(self, viewport_width: int | float) -> list[dict]:
+        """Project document flow and viewport-scaled graphic blocks without mutating Layout."""
+        vw = _positive(viewport_width)
+        _, _, width, height = self.view_box
+        scale = min(1, vw / width)
+        size = (width * scale, height * scale)
+        projected = []
+        for block in self.blocks:
+            if block.kind == "paragraph":
+                projected.append({
+                    "kind": "paragraph",
+                    "region_id": block.region_id,
+                    "paragraphs": [
+                        (key, self._slots[key]["content"].get("text", ""))
+                        for key in block.slot_ids
+                    ],
+                })
+            elif block.kind == "graphic":
+                slot_set = set(block.slot_ids)
+                projected.append({
+                    "kind": "graphic",
+                    "region_id": block.region_id,
+                    "view_box": self.view_box,
+                    "scale": scale,
+                    "size": size,
+                    "paint_order": [key for key in self._slots if key in slot_set],
+                    "reading_order": list(block.slot_ids),
+                    "input_slots": block.input_slots,
+                })
+            elif block.kind == "choices":
+                projected.append({"kind": "choices", "choice_refs": self.choice_refs})
+            elif block.kind == "answer_field":
+                projected.append({"kind": "answer_field", "unit": self.unit})
+        return projected
+
+    def svg_scene(self) -> dict:
+        """Read-only SVG coordinate projection of graphic blocks."""
+        x, y, width, height = self.view_box
+        layers = []
+        for block in self.blocks:
+            if block.kind != "graphic":
+                continue
+            slot_set = set(block.slot_ids)
+            paint_order = [key for key in self._slots if key in slot_set]
+            layers.append({
+                "region_id": block.region_id,
+                "paint_order": paint_order,
+                "reading_order": list(block.slot_ids),
+                "input_slots": list(block.input_slots),
+                "objects": [
+                    {
+                        "id": key,
+                        "kind": self._slots[key]["kind"],
+                        "source_ref": self._slots[key].get("source_ref"),
+                    }
+                    for key in paint_order
+                ],
+            })
+        return {
+            "viewBox": f"{x} {y} {width} {height}",
+            "width": width,
+            "height": height,
+            "layers": layers,
+        }
+
     def _widget_size(self, slot_id):
         slot = self._slots.get(slot_id)
         if not slot or slot["kind"] != "interactive_widget":
             raise ValueError("expected a widget slot")
         content = slot["content"]
         return _positive(content.get("width")), _positive(content.get("height"))
+
+    def _widget_position(self, slot_id):
+        slot = self._slots.get(slot_id)
+        if not slot or slot["kind"] != "interactive_widget":
+            raise ValueError("expected a widget slot")
+        content = slot["content"]
+        return _finite(content.get("x")), _finite(content.get("y"))
 
     def widget_patch(self, slot_id: str, scale: float) -> dict:
         w, h = self._widget_size(slot_id)
@@ -134,21 +212,40 @@ class MathDocument:
         size = {"width": _positive(w * scale), "height": _positive(h * scale)}
         return {"version": 1, "slots": {slot_id: size}}
 
+    def widget_move_patch(self, slot_id: str, dx: float, dy: float) -> dict:
+        x, y = self._widget_position(slot_id)
+        dx, dy = _finite(dx), _finite(dy)
+        if dx == 0 and dy == 0:
+            return {}
+        return {"version": 1, "slots": {slot_id: {"x": _finite(x + dx), "y": _finite(y + dy)}}}
+
     def apply_patch(self, patch: dict, semantic: dict) -> "MathDocument":
         """Replay only supported display edits through the existing override engine."""
         if patch == {}:
             return self
         if set(patch) != {"version", "slots"} or patch["version"] != 1 or not patch["slots"]:
-            raise ValueError("expected widget size overrides")
+            raise ValueError("expected widget display overrides")
         expected = self.to_layout()
         slots = {s["id"]: s for s in expected["slots"]}
-        for key, size in patch["slots"].items():
+        allowed_keys = {"x", "y", "width", "height"}
+        for key, change in patch["slots"].items():
+            if not isinstance(change, dict) or not change or not set(change).issubset(allowed_keys):
+                raise ValueError("unsupported widget override fields")
             w, h = self._widget_size(key)
-            if set(size) != {"width", "height"} or not isclose(
-                _positive(size["width"]) / w, _positive(size["height"]) / h, rel_tol=1e-12
-            ):
-                raise ValueError("widget must scale uniformly")
-            slots[key]["content"].update(size)
+            self._widget_position(key)
+            has_size = "width" in change or "height" in change
+            has_pos = "x" in change or "y" in change
+            if has_size:
+                if not {"width", "height"}.issubset(change) or not isclose(
+                    _positive(change["width"]) / w, _positive(change["height"]) / h, rel_tol=1e-12
+                ):
+                    raise ValueError("widget must scale uniformly")
+            if has_pos:
+                if not {"x", "y"}.issubset(change):
+                    raise ValueError("widget move requires both x and y")
+                _finite(change["x"])
+                _finite(change["y"])
+            slots[key]["content"].update(change)
         result = apply_editor_overrides(self.to_layout(), deepcopy(patch))
         if result != expected:
             raise ValueError("override changed unrelated content")

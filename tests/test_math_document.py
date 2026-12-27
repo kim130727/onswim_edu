@@ -126,7 +126,34 @@ def test_flow_and_viewport(bundle):
     assert doc.flow(1200)[1]["size"] == (900, 450)
     with pytest.raises(ValueError):
         doc.flow(0)
+    assert "secret" not in json.dumps(flow)
     assert doc.to_layout() == bundle[0]
+
+
+def test_widget_move_and_svg_scene(bundle):
+    layout, semantic = bundle
+    doc = MathDocument(*bundle)
+    assert doc.widget_move_patch("w", 0, 0) == {}
+    move = doc.widget_move_patch("w", 15, -5)
+    assert move == {"version": 1, "slots": {"w": {"x": 25, "y": 15}}}
+    moved = doc.apply_patch(move, semantic)
+    assert moved.to_layout()["slots"][-1]["content"]["x"] == 25
+    assert moved.to_layout()["slots"][-1]["content"]["y"] == 15
+    assert moved.describe() == doc.describe()
+    assert layout["slots"][-1]["content"]["x"] == 10
+    for bad in (float("nan"), float("inf"), True):
+        with pytest.raises(ValueError):
+            doc.widget_move_patch("w", bad, 0)
+    with pytest.raises(ValueError):
+        doc.apply_patch({"version": 1, "slots": {"w": {"x": 25}}}, semantic)
+
+    scene = doc.svg_scene()
+    assert scene["viewBox"] == "0 0 900 450"
+    assert len(scene["layers"]) == 1
+    assert scene["layers"][0]["paint_order"] == ["box", "b", "w"]
+    assert scene["layers"][0]["reading_order"] == ["w", "b", "box"]
+    assert [o["id"] for o in scene["layers"][0]["objects"]] == ["box", "b", "w"]
+    assert "secret" not in json.dumps(scene)
 
 
 def test_inventory_and_sample(tmp_path):
@@ -170,4 +197,23 @@ def test_bundle_answer_mismatch(tmp_path, bundle):
     assert check["renderer"] == "PASS"
     assert check["answer_differences"] == ["explanation"]
     assert "secret" not in json.dumps(check)
+
+
+def test_feature_registry_1000_integrity():
+    from pathlib import Path
+
+    base = Path("docs/core/document-engine")
+    reg = json.loads((base / "FEATURE_REGISTRY.json").read_text(encoding="utf-8"))
+    features = reg["features"]
+    assert reg["total_features"] == 1000
+    assert len(features) == 1000
+    assert len({f["feature_id"] for f in features}) == 1000
+    assert len({f["name"] for f in features}) == 1000
+    for f in features:
+        if f["verification_status"] == "PASS":
+            assert f["tests"], f"{f['feature_id']} marked PASS without tests"
+        assert f["requires"] and f["ensures"] and f["invariants"] and f["counterexamples"]
+    assert (base / "FEATURE_SPEC_1000.md").stat().st_size > 50_000
+    assert (base / "REPRESENTATIVE_PROBLEMS.md").stat().st_size > 2_000
+
 
