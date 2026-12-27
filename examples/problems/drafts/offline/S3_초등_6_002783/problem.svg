@@ -14,12 +14,12 @@
   <rect id="hdr_r1.rect" x="24" y="92" width="170" height="210" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
   <rect id="hdr_r2.rect" x="24" y="302" width="170" height="66" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
   <rect id="hdr_r3.rect" x="24" y="368" width="170" height="66" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
-  <rect id="slot.b1_shape.blank" x="204" y="310" width="208" height="50" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b2_shape.blank" x="430" y="310" width="208" height="50" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b3_shape.blank" x="656" y="310" width="208" height="50" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b1_name.blank" x="204" y="376" width="208" height="50" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b2_name.blank" x="430" y="376" width="208" height="50" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b3_name.blank" x="656" y="376" width="208" height="50" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
+  <rect id="slot.b1_shape.blank" x="204" y="310" width="208" height="50" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b2_shape.blank" x="430" y="310" width="208" height="50" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b3_shape.blank" x="656" y="310" width="208" height="50" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b1_name.blank" x="204" y="376" width="208" height="50" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b2_name.blank" x="430" y="376" width="208" height="50" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b3_name.blank" x="656" y="376" width="208" height="50" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
   <g id="prism_tri.widget">
     <rect x="202" y="96" width="212" height="200" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
     <text x="308" y="196" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>

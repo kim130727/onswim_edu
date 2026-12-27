@@ -28,6 +28,8 @@ def test_every_registered_rule_detects_its_counterexample():
                                   "ZERO_NUMERATOR_ALIAS"),
         "number_line.divisions.v1": ({"slots": [{"kind": "number_line", "divisions": 0}]},
                                      "INVALID_DIVISIONS"),
+        "preset.inputs.v1": ({"slots": [{"kind": "tape_diagram", "segments": [{"weight": 0, "parts": 2}]}]},
+                             "INVALID_PRESET"),
         "bundle.references.v1": ({"renderer": {"elements": [{"id": "unknown"}]}}, "unknown"),
         "answer.sync.v1": ({"solvable": {"answer": {"choices": ["a"]}}}, "must exactly match"),
         "answer.bindings.v1": ({"semantic": {"answer": {"blanks": [{"slot_id": "lost"}]}}},
@@ -57,6 +59,30 @@ def test_every_registered_rule_detects_its_counterexample():
              "layout": {"slots": [{"id": "slot.question", "kind": "text_box",
                                    "content": {"semantic_role": "question"}}], "regions": []}},
             "MISSING_VISUAL_SLOT",
+        ),
+        "prompt.stem_canvas_split.v1": (
+            {"semantic": {"prompt": "전개도를 접어서 각기둥을 만들었습니다. □ 안에 알맞은 수를 써넣으세요.", "answer": {}},
+             "layout": {"slots": [
+                 {"id": "slot.question", "kind": "text_box",
+                  "content": {"semantic_role": "question", "text": "전개도를 접어서 각기둥을 만들었습니다. □ 안에 알맞은 수를 써넣으세요."}},
+                 {"id": "dup_text", "kind": "text_box",
+                  "content": {"text": "전개도를 접어서 각기둥을 만들었습니다. □ 안에 알맞은 수를 써넣으세요."}},
+             ], "regions": []}},
+            "DUPLICATE_PROMPT_IN_CANVAS",
+        ),
+        "prompt.math_diagram.v1": (
+            {"semantic": {"prompt": "39 ÷ 3 = □일 때, □ 안에 알맞은 수를 써넣으세요.", "answer": {"value": "13"}},
+             "layout": {"slots": [{"id": "slot.question", "kind": "text_box",
+                                   "content": {"semantic_role": "question"}}], "regions": []}},
+            "MISSING_MATH_DIAGRAM",
+        ),
+        "answer.canvas_blank_binding.v1": (
+            {"semantic": {"answer": {"blanks": [{"slot_id": "slot.b1", "value": "옆면"}]}},
+             "layout": {"slots": [{"id": "slot.b1", "kind": "blank",
+                                   "content": {"x": 30, "y": 230, "width": 115, "height": 48}}], "regions": []},
+             "renderer": {"elements": [{"id": "slot.b1.blank", "type": "rect",
+                                        "source_ref": "slot.b1", "refs": {"layout_slot_id": "slot.b1"}}]}},
+            "UNBOUND_CANVAS_BLANK",
         ),
         "storage.roundtrip.v1": ({"renderer": {"elements": [], "extra": True}}, "ROUNDTRIP_CHANGED"),
     }
@@ -312,6 +338,224 @@ def test_dimension_arc_expands_into_dashed_bezier_paths_and_label():
     assert paths[0]["content"].get("d", "").startswith("M ") and " Q " in paths[0]["content"].get("d", "")
     assert any(s["id"].endswith(".frac.bar") for s in slots)
     assert any(s["id"].endswith(".unit") and s["content"]["text"] == "m" for s in slots)
+
+
+def test_positioned_canvas_blanks_auto_bind_interaction_and_presentation():
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    spec = {
+        "title": "각기둥 구성 요소",
+        "prompt": "□ 안에 각 부분의 이름을 써넣으세요.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "canvas": {"width": 900, "height": 460},
+        "slots": [
+            {"id": "slot.b_side", "kind": "blank", "x": 30, "y": 230, "width": 115, "height": 48},
+            {"id": "slot.b_base", "kind": "blank", "x": 440, "y": 95, "width": 115, "height": 48},
+        ],
+        "answer": {
+            "blanks": [
+                {"slot_id": "slot.b_side", "value": "옆면"},
+                {"slot_id": "slot.b_base", "value": "밑면"},
+            ],
+            "value": {"slot.b_side": "옆면", "slot.b_base": "밑면"},
+        },
+    }
+    bundle = compile_author_spec("TEST_CANVAS_BLANKS", spec)
+    layout_blanks = {s["id"]: s for s in bundle["layout"]["slots"] if s.get("kind") == "blank"}
+    for sid in ("slot.b_side", "slot.b_base"):
+        inter = layout_blanks[sid]["content"].get("interaction")
+        assert inter["role"] == "answer"
+        assert inter["type"] == "input"
+        assert inter["include_in_submission"] is True
+
+    renderer_blanks = {e["id"]: e for e in bundle["renderer"]["elements"] if e["id"].endswith(".blank")}
+    for sid in ("slot.b_side", "slot.b_base"):
+        el = renderer_blanks[f"{sid}.blank"]
+        assert el.get("interaction", {}).get("role") == "answer"
+        assert el.get("interaction", {}).get("type") == "input"
+
+    sem_answer = bundle["semantic"]["answer"]
+    assert sem_answer.get("presentation", {}).get("mode") == "canvas_slots"
+    assert sem_answer["presentation"]["canvas_bindings"] == {"slot.b_side.blank": 0, "slot.b_base.blank": 1}
+    assert bundle["renderer"].get("field_bindings") == {"slot.b_side.blank": 0, "slot.b_base.blank": 1}
+    assert [k["slot_id"] for k in sem_answer["answer_key"]] == ["slot.b_side", "slot.b_base"]
+    assert [k["value"] for k in sem_answer["answer_key"]] == ["옆면", "밑면"]
+
+
+def test_decorative_canvas_blank_is_exempt_from_answer_binding():
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    spec = {
+        "title": "장식용 빈 상자 예외",
+        "prompt": "□ 안에 들어갈 수 있는 자연수를 모두 써 보세요.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "slots": [
+            {"id": "box_deco", "kind": "blank", "x": 120, "y": 140, "width": 56, "height": 44, "decorative": True},
+            {"id": "lbl_expr", "kind": "text", "text": "< 4", "x": 200, "y": 170, "font_size": 24},
+        ],
+        "answer": {"value": "1, 2, 3"},
+    }
+    bundle = compile_author_spec("TEST_DECORATIVE_BLANK", spec)
+    slot = next(s for s in bundle["layout"]["slots"] if s["id"] == "box_deco")
+    assert "interaction" not in slot["content"]
+    assert slot["content"].get("decorative") is True
+    assert "presentation" not in bundle["semantic"]["answer"]
+
+
+def test_arrow_and_right_angle_presets_expand_cleanly():
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    spec = {
+        "title": "각기둥 지시선과 높이 직각 표시",
+        "prompt": "높이를 확인하세요.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "slots": [
+            {"id": "callout", "kind": "arrow", "x1": 100, "y1": 200, "x2": 220, "y2": 200, "stroke": "#DB2777"},
+            {"id": "ra_top", "kind": "right_angle", "x": 300, "y": 150, "quadrant": "bl", "size": 10},
+        ],
+        "answer": {"value": "높이"},
+    }
+    bundle = compile_author_spec("TEST_ARROW_RA", spec)
+    slot_ids = {s["id"] for s in bundle["layout"]["slots"]}
+    assert "callout.shaft" in slot_ids
+    assert "callout.head" in slot_ids
+    assert "ra_top.mark" in slot_ids
+    head = next(s for s in bundle["layout"]["slots"] if s["id"] == "callout.head")
+    assert head["kind"] == "polygon" and len(head["content"]["points"]) == 3
+    mark = next(s for s in bundle["layout"]["slots"] if s["id"] == "ra_top.mark")
+    assert mark["kind"] == "path" and " L " in mark["content"]["d"]
+
+
+def test_math_expr_tape_flow_and_dialogue_presets_compile_and_bind():
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    # 1) Unified math_expr with inline blank inside fraction numerator (Image 1)
+    expr_spec = {
+        "title": "분수 부등식",
+        "prompt": "□ 안에 들어갈 수 있는 자연수를 모두 써 보세요.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "slots": [{
+            "id": "ineq",
+            "kind": "math_expr",
+            "x": 180,
+            "y": 210,
+            "font_size": 32,
+            "items": [
+                {"kind": "fraction", "num_blank": {"id": "box_num", "decorative": True}, "den": 6},
+                {"kind": "op", "text": "<"},
+                {"kind": "mixed_fraction", "whole": 4, "num": 2, "den": 3},
+                {"kind": "op", "text": "÷"},
+                "4",
+            ],
+        }],
+        "answer": {"value": "1, 2, 3, 4, 5, 6"},
+    }
+    expr_bundle = compile_author_spec("TEST_MATH_EXPR", expr_spec)
+    expr_ids = {s["id"] for s in expr_bundle["layout"]["slots"]}
+    assert "box_num" in expr_ids
+    assert any(sid.endswith(".bar") for sid in expr_ids)
+
+    # 2) tape_diagram with segmented bars and dimension arcs (Image 4)
+    tape_spec = {
+        "title": "소수의 나눗셈 막대 모델",
+        "prompt": "2.6 ÷ 2를 계산하는 방법입니다.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "slots": [{
+            "id": "tape1",
+            "kind": "tape_diagram",
+            "x": 80,
+            "y": 140,
+            "width": 740,
+            "height": 44,
+            "segments": [
+                {"weight": 2, "parts": 2, "fill": "#FBC8BD", "divider": "solid", "top_label": "2", "bottom_groups": 2},
+                {"weight": 0.6, "parts": 6, "fill": "#A8D5A2", "divider": "dashed", "top_label": "0.6", "bottom_groups": 2},
+            ],
+        }],
+        "answer": {"value": "1.3"},
+    }
+    tape_bundle = compile_author_spec("TEST_TAPE_DIAGRAM", tape_spec)
+    tape_slots = tape_bundle["layout"]["slots"]
+    assert sum(1 for s in tape_slots if s["kind"] == "rect") >= 2
+    assert sum(1 for s in tape_slots if s["kind"] == "path") >= 4
+
+    # 3) math_flow with bound canvas blanks and curved labeled edges (Image 5)
+    flow_spec = {
+        "title": "나눗셈 관계도",
+        "prompt": "□ 안에 알맞은 수를 써넣으세요.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "slots": [{
+            "id": "flow1",
+            "kind": "math_flow",
+            "box": {"x": 80, "y": 90, "width": 740, "height": 300, "fill": "#E8F5EC", "rx": 18},
+            "nodes": [
+                {"id": "n1", "x": 280, "y": 165, "items": ["39", "÷", "3", "=", {"kind": "blank", "id": "slot.b1"}]},
+                {"id": "n2", "x": 280, "y": 315, "items": ["3.9", "÷", "3", "=", {"kind": "blank", "id": "slot.b2"}]},
+            ],
+            "edges": [
+                {"from": "n1", "to": "n2", "side": "left", "bulge": -55, "fraction": {"num": 1, "den": 10}, "unit": "배", "stroke": "#EF4444"},
+                {"from": "n1", "to": "n2", "side": "right", "bulge": 55, "blank": {"id": "slot.b3", "width": 64, "height": 50}, "unit": "배", "stroke": "#EF4444"},
+            ],
+        }],
+        "answer": {
+            "blanks": [
+                {"slot_id": "slot.b1", "value": "13"},
+                {"slot_id": "slot.b2", "value": "1.3"},
+                {"slot_id": "slot.b3", "value": "1/10"},
+            ],
+            "value": {"slot.b1": "13", "slot.b2": "1.3", "slot.b3": "1/10"},
+        },
+    }
+    flow_bundle = compile_author_spec("TEST_MATH_FLOW", flow_spec)
+    assert flow_bundle["semantic"]["answer"]["presentation"]["mode"] == "canvas_slots"
+    assert set(flow_bundle["semantic"]["answer"]["presentation"]["canvas_bindings"]) == {
+        "slot.b1.blank", "slot.b2.blank", "slot.b3.blank"
+    }
+
+    # 4) dialogue with deterministic character + speech bubble (Image 6)
+    dlg_spec = {
+        "title": "캐릭터 대화",
+        "prompt": "대화를 읽고 답을 구하세요.",
+        "problem_type": "short_answer",
+        "auto_fit": False,
+        "slots": [{
+            "id": "dlg1",
+            "kind": "dialogue",
+            "seed": 42,
+            "speakers": [
+                {"name": "태오", "text": "리본 84.8 cm를 네 명에게 똑같이 나누어 주면?", "gender": "boy", "glasses": True},
+            ],
+        }],
+        "answer": {"value": "21.2", "unit": "cm"},
+    }
+    dlg_bundle = compile_author_spec("TEST_DIALOGUE", dlg_spec)
+    dlg_ids = {s["id"] for s in dlg_bundle["layout"]["slots"]}
+    assert any(".bubble" in sid for sid in dlg_ids)
+    assert any(".head" in sid for sid in dlg_ids)
+    assert any(s.get("content", {}).get("text") == "태오" for s in dlg_bundle["layout"]["slots"])
+
+
+@pytest.mark.parametrize("bad_slot", [
+    {"kind": "math_expr", "items": []},
+    {"kind": "tape_diagram", "segments": []},
+    {"kind": "tape_diagram", "segments": [{"weight": -1, "parts": 2}]},
+    {"kind": "tape_diagram", "segments": [{"weight": 1, "parts": 0}]},
+    {"kind": "math_flow", "nodes": [{"id": "n1", "items": ["1"]}], "edges": [{"from": "n1", "to": "missing"}]},
+    {"kind": "dialogue", "speakers": [{"name": "태오", "text": ""}]},
+    {"kind": "arrow", "x1": 10, "y1": 10, "x2": 10, "y2": 10},
+])
+def test_preset_inputs_contract_rejects_invalid_specs(bad_slot):
+    with pytest.raises(contracts.ContractFailure, match="INVALID_PRESET"):
+        contracts.prepare_slots([bad_slot])
+
+
+
 
 
 

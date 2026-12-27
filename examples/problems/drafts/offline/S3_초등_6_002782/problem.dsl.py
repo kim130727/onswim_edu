@@ -89,10 +89,28 @@ def build_problem_template() -> ProblemTemplate:
             id='slot.b_base',
             prompt='',
             placeholder='',
+            interaction={'group_id': 'final_answer',
+             'include_in_submission': True,
+             'role': 'answer',
+             'type': 'input'},
+            input_style={'font_size_adjust': 0,
+             'font_size_mode': 'auto',
+             'font_weight': 700,
+             'height': 54.0,
+             'horizontal_align': 'center',
+             'max_font_size': 52,
+             'min_font_size': 14,
+             'text_color': '#222222',
+             'vertical_align': 'middle',
+             'width': 380.0},
+            answer_key='면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ',
             x=475.0,
             y=148.0,
             width=380.0,
             height=54.0,
+            fill='#ffffff',
+            stroke='#111827',
+            stroke_width=1.2,
         ),
         RectSlot(
             id='tbl_h2',
@@ -119,10 +137,28 @@ def build_problem_template() -> ProblemTemplate:
             id='slot.b_side',
             prompt='',
             placeholder='',
+            interaction={'group_id': 'final_answer',
+             'include_in_submission': True,
+             'role': 'answer',
+             'type': 'input'},
+            input_style={'font_size_adjust': 0,
+             'font_size_mode': 'auto',
+             'font_weight': 700,
+             'height': 74.0,
+             'horizontal_align': 'center',
+             'max_font_size': 52,
+             'min_font_size': 14,
+             'text_color': '#222222',
+             'vertical_align': 'middle',
+             'width': 380.0},
+            answer_key='면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ',
             x=475.0,
             y=218.0,
             width=380.0,
             height=74.0,
+            fill='#ffffff',
+            stroke='#111827',
+            stroke_width=1.2,
         ),
     )
     diagrams = (
@@ -144,5 +180,5 @@ def build_problem_template() -> ProblemTemplate:
 
 PROBLEM_TEMPLATE = build_problem_template()
 
-SEMANTIC_OVERRIDE = {'problem_id': 'S3_초등_6_002782', 'problem_type': 'short_answer', 'metadata': {'title': '각기둥의 밑면과 옆면 찾기', 'tags': [], 'question': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.', 'required_layout_ids': ['prism_3d', 'tbl_h1', 'tbl_h2'], 'extraction_confidence': 1.0, 'presentation_prompt': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.'}, 'domain': {'objects': [{'id': 'prism_3d', 'type': 'interactive_widget', 'properties': {'widget': {'kind': 'solid_3d', 'version': 1, 'mode': 'sandbox', 'props': {'solids': [{'id': 'prism1', 'label': '사각기둥', 'shape': 'prism', 'baseSides': 4, 'basePolygon': [[-1.0, -2.6], [-1.6, 2.6], [1.6, 2.6], [1.0, -2.6]], 'vertexLabels': ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ'], 'dimensions': {'w': 3.2, 'd': 5.2, 'h': 2.3, 'unit': 'cm'}, 'color': '#A7F3D0', 'showDimensions': False, 'showHiddenEdges': True}], 'allowOverlayCompare': False, 'allowUnitCubeFill': False, 'allowUnfoldNet': False, 'cameraAngles': {'yaw': 32, 'pitch': 24}}}}, 'refs': [{'kind': 'slot', 'id': 'prism_3d'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'slot.b_base', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b_base'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.b_side', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b_side'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.question', 'type': 'question', 'properties': {'text': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.', 'width': 852, 'height': 42}, 'refs': [{'kind': 'slot', 'id': 'slot.question'}, {'kind': 'region', 'id': 'region.stem'}], 'confidence': 1.0}, {'id': 'tbl_h1', 'type': 'rect_slot', 'properties': {'x': 365.0, 'y': 140.0, 'width': 100.0, 'height': 70.0, 'stroke': '#F472B6', 'stroke_width': 1.5, 'rx': None, 'ry': None, 'fill': '#FCE7F3', 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'tbl_h1'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'tbl_h2', 'type': 'rect_slot', 'properties': {'x': 365.0, 'y': 210.0, 'width': 100.0, 'height': 90.0, 'stroke': '#F472B6', 'stroke_width': 1.5, 'rx': None, 'ry': None, 'fill': '#FCE7F3', 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'tbl_h2'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'tbl_t1', 'type': 'text', 'properties': {'text': '밑면'}, 'refs': [{'kind': 'slot', 'id': 'tbl_t1'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'tbl_t2', 'type': 'text', 'properties': {'text': '옆면'}, 'refs': [{'kind': 'slot', 'id': 'tbl_t2'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}], 'relations': [], 'confidence': 1.0}, 'answer': {'value': {'slot.b_base': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ', 'slot.b_side': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}, 'unit': '', 'choices': [], 'blanks': [{'slot_id': 'slot.b_base', 'value': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ'}, {'slot_id': 'slot.b_side', 'value': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}], 'answer_key': [], 'explanation': '각기둥에서 밑면은 서로 평행하고 합동인 두 면(면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ)이고, 옆면은 두 밑면과 만나는 네 면입니다.'}, 'prompt': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.'}
-SOLVABLE = {'schema': 'modu.solvable.v1.2', 'problem_id': 'S3_초등_6_002782', 'problem_type': 'short_answer', 'inputs': {'target_label': '각기둥의 밑면과 옆면 찾기', 'unit': ''}, 'given': [], 'target': {'ref': 'answer', 'type': 'short_answer'}, 'method': 'authored', 'plan': [], 'steps': [], 'checks': [], 'answer': {'value': {'slot.b_base': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ', 'slot.b_side': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}, 'unit': '', 'choices': [], 'blanks': [{'slot_id': 'slot.b_base', 'value': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ'}, {'slot_id': 'slot.b_side', 'value': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}], 'answer_key': [], 'explanation': '각기둥에서 밑면은 서로 평행하고 합동인 두 면(면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ)이고, 옆면은 두 밑면과 만나는 네 면입니다.'}}
+SEMANTIC_OVERRIDE = {'problem_id': 'S3_초등_6_002782', 'problem_type': 'short_answer', 'metadata': {'title': '각기둥의 밑면과 옆면 찾기', 'tags': [], 'question': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.', 'required_layout_ids': ['prism_3d', 'tbl_h1', 'tbl_h2'], 'extraction_confidence': 1.0, 'presentation_prompt': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.'}, 'domain': {'objects': [{'id': 'prism_3d', 'type': 'interactive_widget', 'properties': {'widget': {'kind': 'solid_3d', 'version': 1, 'mode': 'sandbox', 'props': {'solids': [{'id': 'prism1', 'label': '사각기둥', 'shape': 'prism', 'baseSides': 4, 'basePolygon': [[-1.0, -2.6], [-1.6, 2.6], [1.6, 2.6], [1.0, -2.6]], 'vertexLabels': ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ'], 'dimensions': {'w': 3.2, 'd': 5.2, 'h': 2.3, 'unit': 'cm'}, 'color': '#A7F3D0', 'showDimensions': False, 'showHiddenEdges': True}], 'allowOverlayCompare': False, 'allowUnitCubeFill': False, 'allowUnfoldNet': False, 'cameraAngles': {'yaw': 32, 'pitch': 24}}}}, 'refs': [{'kind': 'slot', 'id': 'prism_3d'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'slot.b_base', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b_base'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.b_side', 'type': 'blank', 'properties': {'prompt': '', 'placeholder': ''}, 'refs': [{'kind': 'slot', 'id': 'slot.b_side'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'slot.question', 'type': 'question', 'properties': {'text': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.', 'width': 852, 'height': 42}, 'refs': [{'kind': 'slot', 'id': 'slot.question'}, {'kind': 'region', 'id': 'region.stem'}], 'confidence': 1.0}, {'id': 'tbl_h1', 'type': 'rect_slot', 'properties': {'x': 365.0, 'y': 140.0, 'width': 100.0, 'height': 70.0, 'stroke': '#F472B6', 'stroke_width': 1.5, 'rx': None, 'ry': None, 'fill': '#FCE7F3', 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'tbl_h1'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'tbl_h2', 'type': 'rect_slot', 'properties': {'x': 365.0, 'y': 210.0, 'width': 100.0, 'height': 90.0, 'stroke': '#F472B6', 'stroke_width': 1.5, 'rx': None, 'ry': None, 'fill': '#FCE7F3', 'semantic_role': None}, 'refs': [{'kind': 'slot', 'id': 'tbl_h2'}, {'kind': 'region', 'id': 'region.diagram'}], 'layout_required': True, 'confidence': 1.0}, {'id': 'tbl_t1', 'type': 'text', 'properties': {'text': '밑면'}, 'refs': [{'kind': 'slot', 'id': 'tbl_t1'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}, {'id': 'tbl_t2', 'type': 'text', 'properties': {'text': '옆면'}, 'refs': [{'kind': 'slot', 'id': 'tbl_t2'}, {'kind': 'region', 'id': 'region.diagram'}], 'confidence': 1.0}], 'relations': [], 'confidence': 1.0}, 'answer': {'value': {'slot.b_base': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ', 'slot.b_side': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}, 'unit': '', 'choices': [], 'blanks': [{'slot_id': 'slot.b_base', 'value': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ'}, {'slot_id': 'slot.b_side', 'value': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}], 'answer_key': [{'slot_id': 'slot.b_base', 'value': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ'}, {'slot_id': 'slot.b_side', 'value': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}], 'presentation': {'mode': 'canvas_slots', 'canvas_bindings': {'slot.b_base.blank': 0, 'slot.b_side.blank': 1}}, 'explanation': '각기둥에서 밑면은 서로 평행하고 합동인 두 면(면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ)이고, 옆면은 두 밑면과 만나는 네 면입니다.'}, 'prompt': '각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.'}
+SOLVABLE = {'schema': 'modu.solvable.v1.2', 'problem_id': 'S3_초등_6_002782', 'problem_type': 'short_answer', 'inputs': {'target_label': '각기둥의 밑면과 옆면 찾기', 'unit': ''}, 'given': [], 'target': {'ref': 'answer', 'type': 'short_answer'}, 'method': 'authored', 'plan': [], 'steps': [], 'checks': [], 'answer': {'value': {'slot.b_base': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ', 'slot.b_side': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}, 'unit': '', 'choices': [], 'blanks': [{'slot_id': 'slot.b_base', 'value': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ'}, {'slot_id': 'slot.b_side', 'value': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}], 'answer_key': [{'slot_id': 'slot.b_base', 'value': '면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ'}, {'slot_id': 'slot.b_side', 'value': '면 ㄴㅂㅅㄷ, 면 ㄷㅅㅇㄹ, 면 ㄹㅇㅁㄱ, 면 ㄱㅁㅂㄴ'}], 'presentation': {'mode': 'canvas_slots', 'canvas_bindings': {'slot.b_base.blank': 0, 'slot.b_side.blank': 1}}, 'explanation': '각기둥에서 밑면은 서로 평행하고 합동인 두 면(면 ㄱㄴㄷㄹ, 면 ㅁㅂㅅㅇ)이고, 옆면은 두 밑면과 만나는 네 면입니다.'}}

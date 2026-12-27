@@ -44,12 +44,12 @@ function renderSingleNet(item: Solid3DItemSpec, idx: number) {
     const widths = [ud, uw, ud, uw];
     const totalW = widths.reduce((a, b) => a + b, 0);
     const totalH = uh + 2 * ud;
-    const scale = Math.min(280 / Math.max(1, totalW), 165 / Math.max(1, totalH));
+    const scale = Math.min(296 / Math.max(1, totalW), 198 / Math.max(1, totalH));
     const sw = widths.map((v) => v * scale);
     const sd = ud * scale;
     const sh = uh * scale;
     const ox = (320 - totalW * scale) / 2;
-    const oy = (210 - totalH * scale) / 2;
+    const oy = (220 - totalH * scale) / 2;
     const rowY = oy + sd;
     const attachIdx = Math.max(0, Math.min(3, item.baseAttachIndex ?? 1));
     const xs = [ox, ox + sw[0], ox + sw[0] + sw[1], ox + sw[0] + sw[1] + sw[2], ox + totalW * scale];
@@ -106,7 +106,7 @@ function renderSingleNet(item: Solid3DItemSpec, idx: number) {
       const totalRawW = wa + wb + wc;
       const rawH = Math.max(Math.max(wa, wb, wc) * 0.72, h);
       const totalRawH = rawH + topTri.rdy + botTri.rdy;
-      const scale = Math.min(250 / totalRawW, 176 / totalRawH);
+      const scale = Math.min(296 / totalRawW, 206 / totalRawH);
       const sw = [wa * scale, wb * scale, wc * scale];
       const sh = rawH * scale;
       const ox = (320 - totalRawW * scale) / 2;
@@ -174,9 +174,9 @@ function renderSingleNet(item: Solid3DItemSpec, idx: number) {
     // Compute maximum sideW so both horizontal strip AND top+bottom bases fit inside 320x220 with margin
     const baseHeightFactor = 1 / (2 * Math.tan(Math.PI / sides)) + 1 / (2 * Math.sin(Math.PI / sides));
     const shFactor = Math.max(1.0, Math.min(1.8, h / Math.max(1, w)));
-    const maxSideByW = 280 / sides;
-    const maxSideByH = 196 / (shFactor + 2 * baseHeightFactor);
-    const sideW = Math.min(maxSideByW, maxSideByH, 50);
+    const maxSideByW = 296 / sides;
+    const maxSideByH = 206 / (shFactor + 2 * baseHeightFactor);
+    const sideW = Math.min(maxSideByW, maxSideByH, 60);
     const stripW = sideW * sides;
     const sh = sideW * shFactor;
     const ox = (320 - stripW) / 2;
@@ -312,10 +312,10 @@ export const SolidNetView: React.FC<{ solids: Solid3DItemSpec[] }> = ({ solids }
         alignItems: "center",
         justifyContent: "center",
         background: "#ffffff",
-        padding: "12px 8px",
+        padding: "4px",
       }}
     >
-      <svg viewBox="0 0 320 220" style={{ width: "100%", height: "100%", maxHeight: 240 }}>
+      <svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%" }}>
         {primary ? renderSingleNet(primary, 0) : null}
       </svg>
     </div>

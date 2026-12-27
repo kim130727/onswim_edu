@@ -11,15 +11,15 @@
 }</style>
   </defs>
   <rect x="0" y="0" width="900" height="420" fill="#FFFFFF" />
-  <rect id="tbl_h1.rect" x="365" y="140" width="100" height="70" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
-  <rect id="tbl_h2.rect" x="365" y="210" width="100" height="90" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
-  <rect id="slot.b_base.blank" x="475" y="148" width="380" height="54" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b_side.blank" x="475" y="218" width="380" height="74" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
+  <rect id="tbl_h1.rect" x="488.8" y="140" width="100" height="70" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
+  <rect id="tbl_h2.rect" x="488.8" y="210" width="100" height="90" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5" />
+  <rect id="slot.b_base.blank" x="597.432" y="148" width="278.57" height="54" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b_side.blank" x="595.97" y="218" width="280.03" height="74" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
   <g id="prism_3d.widget">
-    <rect x="40" y="105" width="300" height="250" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
-    <text x="190" y="230" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>
+    <rect x="22.54" y="8.82" width="455.08" height="360.55" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
+    <text x="250.07999999999998" y="189.095" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>
   </g>
   <text id="slot.question.text" x="24" y="36" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="28" max_width="852" data-slot-kind="text_box" data-box-x="24" data-box-y="8" data-box-width="852" data-box-height="42" data-line-height="1.35" data-semantic-role="question" data-semantic-role-source="explicit" xml:space="preserve" style="white-space: pre" text-anchor="start">각기둥을 보고 밑면과 옆면을 모두 찾아 써 보세요.</text>
-  <text id="tbl_t1.text" x="415" y="184" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="24" text-anchor="middle" xml:space="preserve" style="white-space: pre">밑면</text>
-  <text id="tbl_t2.text" x="415" y="264" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="24" text-anchor="middle" xml:space="preserve" style="white-space: pre">옆면</text>
+  <text id="tbl_t1.text" x="542.38" y="184" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="24" text-anchor="middle" xml:space="preserve" style="white-space: pre">밑면</text>
+  <text id="tbl_t2.text" x="542.38" y="264" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="24" text-anchor="middle" xml:space="preserve" style="white-space: pre">옆면</text>
 </svg>

@@ -8,10 +8,13 @@ from typing import Callable
 
 from .answer_contracts import AnswerContractError, validate_answer_slot_contract
 from .prompt_contracts import (
+    canvas_blank_binding,
     choice_format_prompt,
     fraction_notation_prompt,
+    math_diagram_required,
     multi_blank_prompt,
     solid_component_usage,
+    stem_canvas_split,
     visual_slot_required,
 )
 from .widget_contracts import renderer_widgets
@@ -97,6 +100,62 @@ def _number_lines(slots):
         raise Violation(f"INVALID_DIVISIONS slots[{index}]: expected an integer in 1..40")
 
 
+def _preset_inputs(slots):
+    for index, entry in enumerate(slots):
+        if not isinstance(entry, dict):
+            continue
+        kind = str(entry.get("kind", "")).strip().lower()
+        path = f"slots[{index}]"
+        if kind == "math_expr":
+            items = entry.get("items")
+            if not isinstance(items, list) or not items:
+                raise Violation(f"INVALID_PRESET {path}: math_expr requires non-empty items")
+            for i_idx, tok in enumerate(items):
+                if isinstance(tok, dict) and str(tok.get("kind", "")).strip().lower() in ("fraction", "mixed_fraction"):
+                    den = tok.get("den") if tok.get("den") is not None else tok.get("denominator")
+                    if den is not None:
+                        denominator_value(den, f"{path}.items[{i_idx}]")
+        elif kind == "tape_diagram":
+            segments = entry.get("segments")
+            if not isinstance(segments, list) or not segments:
+                raise Violation(f"INVALID_PRESET {path}: tape_diagram requires non-empty segments")
+            for s_idx, seg in enumerate(segments):
+                if not isinstance(seg, dict):
+                    raise Violation(f"INVALID_PRESET {path}.segments[{s_idx}]: expected object")
+                w = seg.get("weight", 1)
+                if not isinstance(w, (int, float)) or isinstance(w, bool) or w <= 0:
+                    raise Violation(f"INVALID_PRESET {path}.segments[{s_idx}]: weight must be > 0")
+                parts = seg.get("parts", 1)
+                if not isinstance(parts, int) or isinstance(parts, bool) or not (1 <= parts <= 40):
+                    raise Violation(f"INVALID_PRESET {path}.segments[{s_idx}]: parts must be integer in 1..40")
+        elif kind == "math_flow":
+            nodes = entry.get("nodes")
+            if not isinstance(nodes, list) or not nodes:
+                raise Violation(f"INVALID_PRESET {path}: math_flow requires non-empty nodes")
+            node_ids = {str(n.get("id") or f"n{i}") for i, n in enumerate(nodes) if isinstance(n, dict)}
+            edges = entry.get("edges") or []
+            if not isinstance(edges, list):
+                raise Violation(f"INVALID_PRESET {path}: edges must be a list")
+            for e_idx, edge in enumerate(edges):
+                if not isinstance(edge, dict):
+                    raise Violation(f"INVALID_PRESET {path}.edges[{e_idx}]: expected object")
+                src, dst = str(edge.get("from") or ""), str(edge.get("to") or "")
+                if src not in node_ids or dst not in node_ids:
+                    raise Violation(f"INVALID_PRESET {path}.edges[{e_idx}]: unknown node ref {src!r}->{dst!r}")
+        elif kind == "dialogue":
+            speakers = entry.get("speakers")
+            if not isinstance(speakers, list) or not speakers:
+                raise Violation(f"INVALID_PRESET {path}: dialogue requires non-empty speakers")
+            for s_idx, sp in enumerate(speakers):
+                if not isinstance(sp, dict) or not str(sp.get("text") or "").strip():
+                    raise Violation(f"INVALID_PRESET {path}.speakers[{s_idx}]: speaker text must be non-empty")
+        elif kind == "arrow":
+            x1, y1 = entry.get("x1", 0), entry.get("y1", 0)
+            x2, y2 = entry.get("x2", 0), entry.get("y2", 0)
+            if x1 == x2 and y1 == y2:
+                raise Violation(f"INVALID_PRESET {path}: arrow requires distinct endpoints")
+
+
 def _bindings(layout, semantic, solvable):
     validate_answer_slot_contract(layout=layout, semantic=semantic, solvable=solvable)
 
@@ -129,6 +188,8 @@ RULES = (
          "Use num=0 for a zero numerator.", _repair_numerator),
     Rule("number_line.divisions.v1", "requires", ("slots",), _number_lines,
          "Use 1..40 integer divisions on a number line."),
+    Rule("preset.inputs.v1", "requires", ("slots",), _preset_inputs,
+         "Validate math_expr, tape_diagram, math_flow, dialogue, and arrow preset inputs."),
     Rule("bundle.references.v1", "ensures", ("semantic", "layout", "renderer"),
          validate_contract_bundle, "Match problem IDs and cross-layer references."),
     Rule("answer.sync.v1", "ensures", ("semantic", "solvable"),
@@ -145,6 +206,12 @@ RULES = (
          solid_component_usage, "Use solid widgets or an explicit math.reason instead of raw 3D line/polygon drawings."),
     Rule("prompt.visual_slot.v1", "ensures", ("semantic", "layout"),
          visual_slot_required, "Provide visual slots when a prompt references cards, figures, tables, or dialogs."),
+    Rule("prompt.stem_canvas_split.v1", "ensures", ("semantic", "layout"),
+         stem_canvas_split, "Keep question stem in slot.question without duplicating the full prompt in diagram text slots."),
+    Rule("prompt.math_diagram.v1", "ensures", ("semantic", "layout"),
+         math_diagram_required, "Place math expressions containing □ in diagram slots instead of prompt-only text."),
+    Rule("answer.canvas_blank_binding.v1", "ensures", ("semantic", "layout", "renderer"),
+         canvas_blank_binding, "Bind positioned non-decorative blank slots to answer input interactions and answer keys."),
     Rule("storage.roundtrip.v1", "invariants", ("before", "semantic", "solvable", "layout", "renderer"),
          _roundtrip, "Preserve all four JSON artifacts across save and reopen."),
 )

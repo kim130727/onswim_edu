@@ -446,6 +446,8 @@ def _slot_kwargs(
             out.append(("stroke", slot.stroke))
         if slot.stroke_width is not None:
             out.append(("stroke_width", slot.stroke_width))
+        if slot.decorative:
+            out.append(("decorative", True))
         return out
     if isinstance(slot, InteractiveWidgetSlot):
         out = [
@@ -1046,6 +1048,10 @@ def _slot_expr(
                 ast.keyword(
                     arg="stroke_width", value=ast.Constant(value=slot.stroke_width)
                 )
+            )
+        if slot.decorative:
+            keywords.append(
+                ast.keyword(arg="decorative", value=ast.Constant(value=True))
             )
         return ast.Call(
             func=ast.Name(id="BlankSlot", ctx=ast.Load()),
@@ -1690,6 +1696,8 @@ def _slot_from_layout(
             fill=_string(content.get("fill"), None),
             stroke=_string(content.get("stroke"), None),
             stroke_width=_number_or_none(content.get("stroke_width")),
+            decorative=bool(content.get("decorative", False)),
+            **answer_kwargs,
         )
     if kind == "interactive_widget":
         raw_widget = content.get("widget")

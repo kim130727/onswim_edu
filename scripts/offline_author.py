@@ -311,7 +311,10 @@ def _process(action, args, root):
         source_draft = existing_draft if existing_draft is not None else target
         before = _snapshot(source_draft)
         if before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
-            return reopen()
+            try:
+                return reopen()
+            except ContractFailure:
+                pass
         if not spec.get("prompt") or not spec.get("answer"):
             raise ValueError("spec.prompt and spec.answer are required")
         bundle = compile_author_spec(pid, spec, input_report=input_report)

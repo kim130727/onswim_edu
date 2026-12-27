@@ -371,6 +371,8 @@ def _normalize_slot(slot: AuthoringSlot) -> dict[str, Any]:
             content["stroke"] = slot.stroke
         if slot.stroke_width is not None:
             content["stroke_width"] = float(slot.stroke_width)
+        if slot.decorative:
+            content["decorative"] = True
         return {
             "id": slot.id,
             "kind": slot.kind,

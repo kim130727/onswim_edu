@@ -90,6 +90,7 @@ class BlankSlot(SlotBase):
     fill: str | None = None
     stroke: str | None = None
     stroke_width: float | None = None
+    decorative: bool = False
     kind: str = "blank"
 
 

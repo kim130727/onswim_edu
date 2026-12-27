@@ -233,12 +233,35 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
       const cz = baseZ + (overlayMode ? 0 : oz);
       cursorX += w + gap;
 
-      minX = Math.min(minX, cx - w / 2);
-      maxX = Math.max(maxX, cx + w / 2);
-      minY = Math.min(minY, cy - h / 2);
-      maxY = Math.max(maxY, cy + h / 2);
-      minZ = Math.min(minZ, cz - d / 2);
-      maxZ = Math.max(maxZ, cz + d / 2);
+      const rx = ((s.rotation?.x ?? 0) * Math.PI) / 180;
+      const ry = ((s.rotation?.y ?? s.rotationY ?? 0) * Math.PI) / 180;
+      const rz = ((s.rotation?.z ?? 0) * Math.PI) / 180;
+      if (rx || ry || rz) {
+        const euler = new THREE.Euler(rx, ry, rz);
+        const hw = w / 2;
+        const hh = h / 2;
+        const hd = d / 2;
+        for (const sx of [-hw, hw]) {
+          for (const sy of [-hh, hh]) {
+            for (const sz of [-hd, hd]) {
+              const corner = new THREE.Vector3(sx, sy, sz).applyEuler(euler);
+              minX = Math.min(minX, cx + corner.x);
+              maxX = Math.max(maxX, cx + corner.x);
+              minY = Math.min(minY, cy + corner.y);
+              maxY = Math.max(maxY, cy + corner.y);
+              minZ = Math.min(minZ, cz + corner.z);
+              maxZ = Math.max(maxZ, cz + corner.z);
+            }
+          }
+        }
+      } else {
+        minX = Math.min(minX, cx - w / 2);
+        maxX = Math.max(maxX, cx + w / 2);
+        minY = Math.min(minY, cy - h / 2);
+        maxY = Math.max(maxY, cy + h / 2);
+        minZ = Math.min(minZ, cz - d / 2);
+        maxZ = Math.max(maxZ, cz + d / 2);
+      }
     });
 
     if (!Number.isFinite(minX)) {

@@ -11,27 +11,36 @@
 }</style>
   </defs>
   <rect x="0" y="0" width="900" height="460" fill="#FFFFFF" />
-  <line id="arr_side.line" x1="145" y1="254" x2="210" y2="254" stroke="#DB2777" stroke-width="2" />
-  <line id="arr_base1.line" x1="440" y1="125" x2="315" y2="185" stroke="#DB2777" stroke-width="2" />
-  <line id="arr_base2.line" x1="555" y1="125" x2="655" y2="220" stroke="#DB2777" stroke-width="2" />
-  <line id="arr_h_line.line" x1="418" y1="185" x2="418" y2="330" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 3" />
-  <line id="arr_h_top.line" x1="395" y1="185" x2="430" y2="185" stroke="#334155" stroke-width="1.5" />
-  <line id="arr_h_bot.line" x1="395" y1="330" x2="430" y2="330" stroke="#334155" stroke-width="1.5" />
-  <line id="arr_v1.line" x1="420" y1="395" x2="340" y2="350" stroke="#DB2777" stroke-width="2" />
-  <line id="arr_v2.line" x1="560" y1="395" x2="640" y2="335" stroke="#DB2777" stroke-width="2" />
-  <line id="arr_edge.line" x1="755" y1="143" x2="755" y2="190" stroke="#DB2777" stroke-width="2" />
-  <rect id="slot.b_side.blank" x="30" y="230" width="115" height="48" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b_base.blank" x="440" y="95" width="115" height="48" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b_height.blank" x="435" y="230" width="115" height="48" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b_vertex.blank" x="420" y="375" width="140" height="48" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
-  <rect id="slot.b_edge.blank" x="685" y="95" width="140" height="48" fill="#ffffff" stroke="#111111" stroke-width="1.5" />
+  <polygon id="arr_side.head.polygon" points="208,245 198.5,248.5 198.5,241.5" stroke="none" stroke-width="2" fill="#DB2777" />
+  <polygon id="arr_base1.head.polygon" points="298,178 304.8,170.5 308,176.7" stroke="none" stroke-width="2" fill="#DB2777" />
+  <polygon id="arr_base2.head.polygon" points="648,222 638.7,218.1 643.4,213" stroke="none" stroke-width="2" fill="#DB2777" />
+  <path id="ra_h_top.mark.path" d="M 395.0 174.0 L 395.0 183.0 L 404.0 183.0" stroke="#EC4899" stroke-width="1.6" fill="none" />
+  <path id="ra_h_bot.mark.path" d="M 395.0 320.0 L 395.0 311.0 L 404.0 311.0" stroke="#EC4899" stroke-width="1.6" fill="none" />
+  <path id="arc_h.arc.path" d="M 404.0 174.0 Q 448.0 247.0 404.0 320.0" stroke="#38BDF8" stroke-width="2.2" fill="none" stroke-dasharray="5 4" />
+  <polygon id="arr_v1.head.polygon" points="325,340 335,341.8 331.4,347.8" stroke="none" stroke-width="2" fill="#DB2777" />
+  <polygon id="arr_v2.head.polygon" points="625,315 620.2,323.9 615.6,318.7" stroke="none" stroke-width="2" fill="#DB2777" />
+  <polygon id="arr_edge.head.polygon" points="725,182 721.5,172.5 728.5,172.5" stroke="none" stroke-width="2" fill="#DB2777" />
+  <line id="arr_side.shaft.line" x1="135" y1="245" x2="201.8" y2="245" stroke="#DB2777" stroke-width="2" />
+  <line id="arr_base1.shaft.line" x1="425" y1="112" x2="303.5" y2="175.2" stroke="#DB2777" stroke-width="2" />
+  <line id="arr_base2.shaft.line" x1="530" y1="112" x2="643.5" y2="217.8" stroke="#DB2777" stroke-width="2" />
+  <line id="arr_h_line.line" x1="404" y1="174" x2="404" y2="320" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 3" />
+  <line id="arr_h_top.line" x1="372" y1="174" x2="416" y2="174" stroke="#334155" stroke-width="1.5" />
+  <line id="arr_h_bot.line" x1="372" y1="320" x2="416" y2="320" stroke="#334155" stroke-width="1.5" />
+  <line id="arr_v1.shaft.line" x1="410" y1="390" x2="330.3" y2="343.1" stroke="#DB2777" stroke-width="2" />
+  <line id="arr_v2.shaft.line" x1="540" y1="390" x2="620.4" y2="319.1" stroke="#DB2777" stroke-width="2" />
+  <line id="arr_edge.shaft.line" x1="725" y1="128" x2="725" y2="175.8" stroke="#DB2777" stroke-width="2" />
+  <rect id="slot.b_side.blank" x="30" y="222" width="105" height="46" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b_base.blank" x="425" y="82" width="105" height="46" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b_height.blank" x="435" y="220" width="105" height="46" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b_vertex.blank" x="410" y="370" width="130" height="46" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
+  <rect id="slot.b_edge.blank" x="660" y="82" width="130" height="46" fill="#ffffff" stroke="#111827" stroke-width="1.2" />
   <g id="prism_pent.widget">
-    <rect x="185" y="145" width="220" height="220" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
-    <text x="295" y="255" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>
+    <rect x="170" y="135" width="220" height="220" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
+    <text x="280" y="245" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>
   </g>
   <g id="prism_hex_lying.widget">
-    <rect x="610" y="170" width="250" height="190" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
-    <text x="735" y="265" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>
+    <rect x="590" y="155" width="260" height="195" rx="12" fill="#F0FDF4" stroke="#0F766E" stroke-width="2" stroke-dasharray="6 4" />
+    <text x="720" y="252.5" text-anchor="middle" dominant-baseline="middle" font-size="18" fill="#0F766E">solid_3d</text>
   </g>
   <text id="slot.question.text" x="24" y="36" fill="#111111" font-family="&quot;Noto Sans KR&quot;, &quot;Pretendard&quot;, &quot;Malgun Gothic&quot;, &quot;Apple SD Gothic Neo&quot;, &quot;Segoe UI Symbol&quot;, sans-serif" font-size="28" max_width="852" data-slot-kind="text_box" data-box-x="24" data-box-y="8" data-box-width="852" data-box-height="42" data-line-height="1.35" data-semantic-role="question" data-semantic-role-source="explicit" xml:space="preserve" style="white-space: pre" text-anchor="start">□ 안에 각 부분의 이름을 써넣으세요.</text>
 </svg>
