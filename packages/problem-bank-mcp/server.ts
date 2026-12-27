@@ -392,7 +392,7 @@ if (studioEndpoint) {
     parent_revision: revision,
     expected_version: version.nullable(),
     patches: z.array(z.object({
-      op: z.enum(["add", "update", "delete", "group", "ungroup"]),
+      op: z.enum(["add", "update", "delete", "group", "ungroup", "layer"]),
       target,
       value: z.record(z.string(), z.unknown()).optional(),
     }).strict()).min(1).max(200),

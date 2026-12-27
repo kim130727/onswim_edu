@@ -113,6 +113,40 @@ VERIFIED_TESTS = {
     "IO-041": ["tests/test_math_document.py::test_inventory_and_sample"],
 }
 
+# Explicit per-feature partial implementation refs (never inferred from 10-item group defaults).
+PARTIAL_FEATURES: dict[str, list[str]] = {
+    "DOC-002": ["src/modu_math/layout/document.py"],
+    "DOC-052": ["src/modu_math/layout/document.py"],
+    "TXT-001": ["src/modu_math/layout/text_layout.py"],
+    "TXT-059": ["src/modu_math/layout/text_layout.py"],
+    "TXT-060": ["src/modu_math/layout/editor_overrides.py"],
+    "TXT-082": ["src/modu_math/layout/editor_overrides.py"],
+    "SEM-024": ["tests/test_math_contracts.py"],
+    "SEM-061": ["tests/test_math_contracts.py"],
+    "SEM-071": ["src/modu_math/layout/document.py"],
+    "GFX-051": ["src/modu_math_web/editor_next/src/utils/editorBoundaryContracts.ts"],
+    "GFX-053": ["src/modu_math/layout/editor_overrides.py"],
+    "GFX-054": ["src/modu_math_web/editor_next/src/utils/editorBoundaryContracts.ts"],
+    "GFX-055": ["src/modu_math_web/editor_next/src/utils/editorBoundaryContracts.ts"],
+    "GFX-056": ["src/modu_math_web/editor_next/src/utils/editorBoundaryContracts.ts"],
+    "MAN-051": ["packages/student-renderer/src/widgets/three/Solid3DWidget.tsx"],
+    "MAN-054": ["packages/student-renderer/src/widgets/three/SolidNetView.tsx"],
+    "EDT-002": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "EDT-012": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "EDT-014": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "EDT-015": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "EDT-046": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "EDT-048": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "EDT-061": ["src/modu_math_web/editor_next/src/konva_editor/EditorKonva.tsx"],
+    "RND-001": ["packages/student-renderer/"],
+    "RND-006": ["apps/mobile/"],
+    "CON-072": ["packages/problem-bank-mcp/server.ts"],
+    "CON-082": ["tests/problem_bank/test_editor_boundary_contracts.py"],
+    "IO-002": ["src/modu_math/dsl/compiler_to_layout.py", "src/modu_math/dsl/exporter.py"],
+    "IO-008": ["src/modu_math/layout/editor_overrides.py"],
+    "IO-042": ["scripts/build_source_index.py"],
+}
+
 
 def load_source_index() -> dict[str, dict]:
     with closing(sqlite3.connect((ROOT / INDEX).resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -159,7 +193,16 @@ def build_registry(index: dict[str, dict]) -> list[dict]:
 
                 tests = VERIFIED_TESTS.get(fid, [])
                 verif = "PASS" if tests else "NOT_CHECKED"
-                impl = "implemented" if tests else group_impl
+                partial_refs = PARTIAL_FEATURES.get(fid, [])
+                if tests:
+                    impl = "implemented"
+                    refs = list(code_refs) or partial_refs
+                elif partial_refs:
+                    impl = "partial"
+                    refs = partial_refs
+                else:
+                    impl = "unimplemented"
+                    refs = []
                 evidence = "verified_bundle" if tests else ("source_observed" if sources else "candidate")
 
                 registry.append({
@@ -175,7 +218,7 @@ def build_registry(index: dict[str, dict]) -> list[dict]:
                     "phase": phase,
                     "source_problem_ids": list(sources),
                     "evidence_status": evidence,
-                    "existing_code_refs": list(code_refs),
+                    "existing_code_refs": refs,
                     "tests": tests,
                     "requires": [f"{subdomain} 입력 전제 및 유효 스키마 충족"],
                     "ensures": [desc],

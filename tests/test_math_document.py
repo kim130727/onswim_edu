@@ -217,3 +217,24 @@ def test_feature_registry_1000_integrity():
     assert (base / "REPRESENTATIVE_PROBLEMS.md").stat().st_size > 2_000
 
 
+def test_editor_next_feature_registry_1000_integrity():
+    from pathlib import Path
+
+    base = Path("docs/applications")
+    reg = json.loads((base / "EDITOR_NEXT_FEATURE_REGISTRY.json").read_text(encoding="utf-8"))
+    features = reg["features"]
+    assert reg["total_features"] == 1000
+    assert reg["observed_png_count"] == 40
+    assert len(features) == 1000
+    assert len({f["feature_id"] for f in features}) == 1000
+    assert len({f["name"] for f in features}) == 1000
+    for f in features:
+        if f["verification_status"] == "PASS":
+            assert f["tests"] and f["implementation_status"] == "implemented"
+        assert f["spec_section"] and f["acceptance_ref"]
+        assert f["requires"] and f["ensures"] and f["invariants"] and f["counterexamples"]
+    assert (base / "EDITOR_NEXT_FEATURE_SPEC_1000.md").stat().st_size > 80_000
+    assert (base / "EDITOR_NEXT_PNG_EVIDENCE.md").stat().st_size > 4_000
+
+
+

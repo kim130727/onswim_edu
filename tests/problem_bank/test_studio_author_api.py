@@ -161,6 +161,70 @@ def test_studio_author_draft_endpoint_saves_draft_and_enforces_version(tmp_path,
     assert conflict.status_code == 409
 
 
+@pytest.mark.django_db
+def test_studio_author_rejects_stale_version_after_manual_layout_edit(tmp_path, monkeypatch):
+    """ED-10: manual draft edit increments version so re-authoring with stale version returns 409 and preserves edit."""
+    User = get_user_model()
+    admin = User.objects.create_superuser("studio_ed10_admin", "ed10@example.com", "pass1234")
+    client = APIClient()
+    client.force_authenticate(user=admin)
+
+    store = StudioRevisionStore(tmp_path / "studio.sqlite", initialize=True)
+    editor_id = "ko/drafts/S3_초등_4_007866.dsl.py"
+    baseline = compile_author_spec("S3_초등_4_007866", _pattern_block_spec())
+    store.seed_approved(editor_id, baseline, actor="seed", reason="initial")
+
+    from modu_math_web.editor.studio_views import StudioSource
+
+    monkeypatch.setattr("modu_math_web.editor.studio_views._store", lambda hosted=True: store)
+    monkeypatch.setattr(
+        "modu_math_web.editor.studio_views._workflow_source",
+        lambda request, eid, edit=True: (
+            editor_id,
+            StudioSource(path=editor_id, problem_id="S3_초등_4_007866", language="ko", publication=None),
+            True,
+        ),
+    )
+    monkeypatch.setattr("modu_math_web.editor.studio_views._can_write_draft", lambda request, pub: None)
+    monkeypatch.setattr("modu_math_web.editor.studio_views._ensure_hosted_baseline", lambda s, eid: None)
+
+    authored = client.post(
+        f"/api/editor/studio/problems/{editor_id}/author/",
+        {"spec": _pattern_block_spec()},
+        format="json",
+    )
+    assert authored.status_code == 200
+    v1 = authored.data["version"]
+    parent_rev = authored.data["parent_revision"]
+
+    manual = client.patch(
+        f"/api/editor/studio/problems/{editor_id}/draft/",
+        {
+            "parent_revision": parent_rev,
+            "expected_version": v1,
+            "patches": [{"op": "update", "target": "slot.question", "value": {"x": 88}}],
+        },
+        format="json",
+    )
+    assert manual.status_code == 200
+    v2 = manual.data["version"]
+    assert v2 != v1
+
+    stale = client.post(
+        f"/api/editor/studio/problems/{editor_id}/author/",
+        {"expected_version": v1, "spec": _pattern_block_spec()},
+        format="json",
+    )
+    assert stale.status_code == 409
+
+    fetched = client.get(f"/api/editor/studio/problems/{editor_id}/draft/")
+    assert fetched.status_code == 200
+    draft_data = fetched.data["draft"]
+    assert draft_data["version"] == v2
+    q_slot = next(s for s in draft_data["artifacts"]["layout"]["slots"] if s["id"] == "slot.question")
+    assert q_slot["content"]["x"] == 88
+
+
 def _mixed_fraction_cards_spec() -> dict:
     return {
         "title": "대분수 크기 비교",

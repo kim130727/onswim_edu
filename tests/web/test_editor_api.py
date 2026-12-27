@@ -741,6 +741,64 @@ PROBLEM_TEMPLATE = ProblemTemplate(
     assert "slot.b" in ungrouped
 
 
+def test_layout_patch_group_with_prior_fast_override_preserves_position(tmp_path: Path) -> None:
+    """ED-05: grouping via DSL path after a prior fast override preserves both group and override position."""
+    client = _setup_django(tmp_path)
+    problem_dir = _write_problem(
+        tmp_path,
+        "0001",
+        """
+from modu_math.dsl import Canvas, ProblemTemplate, Region, TextSlot
+
+PROBLEM_TEMPLATE = ProblemTemplate(
+    id="p",
+    title="p",
+    canvas=Canvas(width=100, height=100),
+    regions=(Region(id="region.diagram", role="diagram", flow="absolute", slot_ids=("slot.a", "slot.b")),),
+    slots=(
+        TextSlot(id="slot.a", text="A", x=10, y=20),
+        TextSlot(id="slot.b", text="B", x=40, y=20),
+    ),
+)
+""".lstrip(),
+    )
+
+    move_res = client.post(
+        "/api/editor/problems/0001/layout-patch/",
+        data=json.dumps({
+            "format": False,
+            "fast": True,
+            "patches": [{"target": "slot.a", "op": "update", "value": {"x": 55, "y": 65}}],
+        }),
+        content_type="application/json",
+    )
+    assert move_res.status_code == 200
+    assert (problem_dir / "problem.editor_overrides.json").is_file()
+
+    group_res = client.post(
+        "/api/editor/problems/0001/layout-patch/",
+        data=json.dumps({
+            "format": False,
+            "fast": True,
+            "patches": [{
+                "target": "group.editor",
+                "op": "group",
+                "value": {"member_ids": ["slot.a", "slot.b"], "role": "custom"},
+            }],
+        }),
+        content_type="application/json",
+    )
+    assert group_res.status_code == 200
+
+    build_res = client.post("/api/editor/problems/0001/build/", data="{}", content_type="application/json")
+    assert build_res.status_code == 200
+    layout = json.loads((problem_dir / "problem.layout.json").read_text(encoding="utf-8"))
+    assert any(g.get("id") == "group.editor" for g in layout.get("groups", []))
+    slot_a = next(s for s in layout["slots"] if s["id"] == "slot.a")
+    assert slot_a["content"]["x"] == 55
+    assert slot_a["content"]["y"] == 65
+
+
 def test_copy_group_in_exported_template(tmp_path: Path) -> None:
     client = _setup_django(tmp_path)
     directory = _write_problem(tmp_path, "0001", """from modu_math.dsl import Canvas, Group, LineSlot, PolygonSlot, ProblemTemplate, Region

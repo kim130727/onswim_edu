@@ -10,7 +10,7 @@
 
 ## 변경 위치
 
-- 편집기 전용 도구와 캔버스 조작은 [editor_next](../../src/modu_math_web/editor_next)에서 변경한다.
+- 편집기 전용 도구와 캔버스 조작은 [editor_next](../../src/modu_math_web/editor_next)에서 변경한다. 계약·API·합격 기준(`ED-01`~`ED-10`)은 [웹 에디터 기술명세](editor-next-spec.md)를 따른다.
 - 문항 표현과 입력은 [공통 렌더러](../../packages/student-renderer/src/index.ts)의 공개 API를 사용한다. [렌더링 검증 기준](../core/rendering/README.md)에 따라 학생 화면과 에디터를 함께 확인한다.
 - [Studio 로컬 개발](studio/README.md)에서 초안·권한·승인 절차를 확인한다. 챕터별 운영 절차는 [릴리스 문서](studio/approval_release_pipeline.md)를 따른다.
 - [현지화](single_source_localization.md)는 원문과 번역을 분리한다. [교재 일러스트](design.md)와 [수채화 아바타](WATERCOLOR_AVATARS.md)는 각 제작 기준을 따른다.

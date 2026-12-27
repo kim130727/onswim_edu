@@ -1733,16 +1733,22 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       } else if (key === "l") {
         event.preventDefault();
         handleToggleLockSelected();
-      } else if (event.key === "]" && event.shiftKey) {
+      } else if (
+        (event.code === "BracketRight" || event.key === "]" || event.key === "}") &&
+        event.shiftKey
+      ) {
         event.preventDefault();
         handleReorderLayer("front");
-      } else if (event.key === "]") {
+      } else if (event.code === "BracketRight" || event.key === "]") {
         event.preventDefault();
         handleReorderLayer("forward");
-      } else if (event.key === "[" && event.shiftKey) {
+      } else if (
+        (event.code === "BracketLeft" || event.key === "[" || event.key === "{") &&
+        event.shiftKey
+      ) {
         event.preventDefault();
         handleReorderLayer("back");
-      } else if (event.key === "[") {
+      } else if (event.code === "BracketLeft" || event.key === "[") {
         event.preventDefault();
         handleReorderLayer("backward");
       } else if (key === "c") {
