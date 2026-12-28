@@ -232,8 +232,31 @@ def _parse(text, pid, revision):
     }
 
 
+def _is_v02(text):
+    if not isinstance(text, str):
+        return False
+    normalized = text.replace("\r\n", "\n")
+    if not normalized.startswith("---\n") or "\n---\n" not in normalized:
+        return False
+    header = normalized.split("\n---\n", 1)[0]
+    return bool(re.search(r'^mathmd_version:\s*["\']?0\.2["\']?\s*$', header, flags=re.M))
+
+
 def to_spec(text, pid, *, revision=None):
     try:
+        if _is_v02(text):
+            from .mathmd_v02_compiler import build_author_spec_from_v02
+            from .mathmd_v02_contract import parse_and_validate_mathmd_v02
+
+            doc = parse_and_validate_mathmd_v02(text)
+            if doc.meta["id"] != pid or doc.meta.get("base_revision") != revision:
+                raise ValueError(
+                    f"expected id {pid!r} and base_revision {revision!r}, "
+                    f"got id={doc.meta['id']!r}, base_revision={doc.meta.get('base_revision')!r}"
+                )
+            if doc.meta["mode"] != "author":
+                raise ValueError("offline author_offline_problem requires MathMD v0.2 mode='author'")
+            return build_author_spec_from_v02(doc)
         return _parse(text, pid, revision)
     except ValueError as exc:
         raise ValueError(f"MathMD {pid}: {exc}") from exc
@@ -273,6 +296,16 @@ def _verify_geometry(slots, intent, labels):
 def from_artifacts(text, pid, artifacts, *, revision=None):
     """Reconstruct the supported body, retaining author-only sections from the source."""
     spec = to_spec(text, pid, revision=revision)
+    if _is_v02(text):
+        layout = artifacts.get("layout") or {}
+        semantic = artifacts.get("semantic") or {}
+        if layout.get("problem_id") != pid or semantic.get("problem_id") != pid:
+            raise ValueError(f"MathMD {pid}: problem_id mismatch in saved artifacts")
+        slot_ids = {s["id"] for s in layout.get("slots", [])}
+        for blank in spec["answer"].get("blanks", []):
+            if blank["slot_id"] not in slot_ids:
+                raise ValueError(f"MathMD {pid}: missing canvas_blank slot {blank['slot_id']}")
+        return text
     if "math" in spec:
         _verify_area(pid, artifacts, spec)
     elif not responses.supported(artifacts):

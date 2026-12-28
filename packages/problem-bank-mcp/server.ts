@@ -1,6 +1,6 @@
 ﻿import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -136,18 +136,111 @@ tool("find_source_by_id", "Find one local Korean PNG by exact ID. Path relative 
   return JSON.parse(stdout);
 });
 
-function localWorker(action: string, args: object): Promise<unknown> {
-  const script = fileURLToPath(new URL("scripts/offline_author.py", root));
-  return new Promise((resolve, reject) => {
-    const child = execFile(python, ["-B", "-X", "utf8", script, action],
-      { cwd: fileURLToPath(root), windowsHide: true, timeout: 45000, maxBuffer: 12 * 1024 * 1024 },
-      (error, stdout, stderr) => {
-        if (error) return reject(new Error(stderr.trim().slice(-800) || error.message));
-        try { resolve(JSON.parse(stdout)); } catch { reject(new Error("Invalid offline worker output")); }
-      });
-    child.stdin?.on("error", reject);
-    child.stdin?.end(JSON.stringify(args));
+const workerScript = fileURLToPath(new URL("scripts/offline_author.py", root));
+let workerProc: ChildProcess | null = null;
+let workerReqId = 0;
+let workerStdoutBuf = "";
+let workerStderrTail = "";
+let workerInFlight: {
+  id: number;
+  resolve: (value: unknown) => void;
+  reject: (err: Error) => void;
+  timer: NodeJS.Timeout;
+} | null = null;
+let workerQueue: Promise<unknown> = Promise.resolve();
+
+function stopLocalWorker(reason?: string) {
+  const proc = workerProc;
+  workerProc = null;
+  workerStdoutBuf = "";
+  const pending = workerInFlight;
+  workerInFlight = null;
+  if (pending) {
+    clearTimeout(pending.timer);
+    pending.reject(new Error(reason || workerStderrTail.trim().slice(-800) || "Offline worker exited"));
+  }
+  if (proc && !proc.killed) {
+    try { proc.stdin?.end(); } catch { /* ignore */ }
+    try { proc.kill(); } catch { /* ignore */ }
+  }
+}
+
+function ensureLocalWorker(): ChildProcess {
+  if (workerProc && !workerProc.killed && workerProc.exitCode === null) return workerProc;
+  workerStdoutBuf = "";
+  workerStderrTail = "";
+  const proc = spawn(python, ["-B", "-X", "utf8", workerScript, "--serve"], {
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
   });
+  workerProc = proc;
+  proc.stdout?.setEncoding("utf8");
+  proc.stderr?.setEncoding("utf8");
+  proc.stderr?.on("data", (chunk: string) => {
+    workerStderrTail = (workerStderrTail + chunk).slice(-1600);
+  });
+  proc.stdout?.on("data", (chunk: string) => {
+    workerStdoutBuf += chunk;
+    let nl = workerStdoutBuf.indexOf("\n");
+    while (nl !== -1) {
+      const line = workerStdoutBuf.slice(0, nl).trim();
+      workerStdoutBuf = workerStdoutBuf.slice(nl + 1);
+      nl = workerStdoutBuf.indexOf("\n");
+      if (!line) continue;
+      const pending = workerInFlight;
+      if (!pending) continue;
+      let parsed: { id?: number; ok?: boolean; result?: unknown; error?: string };
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        stopLocalWorker("Invalid offline worker output");
+        return;
+      }
+      if (parsed.id !== pending.id) continue;
+      workerInFlight = null;
+      clearTimeout(pending.timer);
+      if (parsed.ok) pending.resolve(parsed.result);
+      else pending.reject(new Error(parsed.error || "Offline worker error"));
+    }
+  });
+  proc.on("error", err => {
+    if (workerProc === proc) stopLocalWorker(err.message);
+  });
+  proc.on("exit", code => {
+    if (workerProc === proc) {
+      stopLocalWorker(workerStderrTail.trim().slice(-800) || `Offline worker exited (${code ?? "signal"})`);
+    }
+  });
+  return proc;
+}
+
+if (offline) {
+  process.once("exit", () => stopLocalWorker("MCP server exiting"));
+  process.once("SIGTERM", () => { stopLocalWorker("SIGTERM"); process.exit(0); });
+  process.once("SIGINT", () => { stopLocalWorker("SIGINT"); process.exit(0); });
+  process.stdin.once("end", () => stopLocalWorker("MCP stdin ended"));
+  process.stdin.once("close", () => stopLocalWorker("MCP stdin closed"));
+}
+
+function localWorker(action: string, args: object): Promise<unknown> {
+  const run = () => new Promise((resolve, reject) => {
+    const proc = ensureLocalWorker();
+    const reqId = ++workerReqId;
+    const timer = setTimeout(() => {
+      if (workerInFlight?.id === reqId) {
+        stopLocalWorker(`Offline worker timed out after 45000ms (${action})`);
+      }
+    }, 45000);
+    workerInFlight = { id: reqId, resolve, reject, timer };
+    try {
+      proc.stdin?.write(JSON.stringify({ id: reqId, action, args }) + "\n");
+    } catch (err) {
+      stopLocalWorker(err instanceof Error ? err.message : String(err));
+    }
+  });
+  const next = workerQueue.then(run, run);
+  workerQueue = next.catch(() => undefined);
+  return next;
 }
 
 if (offline) {
@@ -171,7 +264,7 @@ if (offline) {
       "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
   tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Compare returned preview PNG or editor URL with source. Validate separately only after manual edits. Replaces current draft at stable URL. No publishing.", {
     ...source, ...test, spec: spec.optional(),
-    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 area, fraction conversion, single/multiple choice or named inputs. Use context examples, base_revision null."),
+    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 or Editor Contract First MathMD 0.2 (mathmd_version: '0.2' with voxel_3d, vertical_arithmetic, table, multi_select, canvas_blank, short_answer). Use base_revision: null for new drafts."),
     draft_revision: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required to change an existing MathMD draft. From mathmd_status in context."),
   }, args => localWorker("author", args));
   tool("get_offline_mathmd", "Read the verified MathMD source of an unchanged offline draft. Refuses stale files.",
@@ -182,7 +275,7 @@ if (offline) {
     review_token: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required for apply=true. From the reviewed preview."),
   }, args => localWorker("sync_mathmd", args));
   tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
-    "Read each PNG, solve it, submit its id as problem_id with spec and test_answer. " +
+    "Read each PNG, solve it, submit its id as problem_id with spec or mathmd (v0.1/v0.2) and test_answer. " +
     "Use authoring examples. image_roles identifies next source and last preview. next only resumes, skip needs reason, retry requeues failed only. " +
     "report returns 10 rows from offset. Drafts require visual review.", {
     batch_id: z.string().min(1).max(64),
@@ -193,7 +286,9 @@ if (offline) {
       semester: z.number().int().min(1).max(2).optional(), unit: z.string().optional(),
       problem_type: z.enum(["주관식", "객관식"]).optional(), limit: z.number().int().min(1).max(100).optional(),
     }).optional(),
-    problem_id: source.problem_id.optional(), spec: spec.optional(), test_answer: test.test_answer.optional(),
+    problem_id: source.problem_id.optional(), spec: spec.optional(),
+    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 or Editor Contract First MathMD 0.2 (mathmd_version: '0.2')."),
+    test_answer: test.test_answer.optional(),
     reason: z.string().min(1).max(300).optional(), offset: z.number().int().min(0).max(99).optional(),
     include_next: z.boolean().optional(),
   }, args => localWorker("batch", args));
@@ -558,4 +653,13 @@ if (studioEndpoint) {
 
 }
 
-await server.connect(new StdioServerTransport());
+const transport = new StdioServerTransport();
+await server.connect(transport);
+if (offline) {
+  const prevClose = transport.onclose;
+  transport.onclose = () => {
+    stopLocalWorker("MCP transport closed");
+    prevClose?.();
+    process.exit(0);
+  };
+}

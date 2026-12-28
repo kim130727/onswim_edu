@@ -1826,105 +1826,178 @@ def _expand_math_flow_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
     return expanded
 
 
+def _render_watercolor_avatar_data_url(config: dict[str, Any]) -> str:
+    """Render an editor_next watercolor avatar via Node Canvas with on-disk hash caching."""
+    import hashlib
+    import json
+    import subprocess
+    from pathlib import Path
+
+    editor_dir = Path(__file__).resolve().parents[1] / "editor_next"
+    script = editor_dir / "scripts" / "render-watercolor-avatar.mjs"
+    payload = json.dumps(config, sort_keys=True, ensure_ascii=False)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+    cache_dir = Path(__file__).resolve().parents[3] / ".modu-cache" / "watercolor-avatars"
+    cache_file = cache_dir / f"{digest}.txt"
+    if cache_file.is_file():
+        cached = cache_file.read_text(encoding="ascii").strip()
+        if cached.startswith("data:image/"):
+            return cached
+    proc = subprocess.run(
+        ["node", str(script)],
+        input=payload.encode("utf-8"),
+        cwd=editor_dir,
+        capture_output=True,
+        timeout=25,
+        check=True,
+    )
+    data_url = proc.stdout.decode("ascii").strip()
+    if not data_url.startswith("data:image/"):
+        raise ValueError("watercolor avatar renderer returned invalid data URL")
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(data_url, encoding="ascii")
+    except OSError:
+        pass
+    return data_url
+
+
+def _rounded_speech_bubble_path(x: float, y: float, w: float, h: float, *, tail_side: str = "left") -> str:
+    """Single closed rounded speech-bubble SVG path with an integrated pointer tail (no seam)."""
+    r = min(28.0, w * 0.16, h * 0.35)
+    x2, y2 = x + w, y + h
+    if tail_side == "left":
+        ty = y + h * 0.52
+        return (
+            f"M {x + r:.1f} {y:.1f} "
+            f"L {x2 - r:.1f} {y:.1f} Q {x2:.1f} {y:.1f} {x2:.1f} {y + r:.1f} "
+            f"L {x2:.1f} {y2 - r:.1f} Q {x2:.1f} {y2:.1f} {x2 - r:.1f} {y2:.1f} "
+            f"L {x + r:.1f} {y2:.1f} Q {x:.1f} {y2:.1f} {x:.1f} {y2 - r:.1f} "
+            f"L {x:.1f} {ty + 12:.1f} L {x - 22:.1f} {ty:.1f} L {x:.1f} {ty - 12:.1f} "
+            f"L {x:.1f} {y + r:.1f} Q {x:.1f} {y:.1f} {x + r:.1f} {y:.1f} Z"
+        )
+    if tail_side == "right":
+        ty = y + h * 0.52
+        return (
+            f"M {x + r:.1f} {y:.1f} "
+            f"L {x2 - r:.1f} {y:.1f} Q {x2:.1f} {y:.1f} {x2:.1f} {y + r:.1f} "
+            f"L {x2:.1f} {ty - 12:.1f} L {x2 + 22:.1f} {ty:.1f} L {x2:.1f} {ty + 12:.1f} "
+            f"L {x2:.1f} {y2 - r:.1f} Q {x2:.1f} {y2:.1f} {x2 - r:.1f} {y2:.1f} "
+            f"L {x + r:.1f} {y2:.1f} Q {x:.1f} {y2:.1f} {x:.1f} {y2 - r:.1f} "
+            f"L {x:.1f} {y + r:.1f} Q {x:.1f} {y:.1f} {x + r:.1f} {y:.1f} Z"
+        )
+    # bottom pointer (for multi-speaker stacked above avatars)
+    tx = x + w * 0.5
+    return (
+        f"M {x + r:.1f} {y:.1f} "
+        f"L {x2 - r:.1f} {y:.1f} Q {x2:.1f} {y:.1f} {x2:.1f} {y + r:.1f} "
+        f"L {x2:.1f} {y2 - r:.1f} Q {x2:.1f} {y2:.1f} {x2 - r:.1f} {y2:.1f} "
+        f"L {tx + 12:.1f} {y2:.1f} L {tx:.1f} {y2 + 20:.1f} L {tx - 12:.1f} {y2:.1f} "
+        f"L {x + r:.1f} {y2:.1f} Q {x:.1f} {y2:.1f} {x:.1f} {y2 - r:.1f} "
+        f"L {x:.1f} {y + r:.1f} Q {x:.1f} {y:.1f} {x + r:.1f} {y:.1f} Z"
+    )
+
+
 def _expand_dialogue_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
-    """Expand character dialogue with deterministic boy/girl avatars and speech bubbles."""
-    from modu_math.dsl import TextSlot
-    from modu_math.dsl.characters import character_body_slots, person_slots, speech_balloon_slots
+    """Expand character dialogue using editor_next watercolor avatars and seamless rounded speech bubbles."""
+    from modu_math.dsl import ImageSlot, PathSlot, TextBoxSlot, TextSlot
 
     speakers = entry.get("speakers")
     if not isinstance(speakers, list) or not speakers:
         raise ValueError(f"dialogue slot {slot_id!r} requires non-empty speakers")
 
     seed = int(entry.get("seed") or 0)
-    boy_palettes = (("#3b2820", "#ea580c"), ("#1e293b", "#2563eb"), ("#451a03", "#16a34a"))
-    girl_palettes = (("#3b2820", "#ec4899"), ("#4a2c2a", "#8b5cf6"), ("#27272a", "#f59e0b"))
     count = len(speakers)
     expanded: list[Any] = []
 
     for idx, sp in enumerate(speakers):
-        name = str(sp.get("name") or f"학생{idx + 1}").strip()
+        name = str(sp.get("name") or "").strip()
         text = str(sp.get("text") or "").strip()
         if not text:
             raise ValueError(f"dialogue speaker[{idx}] requires non-empty text")
         raw_gender = str(sp.get("gender") or "random").strip().lower()
         h_val = sum(ord(ch) for ch in f"{slot_id}:{name}:{idx}:{seed}")
         gender = ("girl" if h_val % 2 else "boy") if raw_gender not in {"boy", "girl"} else raw_gender
-        hair, shirt = (girl_palettes if gender == "girl" else boy_palettes)[h_val % 3]
-        hair = _opt_str(sp.get("hair")) or hair
-        shirt = _opt_str(sp.get("shirt")) or shirt
-        glasses = bool(sp.get("glasses", (h_val % 3 == 0) and gender == "boy"))
-        pigtails = bool(sp.get("pigtails", gender == "girl"))
-        bow = _opt_str(sp.get("bow")) or ("#f43f5e" if gender == "girl" and h_val % 2 == 0 else None)
+
+        avatar_cfg = {"gender": gender}
+        for key in ("hair", "pose", "skinTone", "hairColor", "clothColor", "eyes", "mouth", "accessory"):
+            if sp.get(key):
+                avatar_cfg[key] = sp[key]
+        avatar_href = _render_watercolor_avatar_data_url(avatar_cfg)
 
         if count == 1:
-            bubble_cx = _num(sp.get("bubble_cx"), 340.0)
+            avatar_w, avatar_h = 154.0, 224.0
+            char_cx = _num(sp.get("cx"), 185.0)
+            char_y = _num(sp.get("cy"), 118.0)
+            bubble_w = _num(sp.get("bubble_width"), 450.0)
+            bubble_h = _num(sp.get("bubble_height"), 136.0)
+            bubble_cx = _num(sp.get("bubble_cx"), 520.0)
             bubble_cy = _num(sp.get("bubble_cy"), 215.0)
-            bubble_w = _num(sp.get("bubble_width"), 520.0)
-            bubble_h = _num(sp.get("bubble_height"), 170.0)
-            char_cx = _num(sp.get("cx"), 700.0)
-            head_cy = _num(sp.get("head_cy"), 290.0)
-            tail_x = round(bubble_cx + bubble_w * 0.34, 1)
-            tail_y = round(head_cy - 34.0, 1)
+            tail_side = "left" if char_cx < bubble_cx else "right"
         else:
-            step = 820.0 / count
-            char_cx = _num(sp.get("cx"), round(40.0 + step * (idx + 0.5), 1))
-            bubble_cx = _num(sp.get("bubble_cx"), char_cx)
-            bubble_cy = _num(sp.get("bubble_cy"), 165.0)
+            step = 800.0 / count
+            avatar_w, avatar_h = 128.0, 186.0
+            char_cx = _num(sp.get("cx"), round(50.0 + step * (idx + 0.5), 1))
+            char_y = _num(sp.get("cy"), 245.0)
             bubble_w = _num(sp.get("bubble_width"), min(340.0, round(step - 28.0, 1)))
-            bubble_h = _num(sp.get("bubble_height"), 115.0)
-            head_cy = _num(sp.get("head_cy"), 305.0)
-            tail_x = round(char_cx, 1)
-            tail_y = round(head_cy - 34.0, 1)
+            bubble_h = _num(sp.get("bubble_height"), 118.0)
+            bubble_cx = _num(sp.get("bubble_cx"), char_cx)
+            bubble_cy = _num(sp.get("bubble_cy"), 155.0)
+            tail_side = "bottom"
 
+        bx = round(bubble_cx - bubble_w / 2.0, 1)
+        by = round(bubble_cy - bubble_h / 2.0, 1)
         prefix = f"{slot_id}.sp{idx}"
-        expanded.extend(
-            speech_balloon_slots(
-                f"{prefix}.balloon",
-                cx=bubble_cx,
-                cy=bubble_cy,
-                width=bubble_w,
-                height=bubble_h,
-                tail_x=tail_x,
-                tail_y=tail_y,
-                text=text,
-                stroke=_opt_str(sp.get("bubble_stroke")) or "#94A3B8",
-                font_size=max(16, _opt_int(sp.get("font_size")) or 22),
-            )
-        )
-        if gender == "girl":
-            expanded.extend(
-                person_slots(
-                    f"{prefix}.char",
-                    cx=char_cx,
-                    head_cy=head_cy,
-                    hair=hair,
-                    shirt=shirt,
-                    bow=bow,
-                    pigtails=pigtails,
-                )
-            )
-        else:
-            expanded.extend(
-                character_body_slots(
-                    f"{prefix}.char",
-                    cx=char_cx,
-                    head_cy=head_cy,
-                    hair=hair,
-                    shirt=shirt,
-                    glasses=glasses,
-                )
-            )
+
         expanded.append(
-            TextSlot(
-                id=f"{prefix}.name",
-                text=name,
-                x=round(char_cx, 1),
-                y=round(head_cy + 115.0, 1),
-                anchor="middle",
-                font_size=20,
-                fill="#1E293B",
+            ImageSlot(
+                id=f"{prefix}.avatar",
+                href=avatar_href,
+                x=round(char_cx - avatar_w / 2.0, 1),
+                y=round(char_y, 1),
+                width=avatar_w,
+                height=avatar_h,
+                preserve_aspect_ratio="xMidYMid meet",
+                semantic_role="diagram",
             )
         )
+        expanded.append(
+            PathSlot(
+                id=f"{prefix}.balloon.body",
+                d=_rounded_speech_bubble_path(bx, by, bubble_w, bubble_h, tail_side=tail_side),
+                fill="#FFFFFF",
+                stroke=_opt_str(sp.get("bubble_stroke")) or "#9C8468",
+                stroke_width=2.0,
+                semantic_role="diagram",
+            )
+        )
+        expanded.append(
+            TextBoxSlot(
+                id=f"{prefix}.balloon.text",
+                text=text,
+                x=round(bx + 22.0, 1),
+                y=round(by + 16.0, 1),
+                width=round(bubble_w - 44.0, 1),
+                height=round(bubble_h - 32.0, 1),
+                align="center",
+                valign="middle",
+                font_size=max(16, _opt_int(sp.get("font_size")) or 21),
+                fill="#1E293B",
+                semantic_role="diagram_label",
+            )
+        )
+        if name:
+            expanded.append(
+                TextSlot(
+                    id=f"{prefix}.name",
+                    text=name,
+                    x=round(char_cx, 1),
+                    y=round(char_y + avatar_h + 24.0, 1),
+                    anchor="middle",
+                    font_size=19,
+                    fill="#1E293B",
+                )
+            )
     return expanded
 
 
@@ -3026,6 +3099,23 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                     canvas_blank_ids.append(slot_id)
             else:
                 answer_ids.append(slot_id)
+        elif kind == "image":
+            from modu_math.dsl import ImageSlot
+
+            href = _opt_str(entry.get("href")) or ""
+            if not href:
+                raise ValueError(f"image slot {slot_id!r} requires href")
+            slot = ImageSlot(
+                id=slot_id,
+                href=href,
+                x=_num(entry.get("x"), 40.0),
+                y=_num(entry.get("y"), 120.0),
+                width=max(1.0, _num(entry.get("width"), 160.0)),
+                height=max(1.0, _num(entry.get("height"), 160.0)),
+                preserve_aspect_ratio=_opt_str(entry.get("preserve_aspect_ratio")) or "xMidYMid meet",
+                semantic_role=sem_role,
+            )
+            diagram_ids.append(slot_id)
         elif kind in {"interactive_widget", "solid_3d", "net_2d"}:
             if isinstance(entry.get("widget"), dict):
                 widget_spec = deepcopy(entry["widget"])
