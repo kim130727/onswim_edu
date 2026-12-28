@@ -12,9 +12,19 @@ RASTERIZE = """
 const {loadImage, createCanvas, GlobalFonts} = require('@napi-rs/canvas');
 GlobalFonts.registerFromPath('../../modu_math/renderer/assets/PoorStory-Regular.ttf', 'Poor Story');
 const input = require('node:fs').readFileSync(0);
-loadImage(input).then(img => {
+const svgText = input.toString('utf8');
+loadImage(input).then(async img => {
   const canvas = createCanvas(img.width, img.height);
-  canvas.getContext('2d').drawImage(img, 0, 0);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  for (const tag of svgText.match(/<image\\b[^>]*>/gi) || []) {
+    const get = (k) => (tag.match(new RegExp(k + '="([^"]+)"')) || [])[1];
+    const href = get('href') || get('xlink:href');
+    if (href && href.startsWith('data:image/')) {
+      const sub = await loadImage(Buffer.from(href.split(',')[1], 'base64'));
+      ctx.drawImage(sub, Number(get('x') || 0), Number(get('y') || 0), Number(get('width') || sub.width), Number(get('height') || sub.height));
+    }
+  }
   process.stdout.write(canvas.toBuffer('image/png'));
 }).catch(() => process.exit(1));
 """
@@ -66,9 +76,12 @@ def compare_preview(source: Path, svg: str, *, preview_png: BytesIO | None = Non
         if re.search("[가-힣]", svg):
             svg = re.sub(r'font-family="[^"]*"', 'font-family="Poor Story"', svg)
         if len(svg) > 4_000_000 or re.search(
-            r"<!|<\s*(?:[\w.-]+:)?(?:image|script|foreignObject|style)\b|href\s*=|@import|url\(", svg, re.I
+            r"<!|<\s*(?:[\w.-]+:)?(?:script|foreignObject|style)\b|@import|url\(", svg, re.I
         ):
             return {"status": "NOT_CHECKED", "message": "Unsupported SVG resources"}
+        for href_match in re.finditer(r'(?:xlink:)?href\s*=\s*["\']([^"\']+)["\']', svg, re.I):
+            if not re.match(r"^data:image/(?:png|webp);base64,[A-Za-z0-9+/=\s]+$", href_match.group(1)):
+                return {"status": "NOT_CHECKED", "message": "Unsupported SVG href"}
         root = ElementTree.fromstring(svg)
         for attr in ("width", "height"):
             raw = root.get(attr, "").removesuffix("px")

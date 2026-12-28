@@ -171,7 +171,7 @@ if (offline) {
       "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
   tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Compare returned preview PNG or editor URL with source. Validate separately only after manual edits. Replaces current draft at stable URL. No publishing.", {
     ...source, ...test, spec: spec.optional(),
-    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 area, fraction conversion, single/multiple choice or named inputs. Use context examples, base_revision null."),
+    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 or Editor Contract First MathMD 0.2 (mathmd_version: '0.2' with voxel_3d, vertical_arithmetic, table, multi_select, canvas_blank, short_answer). Use base_revision: null for new drafts."),
     draft_revision: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required to change an existing MathMD draft. From mathmd_status in context."),
   }, args => localWorker("author", args));
   tool("get_offline_mathmd", "Read the verified MathMD source of an unchanged offline draft. Refuses stale files.",
@@ -182,7 +182,7 @@ if (offline) {
     review_token: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required for apply=true. From the reviewed preview."),
   }, args => localWorker("sync_mathmd", args));
   tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
-    "Read each PNG, solve it, submit its id as problem_id with spec and test_answer. " +
+    "Read each PNG, solve it, submit its id as problem_id with spec or mathmd (v0.1/v0.2) and test_answer. " +
     "Use authoring examples. image_roles identifies next source and last preview. next only resumes, skip needs reason, retry requeues failed only. " +
     "report returns 10 rows from offset. Drafts require visual review.", {
     batch_id: z.string().min(1).max(64),
@@ -193,7 +193,9 @@ if (offline) {
       semester: z.number().int().min(1).max(2).optional(), unit: z.string().optional(),
       problem_type: z.enum(["주관식", "객관식"]).optional(), limit: z.number().int().min(1).max(100).optional(),
     }).optional(),
-    problem_id: source.problem_id.optional(), spec: spec.optional(), test_answer: test.test_answer.optional(),
+    problem_id: source.problem_id.optional(), spec: spec.optional(),
+    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 or Editor Contract First MathMD 0.2 (mathmd_version: '0.2')."),
+    test_answer: test.test_answer.optional(),
     reason: z.string().min(1).max(300).optional(), offset: z.number().int().min(0).max(99).optional(),
     include_next: z.boolean().optional(),
   }, args => localWorker("batch", args));
