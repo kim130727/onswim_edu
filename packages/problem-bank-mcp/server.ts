@@ -171,13 +171,13 @@ if (offline) {
       "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
   tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Compare returned preview PNG or editor URL with source. Validate separately only after manual edits. Replaces current draft at stable URL. No publishing.", {
     ...source, ...test, spec: spec.optional(),
-    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 area of square, rectangle, right triangle or circle. Use context examples, base_revision null."),
+    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: MathMD 0.1 area, fraction conversion, single/multiple choice or named inputs. Use context examples, base_revision null."),
     draft_revision: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required to change an existing MathMD draft. From mathmd_status in context."),
   }, args => localWorker("author", args));
   tool("get_offline_mathmd", "Read the verified MathMD source of an unchanged offline draft. Refuses stale files.",
     { ...source, reconstruct: z.boolean().optional().describe("Rebuild from verified semantic, layout and solvable JSON with original author notes.") },
     args => localWorker("export_mathmd", args));
-  tool("sync_mathmd", "Preview the local Studio approval using MODU_STUDIO_DB. Review the diff before applying. Only updates supported offline area drafts, never Studio. Choice diagnostics are read-only.", {
+  tool("sync_mathmd", "Preview the local Studio approval using MODU_STUDIO_DB. Review the diff before applying to supported offline MathMD drafts. Legacy choice diagnostics are read-only.", {
     ...source, ...test, apply: z.boolean().optional(),
     review_token: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required for apply=true. From the reviewed preview."),
   }, args => localWorker("sync_mathmd", args));

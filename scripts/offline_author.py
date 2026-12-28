@@ -214,9 +214,9 @@ def _mathmd_status(directory):
 
 
 AUTHORING = {
-    "mathmd": "단건 작성 전용. spec 대신 mathmd를 선택하면 예시의 EXAMPLE을 문항 ID로 바꾼다. 정사각형·직사각형·직각삼각형·원 넓이, 정수 cm, 원주율 3.14를 지원한다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
+    "mathmd": "단건 작성 전용. EXAMPLE을 문항 ID로 바꾼다. 넓이·분수 변환·단일/복수 선택·복수 입력 지원. test_answer는 선택지 ID 또는 ID 목록, 빈칸별 ID와 값의 객체, 넓이는 숫자다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
     "mathmd_example": mathmd_codec.example(),
-    "mathmd_examples": {kind: mathmd_codec.example(kind) for kind in mathmd_codec.DIMENSIONS if kind != "square"},
+    "mathmd_examples": {kind: mathmd_codec.example(kind) for kind in mathmd_codec.EXAMPLE_TYPES if kind != "square"},
     "usage": "원본을 직접 풀고 예시의 값과 보기 수를 원본에 맞춘다. prompt는 자동 표시된다. 단답형은 answer.value와 별도 test_answer를 쓴다.",
     "choice_example": {
         "spec": {

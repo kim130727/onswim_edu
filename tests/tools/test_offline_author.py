@@ -223,6 +223,95 @@ def test_area_mathmd_rejects_unreadable_ratio_even_with_correct_answer():
         to_spec(text, "EXAMPLE")
 
 
+@pytest.mark.parametrize("kind,submitted,wrong", [
+    ("fraction", {"result_num": "7", "result_den": "3"}, [["3", "7"], ["14", "6"], ["7"]]),
+    ("mixed_fraction", {"result_whole": "2", "result_num": "3", "result_den": "4"},
+     [["2", "4", "3"], ["3", "2", "4"], ["2", "3", "0"]]),
+    ("single_choice", "b", ["a", "c", ["b", "c"]]),
+    ("multiple_choice", ["c", "a"], [["c"], ["a", "a"], ["a", "c", "d"], ["a", "b"]]),
+    ("multiple_inputs", {"remainder": "2", "quotient": "3"},
+     [{"quotient": "2", "remainder": "3"}, ["2", "3"], ["3"]]),
+])
+def test_mathmd_responses_roundtrip_and_sync(worker, studio, kind, submitted, wrong):
+    from modu_math_web.learning.models import answer_matches
+
+    source = worker("context")["authoring"]["mathmd_examples"][kind]
+    text = source.replace("EXAMPLE", "초등_테스트") + "\n\n## 작성자 메모\n\n교사용 검산"
+    saved = worker("author", mathmd=text, test_answer=submitted)
+    bundle = _artifacts(saved)
+    answer = bundle["solvable"]["answer"]
+    assert saved["grading_checked"] and answer_matches(answer, submitted)
+    assert not any(answer_matches(answer, value) for value in wrong)
+    assert "교사용 검산" not in json.dumps(bundle["renderer"], ensure_ascii=False)
+    exported = worker("export_mathmd", reconstruct=True)
+    assert exported["mathmd"] == text
+    with pytest.raises(ValueError, match="answer"):
+        worker("author", mathmd=text, test_answer=wrong[0])
+    assert worker("export_mathmd")["mathmd"] == text
+    studio.seed_approved(STUDIO_ID, bundle, actor="test", reason="fixture")
+    review = worker("sync_mathmd", test_answer=submitted)
+    assert review["state"] == "ready" and not review["applied"]
+    applied = worker("sync_mathmd", apply=True, review_token=review["review_token"], test_answer=submitted)
+    assert applied["applied"] and _artifacts(applied) == bundle
+    assert "교사용 검산" in worker("export_mathmd", reconstruct=True)["mathmd"]
+
+
+def test_mathmd_four_labeled_inputs_do_not_overlap(worker):
+    from modu_math.pipeline.mathmd_responses import _body
+
+    fields = [dict(id=k, label=f"{i}번째 자리 값", correct=str(i))
+              for i, k in enumerate("abcd", 1)]
+    header = '---\nmathmd_version: "0.1"\nid: "초등_테스트"\nbase_revision: null\n---\n\n'
+    text = header + _body("각 자리의 숫자를 쓰세요.", None, dict(type="multiple_inputs", fields=fields))
+    result = worker("author", mathmd=text, test_answer={f["id"]: f["correct"] for f in fields})
+    assert not any(d["code"] == "slot_overlap" for d in result["deductions"])
+    assert worker("export_mathmd", reconstruct=True)["mathmd"] == text
+
+
+def test_mathmd_choice_reorder_preserves_ids(worker):
+    from modu_math.pipeline.mathmd import from_artifacts
+    from modu_math_web.learning.models import answer_matches
+
+    text = worker("context")["authoring"]["mathmd_examples"]["multiple_choice"].replace("EXAMPLE", "초등_테스트")
+    first = worker("author", mathmd=text, test_answer=["a", "c"])
+    before = _artifacts(first)
+    a, b = text.index("- id: a"), text.index("- id: b")
+    c = text.index("- id: c")
+    reordered = text[:a] + text[b:c] + text[a:b] + text[c:]
+    with pytest.raises(ValueError, match="lossy"):
+        from_artifacts(reordered, "초등_테스트", before)
+    second = worker("author", mathmd=reordered, draft_revision=first["mathmd_status"]["draft_revision"],
+                    test_answer=["a", "c"])
+    answer = _artifacts(second)["solvable"]["answer"]
+    assert [k["id"] for k in answer["choices"]] == ["b", "a", "c", "d"]
+    assert answer_matches(answer, ["c", "a"]) and not answer_matches(answer, ["b", "c"])
+    assert answer["value"] == "②, ③"
+
+
+@pytest.mark.parametrize("kind,old,new", [
+    ("fraction", "den: 3", "den: 0"),
+    ("fraction", "num: 7", "num: 6"),
+    ("fraction", "{{result_den}}", "{{result_num}}"),
+    ("mixed_fraction", "num: 3", "num: 4"),
+    ("mixed_fraction", "whole: 2", "whole: 0"),
+    ("single_choice", "correct: b", "correct: unknown"),
+    ("single_choice", "id: c", "id: a"),
+    ("single_choice", "den: 2", "den: 0"),
+    ("multiple_choice", "- c", "- a"),
+    ("multiple_choice", "text: '9'", "text: '2'"),
+    ("multiple_inputs", "id: remainder", "id: quotient"),
+    ("multiple_inputs", "{{quotient}}", "{{remainder}}"),
+    ("multiple_inputs", "correct: '2'", "correct: bad"),
+])
+def test_mathmd_invalid_responses(kind, old, new):
+    from modu_math.pipeline.mathmd import example, to_spec
+
+    text = example(kind)
+    assert old in text
+    with pytest.raises(ValueError, match="MathMD EXAMPLE"):
+        to_spec(text.replace(old, new), "EXAMPLE")
+
+
 def test_mathmd_roundtrip_and_conflict(worker, tmp_path, mathmd):
     from modu_math_web.learning.models import answer_matches
 

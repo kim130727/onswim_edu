@@ -27,6 +27,16 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
   const nextId = "초등_002";
   const mathId = "초등_003";
+  const responses = {
+    fraction: { result_num: "7", result_den: "3" },
+    mixed_fraction: { result_whole: "2", result_num: "3", result_den: "4" },
+    single_choice: "b",
+    multiple_choice: ["c", "a"],
+    multiple_inputs: { quotient: "3", remainder: "2" },
+  };
+  for (const kind of Object.keys(responses)) {
+    copyFileSync(join(ko, problem_id + ".png"), join(ko, kind + ".png"));
+  }
   copyFileSync(join(ko, problem_id + ".png"), join(ko, mathId + ".png"));
   copyFileSync(join(ko, problem_id + ".png"), join(ko, nextId + ".png"));
   execFileSync(python, [join(scripts, "build_source_index.py")]);
@@ -118,6 +128,14 @@ StudioRevisionStore(Path(db), initialize=True).seed_approved(
   assert.equal(preview[1]?.mimeType, "image/png");
   const applied = await call("sync_mathmd", { ...sync, apply: true, review_token });
   assert.equal(JSON.parse(applied[0].text).state, "synced");
+  for (const [kind, test_answer] of Object.entries(responses)) {
+    const mathmd = guide.mathmd_examples[kind].replace("EXAMPLE", kind);
+    const result = await call("author_offline_problem", { problem_id: kind, mathmd, test_answer });
+    assert.equal(JSON.parse(result[0].text).grading_checked, true);
+    assert.equal(result[1].mimeType, "image/png");
+    const exported = await call("get_offline_mathmd", { problem_id: kind, reconstruct: true });
+    assert.equal(JSON.parse(exported[0].text).mathmd, mathmd);
+  }
 });
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {

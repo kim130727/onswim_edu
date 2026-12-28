@@ -89,7 +89,8 @@ class Approval:
 
     def prepare(self, previous, submitted, *, answer_matches):
         intent = self.artifacts["semantic"]["metadata"].get("author_math") or {}
-        if intent.get("object") not in mathmd.DIMENSIONS or intent.get("operation") != "area":
+        area = intent.get("object") in mathmd.DIMENSIONS and intent.get("operation") == "area"
+        if not area and not mathmd.responses.supported(self.artifacts):
             if self.apply:
                 raise ValueError("Unsupported approval is read-only")
             self.result.update(review_choice(self.pid, self.revision, self.artifacts, submitted,

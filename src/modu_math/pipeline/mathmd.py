@@ -1,4 +1,4 @@
-"""Loss-checked offline MathMD 0.1 subset for plane area questions."""
+"""Loss-checked offline MathMD 0.1 conversions."""
 
 from decimal import Decimal
 from math import isclose
@@ -7,6 +7,7 @@ import re
 import yaml
 
 from .math_contracts import COMPONENTS
+from . import mathmd_responses as responses
 
 
 DIMENSIONS = {
@@ -16,6 +17,7 @@ DIMENSIONS = {
     "circle": {"radius": "radius"},
 }
 RULES = ("dimension.matches_target", "answer.matches_area", "answer.input_exists")
+EXAMPLE_TYPES = (*DIMENSIONS, *responses.TYPES)
 SECTIONS = ("# 문제", "## 캔버스", "## 답 지문", "## 답안", "## 검증 조건", "## 작성자 메모")
 
 
@@ -184,17 +186,29 @@ def _parse(text, pid, revision):
 
     parts = re.split(r"^(#+[ \t]+[^\n]*)$", match[2], flags=re.M)
     sections = dict(zip(parts[1::2], (part.strip() for part in parts[2::2])))
-    if parts[0].strip() or parts[1::2] != [h for h in SECTIONS if h in sections or h in SECTIONS[:4]]:
+    required = {"# 문제", "## 답 지문", "## 답안"}
+    if parts[0].strip() or parts[1::2] != [h for h in SECTIONS if h in sections or h in required]:
         raise ValueError(f"expected ordered unique sections {SECTIONS}, got {parts[1::2]}")
     prompt = sections["# 문제"]
     if not prompt or any(mark in prompt for mark in ("$", "`", "{{", "}}", "\n")):
         raise ValueError("# 문제: expected single plain text line")
-    canvas = sections["## 캔버스"]
+    answer, = _blocks(sections["## 답안"], "math-answer", 1)
+    canvas = sections.get("## 캔버스", "")
+    if isinstance(answer, dict) and answer.get("type") in responses.TYPES:
+        component = None
+        if "## 캔버스" in sections:
+            component, = _blocks(canvas, "math-component", 1)
+            if not isinstance(component, dict):
+                raise ValueError("expected a math-component object")
+        if "## 검증 조건" in sections:
+            rules, = _blocks(sections["## 검증 조건"], "math-contract", 1)
+            if rules != ["answer.input_exists"]:
+                raise ValueError("expected answer.input_exists")
+        return responses.compile_response(prompt, component, answer, sections["## 답 지문"])
     count = canvas.count("```math-component\n")
     if count not in (2, 3):
         raise ValueError("Expected a shape and one or two dimension labels")
     shape, *labels = _blocks(canvas, "math-component", count)
-    answer, = _blocks(sections["## 답안"], "math-answer", 1)
     intent, dimension_ids, correct = _measurements(shape, labels, answer, prompt)
     aid = answer["id"]
     if "## 검증 조건" in sections:
@@ -259,6 +273,23 @@ def _verify_geometry(slots, intent, labels):
 def from_artifacts(text, pid, artifacts, *, revision=None):
     """Reconstruct the supported body, retaining author-only sections from the source."""
     spec = to_spec(text, pid, revision=revision)
+    if "math" in spec:
+        _verify_area(pid, artifacts, spec)
+    elif not responses.supported(artifacts):
+        raise ValueError("missing MathMD response slots")
+    source = text.replace("\r\n", "\n")
+    header = source.split("\n---\n", 1)[0] + "\n---"
+    tail = re.search(r"^## (?:검증 조건|작성자 메모)$", source, re.M)
+    sections = [header, _artifact_body(artifacts)]
+    if tail:
+        sections.append(source[tail.start():])
+    rebuilt = "\n\n".join(sections)
+    if to_spec(rebuilt, pid, revision=revision) != spec:
+        raise ValueError(f"MathMD {pid}: lossy round trip")
+    return rebuilt
+
+
+def _verify_area(pid, artifacts, spec):
     metadata = artifacts["semantic"]["metadata"]
     answer = artifacts["solvable"]["answer"]
     shape, *details, prefix, blank, unit = spec["slots"]
@@ -296,17 +327,6 @@ def from_artifacts(text, pid, artifacts, *, revision=None):
             or interaction.get("include_in_submission") is False):
         raise ValueError(f"MathMD {pid}: inactive answer input {aid}")
 
-    source = text.replace("\r\n", "\n")
-    header = source.split("\n---\n", 1)[0] + "\n---"
-    tail = re.search(r"^## (?:검증 조건|작성자 메모)$", source, re.M)
-    sections = [header, _artifact_body(artifacts)]
-    if tail:
-        sections.append(source[tail.start():])
-    rebuilt = "\n\n".join(sections)
-    if to_spec(rebuilt, pid, revision=revision) != spec:
-        raise ValueError(f"MathMD {pid}: lossy round trip")
-    return rebuilt
-
 
 def base_revision(text):
     header = _yaml(text.replace("\r\n", "\n").split("\n---\n", 1)[0], "header")
@@ -314,7 +334,7 @@ def base_revision(text):
 
 
 def approved_document(pid, revision, artifacts, previous=None):
-    """Recover an area problem from structured values only. Retain local author sections."""
+    """Recover a supported problem from structured values and retain local author sections."""
     header = {"mathmd_version": "0.1", "id": pid, "base_revision": str(revision)}
     suffix = ""
     if previous:
@@ -335,6 +355,8 @@ def approved_document(pid, revision, artifacts, previous=None):
 
 
 def _artifact_body(artifacts):
+    if responses.supported(artifacts):
+        return responses.artifact_body(artifacts)
     intent = artifacts["semantic"]["metadata"]["author_math"]
     slots = {s["id"]: s for s in artifacts["layout"]["slots"]}
     labels = [key.removesuffix(".label") for key in slots if key.endswith(".label")]
@@ -375,13 +397,15 @@ def _body(prompt, intent, labels, answer_id, correct):
 
 
 def example(kind="square"):
+    header = '---\nmathmd_version: "0.1"\nid: "EXAMPLE"\nbase_revision: null\n---'
+    if kind in responses.TYPES:
+        return header + "\n\n" + responses.example(kind)
     prompt, values, correct = {
         "square": ("다음 정사각형의 넓이를 구하세요.", dict(side=5), "25"),
         "rectangle": ("다음 직사각형의 넓이를 구하세요.", dict(width=8, height=5), "40"),
         "triangle": ("다음 직각삼각형의 넓이를 구하세요.", dict(base=5, height=3), "7.5"),
         "circle": ("다음 원의 넓이를 구하세요. (원주율 3.14)", dict(radius=5, pi="3.14"), "78.5"),
     }[kind]
-    header = '---\nmathmd_version: "0.1"\nid: "EXAMPLE"\nbase_revision: null\n---'
     intent = dict(object=kind, slot_id="shape_01", unit="cm", **values)
     labels = {name: f"label_{i:02d}" for i, name in enumerate(DIMENSIONS[kind], 1)}
     return header + "\n\n" + _body(prompt, intent, labels, "answer_01", correct)
