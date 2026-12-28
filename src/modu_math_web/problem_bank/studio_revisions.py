@@ -512,6 +512,27 @@ class StudioRevisionStore:
         with self._connection() as db:
             return self._restore(db, self._revision(db, editor_id, revision))
 
+    def mathmd_snapshot(self, editor_id):
+        """Read the verified local approval and pending state in one transaction."""
+        with self._connection() as db:
+            revision = self._approved_id(db, editor_id)
+            if revision is None:
+                raise ValueError("No Studio approval for this source")
+            item = self._revision(db, editor_id, revision)
+            raw = db.execute(
+                "SELECT snapshot FROM studio_approvals WHERE revision_id=?", (revision,)
+            ).fetchone()["snapshot"]
+            if raw.startswith("object:v1:"):
+                raise ValueError("MathMD requires a local inline approval snapshot")
+            pending = db.execute(
+                """SELECT EXISTS(SELECT 1 FROM studio_drafts WHERE editor_id=?)
+                   OR EXISTS(SELECT 1 FROM studio_revisions r
+                     LEFT JOIN studio_rejections x ON x.revision_id=r.id
+                     WHERE r.editor_id=? AND r.id>? AND x.revision_id IS NULL)""",
+                (editor_id, editor_id, revision),
+            ).fetchone()[0]
+            return revision, item["digest"], bool(pending), self._checked_payload(item, raw)
+
     def get_approved(self, editor_id):
         with self._connection() as db:
             revision = self._approved_id(db, editor_id)

@@ -29,6 +29,124 @@ def mathmd():
     return example.replace("P000001", "초등_테스트").replace('"15"', "null").replace("\n", "\r\n")
 
 
+@pytest.fixture
+def studio(tmp_path, monkeypatch):
+    from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
+
+    path = tmp_path / "studio.sqlite3"
+    monkeypatch.setenv("MODU_STUDIO_DB", str(path))
+    return StudioRevisionStore(path, initialize=True)
+
+
+STUDIO_ID = "ko/초등_테스트.dsl.py"
+
+
+def _artifacts(result):
+    from modu_math_web.editor.services.problems import ARTIFACT_FILES, read_problem_detail
+
+    saved = read_problem_detail(result["editor_id"])
+    return {key: saved[key] for key in ARTIFACT_FILES}
+
+
+def test_sync_approval_change_and_pending(worker, studio, mathmd, tmp_path):
+    from modu_math.pipeline.mathmd import base_revision
+
+    big = mathmd.replace("value: 5", "value: 7").replace("correct: 25", "correct: 49")
+    first = worker("author", mathmd=big, test_answer="49")
+    seven = _artifacts(first)
+    local = worker("author", mathmd=mathmd, test_answer="25",
+                   draft_revision=first["mathmd_status"]["draft_revision"])
+    five = _artifacts(local)
+    rev = studio.seed_approved(STUDIO_ID, five, actor="test", reason="fixture")
+    preview = worker("sync_mathmd", test_answer="25")
+    assert preview["state"] == "ready" and preview["grading_checked"]
+    assert worker("export_mathmd")["mathmd"] == mathmd
+    with pytest.raises(ValueError, match="conflict"):
+        worker("sync_mathmd", apply=True, test_answer="25")
+    saved = worker("sync_mathmd", apply=True, review_token=preview["review_token"], test_answer="25")
+    assert saved["state"] == "synced" and saved["applied"]
+    original = worker("export_mathmd", reconstruct=True)["mathmd"]
+    assert base_revision(original) == str(rev)
+    current = worker("sync_mathmd", test_answer="25")
+    assert not worker("sync_mathmd", apply=True, review_token=current["review_token"], test_answer="25")["applied"]
+
+    version = studio.save_draft(STUDIO_ID, "author", parent_revision=rev, expected_version=None, artifacts=seven)
+    pending = worker("sync_mathmd", test_answer="25")
+    assert pending["pending"] and "review_token" not in pending
+    new = studio.commit(STUDIO_ID, "author", expected_version=version, reason="7 cm")
+    studio.submit_for_review(STUDIO_ID, new, author="author")
+    with pytest.raises(ValueError, match="Pending"):
+        worker("sync_mathmd", apply=True, review_token=current["review_token"], test_answer="25")
+    studio.approve(STUDIO_ID, new, reviewer="other", expected_approved=rev, reason="checked")
+    with pytest.raises(ValueError, match="conflict"):
+        worker("sync_mathmd", apply=True, review_token=current["review_token"], test_answer="25")
+    assert worker("export_mathmd")["mathmd"] == original
+    next_preview = worker("sync_mathmd", test_answer="49")
+    assert "correct: 49" in next_preview["diff"]
+    worker("sync_mathmd", apply=True, review_token=next_preview["review_token"], test_answer="49")
+    text = worker("export_mathmd", reconstruct=True)["mathmd"]
+    assert base_revision(text) == str(new) and "원본의 길이" in text and "correct: 49" in text
+    path = tmp_path / local["editor_id"] / "problem.mathmd"
+    path.write_text("edited", encoding="utf8")
+    with pytest.raises(ValueError, match="stale"):
+        worker("sync_mathmd", test_answer="49")
+    assert path.read_text("utf8") == "edited"
+
+
+def test_sync_blocks_unapproved_and_loss(worker, studio, mathmd):
+    with pytest.raises(ValueError, match="No Studio approval"):
+        worker("sync_mathmd", test_answer="25")
+    artifacts = _artifacts(worker("author", mathmd=mathmd, test_answer="25"))
+    artifacts["layout"]["slots"][1]["content"]["x"] += 10
+    studio.seed_approved(STUDIO_ID, artifacts, actor="test", reason="unsupported layout")
+    with pytest.raises(ValueError, match="Lossy"):
+        worker("sync_mathmd", test_answer="25")
+    assert worker("export_mathmd")["mathmd"] == mathmd
+
+
+def test_sync_review_choices_is_read_only(worker, studio, tmp_path):
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    options = [{"id": f"choice.{i}", "label": name, "text": name} for i, name in enumerate("가나다", 1)]
+    artifacts = compile_author_spec("초등_테스트", {
+        "prompt": "가와 다를 고르세요.", "problem_type": "multiple_choice",
+        "answer": {"choices": options, "value": "가, 다",
+                   "answer_key": [{"id": "choice.1", "value": "가"}, {"id": "choice.3", "value": "다"}]},
+    })
+    studio.seed_approved(STUDIO_ID, artifacts, actor="test", reason="fixture")
+    answer = ["choice.3", "choice.1"]
+    report = worker("sync_mathmd", test_answer=answer)
+    assert report["state"] == "read_only" and "review_token" not in report
+    assert "mode: review" in report["review_document"] and "svg" in report["roundtrip"]
+    with pytest.raises(ValueError, match="test_answer"):
+        worker("sync_mathmd", test_answer=["choice.3"])
+    with pytest.raises(ValueError):
+        worker("sync_mathmd", apply=True, test_answer=answer)
+    assert not (tmp_path / "drafts").exists()
+
+
+def test_sync_restores_local_on_approval_race(worker, studio, mathmd, monkeypatch):
+    from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
+
+    artifacts = _artifacts(worker("author", mathmd=mathmd, test_answer="25"))
+    studio.seed_approved(STUDIO_ID, artifacts, actor="test", reason="fixture")
+    token = worker("sync_mathmd", test_answer="25")["review_token"]
+    original = worker("export_mathmd")
+    read = StudioRevisionStore.mathmd_snapshot
+    calls = 0
+
+    def race(self, editor_id):
+        nonlocal calls
+        calls += 1
+        revision, fingerprint, pending, data = read(self, editor_id)
+        return revision, fingerprint, pending or calls == 3, data
+
+    monkeypatch.setattr(StudioRevisionStore, "mathmd_snapshot", race)
+    with pytest.raises(ValueError, match="changed during sync"):
+        worker("sync_mathmd", apply=True, review_token=token, test_answer="25")
+    assert worker("export_mathmd") == original
+
+
 def test_mathmd_roundtrip_and_conflict(worker, tmp_path, mathmd):
     from modu_math_web.learning.models import answer_matches
 

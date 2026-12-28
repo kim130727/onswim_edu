@@ -14,6 +14,8 @@
 
 **Implemented** — MCP 서버와 Python 작업자가 단건·배치 작성을 처리한다. **Partial** — 공통 Harness 역할이 여러 도구에 나뉘어 있다.
 
+승인본 대조는 [로컬 Studio 동기화 절차](<../core/온쉼에듀 수학 Markdown 및 양방향 MCP 설계 검토서.md#5-양방향-변환과-동시-편집>)를 따른다. `sync_mathmd`는 MCP 서버의 `MODU_STUDIO_DB`가 지정한 SQLite 승인본을 읽는다. 기본 호출은 미리보기이며 로컬 초안에 적용하려면 검토 후 `apply=true`와 `review_token`을 함께 전달한다.
+
 ## 4. 데이터 흐름
 
 1. 단건은 `get_problem_context`로 시작한다. 배치는 `batch_author_problems`의 `start`에 `batch_id`와 ID 목록 또는 필터를 전달한다.

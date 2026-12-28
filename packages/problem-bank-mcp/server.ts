@@ -177,6 +177,10 @@ if (offline) {
   tool("get_offline_mathmd", "Read the verified MathMD source of an unchanged offline draft. Refuses stale files.",
     { ...source, reconstruct: z.boolean().optional().describe("Rebuild from verified semantic, layout and solvable JSON with original author notes.") },
     args => localWorker("export_mathmd", args));
+  tool("sync_mathmd", "Preview the local Studio approval using MODU_STUDIO_DB. Review the diff before applying. Only updates the offline square draft, never Studio. Choice diagnostics are read-only.", {
+    ...source, ...test, apply: z.boolean().optional(),
+    review_token: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required for apply=true. From the reviewed preview."),
+  }, args => localWorker("sync_mathmd", args));
   tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
     "Read each PNG, solve it, submit its id as problem_id with spec and test_answer. " +
     "Use authoring examples. image_roles identifies next source and last preview. next only resumes, skip needs reason, retry requeues failed only. " +

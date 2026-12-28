@@ -30,16 +30,17 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   copyFileSync(join(ko, problem_id + ".png"), join(ko, mathId + ".png"));
   copyFileSync(join(ko, problem_id + ".png"), join(ko, nextId + ".png"));
   execFileSync(python, [join(scripts, "build_source_index.py")]);
+  const studioDb = join(temp, "studio.sqlite3");
   const client = new Client({ name: "offline-test", version: "1" });
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: [join(dist, "server.js"), "--offline"],
     env: { PYTHONPATH: join(project, "src"), PATH: dirname(python) + delimiter + process.env.PATH,
-      MODU_STUDIO_API: "invalid", MODU_PROBLEM_BANK_TOKEN_FILE: "missing" },
+      MODU_STUDIO_API: "invalid", MODU_STUDIO_DB: studioDb, MODU_PROBLEM_BANK_TOKEN_FILE: "missing" },
   }));
   t.after(() => client.close());
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), ["author_offline_problem", "batch_author_problems", "find_source_by_id",
-    "get_offline_mathmd", "get_offline_status", "get_problem_context", "validate_offline_problem"]);
+    "get_offline_mathmd", "get_offline_status", "get_problem_context", "sync_mathmd", "validate_offline_problem"]);
   const call = async (name, args) => {
     const result = await client.callTool({ name, arguments: { problem_id, ...args } });
     assert.ok(!result.isError, result.content[0].text);
@@ -94,6 +95,25 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   assert.equal(JSON.parse(saved[0].text).mathmd_status.stale, false);
   const recovered = await call("get_offline_mathmd", { problem_id: mathId, reconstruct: true });
   assert.match(JSON.parse(recovered[0].text).mathmd, /correct: 25/);
+  execFileSync(python, ["-c", `
+import json, sys
+from pathlib import Path
+from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
+folder, db, pid = sys.argv[1:]
+layers = {k: json.loads(next(Path(folder).glob(f"problem.{k}*.json")).read_text("utf8"))
+          for k in ("layout", "renderer", "semantic", "solvable")}
+StudioRevisionStore(Path(db), initialize=True).seed_approved(
+    f"ko/{pid}.dsl.py", layers, actor="test", reason="local fixture")
+`, join(temp, "examples/problems/drafts/offline", mathId), studioDb, mathId],
+    { env: { PYTHONPATH: join(project, "src"), STORAGE_BACKEND: "local", PATH: process.env.PATH,
+      SystemRoot: process.env.SystemRoot } });
+  const sync = { problem_id: mathId, test_answer: "25" };
+  const preview = await call("sync_mathmd", sync);
+  const { review_token, state } = JSON.parse(preview[0].text);
+  assert.equal(state, "ready");
+  assert.equal(preview[1]?.mimeType, "image/png");
+  const applied = await call("sync_mathmd", { ...sync, apply: true, review_token });
+  assert.equal(JSON.parse(applied[0].text).state, "synced");
 });
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {

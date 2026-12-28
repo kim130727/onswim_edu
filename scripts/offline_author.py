@@ -157,7 +157,7 @@ def batch(args, root):
 
 
 def process(action, args, root=ROOT):
-    if action in {"author", "export_mathmd"}:
+    if action in {"author", "export_mathmd", "sync_mathmd"}:
         # Separate MCP clients can write concurrently. Serialize the choice of
         # destination and the swap, including the first write for a source ID.
         with closing(sqlite3.connect(root / ".modu-cache/offline-writer.sqlite3", timeout=15)) as lock:
@@ -240,6 +240,17 @@ AUTHORING = {
 }
 
 
+def _preview(png, svg):
+    from modu_math_web.editor.services.visual_comparison import compare_preview
+
+    raster = BytesIO()
+    result = {"visual_comparison": compare_preview(png, svg, preview_png=raster),
+              "visual_review_required": True}
+    if 0 < raster.tell() <= 768 * 1024:
+        result["preview_png"] = base64.b64encode(raster.getbuffer()).decode("ascii")
+    return result
+
+
 def _process(action, args, root):
     if action == "batch":
         return batch(args, root)
@@ -282,7 +293,7 @@ def _process(action, args, root):
                 if len(paths) != 1:
                     raise ValueError(f"Expected one {key} artifact")
                 artifacts[key] = json.loads(paths[0].read_text("utf8"))
-            text = mathmd_codec.from_artifacts(text, pid, artifacts)
+            text = mathmd_codec.from_artifacts(text, pid, artifacts, revision=mathmd_codec.base_revision(text))
         if status != _mathmd_status(base):
             raise ValueError("Draft changed during export")
         return {**status, "problem_id": pid, "mathmd": text}
@@ -295,12 +306,32 @@ def _process(action, args, root):
 
     version = None
     mathmd = None
+    approval = None
+    revision = None
+    if action == "sync_mathmd":
+        from modu_math_web.problem_bank.mathmd_sync import Approval
+
+        status = _mathmd_status(base)
+        if status.get("stale") or (base.exists() and not status):
+            raise ValueError("Local draft stale or missing MathMD baseline. Review local changes.")
+        studio_id = Path(source["source"]).with_suffix(".dsl.py").as_posix()
+        approval = Approval(studio_id, pid, args, status)
+        previous_text = (base / "problem.mathmd").read_bytes().decode() if status else None
+        candidate = approval.prepare(previous_text, args["test_answer"])
+        if candidate is None:
+            approval.result.update(_preview(png, approval.artifacts.get("svg")))
+            approval.recheck()
+            return approval.result
+        revision = approval.revision
+        args = {"problem_id": pid, "mathmd": candidate, "test_answer": args["test_answer"],
+                "draft_revision": status.get("draft_revision")}
+        action = "author"
     if action == "author":
         if ("spec" in args) == ("mathmd" in args):
             raise ValueError("Supply exactly one of spec or mathmd")
         if "mathmd" in args:
             mathmd = args["mathmd"]
-            spec = mathmd_codec.to_spec(mathmd, pid)
+            spec = mathmd_codec.to_spec(mathmd, pid, revision=revision)
         else:
             if "draft_revision" in args:
                 raise ValueError("draft_revision requires mathmd")
@@ -334,7 +365,6 @@ def _process(action, args, root):
     input_report = {}
 
     def reopen(before_save=None):
-        from modu_math_web.editor.services.visual_comparison import compare_preview
         preflight = input_report
         if before_save is None:
             if (target / "author.json").is_file():
@@ -347,18 +377,16 @@ def _process(action, args, root):
         if mathmd is not None:
             if (target / "problem.mathmd").read_bytes() != mathmd.encode():
                 raise ValueError("MathMD changed during save")
-            mathmd_codec.from_artifacts(mathmd, pid, artifacts)
+            mathmd_codec.from_artifacts(mathmd, pid, artifacts, revision=revision)
+            if approval:
+                approval.verify(artifacts)
         post = evaluate(artifacts, "ensures", enforce=True)
         checks = preflight["checks"] + post["checks"]
         if before_save is not None:
             saved = evaluate({**artifacts, "before": before_save}, "invariants", enforce=True)
             checks.extend(saved["checks"])
         result = check(artifacts, submitted)
-        raster = BytesIO()
-        result["visual_comparison"] = compare_preview(png, artifacts.get("svg"), preview_png=raster)
-        # Leave room in the worker pipe for an 8 MiB source PNG and JSON metadata.
-        if 0 < raster.tell() <= 768 * 1024:
-            result["preview_png"] = base64.b64encode(raster.getbuffer()).decode("ascii")
+        result.update(_preview(png, artifacts.get("svg")))
         result["contracts"] = {**summarize(checks), "repairs": preflight.get("repairs", [])}
         preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
         out = {**result, "editor_id": editor_id, "url": url,
@@ -369,6 +397,9 @@ def _process(action, args, root):
             out["mathmd_status"] = status
             if mathmd is not None and status["stale"]:
                 raise ValueError("MathMD stale after reopen")
+        if approval:
+            approval.recheck()
+            out.update(approved_revision=int(revision), applied=True, state="synced")
         return out
 
     if action == "author":
@@ -377,13 +408,18 @@ def _process(action, args, root):
         same_source = True
         if mathmd is not None:
             status = _mathmd_status(source_draft)
+            if approval and status != approval.status:
+                raise ValueError("Local MathMD changed during sync")
             if before and (not status or status["stale"] or source_draft != target):
                 raise ValueError("Existing draft missing MathMD baseline or stale. Review before replacing.")
-            same_source = bool(before) and (target / "problem.mathmd").read_bytes() == mathmd.encode()
+            original = (target / "problem.mathmd").read_bytes() if before else None
+            if original and not approval and mathmd_codec.base_revision(original.decode()) is not None:
+                raise ValueError("Use sync_mathmd for an approved baseline")
+            same_source = original == mathmd.encode()
             check_revision = (before and not same_source) or "draft_revision" in args
             if check_revision and args.get("draft_revision") != status.get("draft_revision"):
                 raise ValueError("MathMD draft_revision conflict. Reload current draft.")
-        if same_source and before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
+        if not approval and same_source and before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
             try:
                 return reopen()
             except ContractFailure:
@@ -393,8 +429,9 @@ def _process(action, args, root):
         bundle = compile_author_spec(pid, spec, input_report=input_report)
         dsl = export_layout_to_dsl_source(bundle["layout"], semantic=bundle["semantic"])
         dsl += f"\nSEMANTIC_OVERRIDE = {bundle['semantic']!r}\nSOLVABLE = {bundle['solvable']!r}\n"
-        drafts_root.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=drafts_root, prefix=".staging-") as tmp:
+        staging_root = root / ".modu-cache" if approval and not approval.apply else drafts_root
+        staging_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=staging_root, prefix=".staging-") as tmp:
             stage = Path(tmp) / "draft"
             stage.mkdir()
             # Retain editor adjustments and local assets, but rebuild every generated file.
@@ -422,12 +459,21 @@ def _process(action, args, root):
                 output.write_text(content, encoding="utf-8")
             (stage / "author.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
             if mathmd is not None:
-                mathmd_codec.from_artifacts(mathmd, pid, built)
+                mathmd_codec.from_artifacts(mathmd, pid, built, revision=revision)
                 (stage / "problem.mathmd").write_bytes(mathmd.encode())
                 state = stage / ".mathmd-revision"
                 state.write_text(_draft_revision(stage), encoding="ascii")
             if _snapshot(source_draft) != before:
                 raise ValueError("Draft changed during compilation. Retry with the current draft.")
+            if approval:
+                approval.verify(built)
+                if _mathmd_status(target) != approval.status:
+                    raise ValueError("Local draft changed during sync")
+                approval.recheck()
+                if not approval.apply:
+                    return {**approval.result, "grading_checked": True, **_preview(png, built["svg"])}
+                if same_source:
+                    return {**reopen(), "applied": False}
             previous = drafts_root / f".replacing-{pid}"
             if previous.exists():
                 raise ValueError("Interrupted save. Check .replacing before continuing.")

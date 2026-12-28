@@ -63,7 +63,7 @@ def _blocks(body, tag, count):
     return [_yaml(part, f"{tag}[{i}]") for i, part in enumerate(parts[1::2])]
 
 
-def _parse(text, pid):
+def _parse(text, pid, revision):
     if not isinstance(text, str) or len(text.encode("utf-8")) > 65536:
         raise ValueError("expected MathMD string up to 64 KiB")
     match = re.fullmatch(r"---\n(.*?)\n---\n(.*)", text.replace("\r\n", "\n"), re.S)
@@ -72,8 +72,8 @@ def _parse(text, pid):
     header = _yaml(match[1], "header")
     _fields(header, "header", "mathmd_version id base_revision" +
             (" grade" if isinstance(header, dict) and "grade" in header else ""))
-    if header["mathmd_version"] != "0.1" or header["id"] != pid or header["base_revision"] is not None:
-        raise ValueError(f"expected version 0.1, id {pid}, offline base_revision null, got {header}")
+    if header["mathmd_version"] != "0.1" or header["id"] != pid or header["base_revision"] != revision:
+        raise ValueError(f"expected version 0.1, id {pid}, base_revision {revision!r}, got {header}")
     if "grade" in header and (type(header["grade"]) is not int or not 1 <= header["grade"] <= 12):
         raise ValueError("header.grade: expected 1..12")
 
@@ -125,16 +125,16 @@ def _parse(text, pid):
     }
 
 
-def to_spec(text, pid):
+def to_spec(text, pid, *, revision=None):
     try:
-        return _parse(text, pid)
+        return _parse(text, pid, revision)
     except ValueError as exc:
         raise ValueError(f"MathMD {pid}: {exc}") from exc
 
 
-def from_artifacts(text, pid, artifacts):
+def from_artifacts(text, pid, artifacts, *, revision=None):
     """Reconstruct the supported body, retaining author-only sections from the source."""
-    spec = to_spec(text, pid)
+    spec = to_spec(text, pid, revision=revision)
     metadata = artifacts["semantic"]["metadata"]
     answer = artifacts["solvable"]["answer"]
     shape, label, prefix, blank, unit = spec["slots"]
@@ -174,9 +174,42 @@ def from_artifacts(text, pid, artifacts):
     if tail:
         sections.append(source[tail.start():])
     rebuilt = "\n\n".join(sections)
-    if to_spec(rebuilt, pid) != spec:
+    if to_spec(rebuilt, pid, revision=revision) != spec:
         raise ValueError(f"MathMD {pid}: lossy round trip")
     return rebuilt
+
+
+def base_revision(text):
+    header = _yaml(text.replace("\r\n", "\n").split("\n---\n", 1)[0], "header")
+    return header["base_revision"]
+
+
+def approved_document(pid, revision, artifacts, previous=None):
+    """Recover a square from structured values only. Retain local author sections."""
+    header = {"mathmd_version": "0.1", "id": pid, "base_revision": str(revision)}
+    suffix = ""
+    if previous:
+        previous = previous.replace("\r\n", "\n")
+        base = base_revision(previous)
+        to_spec(previous, pid, revision=base)
+        if base is not None and int(base) > revision:
+            raise ValueError("Studio approval is older than the local baseline")
+        original = _yaml(previous.split("\n---\n", 1)[0], "header")
+        if "grade" in original:
+            header["grade"] = original["grade"]
+        tail = re.search(r"^## (?:검증 조건|작성자 메모)$", previous, re.M)
+        if tail:
+            suffix = "\n\n" + previous[tail.start():]
+    intent = artifacts["semantic"]["metadata"]["author_math"]
+    slots = {s["id"]: s for s in artifacts["layout"]["slots"]}
+    labels = [key.removesuffix(".label") for key in slots if key.endswith(".label")]
+    answer = artifacts["solvable"]["answer"]
+    if len(labels) != 1 or len(answer.get("answer_key", [])) != 1:
+        raise ValueError("Expected one dimension and one answer")
+    body = _body(slots["slot.question"]["content"]["text"], intent["slot_id"], intent["side"],
+                 labels[0], answer["answer_key"][0]["slot_id"], int(answer["value"]))
+    text = "---\n" + yaml.safe_dump(header, allow_unicode=True, sort_keys=False) + "---\n\n" + body + suffix
+    return from_artifacts(text, pid, artifacts, revision=str(revision))
 
 
 def _body(prompt, sid, side, label_id, answer_id, correct):
