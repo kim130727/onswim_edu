@@ -790,6 +790,7 @@ def prune_legacy_answer_blank_slots(
             isinstance(slot, dict)
             and slot.get("kind") == "blank"
             and isinstance(slot.get("id"), str)
+            and slot["id"] not in submitted_slot_ids
             and (
                 _is_answer_slot_id(slot["id"])
                 or slot["id"] in answer_slot_ids

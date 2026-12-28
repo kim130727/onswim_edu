@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, delimiter } from "node:path";
 import { createServer } from "node:http";
@@ -26,6 +26,8 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   writeFileSync(join(ko, problem_id + ".png"), Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
   const nextId = "초등_002";
+  const mathId = "초등_003";
+  copyFileSync(join(ko, problem_id + ".png"), join(ko, mathId + ".png"));
   copyFileSync(join(ko, problem_id + ".png"), join(ko, nextId + ".png"));
   execFileSync(python, [join(scripts, "build_source_index.py")]);
   const client = new Client({ name: "offline-test", version: "1" });
@@ -37,7 +39,7 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   t.after(() => client.close());
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), ["author_offline_problem", "batch_author_problems", "find_source_by_id",
-    "get_offline_status", "get_problem_context", "validate_offline_problem"]);
+    "get_offline_mathmd", "get_offline_status", "get_problem_context", "validate_offline_problem"]);
   const call = async (name, args) => {
     const result = await client.callTool({ name, arguments: { problem_id, ...args } });
     assert.ok(!result.isError, result.content[0].text);
@@ -84,6 +86,14 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   assert.equal(summary.last.url, draft.url);
   assert.deepEqual(JSON.parse((await call("get_problem_context"))[0].text).drafts, [problem_id]);
   await call("validate_offline_problem", { test_answer: guide.choice_example.test_answer });
+  const document = readFileSync(join(project, "docs/core/온쉼에듀 수학 Markdown 및 양방향 MCP 설계 검토서.md"), "utf8");
+  const mathmd = document.replaceAll("\r\n", "\n").split("````markdown\n")[1].split("````")[0]
+    .replace("P000001", mathId).replace('"15"', "null");
+  await call("get_problem_context", { problem_id: mathId });
+  const saved = await call("author_offline_problem", { problem_id: mathId, mathmd, test_answer: "25" });
+  assert.equal(JSON.parse(saved[0].text).mathmd_status.stale, false);
+  const recovered = await call("get_offline_mathmd", { problem_id: mathId, reconstruct: true });
+  assert.match(JSON.parse(recovered[0].text).mathmd, /correct: 25/);
 });
 
 test("Studio MCP tools use the scoped teacher API and leave approval out of the tool list", async () => {

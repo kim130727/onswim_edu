@@ -1,4 +1,5 @@
 import base64
+import json
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,120 @@ def worker(tmp_path, monkeypatch):
     with override_settings(PROBLEMS_ROOT=tmp_path):
         yield lambda action, **kwargs: process(action, {"problem_id": png.stem, **kwargs}, tmp_path)
     assert png.read_bytes() == b"test PNG bytes"
+
+
+@pytest.fixture
+def mathmd():
+    docs = Path(__file__).resolve().parents[2] / "docs/core"
+    guide = next(docs.glob("*Markdown*MCP*.md")).read_text(encoding="utf8")
+    example = guide.split("````markdown\n")[1].split("````")[0]
+    return example.replace("P000001", "초등_테스트").replace('"15"', "null").replace("\n", "\r\n")
+
+
+def test_mathmd_roundtrip_and_conflict(worker, tmp_path, mathmd):
+    from modu_math_web.learning.models import answer_matches
+
+    assert worker("context")["mathmd_status"] == {}
+    result = worker("author", mathmd=mathmd, test_answer="25")
+    folder = tmp_path / result["editor_id"]
+    assert (folder / "problem.mathmd").read_bytes() == mathmd.encode()
+    renderer = (folder / "problem.renderer.json").read_text("utf8")
+    assert all(token not in renderer for token in ("원본의 길이", '"25"', "answer.matches_area"))
+    answer = json.loads(next(folder.glob("problem.solvable.*.json")).read_text("utf8"))["answer"]
+    assert answer_matches(answer, "25") and not answer_matches(answer, "20")
+    assert "5 cm" in (folder / "problem.svg").read_text("utf8")
+    layout = json.loads((folder / "problem.layout.json").read_text("utf8"))
+    content = {s["id"]: s["content"] for s in layout["slots"]}
+    arc = content["label_01.arc"]["d"].split()
+    midpoint_y = (float(arc[2]) + 2 * float(arc[5]) + float(arc[7])) / 4
+    label = content["label_01.label"]
+    assert label["y"] - label["font_size"] >= midpoint_y
+    exported = worker("export_mathmd")
+    assert exported["mathmd"] == mathmd
+    reconstructed = worker("export_mathmd", reconstruct=True)["mathmd"]
+    assert "원본의 길이" in reconstructed and "correct: 25" in reconstructed
+    assert not worker("author", mathmd=exported["mathmd"], test_answer="25")["created"]
+    revision = exported["draft_revision"]
+    updated = mathmd.replace("value: 5", "value: 7").replace("correct: 25", "correct: 49")
+    with pytest.raises(ValueError, match="conflict"):
+        worker("author", mathmd=updated, test_answer="49")
+    with pytest.raises(ValueError, match="answer"):
+        worker("author", mathmd=updated, draft_revision=revision, test_answer="25")
+    assert worker("export_mathmd") == exported
+    worker("author", mathmd=updated, draft_revision=revision, test_answer="49")
+    assert "7 cm" in (folder / "problem.svg").read_text("utf8")
+    answer = json.loads(next(folder.glob("problem.solvable.*.json")).read_text("utf8"))["answer"]
+    assert answer_matches(answer, "49") and not answer_matches(answer, "25")
+    with pytest.raises(ValueError, match="conflict"):
+        worker("author", mathmd=mathmd, draft_revision=revision, test_answer="25")
+    (folder / "problem.dsl.py").write_text("# edited")
+    assert worker("context")["mathmd_status"] == {"stale": True}
+    with pytest.raises(ValueError, match="stale"):
+        worker("export_mathmd")
+    with pytest.raises(ValueError, match="stale"):
+        worker("author", mathmd=updated, test_answer="49")
+    assert (folder / "problem.mathmd").read_bytes() == updated.encode()
+
+
+def test_mathmd_example_rebuild_and_memo_only_change(worker, tmp_path, monkeypatch):
+    example = worker("context")["authoring"]["mathmd_example"].replace("EXAMPLE", "초등_테스트")
+    saved = worker("author", mathmd=example, test_answer="25")
+    folder = tmp_path / saved["editor_id"]
+    source = worker("export_mathmd", reconstruct=True)
+    assert source["mathmd"] == example
+    revision = source["draft_revision"]
+    updated = example + "\n\n## 작성자 메모\n\n교사용"
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    write_bytes = Path.write_bytes
+
+    def fail_source_write(path, data):
+        if path.name == "problem.mathmd":
+            raise OSError("write failed")
+        return write_bytes(path, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "write_bytes", fail_source_write)
+        with pytest.raises(OSError, match="write failed"):
+            worker("author", mathmd=updated, draft_revision=revision, test_answer="25")
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+    worker("author", mathmd=updated, draft_revision=revision, test_answer="25")
+    assert worker("export_mathmd", reconstruct=True)["mathmd"] == updated
+    changed = worker("author", spec={"prompt": "2+3", "answer": {"value": "5"}}, test_answer="5")
+    assert changed["mathmd_status"] == {"stale": True}
+    assert (folder / "problem.mathmd").read_text("utf8") == updated
+
+
+@pytest.mark.parametrize("old,new", [
+    ("value: 5", "value: 0"), ("value: 5", "value: 7"), ("type: square", "type: line"),
+    ("shape_01.side", "unknown.side"), ("label_01", "shape_01"), ("{{answer_01}}", "{{x}}"),
+    ("cm²\r\n\r\n## 답안", "cm² cm²\r\n\r\n## 답안"), ("square.valid", "unknown"),
+    ("align: center", "align: center\n  drag: true"), ("grade: 4", "grade: 4\ngrade: 3"),
+    ("grade: 4", "grade: &a 4"), ("grade: 4", "grade: !!int 4"), ("null", '"15"'),
+    ("## 답안", "## 답안\n## 답안"), ("초등_테스트", "other"),
+    ("value: 5", "value: -1"), ("value: 5", "value: 1000"),
+    ("grade: 4", "grade: *unknown"), ("0.1", "0.2"),
+])
+def test_mathmd_rejects_loss(mathmd, old, new):
+    from modu_math.pipeline.mathmd import to_spec
+
+    assert old in mathmd
+    with pytest.raises(ValueError, match="MathMD 초등_테스트"):
+        to_spec(mathmd.replace(old, new), "초등_테스트")
+
+
+def test_mathmd_exclusive_and_rollback(worker, mathmd, tmp_path, monkeypatch):
+    from modu_math_web.editor.services import problems
+
+    for args in ({}, {"spec": {}, "mathmd": mathmd}):
+        with pytest.raises(ValueError, match="exactly one"):
+            worker("author", test_answer="25", **args)
+    def fail(_):
+        raise ValueError("reopen failed")
+
+    monkeypatch.setattr(problems, "read_problem_detail", fail)
+    with pytest.raises(ValueError, match="reopen failed"):
+        worker("author", mathmd=mathmd, test_answer="25")
+    assert not list((tmp_path / "drafts/offline").iterdir())
 
 
 def test_author_reopen_and_preserve_edits(worker, tmp_path):

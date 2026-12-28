@@ -21,6 +21,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 from modu_math.pipeline.author_contracts import ContractFailure, catalog, evaluate, prepare_slots, summarize
+from modu_math.pipeline import mathmd as mathmd_codec
 
 
 def setup(root):
@@ -156,7 +157,7 @@ def batch(args, root):
 
 
 def process(action, args, root=ROOT):
-    if action == "author":
+    if action in {"author", "export_mathmd"}:
         # Separate MCP clients can write concurrently. Serialize the choice of
         # destination and the swap, including the first write for a source ID.
         with closing(sqlite3.connect(root / ".modu-cache/offline-writer.sqlite3", timeout=15)) as lock:
@@ -186,7 +187,35 @@ def _snapshot(directory):
     return files
 
 
+def _draft_revision(directory):
+    """Local optimistic concurrency token, independent of Studio approval revisions."""
+    digest = hashlib.sha256()
+    for entry in sorted(directory.iterdir()):
+        if entry.is_symlink() or not entry.is_file():
+            raise ValueError(f"Unexpected draft entry: {entry.name}")
+        if entry.name != ".mathmd-revision":
+            digest.update(entry.name.encode("utf-8") + b"\0")
+            content = hashlib.sha256()
+            with entry.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(65536), b""):
+                    content.update(chunk)
+            digest.update(content.digest())
+    return digest.hexdigest()
+
+
+def _mathmd_status(directory):
+    state = directory / ".mathmd-revision"
+    source = directory / "problem.mathmd"
+    if not (source.exists() or state.exists()):
+        return {}
+    revision = _draft_revision(directory)
+    stale = not source.exists() or not state.exists() or state.read_text("ascii") != revision
+    return {"stale": True} if stale else {"stale": False, "draft_revision": revision}
+
+
 AUTHORING = {
+    "mathmd": "단건 작성 전용. spec 대신 mathmd를 선택하면 예시의 EXAMPLE을 문항 ID로 바꾼다. 한 변 1~999 cm인 정사각형 넓이만 지원한다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
+    "mathmd_example": mathmd_codec.example(),
     "usage": "원본을 직접 풀고 예시의 값과 보기 수를 원본에 맞춘다. prompt는 자동 표시된다. 단답형은 answer.value와 별도 test_answer를 쓴다.",
     "choice_example": {
         "spec": {
@@ -236,9 +265,27 @@ def _process(action, args, root):
         if png.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("PNG exceeds 8 MiB")
         return {**source, "folder_labels": labels, "authoring": AUTHORING,
+                "mathmd_status": _mathmd_status(base),
                 "contracts": catalog(), "image": base64.b64encode(png.read_bytes()).decode("ascii"),
                 "existing_dsl": png.with_suffix(".dsl.py").is_file(),
                 "drafts": [p.name for p in _draft_folders(base)[:1]]}
+
+    if action == "export_mathmd":
+        status = _mathmd_status(base)
+        if not status or status["stale"]:
+            raise ValueError("MathMD missing or stale. Review local changes before export.")
+        text = (base / "problem.mathmd").read_bytes().decode()
+        if args.get("reconstruct"):
+            artifacts = {}
+            for key in ("semantic", "layout", "solvable"):
+                paths = list(base.glob(f"problem.{key}*.json"))
+                if len(paths) != 1:
+                    raise ValueError(f"Expected one {key} artifact")
+                artifacts[key] = json.loads(paths[0].read_text("utf8"))
+            text = mathmd_codec.from_artifacts(text, pid, artifacts)
+        if status != _mathmd_status(base):
+            raise ValueError("Draft changed during export")
+        return {**status, "problem_id": pid, "mathmd": text}
 
     setup(root)
     from modu_math.dsl.exporter import export_layout_to_dsl_source
@@ -247,8 +294,17 @@ def _process(action, args, root):
     from modu_math_web.problem_bank.editor_core import author_inputs, compile_author_spec
 
     version = None
+    mathmd = None
     if action == "author":
-        spec = args["spec"]
+        if ("spec" in args) == ("mathmd" in args):
+            raise ValueError("Supply exactly one of spec or mathmd")
+        if "mathmd" in args:
+            mathmd = args["mathmd"]
+            spec = mathmd_codec.to_spec(mathmd, pid)
+        else:
+            if "draft_revision" in args:
+                raise ValueError("draft_revision requires mathmd")
+            spec = args["spec"]
         drafts = _draft_folders(base)
         if len(drafts) > 1:
             raise ValueError("Multiple legacy drafts found. Move older copies outside the upload folder first.")
@@ -288,6 +344,10 @@ def _process(action, args, root):
                 preflight = evaluate({}, "requires")
         detail = read_problem_detail(editor_id)
         artifacts = {k: detail[k] for k in ARTIFACT_FILES}
+        if mathmd is not None:
+            if (target / "problem.mathmd").read_bytes() != mathmd.encode():
+                raise ValueError("MathMD changed during save")
+            mathmd_codec.from_artifacts(mathmd, pid, artifacts)
         post = evaluate(artifacts, "ensures", enforce=True)
         checks = preflight["checks"] + post["checks"]
         if before_save is not None:
@@ -305,12 +365,25 @@ def _process(action, args, root):
                "created": created, "preview": preview}
         if version:
             out["version"] = version
+        if status := _mathmd_status(target):
+            out["mathmd_status"] = status
+            if mathmd is not None and status["stale"]:
+                raise ValueError("MathMD stale after reopen")
         return out
 
     if action == "author":
         source_draft = existing_draft if existing_draft is not None else target
         before = _snapshot(source_draft)
-        if before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
+        same_source = True
+        if mathmd is not None:
+            status = _mathmd_status(source_draft)
+            if before and (not status or status["stale"] or source_draft != target):
+                raise ValueError("Existing draft missing MathMD baseline or stale. Review before replacing.")
+            same_source = bool(before) and (target / "problem.mathmd").read_bytes() == mathmd.encode()
+            check_revision = (before and not same_source) or "draft_revision" in args
+            if check_revision and args.get("draft_revision") != status.get("draft_revision"):
+                raise ValueError("MathMD draft_revision conflict. Reload current draft.")
+        if same_source and before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
             try:
                 return reopen()
             except ContractFailure:
@@ -348,6 +421,11 @@ def _process(action, args, root):
                     output = stage / f"problem.solvable.{tag}.json"
                 output.write_text(content, encoding="utf-8")
             (stage / "author.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            if mathmd is not None:
+                mathmd_codec.from_artifacts(mathmd, pid, built)
+                (stage / "problem.mathmd").write_bytes(mathmd.encode())
+                state = stage / ".mathmd-revision"
+                state.write_text(_draft_revision(stage), encoding="ascii")
             if _snapshot(source_draft) != before:
                 raise ValueError("Draft changed during compilation. Retry with the current draft.")
             previous = drafts_root / f".replacing-{pid}"

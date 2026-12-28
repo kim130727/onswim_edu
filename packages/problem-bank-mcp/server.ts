@@ -170,8 +170,13 @@ if (offline) {
       "ProblemAuthorSpec {title,prompt,problem_type,slots,answer:{value,unit?,choices?,answer_key?}}. " +
       "Prompt is automatic. Optional slots use kind,id,x,y e.g. fraction with num,den or text with text.");
   tool("author_offline_problem", "Compile, grade and reopen one local draft per ID. Compare returned preview PNG or editor URL with source. Validate separately only after manual edits. Replaces current draft at stable URL. No publishing.", {
-    ...source, ...test, spec,
+    ...source, ...test, spec: spec.optional(),
+    mathmd: z.string().min(1).max(65536).optional().describe("Instead of spec: offline MathMD 0.1 square area document, base_revision null."),
+    draft_revision: z.string().regex(/^[a-f0-9]{64}$/).optional().describe("Required to change an existing MathMD draft. From mathmd_status in context."),
   }, args => localWorker("author", args));
+  tool("get_offline_mathmd", "Read the verified MathMD source of an unchanged offline draft. Refuses stale files.",
+    { ...source, reconstruct: z.boolean().optional().describe("Rebuild from verified semantic, layout and solvable JSON with original author notes.") },
+    args => localWorker("export_mathmd", args));
   tool("batch_author_problems", "Resume up to 100 offline drafts. start with problem_ids or filters. " +
     "Read each PNG, solve it, submit its id as problem_id with spec and test_answer. " +
     "Use authoring examples. image_roles identifies next source and last preview. next only resumes, skip needs reason, retry requeues failed only. " +
