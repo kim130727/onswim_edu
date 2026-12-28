@@ -17,6 +17,8 @@
 | 07. Operations | [테스트·배포·복구](operations/README.md) | `docs/operations/`, `.github/workflows/`, `scripts/modu_monorepo.ps1` | [로드맵](operations/roadmap.md) |
 | 08. Archive | [이전 기획과 검증 기록](archive/README.md) | `docs/archive/` | 작성 당시의 범위와 결과를 확인할 때 사용한다. |
 
+문서 엔진의 장기 계획은 [수학 Markdown 및 양방향 MCP 설계 검토서](<core/온쉼에듀 수학 전용 문서 엔진 1000개 기능 명세 및 장기 개발 설계서.md>)에서 확인한다.
+
 ## 상태 표기
 
 **Implemented**는 코드에서 확인한 동작, **Partial**은 일부 경로에서만 제공하는 기능, **Planned**는 개선 목표다. **Unverified**는 추가 확인이 필요한 내용, **Deprecated**는 대체 또는 폐기 예정인 기능을 가리킨다. 구현 표기는 운영 배포나 이번 작업에서의 실행 테스트 완료를 뜻하지 않는다.
