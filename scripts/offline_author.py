@@ -214,8 +214,9 @@ def _mathmd_status(directory):
 
 
 AUTHORING = {
-    "mathmd": "단건 작성 전용. spec 대신 mathmd를 선택하면 예시의 EXAMPLE을 문항 ID로 바꾼다. 한 변 1~999 cm인 정사각형 넓이만 지원한다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
+    "mathmd": "단건 작성 전용. spec 대신 mathmd를 선택하면 예시의 EXAMPLE을 문항 ID로 바꾼다. 정사각형·직사각형·직각삼각형·원 넓이, 정수 cm, 원주율 3.14를 지원한다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
     "mathmd_example": mathmd_codec.example(),
+    "mathmd_examples": {kind: mathmd_codec.example(kind) for kind in mathmd_codec.DIMENSIONS if kind != "square"},
     "usage": "원본을 직접 풀고 예시의 값과 보기 수를 원본에 맞춘다. prompt는 자동 표시된다. 단답형은 answer.value와 별도 test_answer를 쓴다.",
     "choice_example": {
         "spec": {
@@ -309,6 +310,7 @@ def _process(action, args, root):
     approval = None
     revision = None
     if action == "sync_mathmd":
+        from modu_math_web.learning.models import answer_matches
         from modu_math_web.problem_bank.mathmd_sync import Approval
 
         status = _mathmd_status(base)
@@ -317,7 +319,7 @@ def _process(action, args, root):
         studio_id = Path(source["source"]).with_suffix(".dsl.py").as_posix()
         approval = Approval(studio_id, pid, args, status)
         previous_text = (base / "problem.mathmd").read_bytes().decode() if status else None
-        candidate = approval.prepare(previous_text, args["test_answer"])
+        candidate = approval.prepare(previous_text, args["test_answer"], answer_matches=answer_matches)
         if candidate is None:
             approval.result.update(_preview(png, approval.artifacts.get("svg")))
             approval.recheck()

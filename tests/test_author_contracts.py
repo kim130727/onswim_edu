@@ -18,7 +18,7 @@ def test_every_registered_rule_detects_its_counterexample():
         "geometry.inputs.v1": ({"slots": [{"kind": "circle", "r": -1}]}, "INVALID_SIZE"),
         "geometry.component.v1": ({"semantic": {"metadata": {"author_math": {"object": "circle"}}}},
                                   "COMPONENT_REQUIRED"),
-        "answer.independent.v1": ({"semantic": {"prompt": "1+2", "answer": {"value": "4"}}},
+        "answer.independent.v2": ({"semantic": {"prompt": "1+2", "answer": {"value": "4"}}},
                                   "ANSWER_MISMATCH"),
         "visual.inputs.v1": ({"layout": {"slots": [{"kind": "blank", "id": "b",
                               "content": {"x": -1, "y": 0, "width": 40, "height": 30}}]}},
@@ -112,7 +112,7 @@ def test_unrecognized_prompt_does_not_claim_independent_pass():
     data = {"semantic": {"prompt": "그림을 보세요.", "answer": {}}, "solvable": {"answer": {}},
             "layout": {"slots": [], "regions": []}, "renderer": {"elements": []}}
     report = contracts.evaluate(data, "ensures", enforce=True)
-    row = next(item for item in report["checks"] if item["id"] == "answer.independent.v1")
+    row = next(item for item in report["checks"] if item["id"] == "answer.independent.v2")
     assert row["status"] == "NOT_CHECKED" and not row["required"]
     assert contracts.summarize(report["checks"], include_optional=True)["status"] == "NOT_CHECKED"
 

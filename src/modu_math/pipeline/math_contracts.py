@@ -359,16 +359,29 @@ def independent_answer(semantic):
         method = "word_expression"
     elif op is not None:
         role = spec.get("object")
-        if role not in ("square", "rectangle") or op not in ("area", "perimeter"):
+        if role == "circle" and op == "area":
+            radius = rational(spec.get("radius"))
+            if radius <= 0:
+                raise Violation("INVALID_LENGTH")
+            if spec.get("pi") != "3.14":
+                raise Violation("INVALID_PI expected explicit '3.14'")
+            expected = rational(spec["pi"]) * radius ** 2
+        elif role == "triangle" and op == "area":
+            base, height = rational(spec.get("base")), rational(spec.get("height"))
+            if min(base, height) <= 0:
+                raise Violation("INVALID_LENGTH")
+            expected = base * height / 2
+        elif role in ("square", "rectangle") and op in ("area", "perimeter"):
+            width = rational(spec.get("side" if role == "square" else "width"))
+            height = width if role == "square" else rational(spec.get("height"))
+            if min(width, height) <= 0:
+                raise Violation("INVALID_LENGTH")
+            expected = width * height if op == "area" else 2 * (width + height)
+        else:
             raise Violation("UNSUPPORTED_OPERATION")
-        width = rational(spec.get("side" if role == "square" else "width"))
-        height = width if role == "square" else rational(spec.get("height"))
-        if min(width, height) <= 0:
-            raise Violation("INVALID_LENGTH")
         unit = spec.get("unit")
         if unit not in ("mm", "cm", "m", "km"):
             raise Violation("INVALID_LENGTH_UNIT")
-        expected = width * height if op == "area" else 2 * (width + height)
         expected_unit = unit + ("²" if op == "area" else "")
         if str(answer.get("unit", "")).strip().replace("^2", "²") != expected_unit:
             raise Violation(f"UNIT_MISMATCH expected {expected_unit}")

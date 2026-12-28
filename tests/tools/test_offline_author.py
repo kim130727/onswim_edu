@@ -99,7 +99,7 @@ def test_sync_blocks_unapproved_and_loss(worker, studio, mathmd):
     artifacts = _artifacts(worker("author", mathmd=mathmd, test_answer="25"))
     artifacts["layout"]["slots"][1]["content"]["x"] += 10
     studio.seed_approved(STUDIO_ID, artifacts, actor="test", reason="unsupported layout")
-    with pytest.raises(ValueError, match="Lossy"):
+    with pytest.raises(ValueError, match="dimension_label"):
         worker("sync_mathmd", test_answer="25")
     assert worker("export_mathmd")["mathmd"] == mathmd
 
@@ -145,6 +145,82 @@ def test_sync_restores_local_on_approval_race(worker, studio, mathmd, monkeypatc
     with pytest.raises(ValueError, match="changed during sync"):
         worker("sync_mathmd", apply=True, review_token=token, test_answer="25")
     assert worker("export_mathmd") == original
+
+
+@pytest.mark.parametrize("kind,correct,wrong,labels", [
+    ("rectangle", "40", "26", {"width": "8 cm", "height": "5 cm"}),
+    ("triangle", "7.5", "15", {"base": "5 cm", "height": "3 cm"}),
+    ("circle", "78.5", "31.4", {"radius": "5 cm"}),
+])
+def test_area_mathmd_roundtrip_and_sync(worker, studio, kind, correct, wrong, labels):
+    from modu_math.pipeline.mathmd import to_spec
+    from modu_math_web.learning.models import answer_matches
+
+    guide = worker("context")["authoring"]
+    text = guide["mathmd_examples"][kind].replace("EXAMPLE", "초등_테스트")
+    text += "\n\n## 작성자 메모\n\n교사용 검산"
+    if "." in correct:
+        bare = text.replace(f"'{correct}'", correct)
+        assert to_spec(bare, "초등_테스트") == to_spec(text, "초등_테스트")
+    result = worker("author", mathmd=text, test_answer=correct)
+    bundle = _artifacts(result)
+    assert answer_matches(bundle["solvable"]["answer"], correct)
+    assert not answer_matches(bundle["solvable"]["answer"], wrong)
+    assert worker("export_mathmd", reconstruct=True)["mathmd"] == text
+    assert "교사용 검산" not in json.dumps(bundle["renderer"], ensure_ascii=False)
+    intent = bundle["semantic"]["metadata"]["author_math"]
+    slots = {s["id"]: s["content"] for s in bundle["layout"]["slots"]}
+    for field, display in labels.items():
+        assert slots[intent["dimension_ids"][field] + ".label"]["text"] == display
+    with pytest.raises(ValueError, match="answer"):
+        worker("author", mathmd=text, test_answer=wrong)
+    studio.seed_approved(STUDIO_ID, bundle, actor="test", reason="fixture")
+    review = worker("sync_mathmd", test_answer=correct)
+    assert review["state"] == "ready"
+    applied = worker("sync_mathmd", apply=True, review_token=review["review_token"], test_answer=correct)
+    assert applied["applied"] and _artifacts(applied) == bundle
+    assert "교사용 검산" in worker("export_mathmd", reconstruct=True)["mathmd"]
+
+
+@pytest.mark.parametrize("kind,old,new", [
+    ("rectangle", "value: 8", "value: 0"),
+    ("rectangle", "shape_01.height", "shape_01.width"),
+    ("rectangle", "edge: left", "edge: bottom"),
+    ("rectangle", "correct: 40", "correct: 26"),
+    ("triangle", "variant: right", "variant: scalene"),
+    ("triangle", "correct: '7.5'", "correct: 15"),
+    ("circle", "원주율 3.14", "원주율 3.141"),
+    ("circle", "pi: '3.14'", "pi: '3.1'"),
+    ("circle", "correct: '78.5'", "correct: 31.4"),
+    ("circle", "shape_01.radius", "shape_01.diameter"),
+])
+def test_area_mathmd_rejects_inconsistent_dimensions(kind, old, new):
+    from modu_math.pipeline.mathmd import example, to_spec
+
+    text = example(kind)
+    assert old in text
+    with pytest.raises(ValueError, match="MathMD EXAMPLE"):
+        to_spec(text.replace(old, new), "EXAMPLE")
+
+
+def test_area_mathmd_preserves_edge_identity_with_equal_lengths(worker):
+    from modu_math.pipeline.mathmd import example, from_artifacts
+
+    text = (example("rectangle").replace("EXAMPLE", "초등_테스트")
+            .replace("value: 8", "value: 5").replace("correct: 40", "correct: 25"))
+    artifacts = _artifacts(worker("author", mathmd=text, test_answer="25"))
+    slots = {s["id"]: s["content"] for s in artifacts["layout"]["slots"]}
+    slots["label_01.arc"]["d"] = slots["label_02.arc"]["d"]
+    with pytest.raises(ValueError, match="shape_01.width"):
+        from_artifacts(text, "초등_테스트", artifacts)
+
+
+def test_area_mathmd_rejects_unreadable_ratio_even_with_correct_answer():
+    from modu_math.pipeline.mathmd import example, to_spec
+
+    text = example("triangle").replace("value: 5", "value: 999").replace("'7.5'", "'1498.5'")
+    with pytest.raises(ValueError, match="dimension ratio"):
+        to_spec(text, "EXAMPLE")
 
 
 def test_mathmd_roundtrip_and_conflict(worker, tmp_path, mathmd):

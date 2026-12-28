@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from offline_author import ROOT, setup
+from modu_math.pipeline.author_contracts import INDEPENDENT_ANSWER_RULE
 from modu_math_web.editor.services.contract_audit import audit
 from modu_math_web.editor.services.visual_comparison import inspect_source
 
@@ -43,7 +44,7 @@ def main():
         authored.add(path.parent.parent.name if path.name == "problem" else path.name)
         if args.full:
             check = next((row for row in report.get("checks", [])
-                          if row.get("id") == "answer.independent.v1"), {})
+                          if row.get("id") == INDEPENDENT_ANSWER_RULE), {})
             independent[check.get("method") or check.get("status", "NOT_CHECKED")] += 1
             visual[report.get("visual", {}).get("status", "NOT_CHECKED")] += 1
             score = report.get("quality", {})

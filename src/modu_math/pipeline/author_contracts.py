@@ -167,6 +167,9 @@ def _roundtrip(before, semantic, solvable, layout, renderer):
             raise Violation(f"ROUNDTRIP_CHANGED {name}")
 
 
+INDEPENDENT_ANSWER_RULE = "answer.independent.v2"
+
+
 RULES = (
     Rule("component.alias.v1", "requires", ("slots",), canonical_shapes,
          "Normalize rectangle/square, circle radius and redundant polygon closure.", normalize_shapes),
@@ -176,8 +179,9 @@ RULES = (
          "Use positive dimensions, finite coordinates and nondegenerate shapes."),
     Rule("geometry.component.v1", "ensures", ("semantic", "layout"), layout_math,
          "Use math={object,slot_id} to bind rectangle/square to rect, triangle to polygon or circle to circle."),
-    Rule("answer.independent.v1", "ensures", ("semantic",), independent_answer,
-         "Check arithmetic, area/perimeter or word_problem with expression trees using prompt number indices."),
+    Rule(INDEPENDENT_ANSWER_RULE, "ensures", ("semantic",), independent_answer,
+         "Check arithmetic, square/rectangle area or perimeter, triangle area (base,height), "
+         "circle area (radius,pi='3.14') or word_problem expressions using prompt number indices."),
     Rule("visual.inputs.v1", "ensures", ("layout",), visible_inputs,
          "Keep positioned answer blanks on canvas and disjoint."),
     Rule("widget.values.v1", "ensures", ("renderer",), renderer_widgets,

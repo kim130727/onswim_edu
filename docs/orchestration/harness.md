@@ -19,7 +19,7 @@
 ## 4. 데이터 흐름
 
 1. 단건은 `get_problem_context`로 시작한다. 배치는 `batch_author_problems`의 `start`에 `batch_id`와 ID 목록 또는 필터를 전달한다.
-2. 응답의 PNG를 한 번 읽고 문항을 풀어 `spec`과 별도로 `test_answer`를 정한다. 단건은 `author_offline_problem`, 배치는 `submit`을 사용한다. 정사각형 넓이 단건은 `spec` 대신 [MathMD 입력과 역변환](<../core/온쉼에듀 수학 Markdown 및 양방향 MCP 설계 검토서.md#7-mcp와-이미지-인식>)을 사용할 수 있다.
+2. 응답의 PNG를 한 번 읽고 문항을 풀어 `spec`과 별도로 `test_answer`를 정한다. 단건은 `author_offline_problem`, 배치는 `submit`을 사용한다. 정사각형·직사각형·직각삼각형·원의 넓이 단건은 `spec` 대신 [MathMD 입력과 역변환](<../core/온쉼에듀 수학 Markdown 및 양방향 MCP 설계 검토서.md#7-mcp와-이미지-인식>)을 사용할 수 있다.
 3. `last`는 방금 처리한 문항이다. 다음 이미지의 ID와 구분한다. 중단 후 같은 배치의 `next`로 재개한다.
 4. 판독이 어려우면 `skip`에 사유를 기록한다. `skip`도 `failed`로 저장되므로 `retry` 전에 사유를 확인한다.
 5. 미리보기를 원본과 대조하고 직접 수정한 뒤 `validate_offline_problem`으로 다시 검사한다.

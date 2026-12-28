@@ -2147,12 +2147,13 @@ def _expand_dimension_arc_preset(slot_id: str, entry: dict[str, Any]) -> list[An
             )
     elif label_text:
         full_label = f"{label_text} {unit_text}".strip() if unit_text else label_text
+        offset_x = _num(entry.get("label_offset_x"), 0.0)
         offset_y = _num(entry.get("label_offset_y"), 0.0)
         expanded.append(
             TextSlot(
                 id=f"{slot_id}.label",
                 text=full_label,
-                x=round(lx, 1),
+                x=round(lx + offset_x, 1),
                 y=round(ly + font_size * 0.35 + offset_y, 1),
                 anchor="middle",
                 font_size=font_size,

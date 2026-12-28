@@ -11,14 +11,13 @@ from modu_math.pipeline import mathmd
 from modu_math.pipeline.validate_contracts import validate_contract_bundle
 from modu_math.renderer.compiler import compile_renderer_json
 from modu_math.renderer.svg.render import render_svg
-from modu_math_web.learning.models import answer_matches
 
 from .repository import digest, encode
 from .scoring import score_artifacts
 from .studio_revisions import StudioRevisionStore
 
 
-def review_choice(pid, revision, artifacts, submitted):
+def review_choice(pid, revision, artifacts, submitted, *, answer_matches):
     """Read-only diagnostic. The approval supplies the non-editable semantic context."""
     layout = artifacts["layout"]
     semantic = artifacts["semantic"]
@@ -88,12 +87,13 @@ class Approval:
         if self.apply and (pending or args.get("review_token") != self.token):
             raise ValueError("Pending Studio edits or review_token conflict. Preview again.")
 
-    def prepare(self, previous, submitted):
+    def prepare(self, previous, submitted, *, answer_matches):
         intent = self.artifacts["semantic"]["metadata"].get("author_math") or {}
-        if intent.get("object") != "square" or intent.get("operation") != "area":
+        if intent.get("object") not in mathmd.DIMENSIONS or intent.get("operation") != "area":
             if self.apply:
                 raise ValueError("Unsupported approval is read-only")
-            self.result.update(review_choice(self.pid, self.revision, self.artifacts, submitted))
+            self.result.update(review_choice(self.pid, self.revision, self.artifacts, submitted,
+                                             answer_matches=answer_matches))
             self.result["state"] = "read_only"
             return None
         text = mathmd.approved_document(self.pid, int(self.revision), self.artifacts, previous)

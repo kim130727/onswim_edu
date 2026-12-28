@@ -36,6 +36,27 @@ def test_selection_and_independent_area():
     make(lines, math=dict(AREA, mode="construction", reason="draw edges separately"))
 
 
+@pytest.mark.parametrize("shape,dimensions,correct,wrong", [
+    (dict(kind="polygon", points=[[100, 100], [100, 220], [300, 220]]),
+     dict(object="triangle", base=5, height=3), "7.5", "15"),
+    (dict(kind="circle", cx=200, cy=200, r=100),
+     dict(object="circle", radius=5, pi="3.14"), "78.5", "25"),
+])
+def test_area_measurements_use_declared_lengths(shape, dimensions, correct, wrong):
+    intent = dict(dimensions, slot_id="figure", unit="cm", operation="area")
+    slots = [dict(shape, id="figure")]
+    make(slots, correct, math=intent)
+    with pytest.raises(ValueError, match="ANSWER_MISMATCH"):
+        make(slots, wrong, math=intent)
+    with pytest.raises(ValueError, match="UNIT_MISMATCH"):
+        make(slots, correct, math=dict(intent, unit="m"))
+    with pytest.raises(ValueError, match="UNSUPPORTED_OPERATION"):
+        make(slots, correct, math=dict(intent, operation="perimeter"))
+    if intent["object"] == "circle":
+        with pytest.raises(ValueError, match="INVALID_PI"):
+            make(slots, correct, math=dict(intent, pi="3.141"))
+
+
 def test_overlapping_inputs():
     blank = dict(kind="blank", x=150, y=150, width=100, height=50)
     with pytest.raises(ValueError, match="INPUT_OVERLAP"):

@@ -51,6 +51,10 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   assert.equal(context[1].mimeType, "image/png");
   const guide = JSON.parse(context[0].text).authoring;
   assert.ok(guide.choice_example.spec.answer.choices.length >= 2);
+  assert.match(guide.mathmd_example, /type: square/);
+  for (const kind of ["rectangle", "triangle", "circle"]) {
+    assert.ok(guide.mathmd_examples[kind].includes("type: " + kind));
+  }
   const spec = { prompt: "2+3은 얼마인가요?", answer: { value: "5" } };
   const authored = await call("author_offline_problem", { spec, test_answer: "5" });
   const draft = JSON.parse(authored[0].text);
