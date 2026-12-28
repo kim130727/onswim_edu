@@ -17,7 +17,7 @@
 | 07. Operations | [테스트·배포·복구](operations/README.md) | `docs/operations/`, `.github/workflows/`, `scripts/modu_monorepo.ps1` | [로드맵](operations/roadmap.md) |
 | 08. Archive | [이전 기획과 검증 기록](archive/README.md) | `docs/archive/` | 작성 당시의 범위와 결과를 확인할 때 사용한다. |
 
-문서 엔진의 장기 계획은 [수학 Markdown 및 양방향 MCP 설계 검토서](<core/온쉼에듀 수학 전용 문서 엔진 1000개 기능 명세 및 장기 개발 설계서.md>)에서 확인한다.
+문서 엔진의 장기 계획은 [수학 Markdown 및 양방향 MCP 설계 검토서](<core/온쉼에듀 수학 Markdown 및 양방향 MCP 설계 검토서.md>)에서 확인한다.
 
 ## 상태 표기
 
