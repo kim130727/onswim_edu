@@ -44,7 +44,7 @@ ALLOWED_ACCESSORIES: tuple[str, ...] = (
 GIRL_DEFAULT_HEADS: tuple[str, ...] = ("bangs", "bangs2", "bun", "buns", "long", "longBangs", "mediumBangs", "mediumStraight")
 BOY_DEFAULT_HEADS: tuple[str, ...] = ("short1", "short2", "short3", "short4", "short5", "medium1", "medium2", "hatBeanie")
 
-_ILLUS_DIR = Path(__file__).resolve().parent / "illustrations"
+_ILLUS_DIR = Path(__file__).resolve().parents[2] / "modu_math_web" / "editor_next" / "public" / "illustrations"
 _MANIFEST_CACHE: dict[str, Any] | None = None
 
 

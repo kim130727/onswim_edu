@@ -1,6 +1,6 @@
 import { createAvatar } from "@dicebear/core";
 import { openPeeps } from "@dicebear/collection";
-import rawIllustrationManifest from "../../../../../modu_math/avatar/illustrations/manifest.json";
+import rawIllustrationManifest from "../../../public/illustrations/manifest.json";
 
 export const AVATAR_PEEPS_PREFIX = "avatar://peeps";
 export const ILLUS_URI_PREFIX = "illus://";
