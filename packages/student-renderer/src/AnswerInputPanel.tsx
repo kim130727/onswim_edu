@@ -129,12 +129,12 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                     </div>
                   ) : (
                     <div
-                      className={`ux u406 u406-b u406-panel${current ? " is-fill" : ""}`}
-                      style={{ flex: "0 1 auto", width: "100%", maxWidth: inputWidth }}
+                      className={`ux u406 u406-b u406-panel${current ? " is-fill" : ""}${current && hasInlineMath(current) ? " has-math-box" : ""}`}
+                      style={{ flex: "0 1 auto", width: "100%", maxWidth: inputWidth, position: "relative" }}
                     >
                       <input
                         id={`modu-panel-input-${item.id}-${index}`}
-                        className="modu-answer-input u406-in is-multi"
+                        className={`modu-answer-input u406-in is-multi${current && hasInlineMath(current) ? " has-math-overlay" : ""}`}
                         data-testid={`assignment-answer-${index}`}
                         data-keypad-open={open && enabled}
                         aria-label={showFieldLabel ? undefined : label}
@@ -154,6 +154,17 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                           updateField(index, field.maxLength === null ? next : next.replace(/[^0-9]/g, "").slice(0, field.maxLength));
                         }}
                       />
+                      {current && hasInlineMath(current) && (
+                        <span
+                          className="mm-input-math-overlay"
+                          aria-hidden="true"
+                          style={{
+                            justifyContent: math && inputWidth <= 180 ? "center" : "flex-start",
+                          }}
+                        >
+                          <InlineMathText text={current} />
+                        </span>
+                      )}
                     </div>
                   )}
                   {fieldUnit && (
@@ -173,16 +184,6 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
                     </button>
                   )}
                 </div>
-                {current && hasInlineMath(current) && (
-                  <div className="mm-answer-math-preview" aria-live="polite">
-                    <InlineMathText text={current} />
-                    {fieldUnit && (
-                      <span className="mm-answer-math-preview-unit">
-                        <InlineMathText text={fieldUnit} />
-                      </span>
-                    )}
-                  </div>
-                )}
               </>
             )}
           </div>

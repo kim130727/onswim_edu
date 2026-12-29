@@ -1,5 +1,6 @@
 import type { ProblemJson, ProblemObject } from "../types/problem";
 import { encodeAvatarUri, isAvatarUri, normalizeAvatarConfig } from "../konva_editor/avatar/avatarParts";
+import { isIllustrationUri, isPeepsUri } from "../konva_editor/avatar/openPeepsRenderer";
 import { encodeIconUri, isIconUri, normalizeMathIconConfig } from "../konva_editor/icons/mathIconCatalog";
 import { editorAuthHeaders } from "../auth/session";
 import { localizePathData } from "../utils/pathData";
@@ -1213,11 +1214,14 @@ function rendererElementToProblemObject(
     case "image": {
       const iconSpec = stringValue(attrs["data-icon-spec"], "");
       const avatarSpec = stringValue(attrs["data-avatar-spec"], "");
+      const illusSpec = stringValue(attrs["data-illustration-spec"], "");
       const href = isIconUri(iconSpec)
         ? iconSpec
-        : isAvatarUri(avatarSpec)
+        : isPeepsUri(avatarSpec) || isAvatarUri(avatarSpec)
           ? avatarSpec
-          : stringValue(attrs.href, stringValue(attrs["xlink:href"], ""));
+          : isIllustrationUri(illusSpec)
+            ? illusSpec
+            : stringValue(attrs.href, stringValue(attrs["xlink:href"], ""));
       return [
         {
           id: sourceId(element),
@@ -1730,7 +1734,7 @@ function polygonPointsToPathData(points: Array<{ x: number; y: number }>): strin
 
 function resolveProblemAssetUrl(problemId: string, href: string): string {
   if (!href) return "";
-  if (/^(?:data:|https?:|blob:|avatar:|icon:)/i.test(href)) return href;
+  if (/^(?:data:|https?:|blob:|avatar:|icon:|illus:)/i.test(href)) return href;
   if (href.includes("/") || href.includes("\\")) return href;
   return `/api/editor/assets/${encodeURIComponent(problemId)}/${encodeURIComponent(href)}`;
 }

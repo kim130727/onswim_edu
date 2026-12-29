@@ -295,6 +295,49 @@ def test_mathmd_v02_multi_table_layout_avoids_overlap_and_fits_decimals():
     assert not any(d.get("code") == "slot_overlap" for d in score["deductions"])
 
 
+def test_openpeeps_dialogue_and_illustration_use_clean_semantic_uris():
+    """Dialogue uses avatar://peeps?... and illustration uses illus://... in layout without base64 bloat."""
+    from modu_math.pipeline.mathmd_v02_compiler import build_author_spec_from_v02
+    from modu_math.pipeline.mathmd_v02_contract import parse_and_validate_mathmd_v02
+    from modu_math_web.problem_bank.editor_core import compile_author_spec
+
+    md = (
+        '---\nmathmd_version: "0.2"\nid: "PEEPS_ILLUS_TEST"\nbase_revision: null\nexpected_version: null\n'
+        'mode: "author"\ntarget_api: "offline"\nanswer_mode: "short_answer"\ncanvas_mode: "hybrid"\n---\n\n'
+        "## 1. 에디터 실행 분류\n| 항목 | 값 |\n| --- | --- |\n| mode | `author` |\n\n"
+        "## 2. 문제 및 캔버스 구성\n> 딸기를 최소 몇 g 사야 하는지 구해 보세요.\n\n"
+        "| 요소 ID | 에디터 종류 | 역할 | 핵심 속성 / 파라미터 | 편집·잠금 |\n| --- | --- | --- | --- | --- |\n"
+        "| `slot.question` | `text_box` | 발문 | `x: 40, y: 20, width: 820, height: 64` | 이동 |\n"
+        '| `slot.dialogue` | `dialogue` | 캐릭터·말풍선 | `speakers: [{"name": "태오", "gender": "boy", "text": "딸기 370 g이 필요해."}]` | 이동 |\n'
+        '| `slot.illus` | `illustration` | 딸기 상자 | `asset: "딸기", x: 560, y: 310, width: 180` | 이동 |\n\n'
+        "## 3. 응답·채점 계약\n| 응답 ID | 입력 위치 | 앞/뒤 고정 텍스트 | 정답 | 허용 동치 |\n| --- | --- | --- | --- | --- |\n"
+        "| `ans.1` | 문서 흐름 (`document`) | `( {{ans.1}} )` | `400` | `400` |\n\n"
+        "## 4. 에디터 실행 명령\n| # | 명령 (`op`) | 대상 (`target`) | 변경 내용 (`value`) | 의도 |\n| ---: | --- | --- | --- | --- |\n"
+        '| 1 | `verify` | `PEEPS_ILLUS_TEST` | `test_answer: "400"` | 채점 확인 |\n\n'
+        "## 5. 검증 사례\n| 구분 | 제출 답안 | 기대 판정 | 검증 사유 |\n| --- | --- | --- | --- |\n"
+        "| 정답 | `400` | `PASS` | 정답 |\n| 오답 반례 | `300` | `FAIL` | 오답 |"
+    )
+
+    parsed = parse_and_validate_mathmd_v02(md)
+    spec = build_author_spec_from_v02(parsed)
+    compiled = compile_author_spec("PEEPS_ILLUS_TEST", spec)
+
+    layout_slots = {s["id"]: s for s in compiled["layout"]["slots"]}
+    avatar_slot = layout_slots["slot.dialogue.sp0.avatar"]
+    assert avatar_slot["content"]["href"].startswith("avatar://peeps?")
+    assert "data:image/" not in avatar_slot["content"]["href"]
+
+    illus_slot = layout_slots["slot.illus.img"]
+    assert illus_slot["content"]["href"] == "illus://props/strawberry_crate"
+
+    renderer_els = {e["id"]: e for e in compiled["renderer"]["elements"]}
+    assert renderer_els["slot.dialogue.sp0.avatar.image"]["attributes"]["data-avatar-spec"].startswith("avatar://peeps?")
+    assert renderer_els["slot.dialogue.sp0.avatar.image"]["attributes"]["href"].startswith("data:image/svg+xml;base64,")
+    assert renderer_els["slot.illus.img.image"]["attributes"]["data-illustration-spec"] == "illus://props/strawberry_crate"
+    assert renderer_els["slot.illus.img.image"]["attributes"]["href"].startswith("data:image/webp;base64,")
+
+
+
 
 
 

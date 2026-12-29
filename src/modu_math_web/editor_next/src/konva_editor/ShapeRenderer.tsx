@@ -3,6 +3,13 @@ import { Circle, Group, Image as KonvaImage, Line, Path, Rect, Text } from "reac
 import { hasInlineMath, ONS_MATH_TOKENS } from "@modu/student-renderer";
 import { isAvatarUri, parseAvatarUri } from "./avatar/avatarParts";
 import { renderVectorAvatarDataUri } from "./avatar/vectorRenderer";
+import {
+  isIllustrationUri,
+  isPeepsUri,
+  parsePeepsUri,
+  renderOpenPeepsDataUri,
+  resolveIllustrationStaticUrl,
+} from "./avatar/openPeepsRenderer";
 import { isIconUri, parseIconUri } from "./icons/mathIconCatalog";
 import { renderMathIconDataUri } from "./icons/mathIconRenderer";
 import type Konva from "konva";
@@ -848,11 +855,15 @@ function useLoadedImage(src: string): HTMLImageElement | null {
       setImage(cached);
       return;
     }
-    const resolvedSrc = isAvatarUri(src)
-      ? renderVectorAvatarDataUri(parseAvatarUri(src))
-      : isIconUri(src)
-        ? renderMathIconDataUri(parseIconUri(src))
-        : src;
+    const resolvedSrc = isPeepsUri(src)
+      ? renderOpenPeepsDataUri(parsePeepsUri(src))
+      : isIllustrationUri(src)
+        ? resolveIllustrationStaticUrl(src)
+        : isAvatarUri(src)
+          ? renderVectorAvatarDataUri(parseAvatarUri(src))
+          : isIconUri(src)
+            ? renderMathIconDataUri(parseIconUri(src))
+            : src;
     const nextImage = new window.Image();
     nextImage.crossOrigin = "anonymous";
     nextImage.onload = () => {

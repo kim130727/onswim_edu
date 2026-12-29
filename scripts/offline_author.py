@@ -20,6 +20,7 @@ SRC = str(Path(__file__).resolve().parents[1] / "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+from modu_math.avatar import load_illustration_manifest
 from modu_math.pipeline.author_contracts import ContractFailure, catalog, evaluate, prepare_slots, summarize
 from modu_math.pipeline import mathmd as mathmd_codec
 
@@ -282,7 +283,7 @@ AUTHORING = {
         "(2) multiple_choice / multi_select / ox_choice: | 보기 ID | 표시 라벨 | 정답 여부 | "
         "(예: | `choice.1` | `가` | 오답 |, | `choice.2` | `나` | 정답 |; test_answer는 보기 ID 또는 목록) "
         "(3) canvas_blank: | 슬롯 ID | 정답 | (## 2에 kind=`blank` 선언). "
-        "자주 쓰는 ## 2 요소: table(rows/title), dialogue(speakers), number_line, fraction, mixed_fraction, vertical_arithmetic, blank. "
+        f"자주 쓰는 ## 2 요소: table(rows/title), dialogue(speakers), illustration(asset: {'|'.join(sorted(load_illustration_manifest().keys()))}), number_line, fraction, mixed_fraction, vertical_arithmetic, blank. "
         "short_answer 답란은 y=395 부근에 배치되므로 표·그림은 y<=360에 맞춰 겹침을 피한다."
     ),
     "mathmd_examples": {kind: mathmd_codec.example(kind) for kind in mathmd_codec.EXAMPLE_TYPES if kind != "square"},

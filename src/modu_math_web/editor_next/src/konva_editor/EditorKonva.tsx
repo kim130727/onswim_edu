@@ -38,8 +38,8 @@ import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
 import { InsertPanel } from "./InsertPanel";
 import { KonvaToolbar, type CompactEditorPanel, type ShapePreset } from "./KonvaToolbar";
-import { KidAvatarMakerModal } from "./avatar/KidAvatarMakerModal";
-import { encodeAvatarUri, isAvatarUri, parseAvatarUri, type AvatarConfig } from "./avatar/avatarParts";
+import { KidAvatarMakerModal, type AvatarInsertPayload } from "./avatar/KidAvatarMakerModal";
+import { isIllustrationUri, isPeepsUri, parsePeepsUri } from "./avatar/openPeepsRenderer";
 import { avatarTargets, replaceAvatarShapes } from "./avatar/avatarReplacement";
 import { IconPickerModal } from "./icons/IconPickerModal";
 import { encodeIconUri, isIconUri, parseIconUri, type MathIconConfig } from "./icons/mathIconCatalog";
@@ -1028,17 +1028,18 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   );
 
   const handleInsertAvatar = useCallback(
-    (avatarConfig: AvatarConfig, avatarUri?: string) => {
-      const target = avatarReplacementTargets.find((item) => item.id === avatarTargetId);
-      const defaultW = avatarConfig.framing === "head" ? 130 : 140;
-      const defaultH = avatarConfig.framing === "head" ? 130 : avatarConfig.framing === "full" ? 210 : 160;
-      const box = target ? selectionBounds(target.shapes) : fitInsertBox(defaultW, defaultH, 24, 24);
+    (payload: AvatarInsertPayload) => {
+      const isIllus = isIllustrationUri(payload.uri);
+      const target = isIllus ? undefined : avatarReplacementTargets.find((item) => item.id === avatarTargetId);
+      const box = target
+        ? selectionBounds(target.shapes)
+        : fitInsertBox(payload.defaultWidth, payload.defaultHeight, 24, 24);
       const targetWidth = box.width;
       const targetHeight = box.height;
-      const avatarId = target && target.shapes.length === 1 && target.shapes[0].type === "image"
-        ? target.shapes[0].id
-        : nextId("avatar");
-      const canonicalSrc = avatarUri && isAvatarUri(avatarUri) ? avatarUri : encodeAvatarUri(avatarConfig);
+      const avatarId =
+        target && target.shapes.length === 1 && target.shapes[0].type === "image"
+          ? target.shapes[0].id
+          : nextId(isIllus ? "illus" : "avatar");
 
       const newShapes: EditorShape[] = [
         {
@@ -1046,7 +1047,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           type: "image",
           x: box.x,
           y: box.y,
-          src: canonicalSrc,
+          src: payload.uri,
           width: targetWidth,
           height: targetHeight,
           preserveAspectRatio: "xMidYMid meet",
@@ -1054,18 +1055,18 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         },
       ];
 
-      if (avatarConfig.hasSpeechBubble && avatarConfig.speechText) {
-        const text = avatarConfig.speechText;
+      if (!isIllus && payload.hasSpeechBubble && payload.speechText) {
+        const text = payload.speechText;
         const fontSize = 15;
         const bubbleWidth = Math.max(130, autoTextWidth(text, fontSize) + 36);
         const bubbleHeight = 58;
 
         let bubbleX = box.x + targetWidth + 10;
         let bubbleY = box.y + 10;
-        if (avatarConfig.bubblePosition === "top-left") {
+        if (payload.bubblePosition === "top-left") {
           bubbleX = Math.max(20, box.x - bubbleWidth - 10);
           bubbleY = Math.max(20, box.y - 15);
-        } else if (avatarConfig.bubblePosition === "top-right") {
+        } else if (payload.bubblePosition === "top-right") {
           bubbleX = box.x + targetWidth - 10;
           bubbleY = Math.max(20, box.y - 25);
         }
@@ -1109,8 +1110,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         shapes: replaceAvatarShapes(prev.shapes, target, newShapes),
       }));
       setSelectedShapeIds([avatarId]);
-      const framingLabel = avatarConfig.framing === "head" ? "얼굴" : avatarConfig.framing === "upper" ? "상반신" : "전신";
-      setMessage(target ? `기존 캐릭터를 새 ${framingLabel} 벡터 캐릭터로 수정·교체했습니다.` : `벡터 캐릭터(${framingLabel})를 캔버스에 삽입했습니다. (AvatarSlot으로 저장)`);
+      setMessage(
+        isIllus
+          ? `라인아트 소품(${payload.label})을 캔버스에 삽입했습니다. (${payload.uri})`
+          : target
+            ? `기존 캐릭터를 Open Peeps 캐릭터로 교체했습니다.`
+            : `Open Peeps 캐릭터를 캔버스에 삽입했습니다. (${payload.uri})`,
+      );
     },
     [fitInsertBox, nextId, avatarReplacementTargets, avatarTargetId],
   );
@@ -2927,8 +2933,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         initialConfig={(() => {
           const activeTarget = avatarReplacementTargets.find((item) => item.id === avatarTargetId);
           const firstShape = activeTarget?.shapes[0];
-          if (firstShape && firstShape.type === "image" && isAvatarUri(firstShape.src)) {
-            return parseAvatarUri(firstShape.src);
+          if (firstShape && firstShape.type === "image" && isPeepsUri(firstShape.src)) {
+            return parsePeepsUri(firstShape.src);
           }
           return undefined;
         })()}

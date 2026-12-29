@@ -334,7 +334,7 @@ def build_author_spec_from_v02(doc: ParsedMathMDv02) -> dict[str, Any]:
         elif kind == "vertical_arithmetic":
             slots.extend(_vertical_arithmetic_slots(sid, params))
         elif kind in {
-            "dialogue", "fraction", "mixed_fraction", "choice_card", "pattern_block",
+            "dialogue", "illustration", "fraction", "mixed_fraction", "choice_card", "pattern_block",
             "number_line", "dimension_arc", "arrow", "right_angle", "math_expr",
             "tape_diagram", "math_flow",
         }:

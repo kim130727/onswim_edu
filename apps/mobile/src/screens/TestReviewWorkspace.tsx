@@ -1,6 +1,6 @@
 import { language, useUi } from "../reviewLanguage";
 import {
-  LanguageComparison, LanguageSelect, unitTitle, type StudentLocale, AuthField, ProgressButton, RocketBackToTop,
+  InlineMathText, LanguageComparison, LanguageSelect, unitTitle, type StudentLocale, AuthField, ProgressButton, RocketBackToTop,
   getReviewLightState, ReviewNoteSuggestions, type ReviewLightState, type ReviewWorkflowStatus,
 } from "@modu/student-renderer";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
@@ -1493,8 +1493,13 @@ function ReviewProblem({ client, userId, assignment, item, counterpart, collab, 
             <li key={`${entry.label}-${idx}`}>
               <span className="test-review-answer-label">{entry.label}</span>
               <strong className="test-review-answer-value">
-                {entry.value}
-                {entry.unit ? <small> {entry.unit}</small> : null}
+                <InlineMathText text={entry.value} />
+                {entry.unit ? (
+                  <small>
+                    {" "}
+                    <InlineMathText text={entry.unit} />
+                  </small>
+                ) : null}
               </strong>
             </li>
           ))}

@@ -1,5 +1,5 @@
 import { useUi } from "../editorLanguage";
-import { ProgressButton } from "@modu/student-renderer";
+import { hasInlineMath, InlineMathText, MathSymbolBar, ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState, type ReactNode } from "react";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
 
@@ -45,6 +45,7 @@ export function AnswerReviewPanel({
   const [responses, setResponses] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [result, setResult] = useState<string | null>(null);
+  const [focusedAnswerIdx, setFocusedAnswerIdx] = useState<number | null>(null);
   const [customInputAnswer, setCustomInputAnswer] = useState("");
   const [showInputEdit, setShowInputEdit] = useState(false);
 
@@ -430,18 +431,41 @@ export function AnswerReviewPanel({
                         <option value="X">X</option>
                       </select>
                     ) : (
-                      <input
-                        aria-label={`답 ${index + 1}`}
-                        placeholder={ui("예: 12, 3/4, 사과")}
-                        value={answer.value}
-                        onChange={(event) =>
-                          update({
-                            answers: inputAnswers.map((item, i) =>
-                              i === index ? { ...item, value: event.target.value } : item,
-                            ),
-                          })
-                        }
-                      />
+                      <>
+                        <div
+                          className={`mm-editor-math-wrap${focusedAnswerIdx !== index && answer.value && hasInlineMath(answer.value) ? " has-math-overlay" : ""}`}
+                        >
+                          <input
+                            aria-label={`답 ${index + 1}`}
+                            placeholder={ui("예: 12, 3/4, √2, 3π")}
+                            value={answer.value}
+                            onFocus={() => setFocusedAnswerIdx(index)}
+                            onBlur={() => setFocusedAnswerIdx((cur) => (cur === index ? null : cur))}
+                            onChange={(event) =>
+                              update({
+                                answers: inputAnswers.map((item, i) =>
+                                  i === index ? { ...item, value: event.target.value } : item,
+                                ),
+                              })
+                            }
+                          />
+                          {focusedAnswerIdx !== index && answer.value && hasInlineMath(answer.value) && (
+                            <span className="mm-input-math-overlay" aria-hidden="true">
+                              <InlineMathText text={answer.value} />
+                            </span>
+                          )}
+                        </div>
+                        <MathSymbolBar
+                          compact
+                          onInsert={(snippet) =>
+                            update({
+                              answers: inputAnswers.map((item, i) =>
+                                i === index ? { ...item, value: `${item.value}${snippet}` } : item,
+                              ),
+                            })
+                          }
+                        />
+                      </>
                     )}
                   </label>
                   {settings.mode !== "ox" ? (
@@ -516,7 +540,17 @@ export function AnswerReviewPanel({
           <div className="answer-save-bar">
           <div className="answer-save-summary" role="status">
             <strong>{hasAnswers ? ui("정답 입력 완료") : ui("정답 입력을 확인하세요")}</strong>
-            <span>{hasAnswers ? registeredAnswerSummary() : choiceMode ? "보기 2개 이상을 작성하고 정답을 체크하세요." : groupMode ? "각 소문항에 보기 2개 이상과 정답이 필요합니다." : ui("모든 정답 항목을 입력하세요.")}</span>
+            <span>
+              {hasAnswers ? (
+                <InlineMathText text={registeredAnswerSummary()} />
+              ) : choiceMode ? (
+                "보기 2개 이상을 작성하고 정답을 체크하세요."
+              ) : groupMode ? (
+                "각 소문항에 보기 2개 이상과 정답이 필요합니다."
+              ) : (
+                ui("모든 정답 항목을 입력하세요.")
+              )}
+            </span>
           </div>
           <ProgressButton
             type="button"
@@ -532,7 +566,9 @@ export function AnswerReviewPanel({
             <div className="registered-answer-card">
               <div className="registered-answer-row">
                 <span className="registered-label">{ui("현재 등록 정답:")}</span>
-                <strong className="registered-value">{registeredAnswerSummary()}</strong>
+                <strong className="registered-value">
+                  <InlineMathText text={registeredAnswerSummary()} />
+                </strong>
               </div>
             </div>
           )}

@@ -50,6 +50,7 @@ function copyMathJaxAssets() {
     closeBundle() {
       copyDirectory(resolve("node_modules/mathjax"), resolve(outDir, "mathjax"));
       copyDirectory(resolve("node_modules/@mathjax/mathjax-newcm-font"), resolve(outDir, "mathjax-newcm"));
+      copyDirectory(resolve(__dirname, "../../modu_math/avatar/illustrations"), resolve(outDir, "illustrations"));
     },
   };
 }

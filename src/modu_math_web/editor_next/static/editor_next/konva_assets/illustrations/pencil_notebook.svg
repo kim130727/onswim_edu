@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
+  <rect x="42" y="34" width="120" height="158" rx="10" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 58 H52 M32 88 H52 M32 118 H52 M32 148 H52 M32 172 H52" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70 76 H140 M70 104 H140 M70 132 H122" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(184 114) rotate(18)">
+    <rect x="-12" y="-72" width="24" height="112" rx="3" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="-12" y="-72" width="24" height="22" rx="3" fill="#111111" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="-12,40 12,40 0,68" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="-4,58 4,58 0,68" fill="#111111"/>
+  </g>
+</svg>

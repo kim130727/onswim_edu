@@ -7,6 +7,33 @@ import unicodedata
 _SYMBOLS = str.maketrans({"−": "-", "×": "*", "÷": "/", "⁄": "/"})
 _FRACTION = re.compile(r"(-?(?:[0-9]+ )?[0-9]+)\s*/\s*([0-9]+)")
 _COMPARISONS = {">", "=", "<", "≤", "≥", "≠", ">=", "<=", "!="}
+_LATEX_REPLACEMENTS = (
+    (re.compile(r"(\d+)?\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}"), lambda m: f"{m.group(1) + ' ' if m.group(1) else ''}{m.group(2).strip()}/{m.group(3).strip()}"),
+    (re.compile(r"\\sqrt\s*\{([^{}]+)\}"), lambda m: f"√{m.group(1).strip()}" if re.fullmatch(r"[0-9A-Za-zπ]+", m.group(1).strip()) else f"√({m.group(1).strip()})"),
+    (re.compile(r"\\pi\b"), "π"),
+    (re.compile(r"\\alpha\b"), "α"),
+    (re.compile(r"\\beta\b"), "β"),
+    (re.compile(r"\\gamma\b"), "γ"),
+    (re.compile(r"\\theta\b"), "θ"),
+    (re.compile(r"\\sigma\b"), "σ"),
+    (re.compile(r"\\sum\b"), "∑"),
+    (re.compile(r"\\pm\b"), "±"),
+    (re.compile(r"\\leq?\b"), "≤"),
+    (re.compile(r"\\geq?\b"), "≥"),
+    (re.compile(r"\\neq?\b"), "≠"),
+    (re.compile(r"\\times\b"), "*"),
+    (re.compile(r"\\div\b"), "/"),
+    (re.compile(r"\\infty\b"), "∞"),
+    (re.compile(r"\\circ\b"), "°"),
+)
+
+
+def _normalize_latex_symbols(value: str) -> str:
+    out = unicodedata.normalize("NFKC", value)
+    for pattern, repl in _LATEX_REPLACEMENTS:
+        out = pattern.sub(repl, out)
+    out = out.translate(_SYMBOLS)
+    return " ".join(out.split())
 
 
 def math_input_type(value):
@@ -14,7 +41,7 @@ def math_input_type(value):
         return "number"
     if not isinstance(value, str):
         return "text"
-    value = " ".join(unicodedata.normalize("NFKC", value).translate(_SYMBOLS).split())
+    value = _normalize_latex_symbols(value)
     if value in _COMPARISONS:
         return "comparison_operator"
     if value in {"+", "-", "*", "/"}:
@@ -23,7 +50,7 @@ def math_input_type(value):
         return "fraction"
     if re.fullmatch(r"-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)", value):
         return "number"
-    if re.fullmatch(r"[0-9.+*/<>=≤≥≠!%() -]+", value) and re.search(r"[0-9]", value):
+    if re.fullmatch(r"[0-9A-Za-z.+*/<>=≤≥≠!%()^_√παβγθσ∑±∞° -]+", value) and re.search(r"[0-9√παβγθσ∑^]", value):
         return "expression"
     return "text"
 
@@ -38,12 +65,12 @@ def same_math_notation(expected, submitted):
         return False
 
     def normalize(value):
-        value = " ".join(unicodedata.normalize("NFKC", value).translate(_SYMBOLS).split())
+        value = _normalize_latex_symbols(value)
         if kind == "fraction":
             match = _FRACTION.fullmatch(value)
             return "/".join(match.groups()) if match else None
         if kind == "expression":
-            return re.sub(r"\s*([+*/<>=≤≥≠!%()-])\s*", r"\1", value)
+            return re.sub(r"\s*([+*/<>=≤≥≠!%()^_±-])\s*", r"\1", value)
         if kind == "comparison_operator":
             return {">=": "≥", "<=": "≤", "!=": "≠"}.get(value, value)
         return value

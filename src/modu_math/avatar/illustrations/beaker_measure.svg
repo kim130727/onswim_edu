@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
+  <path d="M28 58 L38 188 C39 196 46 202 56 202 L124 202 C134 202 141 196 142 188 L152 58" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 58 L158 58 L150 48 L30 48 Z" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 132 C58 124 122 140 144 132 L141 188 C140 194 134 198 124 198 L56 198 C46 198 40 194 39 188 Z" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 92 H64 M48 114 H70 M48 136 H64 M48 158 H70 M48 180 H64" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="176" y="34" width="38" height="158" rx="8" fill="#ffffff" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M164 192 H226 V202 H164 Z" fill="#111111" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M178 106 C188 102 204 110 212 106" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M184 62 H198 M184 84 H202 M184 128 H198 M184 150 H202 M184 172 H198" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

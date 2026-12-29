@@ -2,6 +2,7 @@ import { language, useUi } from "../editorLanguage";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   buildGradingResult,
+  InlineMathText,
   isAnswerComplete,
   normalizeProblemContent,
   normalizeSubmissionAnswer,
@@ -684,8 +685,12 @@ export function ReactStudentPreview({
                       >
                         <span className="student-preview-answer-label">{multiPanel && locale === "uk" ? `Відповідь ${idx + 1}` : entry.label}</span>
                         <span className="student-preview-answer-value">
-                          {entry.displayValue}
-                          {entry.unit ? <small className="student-preview-answer-unit">{entry.unit}</small> : null}
+                          <InlineMathText text={entry.displayValue} />
+                          {entry.unit ? (
+                            <small className="student-preview-answer-unit">
+                              <InlineMathText text={entry.unit} />
+                            </small>
+                          ) : null}
                         </span>
                       </button>
                     </li>

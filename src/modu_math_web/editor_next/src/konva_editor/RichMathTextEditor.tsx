@@ -386,6 +386,24 @@ export function RichMathTextEditor({
               );
             }
 
+            if (tok.type !== "fraction") {
+              const display = tok.type === "sqrt" ? `√${tok.radicand}` : tok.type === "subscript" ? `_${tok.value}` : tok.value;
+              return (
+                <span key={`sym-${idx}`} className="konva-rich-math-sup-chip">
+                  <span>{display}</span>
+                  <button
+                    type="button"
+                    className="konva-rich-math-chip-del"
+                    aria-label="기호 삭제"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => removeNonTextToken(idx)}
+                  >
+                    ×
+                  </button>
+                </span>
+              );
+            }
+
             return (
               <span key={`frac-${idx}`} className="konva-rich-math-frac-chip">
                 {tok.whole !== undefined ? (
