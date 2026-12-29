@@ -1,0 +1,222 @@
+{
+  "slots": {
+    "slot.question": {
+      "width": 804
+    },
+    "slot.family_table.r0c0_bg": {
+      "y": 234.87
+    },
+    "slot.family_table.r0c1_bg": {
+      "y": 234.87
+    },
+    "slot.family_table.r0c2_bg": {
+      "y": 234.87
+    },
+    "slot.family_table.r0c3_bg": {
+      "y": 234.87
+    },
+    "slot.family_table.r0c4_bg": {
+      "y": 234.87
+    },
+    "slot.family_table.r1c0_bg": {
+      "y": 277.09
+    },
+    "slot.family_table.r1c1_bg": {
+      "y": 277.09
+    },
+    "slot.family_table.r1c2_bg": {
+      "y": 277.09
+    },
+    "slot.family_table.r1c3_bg": {
+      "y": 277.09
+    },
+    "slot.family_table.r1c4_bg": {
+      "y": 277.09
+    },
+    "slot.fee_table.r0c0_bg": {
+      "x": 111.83,
+      "y": 400.88
+    },
+    "slot.fee_table.r0c1_bg": {
+      "x": 268.04,
+      "y": 400.88
+    },
+    "slot.fee_table.r0c2_bg": {
+      "x": 515.38,
+      "y": 400.88
+    },
+    "slot.fee_table.r1c0_bg": {
+      "x": 111.83,
+      "y": 443.1
+    },
+    "slot.fee_table.r1c1_bg": {
+      "x": 268.04,
+      "y": 443.1
+    },
+    "slot.fee_table.r1c2_bg": {
+      "x": 515.38,
+      "y": 443.1
+    },
+    "slot.fee_table.r2c0_bg": {
+      "x": 111.83,
+      "y": 485.32
+    },
+    "slot.fee_table.r2c1_bg": {
+      "x": 268.04,
+      "y": 485.32
+    },
+    "slot.fee_table.r2c2_bg": {
+      "x": 515.38,
+      "y": 485.32
+    },
+    "slot.fee_table.r3c0_bg": {
+      "x": 111.83,
+      "y": 527.54
+    },
+    "slot.fee_table.r3c1_bg": {
+      "x": 268.04,
+      "y": 527.54
+    },
+    "slot.fee_table.r3c2_bg": {
+      "x": 515.38,
+      "y": 527.54
+    },
+    "slot.fee_table.r4c0_bg": {
+      "x": 111.83,
+      "y": 569.76
+    },
+    "slot.fee_table.r4c1_bg": {
+      "x": 268.04,
+      "y": 569.76
+    },
+    "slot.fee_table.r4c2_bg": {
+      "x": 515.38,
+      "y": 569.76
+    },
+    "slot.fee_table.r5c0_bg": {
+      "x": 111.83,
+      "y": 611.97
+    },
+    "slot.fee_table.r5c1_bg": {
+      "x": 268.04,
+      "y": 611.97
+    },
+    "slot.fee_table.r5c2_bg": {
+      "x": 515.38,
+      "y": 611.97
+    },
+    "slot.family_table.title": {
+      "y": 189.45
+    },
+    "slot.family_table.r0c0_tx": {
+      "y": 238.39
+    },
+    "slot.family_table.r0c1_tx": {
+      "y": 238.39
+    },
+    "slot.family_table.r0c2_tx": {
+      "y": 238.39
+    },
+    "slot.family_table.r0c3_tx": {
+      "y": 238.39
+    },
+    "slot.family_table.r0c4_tx": {
+      "y": 238.39
+    },
+    "slot.family_table.r1c0_tx": {
+      "y": 280.61
+    },
+    "slot.family_table.r1c1_tx": {
+      "y": 280.61
+    },
+    "slot.family_table.r1c2_tx": {
+      "y": 280.61
+    },
+    "slot.family_table.r1c3_tx": {
+      "y": 280.61
+    },
+    "slot.family_table.r1c4_tx": {
+      "y": 280.61
+    },
+    "slot.fee_table.title": {
+      "x": 111.83,
+      "y": 359.45
+    },
+    "slot.fee_table.r0c0_tx": {
+      "x": 115.35,
+      "y": 404.4
+    },
+    "slot.fee_table.r0c1_tx": {
+      "x": 271.56,
+      "y": 404.4
+    },
+    "slot.fee_table.r0c2_tx": {
+      "x": 518.89,
+      "y": 404.4
+    },
+    "slot.fee_table.r1c0_tx": {
+      "x": 115.35,
+      "y": 446.62
+    },
+    "slot.fee_table.r1c1_tx": {
+      "x": 271.56,
+      "y": 446.62
+    },
+    "slot.fee_table.r1c2_tx": {
+      "x": 518.89,
+      "y": 446.62
+    },
+    "slot.fee_table.r2c0_tx": {
+      "x": 115.35,
+      "y": 488.84
+    },
+    "slot.fee_table.r2c1_tx": {
+      "x": 271.56,
+      "y": 488.84
+    },
+    "slot.fee_table.r2c2_tx": {
+      "x": 518.89,
+      "y": 488.84
+    },
+    "slot.fee_table.r3c0_tx": {
+      "x": 115.35,
+      "y": 531.05
+    },
+    "slot.fee_table.r3c1_tx": {
+      "x": 271.56,
+      "y": 531.05
+    },
+    "slot.fee_table.r3c2_tx": {
+      "x": 518.89,
+      "y": 531.05
+    },
+    "slot.fee_table.r4c0_tx": {
+      "x": 115.35,
+      "y": 573.27
+    },
+    "slot.fee_table.r4c1_tx": {
+      "x": 271.56,
+      "y": 573.27
+    },
+    "slot.fee_table.r4c2_tx": {
+      "x": 518.89,
+      "y": 573.27
+    },
+    "slot.fee_table.r5c0_tx": {
+      "x": 115.35,
+      "y": 615.49
+    },
+    "slot.fee_table.r5c1_tx": {
+      "x": 271.56,
+      "y": 615.49
+    },
+    "slot.fee_table.r5c2_tx": {
+      "x": 518.89,
+      "y": 615.49
+    }
+  },
+  "version": 1,
+  "deleted_slots": [
+    "slot.answer_prompt"
+  ]
+}

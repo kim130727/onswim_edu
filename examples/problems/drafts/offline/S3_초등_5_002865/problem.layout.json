@@ -1,1 +1,1074 @@
-{"schema": "modu.layout.v1", "problem_id": "S3_초등_5_002865", "title": "S3_초등_5_002865", "canvas": {"width": 860, "height": 760, "coordinate_mode": "logical", "background": "#FFFFFF"}, "regions": [{"id": "region.stem", "role": "stem", "flow": "vertical", "slot_ids": ["slot.question"]}, {"id": "region.diagram", "role": "diagram", "flow": "absolute", "slot_ids": ["slot.family_table.r0c0_bg", "slot.family_table.r0c1_bg", "slot.family_table.r0c2_bg", "slot.family_table.r0c3_bg", "slot.family_table.r0c4_bg", "slot.family_table.r1c0_bg", "slot.family_table.r1c1_bg", "slot.family_table.r1c2_bg", "slot.family_table.r1c3_bg", "slot.family_table.r1c4_bg", "slot.fee_table.r0c0_bg", "slot.fee_table.r0c1_bg", "slot.fee_table.r0c2_bg", "slot.fee_table.r1c0_bg", "slot.fee_table.r1c1_bg", "slot.fee_table.r1c2_bg", "slot.fee_table.r2c0_bg", "slot.fee_table.r2c1_bg", "slot.fee_table.r2c2_bg", "slot.fee_table.r3c0_bg", "slot.fee_table.r3c1_bg", "slot.fee_table.r3c2_bg", "slot.fee_table.r4c0_bg", "slot.fee_table.r4c1_bg", "slot.fee_table.r4c2_bg", "slot.fee_table.r5c0_bg", "slot.fee_table.r5c1_bg", "slot.fee_table.r5c2_bg", "slot.family_table.title", "slot.family_table.r0c0_tx", "slot.family_table.r0c1_tx", "slot.family_table.r0c2_tx", "slot.family_table.r0c3_tx", "slot.family_table.r0c4_tx", "slot.family_table.r1c0_tx", "slot.family_table.r1c1_tx", "slot.family_table.r1c2_tx", "slot.family_table.r1c3_tx", "slot.family_table.r1c4_tx", "slot.fee_table.title", "slot.fee_table.r0c0_tx", "slot.fee_table.r0c1_tx", "slot.fee_table.r0c2_tx", "slot.fee_table.r1c0_tx", "slot.fee_table.r1c1_tx", "slot.fee_table.r1c2_tx", "slot.fee_table.r2c0_tx", "slot.fee_table.r2c1_tx", "slot.fee_table.r2c2_tx", "slot.fee_table.r3c0_tx", "slot.fee_table.r3c1_tx", "slot.fee_table.r3c2_tx", "slot.fee_table.r4c0_tx", "slot.fee_table.r4c1_tx", "slot.fee_table.r4c2_tx", "slot.fee_table.r5c0_tx", "slot.fee_table.r5c1_tx", "slot.fee_table.r5c2_tx", "slot.answer_prompt"]}], "slots": [{"id": "slot.question", "kind": "text_box", "prompt": "", "content": {"text": "태오네 가족이 과학 박물관에 갔습니다. 태오네 가족의 나이와 과학 박물관 입장료를 나타낸 표를 보고 물음에 답해 보세요. • 태오네 가족이 모두 과학 박물관에 입장하려면 얼마를 내야 하는지 구해 보세요.", "style_role": "body", "x": 40.0, "y": 20.0, "width": 820.0, "height": 100.0, "align": "left", "valign": "top", "font_size": 22, "semantic_role": "question", "semantic_role_source": "explicit"}}, {"id": "slot.family_table.title", "kind": "text_box", "prompt": "", "content": {"text": "태오네 가족의 나이", "style_role": "body", "x": 104.56, "y": 138.0, "width": 650.88, "height": 28.15, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r0c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 171.42, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.family_table.r0c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "가족", "style_role": "body", "x": 108.08, "y": 174.94, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r0c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 171.42, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r0c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "아빠", "style_role": "body", "x": 264.29, "y": 174.94, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r0c2_bg", "kind": "rect", "prompt": "", "content": {"x": 384.44, "y": 171.42, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r0c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "엄마", "style_role": "body", "x": 387.96, "y": 174.94, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r0c3_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 171.42, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r0c3_tx", "kind": "text_box", "prompt": "", "content": {"text": "태오", "style_role": "body", "x": 511.62, "y": 174.94, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r0c4_bg", "kind": "rect", "prompt": "", "content": {"x": 631.77, "y": 171.42, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r0c4_tx", "kind": "text_box", "prompt": "", "content": {"text": "동생", "style_role": "body", "x": 635.29, "y": 174.94, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r1c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 213.64, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.family_table.r1c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "나이(세)", "style_role": "body", "x": 108.08, "y": 217.16, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r1c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 213.64, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r1c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "45", "style_role": "body", "x": 264.29, "y": 217.16, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r1c2_bg", "kind": "rect", "prompt": "", "content": {"x": 384.44, "y": 213.64, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r1c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "42", "style_role": "body", "x": 387.96, "y": 217.16, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r1c3_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 213.64, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r1c3_tx", "kind": "text_box", "prompt": "", "content": {"text": "12", "style_role": "body", "x": 511.62, "y": 217.16, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.family_table.r1c4_bg", "kind": "rect", "prompt": "", "content": {"x": 631.77, "y": 213.64, "width": 123.67, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.family_table.r1c4_tx", "kind": "text_box", "prompt": "", "content": {"text": "8", "style_role": "body", "x": 635.29, "y": 217.16, "width": 116.63, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.title", "kind": "text_box", "prompt": "", "content": {"text": "과학 박물관 입장료", "style_role": "body", "x": 104.56, "y": 454.64, "width": 650.88, "height": 28.15, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r0c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 488.07, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.fee_table.r0c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "구분", "style_role": "body", "x": 108.08, "y": 491.59, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r0c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 488.07, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r0c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "나이", "style_role": "body", "x": 264.29, "y": 491.59, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r0c2_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 488.07, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r0c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "입장료(원)", "style_role": "body", "x": 511.62, "y": 491.59, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r1c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 530.29, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.fee_table.r1c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "어른", "style_role": "body", "x": 108.08, "y": 533.81, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r1c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 530.29, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r1c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "20~59세", "style_role": "body", "x": 264.29, "y": 533.81, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r1c2_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 530.29, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r1c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "10000", "style_role": "body", "x": 511.62, "y": 533.81, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r2c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 572.51, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.fee_table.r2c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "청소년", "style_role": "body", "x": 108.08, "y": 576.03, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r2c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 572.51, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r2c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "14~19세", "style_role": "body", "x": 264.29, "y": 576.03, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r2c2_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 572.51, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r2c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "7000", "style_role": "body", "x": 511.62, "y": 576.03, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r3c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 614.73, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.fee_table.r3c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "어린이", "style_role": "body", "x": 108.08, "y": 618.24, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r3c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 614.73, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r3c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "8~13세", "style_role": "body", "x": 264.29, "y": 618.24, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r3c2_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 614.73, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r3c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "6000", "style_role": "body", "x": 511.62, "y": 618.24, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r4c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 656.95, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.fee_table.r4c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "무료", "style_role": "body", "x": 108.08, "y": 660.46, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r4c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 656.95, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r4c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "8세 미만", "style_role": "body", "x": 264.29, "y": 660.46, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r4c2_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 656.95, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r4c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "0", "style_role": "body", "x": 511.62, "y": 660.46, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r5c0_bg", "kind": "rect", "prompt": "", "content": {"x": 104.56, "y": 699.16, "width": 156.21, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#b8cde8"}}, {"id": "slot.fee_table.r5c0_tx", "kind": "text_box", "prompt": "", "content": {"text": "무료", "style_role": "body", "x": 108.08, "y": 702.68, "width": 149.17, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r5c1_bg", "kind": "rect", "prompt": "", "content": {"x": 260.77, "y": 699.16, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r5c1_tx", "kind": "text_box", "prompt": "", "content": {"text": "60세 이상", "style_role": "body", "x": 264.29, "y": 702.68, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.fee_table.r5c2_bg", "kind": "rect", "prompt": "", "content": {"x": 508.11, "y": 699.16, "width": 247.33, "height": 42.22, "stroke": "#94a3b8", "stroke_width": 1.31, "fill": "#ffffff"}}, {"id": "slot.fee_table.r5c2_tx", "kind": "text_box", "prompt": "", "content": {"text": "0", "style_role": "body", "x": 511.62, "y": 702.68, "width": 240.3, "height": 35.18, "align": "center", "valign": "middle", "font_size": 34, "fill": "#1e293b"}}, {"id": "slot.answer_prompt", "kind": "text_box", "prompt": "", "content": {"text": "(          )", "style_role": "body", "x": 544.34, "y": 413.31, "width": 149.53, "height": 33.42, "align": "right", "valign": "middle", "font_size": 34}}], "groups": [], "constraints": [], "diagrams": [], "reading_order": ["region.stem", "slot.question", "region.diagram", "slot.family_table.r0c0_bg", "slot.family_table.r0c1_bg", "slot.family_table.r0c2_bg", "slot.family_table.r0c3_bg", "slot.family_table.r0c4_bg", "slot.family_table.r1c0_bg", "slot.family_table.r1c1_bg", "slot.family_table.r1c2_bg", "slot.family_table.r1c3_bg", "slot.family_table.r1c4_bg", "slot.fee_table.r0c0_bg", "slot.fee_table.r0c1_bg", "slot.fee_table.r0c2_bg", "slot.fee_table.r1c0_bg", "slot.fee_table.r1c1_bg", "slot.fee_table.r1c2_bg", "slot.fee_table.r2c0_bg", "slot.fee_table.r2c1_bg", "slot.fee_table.r2c2_bg", "slot.fee_table.r3c0_bg", "slot.fee_table.r3c1_bg", "slot.fee_table.r3c2_bg", "slot.fee_table.r4c0_bg", "slot.fee_table.r4c1_bg", "slot.fee_table.r4c2_bg", "slot.fee_table.r5c0_bg", "slot.fee_table.r5c1_bg", "slot.fee_table.r5c2_bg", "slot.family_table.title", "slot.family_table.r0c0_tx", "slot.family_table.r0c1_tx", "slot.family_table.r0c2_tx", "slot.family_table.r0c3_tx", "slot.family_table.r0c4_tx", "slot.family_table.r1c0_tx", "slot.family_table.r1c1_tx", "slot.family_table.r1c2_tx", "slot.family_table.r1c3_tx", "slot.family_table.r1c4_tx", "slot.fee_table.title", "slot.fee_table.r0c0_tx", "slot.fee_table.r0c1_tx", "slot.fee_table.r0c2_tx", "slot.fee_table.r1c0_tx", "slot.fee_table.r1c1_tx", "slot.fee_table.r1c2_tx", "slot.fee_table.r2c0_tx", "slot.fee_table.r2c1_tx", "slot.fee_table.r2c2_tx", "slot.fee_table.r3c0_tx", "slot.fee_table.r3c1_tx", "slot.fee_table.r3c2_tx", "slot.fee_table.r4c0_tx", "slot.fee_table.r4c1_tx", "slot.fee_table.r4c2_tx", "slot.fee_table.r5c0_tx", "slot.fee_table.r5c1_tx", "slot.fee_table.r5c2_tx", "slot.answer_prompt"]}
+{
+  "schema": "modu.layout.v1",
+  "problem_id": "S3_초등_5_002865",
+  "title": "S3_초등_5_002865",
+  "canvas": {
+    "width": 860,
+    "height": 760,
+    "coordinate_mode": "logical",
+    "background": "#FFFFFF"
+  },
+  "regions": [
+    {
+      "id": "region.stem",
+      "role": "stem",
+      "flow": "vertical",
+      "slot_ids": [
+        "slot.question"
+      ]
+    },
+    {
+      "id": "region.diagram",
+      "role": "diagram",
+      "flow": "absolute",
+      "slot_ids": [
+        "slot.family_table.r0c0_bg",
+        "slot.family_table.r0c1_bg",
+        "slot.family_table.r0c2_bg",
+        "slot.family_table.r0c3_bg",
+        "slot.family_table.r0c4_bg",
+        "slot.family_table.r1c0_bg",
+        "slot.family_table.r1c1_bg",
+        "slot.family_table.r1c2_bg",
+        "slot.family_table.r1c3_bg",
+        "slot.family_table.r1c4_bg",
+        "slot.fee_table.r0c0_bg",
+        "slot.fee_table.r0c1_bg",
+        "slot.fee_table.r0c2_bg",
+        "slot.fee_table.r1c0_bg",
+        "slot.fee_table.r1c1_bg",
+        "slot.fee_table.r1c2_bg",
+        "slot.fee_table.r2c0_bg",
+        "slot.fee_table.r2c1_bg",
+        "slot.fee_table.r2c2_bg",
+        "slot.fee_table.r3c0_bg",
+        "slot.fee_table.r3c1_bg",
+        "slot.fee_table.r3c2_bg",
+        "slot.fee_table.r4c0_bg",
+        "slot.fee_table.r4c1_bg",
+        "slot.fee_table.r4c2_bg",
+        "slot.fee_table.r5c0_bg",
+        "slot.fee_table.r5c1_bg",
+        "slot.fee_table.r5c2_bg",
+        "slot.family_table.title",
+        "slot.family_table.r0c0_tx",
+        "slot.family_table.r0c1_tx",
+        "slot.family_table.r0c2_tx",
+        "slot.family_table.r0c3_tx",
+        "slot.family_table.r0c4_tx",
+        "slot.family_table.r1c0_tx",
+        "slot.family_table.r1c1_tx",
+        "slot.family_table.r1c2_tx",
+        "slot.family_table.r1c3_tx",
+        "slot.family_table.r1c4_tx",
+        "slot.fee_table.title",
+        "slot.fee_table.r0c0_tx",
+        "slot.fee_table.r0c1_tx",
+        "slot.fee_table.r0c2_tx",
+        "slot.fee_table.r1c0_tx",
+        "slot.fee_table.r1c1_tx",
+        "slot.fee_table.r1c2_tx",
+        "slot.fee_table.r2c0_tx",
+        "slot.fee_table.r2c1_tx",
+        "slot.fee_table.r2c2_tx",
+        "slot.fee_table.r3c0_tx",
+        "slot.fee_table.r3c1_tx",
+        "slot.fee_table.r3c2_tx",
+        "slot.fee_table.r4c0_tx",
+        "slot.fee_table.r4c1_tx",
+        "slot.fee_table.r4c2_tx",
+        "slot.fee_table.r5c0_tx",
+        "slot.fee_table.r5c1_tx",
+        "slot.fee_table.r5c2_tx"
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "id": "slot.question",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "태오네 가족이 과학 박물관에 갔습니다. 태오네 가족의 나이와 과학 박물관 입장료를 나타낸 표를 보고 물음에 답해 보세요. • 태오네 가족이 모두 과학 박물관에 입장하려면 얼마를 내야 하는지 구해 보세요.",
+        "style_role": "body",
+        "x": 40.0,
+        "y": 20.0,
+        "width": 804,
+        "height": 100.0,
+        "align": "left",
+        "valign": "top",
+        "font_size": 22,
+        "semantic_role": "question",
+        "semantic_role_source": "explicit"
+      }
+    },
+    {
+      "id": "slot.family_table.title",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "태오네 가족의 나이",
+        "style_role": "body",
+        "x": 104.56,
+        "y": 189.45,
+        "width": 650.88,
+        "height": 28.15,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 104.56,
+        "y": 234.87,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "가족",
+        "style_role": "body",
+        "x": 108.08,
+        "y": 238.39,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 260.77,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "아빠",
+        "style_role": "body",
+        "x": 264.29,
+        "y": 238.39,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 384.44,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "엄마",
+        "style_role": "body",
+        "x": 387.96,
+        "y": 238.39,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c3_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 508.11,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c3_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "태오",
+        "style_role": "body",
+        "x": 511.62,
+        "y": 238.39,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c4_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 631.77,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c4_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "동생",
+        "style_role": "body",
+        "x": 635.29,
+        "y": 238.39,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 104.56,
+        "y": 277.09,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "나이(세)",
+        "style_role": "body",
+        "x": 108.08,
+        "y": 280.61,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 260.77,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "45",
+        "style_role": "body",
+        "x": 264.29,
+        "y": 280.61,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 384.44,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "42",
+        "style_role": "body",
+        "x": 387.96,
+        "y": 280.61,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c3_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 508.11,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c3_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "12",
+        "style_role": "body",
+        "x": 511.62,
+        "y": 280.61,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c4_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 631.77,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c4_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "8",
+        "style_role": "body",
+        "x": 635.29,
+        "y": 280.61,
+        "width": 116.63,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.title",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "과학 박물관 입장료",
+        "style_role": "body",
+        "x": 111.83,
+        "y": 359.45,
+        "width": 650.88,
+        "height": 28.15,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 111.83,
+        "y": 400.88,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "구분",
+        "style_role": "body",
+        "x": 115.35,
+        "y": 404.4,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 268.04,
+        "y": 400.88,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "나이",
+        "style_role": "body",
+        "x": 271.56,
+        "y": 404.4,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 515.38,
+        "y": 400.88,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "입장료(원)",
+        "style_role": "body",
+        "x": 518.89,
+        "y": 404.4,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 111.83,
+        "y": 443.1,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "어른",
+        "style_role": "body",
+        "x": 115.35,
+        "y": 446.62,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 268.04,
+        "y": 443.1,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "20~59세",
+        "style_role": "body",
+        "x": 271.56,
+        "y": 446.62,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 515.38,
+        "y": 443.1,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "10000",
+        "style_role": "body",
+        "x": 518.89,
+        "y": 446.62,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 111.83,
+        "y": 485.32,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "청소년",
+        "style_role": "body",
+        "x": 115.35,
+        "y": 488.84,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 268.04,
+        "y": 485.32,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "14~19세",
+        "style_role": "body",
+        "x": 271.56,
+        "y": 488.84,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 515.38,
+        "y": 485.32,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "7000",
+        "style_role": "body",
+        "x": 518.89,
+        "y": 488.84,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 111.83,
+        "y": 527.54,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "어린이",
+        "style_role": "body",
+        "x": 115.35,
+        "y": 531.05,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 268.04,
+        "y": 527.54,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "8~13세",
+        "style_role": "body",
+        "x": 271.56,
+        "y": 531.05,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 515.38,
+        "y": 527.54,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "6000",
+        "style_role": "body",
+        "x": 518.89,
+        "y": 531.05,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 111.83,
+        "y": 569.76,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "무료",
+        "style_role": "body",
+        "x": 115.35,
+        "y": 573.27,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 268.04,
+        "y": 569.76,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "8세 미만",
+        "style_role": "body",
+        "x": 271.56,
+        "y": 573.27,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 515.38,
+        "y": 569.76,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "0",
+        "style_role": "body",
+        "x": 518.89,
+        "y": 573.27,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c0_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 111.83,
+        "y": 611.97,
+        "width": 156.21,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#b8cde8"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c0_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "무료",
+        "style_role": "body",
+        "x": 115.35,
+        "y": 615.49,
+        "width": 149.17,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c1_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 268.04,
+        "y": 611.97,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c1_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "60세 이상",
+        "style_role": "body",
+        "x": 271.56,
+        "y": 615.49,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c2_bg",
+      "kind": "rect",
+      "prompt": "",
+      "content": {
+        "x": 515.38,
+        "y": 611.97,
+        "width": 247.33,
+        "height": 42.22,
+        "stroke": "#94a3b8",
+        "stroke_width": 1.31,
+        "fill": "#ffffff"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c2_tx",
+      "kind": "text_box",
+      "prompt": "",
+      "content": {
+        "text": "0",
+        "style_role": "body",
+        "x": 518.89,
+        "y": 615.49,
+        "width": 240.3,
+        "height": 35.18,
+        "align": "center",
+        "valign": "middle",
+        "font_size": 34,
+        "fill": "#1e293b"
+      }
+    }
+  ],
+  "groups": [],
+  "constraints": [],
+  "diagrams": [],
+  "reading_order": [
+    "region.stem",
+    "slot.question",
+    "region.diagram",
+    "slot.family_table.r0c0_bg",
+    "slot.family_table.r0c1_bg",
+    "slot.family_table.r0c2_bg",
+    "slot.family_table.r0c3_bg",
+    "slot.family_table.r0c4_bg",
+    "slot.family_table.r1c0_bg",
+    "slot.family_table.r1c1_bg",
+    "slot.family_table.r1c2_bg",
+    "slot.family_table.r1c3_bg",
+    "slot.family_table.r1c4_bg",
+    "slot.fee_table.r0c0_bg",
+    "slot.fee_table.r0c1_bg",
+    "slot.fee_table.r0c2_bg",
+    "slot.fee_table.r1c0_bg",
+    "slot.fee_table.r1c1_bg",
+    "slot.fee_table.r1c2_bg",
+    "slot.fee_table.r2c0_bg",
+    "slot.fee_table.r2c1_bg",
+    "slot.fee_table.r2c2_bg",
+    "slot.fee_table.r3c0_bg",
+    "slot.fee_table.r3c1_bg",
+    "slot.fee_table.r3c2_bg",
+    "slot.fee_table.r4c0_bg",
+    "slot.fee_table.r4c1_bg",
+    "slot.fee_table.r4c2_bg",
+    "slot.fee_table.r5c0_bg",
+    "slot.fee_table.r5c1_bg",
+    "slot.fee_table.r5c2_bg",
+    "slot.family_table.title",
+    "slot.family_table.r0c0_tx",
+    "slot.family_table.r0c1_tx",
+    "slot.family_table.r0c2_tx",
+    "slot.family_table.r0c3_tx",
+    "slot.family_table.r0c4_tx",
+    "slot.family_table.r1c0_tx",
+    "slot.family_table.r1c1_tx",
+    "slot.family_table.r1c2_tx",
+    "slot.family_table.r1c3_tx",
+    "slot.family_table.r1c4_tx",
+    "slot.fee_table.title",
+    "slot.fee_table.r0c0_tx",
+    "slot.fee_table.r0c1_tx",
+    "slot.fee_table.r0c2_tx",
+    "slot.fee_table.r1c0_tx",
+    "slot.fee_table.r1c1_tx",
+    "slot.fee_table.r1c2_tx",
+    "slot.fee_table.r2c0_tx",
+    "slot.fee_table.r2c1_tx",
+    "slot.fee_table.r2c2_tx",
+    "slot.fee_table.r3c0_tx",
+    "slot.fee_table.r3c1_tx",
+    "slot.fee_table.r3c2_tx",
+    "slot.fee_table.r4c0_tx",
+    "slot.fee_table.r4c1_tx",
+    "slot.fee_table.r4c2_tx",
+    "slot.fee_table.r5c0_tx",
+    "slot.fee_table.r5c1_tx",
+    "slot.fee_table.r5c2_tx"
+  ]
+}

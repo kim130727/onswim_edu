@@ -1,1 +1,1295 @@
-{"problem_id": "S3_초등_5_002865", "view_box": {"width": 860.0, "height": 760.0, "background": "#FFFFFF"}, "elements": [{"id": "slot.question.text", "type": "text_box", "attributes": {"x": 40.0, "y": 20.0, "fill": "#111111", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 22.0, "width": 820.0, "height": 100.0, "max_width": 820.0, "data-slot-kind": "text_box", "data-box-x": 40.0, "data-box-y": 20.0, "data-box-width": 820.0, "data-box-height": 100.0, "data-text-align": "left", "data-vertical-align": "top", "data-semantic-role": "question", "data-semantic-role-source": "explicit"}, "source_ref": "slot.question", "refs": {"layout_slot_id": "slot.question"}, "text": "태오네 가족이 과학 박물관에 갔습니다. 태오네 가족의 나이와 과학 박물관 입장료를 나타낸 표를 보고 물음에 답해 보세요. • 태오네 가족이 모두 과학 박물관에 입장하려면 얼마를 내야 하는지 구해 보세요."}, {"id": "slot.family_table.r0c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 171.42, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r0c0_bg", "refs": {"layout_slot_id": "slot.family_table.r0c0_bg"}}, {"id": "slot.family_table.r0c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 171.42, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r0c1_bg", "refs": {"layout_slot_id": "slot.family_table.r0c1_bg"}}, {"id": "slot.family_table.r0c2_bg.rect", "type": "rect", "attributes": {"x": 384.44, "y": 171.42, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r0c2_bg", "refs": {"layout_slot_id": "slot.family_table.r0c2_bg"}}, {"id": "slot.family_table.r0c3_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 171.42, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r0c3_bg", "refs": {"layout_slot_id": "slot.family_table.r0c3_bg"}}, {"id": "slot.family_table.r0c4_bg.rect", "type": "rect", "attributes": {"x": 631.77, "y": 171.42, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r0c4_bg", "refs": {"layout_slot_id": "slot.family_table.r0c4_bg"}}, {"id": "slot.family_table.r1c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 213.64, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r1c0_bg", "refs": {"layout_slot_id": "slot.family_table.r1c0_bg"}}, {"id": "slot.family_table.r1c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 213.64, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r1c1_bg", "refs": {"layout_slot_id": "slot.family_table.r1c1_bg"}}, {"id": "slot.family_table.r1c2_bg.rect", "type": "rect", "attributes": {"x": 384.44, "y": 213.64, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r1c2_bg", "refs": {"layout_slot_id": "slot.family_table.r1c2_bg"}}, {"id": "slot.family_table.r1c3_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 213.64, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r1c3_bg", "refs": {"layout_slot_id": "slot.family_table.r1c3_bg"}}, {"id": "slot.family_table.r1c4_bg.rect", "type": "rect", "attributes": {"x": 631.77, "y": 213.64, "width": 123.67, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.family_table.r1c4_bg", "refs": {"layout_slot_id": "slot.family_table.r1c4_bg"}}, {"id": "slot.fee_table.r0c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 488.07, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r0c0_bg", "refs": {"layout_slot_id": "slot.fee_table.r0c0_bg"}}, {"id": "slot.fee_table.r0c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 488.07, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r0c1_bg", "refs": {"layout_slot_id": "slot.fee_table.r0c1_bg"}}, {"id": "slot.fee_table.r0c2_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 488.07, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r0c2_bg", "refs": {"layout_slot_id": "slot.fee_table.r0c2_bg"}}, {"id": "slot.fee_table.r1c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 530.29, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r1c0_bg", "refs": {"layout_slot_id": "slot.fee_table.r1c0_bg"}}, {"id": "slot.fee_table.r1c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 530.29, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r1c1_bg", "refs": {"layout_slot_id": "slot.fee_table.r1c1_bg"}}, {"id": "slot.fee_table.r1c2_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 530.29, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r1c2_bg", "refs": {"layout_slot_id": "slot.fee_table.r1c2_bg"}}, {"id": "slot.fee_table.r2c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 572.51, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r2c0_bg", "refs": {"layout_slot_id": "slot.fee_table.r2c0_bg"}}, {"id": "slot.fee_table.r2c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 572.51, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r2c1_bg", "refs": {"layout_slot_id": "slot.fee_table.r2c1_bg"}}, {"id": "slot.fee_table.r2c2_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 572.51, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r2c2_bg", "refs": {"layout_slot_id": "slot.fee_table.r2c2_bg"}}, {"id": "slot.fee_table.r3c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 614.73, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r3c0_bg", "refs": {"layout_slot_id": "slot.fee_table.r3c0_bg"}}, {"id": "slot.fee_table.r3c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 614.73, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r3c1_bg", "refs": {"layout_slot_id": "slot.fee_table.r3c1_bg"}}, {"id": "slot.fee_table.r3c2_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 614.73, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r3c2_bg", "refs": {"layout_slot_id": "slot.fee_table.r3c2_bg"}}, {"id": "slot.fee_table.r4c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 656.95, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r4c0_bg", "refs": {"layout_slot_id": "slot.fee_table.r4c0_bg"}}, {"id": "slot.fee_table.r4c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 656.95, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r4c1_bg", "refs": {"layout_slot_id": "slot.fee_table.r4c1_bg"}}, {"id": "slot.fee_table.r4c2_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 656.95, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r4c2_bg", "refs": {"layout_slot_id": "slot.fee_table.r4c2_bg"}}, {"id": "slot.fee_table.r5c0_bg.rect", "type": "rect", "attributes": {"x": 104.56, "y": 699.16, "width": 156.21, "height": 42.22, "fill": "#b8cde8", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r5c0_bg", "refs": {"layout_slot_id": "slot.fee_table.r5c0_bg"}}, {"id": "slot.fee_table.r5c1_bg.rect", "type": "rect", "attributes": {"x": 260.77, "y": 699.16, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r5c1_bg", "refs": {"layout_slot_id": "slot.fee_table.r5c1_bg"}}, {"id": "slot.fee_table.r5c2_bg.rect", "type": "rect", "attributes": {"x": 508.11, "y": 699.16, "width": 247.33, "height": 42.22, "fill": "#ffffff", "stroke": "#94a3b8", "stroke-width": 1.31}, "source_ref": "slot.fee_table.r5c2_bg", "refs": {"layout_slot_id": "slot.fee_table.r5c2_bg"}}, {"id": "slot.family_table.title.text", "type": "text_box", "attributes": {"x": 104.56, "y": 138.0, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 650.88, "height": 28.15, "max_width": 650.88, "data-slot-kind": "text_box", "data-box-x": 104.56, "data-box-y": 138.0, "data-box-width": 650.88, "data-box-height": 28.15, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.title", "refs": {"layout_slot_id": "slot.family_table.title"}, "text": "태오네 가족의 나이"}, {"id": "slot.family_table.r0c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 174.94, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 174.94, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r0c0_tx", "refs": {"layout_slot_id": "slot.family_table.r0c0_tx"}, "text": "가족"}, {"id": "slot.family_table.r0c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 174.94, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 174.94, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r0c1_tx", "refs": {"layout_slot_id": "slot.family_table.r0c1_tx"}, "text": "아빠"}, {"id": "slot.family_table.r0c2_tx.text", "type": "text_box", "attributes": {"x": 387.96, "y": 174.94, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 387.96, "data-box-y": 174.94, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r0c2_tx", "refs": {"layout_slot_id": "slot.family_table.r0c2_tx"}, "text": "엄마"}, {"id": "slot.family_table.r0c3_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 174.94, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 174.94, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r0c3_tx", "refs": {"layout_slot_id": "slot.family_table.r0c3_tx"}, "text": "태오"}, {"id": "slot.family_table.r0c4_tx.text", "type": "text_box", "attributes": {"x": 635.29, "y": 174.94, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 635.29, "data-box-y": 174.94, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r0c4_tx", "refs": {"layout_slot_id": "slot.family_table.r0c4_tx"}, "text": "동생"}, {"id": "slot.family_table.r1c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 217.16, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 217.16, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r1c0_tx", "refs": {"layout_slot_id": "slot.family_table.r1c0_tx"}, "text": "나이(세)"}, {"id": "slot.family_table.r1c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 217.16, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 217.16, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r1c1_tx", "refs": {"layout_slot_id": "slot.family_table.r1c1_tx"}, "text": "45"}, {"id": "slot.family_table.r1c2_tx.text", "type": "text_box", "attributes": {"x": 387.96, "y": 217.16, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 387.96, "data-box-y": 217.16, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r1c2_tx", "refs": {"layout_slot_id": "slot.family_table.r1c2_tx"}, "text": "42"}, {"id": "slot.family_table.r1c3_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 217.16, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 217.16, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r1c3_tx", "refs": {"layout_slot_id": "slot.family_table.r1c3_tx"}, "text": "12"}, {"id": "slot.family_table.r1c4_tx.text", "type": "text_box", "attributes": {"x": 635.29, "y": 217.16, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 116.63, "height": 35.18, "max_width": 116.63, "data-slot-kind": "text_box", "data-box-x": 635.29, "data-box-y": 217.16, "data-box-width": 116.63, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.family_table.r1c4_tx", "refs": {"layout_slot_id": "slot.family_table.r1c4_tx"}, "text": "8"}, {"id": "slot.fee_table.title.text", "type": "text_box", "attributes": {"x": 104.56, "y": 454.64, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 650.88, "height": 28.15, "max_width": 650.88, "data-slot-kind": "text_box", "data-box-x": 104.56, "data-box-y": 454.64, "data-box-width": 650.88, "data-box-height": 28.15, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.title", "refs": {"layout_slot_id": "slot.fee_table.title"}, "text": "과학 박물관 입장료"}, {"id": "slot.fee_table.r0c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 491.59, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 491.59, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r0c0_tx", "refs": {"layout_slot_id": "slot.fee_table.r0c0_tx"}, "text": "구분"}, {"id": "slot.fee_table.r0c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 491.59, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 491.59, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r0c1_tx", "refs": {"layout_slot_id": "slot.fee_table.r0c1_tx"}, "text": "나이"}, {"id": "slot.fee_table.r0c2_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 491.59, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 491.59, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r0c2_tx", "refs": {"layout_slot_id": "slot.fee_table.r0c2_tx"}, "text": "입장료(원)"}, {"id": "slot.fee_table.r1c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 533.81, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 533.81, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r1c0_tx", "refs": {"layout_slot_id": "slot.fee_table.r1c0_tx"}, "text": "어른"}, {"id": "slot.fee_table.r1c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 533.81, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 533.81, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r1c1_tx", "refs": {"layout_slot_id": "slot.fee_table.r1c1_tx"}, "text": "20~59세"}, {"id": "slot.fee_table.r1c2_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 533.81, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 533.81, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r1c2_tx", "refs": {"layout_slot_id": "slot.fee_table.r1c2_tx"}, "text": "10000"}, {"id": "slot.fee_table.r2c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 576.03, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 576.03, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r2c0_tx", "refs": {"layout_slot_id": "slot.fee_table.r2c0_tx"}, "text": "청소년"}, {"id": "slot.fee_table.r2c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 576.03, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 576.03, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r2c1_tx", "refs": {"layout_slot_id": "slot.fee_table.r2c1_tx"}, "text": "14~19세"}, {"id": "slot.fee_table.r2c2_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 576.03, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 576.03, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r2c2_tx", "refs": {"layout_slot_id": "slot.fee_table.r2c2_tx"}, "text": "7000"}, {"id": "slot.fee_table.r3c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 618.24, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 618.24, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r3c0_tx", "refs": {"layout_slot_id": "slot.fee_table.r3c0_tx"}, "text": "어린이"}, {"id": "slot.fee_table.r3c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 618.24, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 618.24, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r3c1_tx", "refs": {"layout_slot_id": "slot.fee_table.r3c1_tx"}, "text": "8~13세"}, {"id": "slot.fee_table.r3c2_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 618.24, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 618.24, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r3c2_tx", "refs": {"layout_slot_id": "slot.fee_table.r3c2_tx"}, "text": "6000"}, {"id": "slot.fee_table.r4c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 660.46, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 660.46, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r4c0_tx", "refs": {"layout_slot_id": "slot.fee_table.r4c0_tx"}, "text": "무료"}, {"id": "slot.fee_table.r4c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 660.46, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 660.46, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r4c1_tx", "refs": {"layout_slot_id": "slot.fee_table.r4c1_tx"}, "text": "8세 미만"}, {"id": "slot.fee_table.r4c2_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 660.46, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 660.46, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r4c2_tx", "refs": {"layout_slot_id": "slot.fee_table.r4c2_tx"}, "text": "0"}, {"id": "slot.fee_table.r5c0_tx.text", "type": "text_box", "attributes": {"x": 108.08, "y": 702.68, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.17, "height": 35.18, "max_width": 149.17, "data-slot-kind": "text_box", "data-box-x": 108.08, "data-box-y": 702.68, "data-box-width": 149.17, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r5c0_tx", "refs": {"layout_slot_id": "slot.fee_table.r5c0_tx"}, "text": "무료"}, {"id": "slot.fee_table.r5c1_tx.text", "type": "text_box", "attributes": {"x": 264.29, "y": 702.68, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 264.29, "data-box-y": 702.68, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r5c1_tx", "refs": {"layout_slot_id": "slot.fee_table.r5c1_tx"}, "text": "60세 이상"}, {"id": "slot.fee_table.r5c2_tx.text", "type": "text_box", "attributes": {"x": 511.62, "y": 702.68, "fill": "#1e293b", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 240.3, "height": 35.18, "max_width": 240.3, "data-slot-kind": "text_box", "data-box-x": 511.62, "data-box-y": 702.68, "data-box-width": 240.3, "data-box-height": 35.18, "data-text-align": "center", "data-vertical-align": "middle"}, "source_ref": "slot.fee_table.r5c2_tx", "refs": {"layout_slot_id": "slot.fee_table.r5c2_tx"}, "text": "0"}, {"id": "slot.answer_prompt.text", "type": "text_box", "attributes": {"x": 544.34, "y": 413.31, "fill": "#111111", "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif", "font-size": 34.0, "width": 149.53, "height": 33.42, "max_width": 149.53, "data-slot-kind": "text_box", "data-box-x": 544.34, "data-box-y": 413.31, "data-box-width": 149.53, "data-box-height": 33.42, "data-text-align": "right", "data-vertical-align": "middle"}, "source_ref": "slot.answer_prompt", "refs": {"layout_slot_id": "slot.answer_prompt"}, "text": "(          )"}], "contract_version": "modu_math.renderer.v2"}
+{
+  "problem_id": "S3_초등_5_002865",
+  "view_box": {
+    "width": 860.0,
+    "height": 760.0,
+    "background": "#FFFFFF"
+  },
+  "elements": [
+    {
+      "id": "slot.question.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 40.0,
+        "y": 20.0,
+        "fill": "#111111",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 22.0,
+        "width": 804.0,
+        "height": 100.0,
+        "max_width": 804.0,
+        "data-slot-kind": "text_box",
+        "data-box-x": 40.0,
+        "data-box-y": 20.0,
+        "data-box-width": 804.0,
+        "data-box-height": 100.0,
+        "data-text-align": "left",
+        "data-vertical-align": "top",
+        "data-semantic-role": "question",
+        "data-semantic-role-source": "explicit"
+      },
+      "source_ref": "slot.question",
+      "refs": {
+        "layout_slot_id": "slot.question"
+      },
+      "text": "태오네 가족이 과학 박물관에 갔습니다. 태오네 가족의 나이와 과학 박물관 입장료를 나타낸 표를 보고 물음에 답해 보세요. • 태오네 가족이 모두 과학 박물관에 입장하려면 얼마를 내야 하는지 구해 보세요."
+    },
+    {
+      "id": "slot.family_table.r0c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 104.56,
+        "y": 234.87,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r0c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c0_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 260.77,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r0c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c1_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 384.44,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r0c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c2_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c3_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 508.11,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r0c3_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c3_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r0c4_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 631.77,
+        "y": 234.87,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r0c4_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c4_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 104.56,
+        "y": 277.09,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r1c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c0_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 260.77,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r1c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c1_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 384.44,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r1c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c2_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c3_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 508.11,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r1c3_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c3_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.r1c4_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 631.77,
+        "y": 277.09,
+        "width": 123.67,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.family_table.r1c4_bg",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c4_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 111.83,
+        "y": 400.88,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r0c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r0c0_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 268.04,
+        "y": 400.88,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r0c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r0c1_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r0c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 515.38,
+        "y": 400.88,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r0c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r0c2_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 111.83,
+        "y": 443.1,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r1c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r1c0_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 268.04,
+        "y": 443.1,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r1c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r1c1_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r1c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 515.38,
+        "y": 443.1,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r1c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r1c2_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 111.83,
+        "y": 485.32,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r2c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r2c0_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 268.04,
+        "y": 485.32,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r2c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r2c1_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r2c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 515.38,
+        "y": 485.32,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r2c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r2c2_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 111.83,
+        "y": 527.54,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r3c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r3c0_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 268.04,
+        "y": 527.54,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r3c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r3c1_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r3c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 515.38,
+        "y": 527.54,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r3c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r3c2_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 111.83,
+        "y": 569.76,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r4c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r4c0_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 268.04,
+        "y": 569.76,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r4c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r4c1_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r4c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 515.38,
+        "y": 569.76,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r4c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r4c2_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c0_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 111.83,
+        "y": 611.97,
+        "width": 156.21,
+        "height": 42.22,
+        "fill": "#b8cde8",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r5c0_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r5c0_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c1_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 268.04,
+        "y": 611.97,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r5c1_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r5c1_bg"
+      }
+    },
+    {
+      "id": "slot.fee_table.r5c2_bg.rect",
+      "type": "rect",
+      "attributes": {
+        "x": 515.38,
+        "y": 611.97,
+        "width": 247.33,
+        "height": 42.22,
+        "fill": "#ffffff",
+        "stroke": "#94a3b8",
+        "stroke-width": 1.31
+      },
+      "source_ref": "slot.fee_table.r5c2_bg",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r5c2_bg"
+      }
+    },
+    {
+      "id": "slot.family_table.title.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 104.56,
+        "y": 189.45,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 650.88,
+        "height": 28.15,
+        "max_width": 650.88,
+        "data-slot-kind": "text_box",
+        "data-box-x": 104.56,
+        "data-box-y": 189.45,
+        "data-box-width": 650.88,
+        "data-box-height": 28.15,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.title",
+      "refs": {
+        "layout_slot_id": "slot.family_table.title"
+      },
+      "text": "태오네 가족의 나이"
+    },
+    {
+      "id": "slot.family_table.r0c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 108.08,
+        "y": 238.39,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 108.08,
+        "data-box-y": 238.39,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r0c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c0_tx"
+      },
+      "text": "가족"
+    },
+    {
+      "id": "slot.family_table.r0c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 264.29,
+        "y": 238.39,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 264.29,
+        "data-box-y": 238.39,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r0c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c1_tx"
+      },
+      "text": "아빠"
+    },
+    {
+      "id": "slot.family_table.r0c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 387.96,
+        "y": 238.39,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 387.96,
+        "data-box-y": 238.39,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r0c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c2_tx"
+      },
+      "text": "엄마"
+    },
+    {
+      "id": "slot.family_table.r0c3_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 511.62,
+        "y": 238.39,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 511.62,
+        "data-box-y": 238.39,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r0c3_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c3_tx"
+      },
+      "text": "태오"
+    },
+    {
+      "id": "slot.family_table.r0c4_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 635.29,
+        "y": 238.39,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 635.29,
+        "data-box-y": 238.39,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r0c4_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r0c4_tx"
+      },
+      "text": "동생"
+    },
+    {
+      "id": "slot.family_table.r1c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 108.08,
+        "y": 280.61,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 108.08,
+        "data-box-y": 280.61,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r1c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c0_tx"
+      },
+      "text": "나이(세)"
+    },
+    {
+      "id": "slot.family_table.r1c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 264.29,
+        "y": 280.61,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 264.29,
+        "data-box-y": 280.61,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r1c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c1_tx"
+      },
+      "text": "45"
+    },
+    {
+      "id": "slot.family_table.r1c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 387.96,
+        "y": 280.61,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 387.96,
+        "data-box-y": 280.61,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r1c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c2_tx"
+      },
+      "text": "42"
+    },
+    {
+      "id": "slot.family_table.r1c3_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 511.62,
+        "y": 280.61,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 511.62,
+        "data-box-y": 280.61,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r1c3_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c3_tx"
+      },
+      "text": "12"
+    },
+    {
+      "id": "slot.family_table.r1c4_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 635.29,
+        "y": 280.61,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 116.63,
+        "height": 35.18,
+        "max_width": 116.63,
+        "data-slot-kind": "text_box",
+        "data-box-x": 635.29,
+        "data-box-y": 280.61,
+        "data-box-width": 116.63,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.family_table.r1c4_tx",
+      "refs": {
+        "layout_slot_id": "slot.family_table.r1c4_tx"
+      },
+      "text": "8"
+    },
+    {
+      "id": "slot.fee_table.title.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 111.83,
+        "y": 359.45,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 650.88,
+        "height": 28.15,
+        "max_width": 650.88,
+        "data-slot-kind": "text_box",
+        "data-box-x": 111.83,
+        "data-box-y": 359.45,
+        "data-box-width": 650.88,
+        "data-box-height": 28.15,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.title",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.title"
+      },
+      "text": "과학 박물관 입장료"
+    },
+    {
+      "id": "slot.fee_table.r0c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 115.35,
+        "y": 404.4,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 115.35,
+        "data-box-y": 404.4,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r0c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r0c0_tx"
+      },
+      "text": "구분"
+    },
+    {
+      "id": "slot.fee_table.r0c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 271.56,
+        "y": 404.4,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 271.56,
+        "data-box-y": 404.4,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r0c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r0c1_tx"
+      },
+      "text": "나이"
+    },
+    {
+      "id": "slot.fee_table.r0c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 518.89,
+        "y": 404.4,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 518.89,
+        "data-box-y": 404.4,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r0c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r0c2_tx"
+      },
+      "text": "입장료(원)"
+    },
+    {
+      "id": "slot.fee_table.r1c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 115.35,
+        "y": 446.62,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 115.35,
+        "data-box-y": 446.62,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r1c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r1c0_tx"
+      },
+      "text": "어른"
+    },
+    {
+      "id": "slot.fee_table.r1c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 271.56,
+        "y": 446.62,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 271.56,
+        "data-box-y": 446.62,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r1c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r1c1_tx"
+      },
+      "text": "20~59세"
+    },
+    {
+      "id": "slot.fee_table.r1c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 518.89,
+        "y": 446.62,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 518.89,
+        "data-box-y": 446.62,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r1c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r1c2_tx"
+      },
+      "text": "10000"
+    },
+    {
+      "id": "slot.fee_table.r2c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 115.35,
+        "y": 488.84,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 115.35,
+        "data-box-y": 488.84,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r2c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r2c0_tx"
+      },
+      "text": "청소년"
+    },
+    {
+      "id": "slot.fee_table.r2c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 271.56,
+        "y": 488.84,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 271.56,
+        "data-box-y": 488.84,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r2c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r2c1_tx"
+      },
+      "text": "14~19세"
+    },
+    {
+      "id": "slot.fee_table.r2c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 518.89,
+        "y": 488.84,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 518.89,
+        "data-box-y": 488.84,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r2c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r2c2_tx"
+      },
+      "text": "7000"
+    },
+    {
+      "id": "slot.fee_table.r3c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 115.35,
+        "y": 531.05,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 115.35,
+        "data-box-y": 531.05,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r3c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r3c0_tx"
+      },
+      "text": "어린이"
+    },
+    {
+      "id": "slot.fee_table.r3c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 271.56,
+        "y": 531.05,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 271.56,
+        "data-box-y": 531.05,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r3c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r3c1_tx"
+      },
+      "text": "8~13세"
+    },
+    {
+      "id": "slot.fee_table.r3c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 518.89,
+        "y": 531.05,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 518.89,
+        "data-box-y": 531.05,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r3c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r3c2_tx"
+      },
+      "text": "6000"
+    },
+    {
+      "id": "slot.fee_table.r4c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 115.35,
+        "y": 573.27,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 115.35,
+        "data-box-y": 573.27,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r4c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r4c0_tx"
+      },
+      "text": "무료"
+    },
+    {
+      "id": "slot.fee_table.r4c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 271.56,
+        "y": 573.27,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 271.56,
+        "data-box-y": 573.27,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r4c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r4c1_tx"
+      },
+      "text": "8세 미만"
+    },
+    {
+      "id": "slot.fee_table.r4c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 518.89,
+        "y": 573.27,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 518.89,
+        "data-box-y": 573.27,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r4c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r4c2_tx"
+      },
+      "text": "0"
+    },
+    {
+      "id": "slot.fee_table.r5c0_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 115.35,
+        "y": 615.49,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 149.17,
+        "height": 35.18,
+        "max_width": 149.17,
+        "data-slot-kind": "text_box",
+        "data-box-x": 115.35,
+        "data-box-y": 615.49,
+        "data-box-width": 149.17,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r5c0_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r5c0_tx"
+      },
+      "text": "무료"
+    },
+    {
+      "id": "slot.fee_table.r5c1_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 271.56,
+        "y": 615.49,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 271.56,
+        "data-box-y": 615.49,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r5c1_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r5c1_tx"
+      },
+      "text": "60세 이상"
+    },
+    {
+      "id": "slot.fee_table.r5c2_tx.text",
+      "type": "text_box",
+      "attributes": {
+        "x": 518.89,
+        "y": 615.49,
+        "fill": "#1e293b",
+        "font-family": "\"Noto Sans KR\", \"Pretendard\", \"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Segoe UI Symbol\", sans-serif",
+        "font-size": 34.0,
+        "width": 240.3,
+        "height": 35.18,
+        "max_width": 240.3,
+        "data-slot-kind": "text_box",
+        "data-box-x": 518.89,
+        "data-box-y": 615.49,
+        "data-box-width": 240.3,
+        "data-box-height": 35.18,
+        "data-text-align": "center",
+        "data-vertical-align": "middle"
+      },
+      "source_ref": "slot.fee_table.r5c2_tx",
+      "refs": {
+        "layout_slot_id": "slot.fee_table.r5c2_tx"
+      },
+      "text": "0"
+    }
+  ],
+  "contract_version": "modu_math.renderer.v2"
+}
