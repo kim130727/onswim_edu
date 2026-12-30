@@ -7,6 +7,7 @@ import pytest
 
 from scripts.publish_student_bundle import (
     assert_no_forbidden_keys,
+    build_entry_from_learning_row,
     build_public_problem_entry,
     push_bundle_to_b2,
     write_bundle,
@@ -75,3 +76,31 @@ def test_push_bundle_to_b2_uploads_sanitized_public_objects_only(tmp_path: Path)
     uploaded_problem = json.loads(storage.get(expected_problem_key).decode("utf-8"))
     assert_no_forbidden_keys(uploaded_problem)
     assert uploaded_problem["revision"] == entry["revision"]
+    assert "renderer_data" in uploaded_problem
+
+
+def test_build_entry_from_learning_row_preserves_id_and_strips_answers():
+    row = {
+        "id": 343,
+        "problem_id": "S3_초등_4_007866",
+        "language": "ko",
+        "grade": 4,
+        "problem_type": "ox_choice",
+        "catalog_data": {"title": "삼각형 판별", "category": "도형"},
+        "renderer_data": {"width": 860, "height": 460, "elements": []},
+        "layout_data": {"slots": []},
+        "semantic_data": {"prompt": "맞으면 ○, 틀리면 ×를 고르세요.", "answer": {"value": "○"}},
+        "solvable_data": {"problem_type": "ox_choice", "target": {"type": "ox_choice"}},
+        "answer": {
+            "value": "○",
+            "choices": [{"id": "choice.O", "label": "○", "is_correct": True}, {"id": "choice.X", "label": "×"}],
+            "answer_key": [{"blank_id": "slot.choices", "value": "○"}],
+        },
+    }
+    entry = build_entry_from_learning_row(row)
+    assert entry["numeric_id"] == 343
+    assert entry["grade"] == "4"
+    assert entry["answer_spec"]["value"] == "○"
+    assert_no_forbidden_keys(entry["public_content"])
+    assert "renderer_data" in entry["public_content"]
+    assert all("is_correct" not in c for c in entry["public_content"]["choices"])

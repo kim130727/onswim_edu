@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Build sanitized student public bundles and optionally upsert metadata + private answer keys to Supabase.
+"""Build sanitized student public bundles from offline drafts and/or legacy learning_problem DB,
+and optionally push public objects to Backblaze B2 and metadata + private answer keys to Supabase.
 
 Usage:
-    # Build sanitized local bundle only (safe default, no remote writes):
-    python scripts/publish_student_bundle.py --source-dir examples/problems/drafts/offline --output-dir build/student-bundle
+    # Build sanitized local bundle from offline drafts only (safe default, no remote writes):
+    python scripts/publish_student_bundle.py --source-dir examples/problems/drafts/offline --output-dir apps/mobile/public/static-data
 
-    # Push metadata + private answer keys to Supabase (requires explicit flag + env vars):
-    python scripts/publish_student_bundle.py --source-dir examples/problems/drafts/offline --output-dir build/student-bundle --push-supabase
+    # Combine offline drafts + legacy published learning_problem rows and push to Supabase:
+    python scripts/publish_student_bundle.py --source-dir examples/problems/drafts/offline --include-learning-db --output-dir apps/mobile/public/static-data --push-supabase
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -33,11 +35,24 @@ def stable_numeric_id(problem_id: str) -> int:
     return val if val > 0 else 1
 
 
-def infer_grade(problem_id: str, author: dict[str, Any]) -> str | None:
-    if author.get("grade") not in (None, ""):
-        return str(author["grade"])
+def infer_grade(problem_id: str, meta: dict[str, Any]) -> str | None:
+    if meta.get("grade") not in (None, ""):
+        return str(meta["grade"])
     m = GRADE_PATTERN.search(problem_id)
     return m.group(1) if m else None
+
+
+def strip_forbidden_keys(obj: Any) -> Any:
+    """Return a deep copy with all forbidden answer keys removed."""
+    if isinstance(obj, dict):
+        return {
+            k: strip_forbidden_keys(v)
+            for k, v in obj.items()
+            if str(k).lower() not in FORBIDDEN_PUBLIC_KEYS
+        }
+    if isinstance(obj, list):
+        return [strip_forbidden_keys(item) for item in obj]
+    return obj
 
 
 def assert_no_forbidden_keys(obj: Any, path: str = "$") -> None:
@@ -52,31 +67,151 @@ def assert_no_forbidden_keys(obj: Any, path: str = "$") -> None:
             assert_no_forbidden_keys(item, f"{path}[{idx}]")
 
 
-def extract_answer_spec(solvable: dict[str, Any], author: dict[str, Any]) -> dict[str, Any]:
+def _sanitize_choices(raw_choices: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_choices, list):
+        return []
+    out = []
+    for ch in raw_choices:
+        if isinstance(ch, dict):
+            out.append(
+                {k: v for k, v in ch.items() if str(k).lower() not in FORBIDDEN_PUBLIC_KEYS and k != "is_correct"}
+            )
+    return out
+
+
+def _sanitize_blanks(raw_blanks: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_blanks, list):
+        return []
+    out = []
+    for bl in raw_blanks:
+        if isinstance(bl, dict):
+            out.append(
+                {k: v for k, v in bl.items() if str(k).lower() not in FORBIDDEN_PUBLIC_KEYS and k != "value"}
+            )
+    return out
+
+
+def _extract_prompt_from_data(semantic: dict[str, Any], renderer: dict[str, Any], fallback: str = "") -> str:
+    for key in ("prompt", "question", "stem"):
+        val = semantic.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    problem_block = semantic.get("problem")
+    if isinstance(problem_block, dict):
+        for key in ("prompt", "question", "text"):
+            val = problem_block.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+    elements = renderer.get("elements")
+    if isinstance(elements, list):
+        for el in elements:
+            if isinstance(el, dict) and el.get("semantic_role") == "question":
+                text = el.get("text") or (el.get("attributes") or {}).get("text")
+                if isinstance(text, str) and text.strip():
+                    return text.strip()
+    return fallback
+
+
+def extract_answer_spec(solvable: dict[str, Any], fallback_answer: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build private grading spec matching gradeAnswerSpec() in supabase/functions/_shared/grading.ts."""
     raw_answer = solvable.get("answer") if isinstance(solvable.get("answer"), dict) else {}
-    author_answer = author.get("answer") if isinstance(author.get("answer"), dict) else {}
+    fb = fallback_answer if isinstance(fallback_answer, dict) else {}
 
     spec: dict[str, Any] = {}
     if "value" in raw_answer:
         spec["value"] = raw_answer["value"]
-    elif "value" in author_answer:
-        spec["value"] = author_answer["value"]
+    elif "value" in fb:
+        spec["value"] = fb["value"]
 
-    for field in ("unit", "choices", "blanks", "answer_key", "accepted_values"):
+    for field in ("unit", "choices", "blanks", "answer_key", "accepted_values", "values", "answers", "choice_ids"):
         if field in raw_answer and raw_answer[field] is not None:
             spec[field] = raw_answer[field]
-        elif field in author_answer and author_answer[field] is not None:
-            spec[field] = author_answer[field]
+        elif field in fb and fb[field] is not None:
+            spec[field] = fb[field]
 
     if isinstance(solvable.get("target"), dict):
         spec["target"] = solvable["target"]
     if isinstance(solvable.get("presentation"), dict):
         spec["presentation"] = solvable["presentation"]
+    elif isinstance(fb.get("presentation"), dict):
+        spec["presentation"] = fb["presentation"]
 
     if not spec:
         raise ValueError("Cannot publish problem without a valid answer specification.")
     return spec
+
+
+def _finalize_entry(
+    *,
+    numeric_id: int,
+    problem_id: str,
+    language: str,
+    title: str,
+    prompt: str,
+    problem_type: str,
+    grade: str | None,
+    category: str,
+    unit_category: str | None,
+    topic: str | None,
+    sub_unit: str | None,
+    renderer_data: dict[str, Any],
+    layout_data: dict[str, Any] | None,
+    semantic_data: dict[str, Any] | None,
+    presentation: dict[str, Any] | None,
+    input_schema: dict[str, Any] | None,
+    choices: list[dict[str, Any]],
+    blanks: list[dict[str, Any]],
+    answer_spec: dict[str, Any],
+    revision_prefix: str = "offline",
+) -> dict[str, Any]:
+    public_content: dict[str, Any] = {
+        "id": numeric_id,
+        "problem_id": problem_id,
+        "language": language,
+        "title": title,
+        "prompt": prompt,
+        "problem_type": problem_type,
+        "grade": grade,
+        "category": category,
+        "renderer_data": strip_forbidden_keys(renderer_data),
+        "choices": choices,
+        "blanks": blanks,
+    }
+    if layout_data:
+        public_content["layout_data"] = strip_forbidden_keys(layout_data)
+    if semantic_data:
+        public_content["semantic_data"] = strip_forbidden_keys(semantic_data)
+    if presentation:
+        public_content["presentation"] = strip_forbidden_keys(presentation)
+    if input_schema:
+        public_content["input_schema"] = strip_forbidden_keys(input_schema)
+
+    canonical_bytes = json.dumps(public_content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+        "utf-8"
+    )
+    content_sha256 = hashlib.sha256(canonical_bytes).hexdigest()
+    revision = f"{revision_prefix}:{content_sha256[:16]}"
+    public_content["revision"] = revision
+
+    assert_no_forbidden_keys(public_content)
+
+    return {
+        "numeric_id": numeric_id,
+        "problem_id": problem_id,
+        "language": language,
+        "title": title,
+        "grade": grade,
+        "category": category,
+        "unit_category": unit_category,
+        "problem_type": problem_type,
+        "topic": topic,
+        "sub_unit": sub_unit,
+        "revision": revision,
+        "content_path": f"problems/{numeric_id}.json",
+        "content_sha256": content_sha256,
+        "public_content": public_content,
+        "answer_spec": answer_spec,
+    }
 
 
 def build_public_problem_entry(problem_dir: Path, language: str = "ko") -> dict[str, Any]:
@@ -92,75 +227,159 @@ def build_public_problem_entry(problem_dir: Path, language: str = "ko") -> dict[
     renderer = json.loads(renderer_path.read_text(encoding="utf-8"))
     solvable = json.loads(solvable_path.read_text(encoding="utf-8"))
     author = json.loads(author_path.read_text(encoding="utf-8"))
+    layout_path = problem_dir / "problem.layout.json"
+    semantic_path = problem_dir / "problem.semantic.json"
+    layout_data = json.loads(layout_path.read_text(encoding="utf-8")) if layout_path.exists() else None
+    semantic_data = json.loads(semantic_path.read_text(encoding="utf-8")) if semantic_path.exists() else None
 
     problem_id = str(solvable.get("problem_id") or author.get("title") or problem_dir.name).strip()
     numeric_id = stable_numeric_id(problem_id)
     grade = infer_grade(problem_id, author)
-    category = str(author.get("category") or author.get("problem_type") or solvable.get("problem_type") or "practice")
+    problem_type = str(solvable.get("problem_type") or author.get("problem_type") or "short_answer")
+    category = str(author.get("category") or problem_type or "practice")
     title = str(author.get("title") or problem_id)
-    prompt = str(author.get("prompt") or "")
+    prompt = str(author.get("prompt") or _extract_prompt_from_data(semantic_data or {}, renderer, ""))
 
     raw_answer = solvable.get("answer") if isinstance(solvable.get("answer"), dict) else {}
-    choices = raw_answer.get("choices") if isinstance(raw_answer.get("choices"), list) else []
-    sanitized_choices = []
-    for ch in choices:
-        if isinstance(ch, dict):
-            sanitized_choices.append(
-                {k: v for k, v in ch.items() if str(k).lower() not in FORBIDDEN_PUBLIC_KEYS and k != "is_correct"}
-            )
+    choices = _sanitize_choices(raw_answer.get("choices"))
+    blanks = _sanitize_blanks(raw_answer.get("blanks"))
+    presentation = solvable.get("presentation") if isinstance(solvable.get("presentation"), dict) else None
+    author_answer = author.get("answer") if isinstance(author.get("answer"), dict) else None
+    answer_spec = extract_answer_spec(solvable, author_answer)
 
-    blanks = raw_answer.get("blanks") if isinstance(raw_answer.get("blanks"), list) else []
-    sanitized_blanks = []
-    for bl in blanks:
-        if isinstance(bl, dict):
-            sanitized_blanks.append(
-                {k: v for k, v in bl.items() if str(k).lower() not in FORBIDDEN_PUBLIC_KEYS and k != "value"}
-            )
-
-    public_content: dict[str, Any] = {
-        "id": numeric_id,
-        "problem_id": problem_id,
-        "language": language,
-        "title": title,
-        "prompt": prompt,
-        "problem_type": str(solvable.get("problem_type") or author.get("problem_type") or "short_answer"),
-        "grade": grade,
-        "category": category,
-        "renderer": renderer,
-        "choices": sanitized_choices,
-        "blanks": sanitized_blanks,
-    }
-    if isinstance(solvable.get("presentation"), dict):
-        public_content["presentation"] = solvable["presentation"]
-
-    # Deterministic content hash and revision (computed before adding revision itself)
-    canonical_bytes = json.dumps(public_content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
-        "utf-8"
+    return _finalize_entry(
+        numeric_id=numeric_id,
+        problem_id=problem_id,
+        language=language,
+        title=title,
+        prompt=prompt,
+        problem_type=problem_type,
+        grade=grade,
+        category=category,
+        unit_category=author.get("unit_category"),
+        topic=author.get("topic"),
+        sub_unit=author.get("sub_unit"),
+        renderer_data=renderer,
+        layout_data=layout_data,
+        semantic_data=semantic_data,
+        presentation=presentation,
+        input_schema=None,
+        choices=choices,
+        blanks=blanks,
+        answer_spec=answer_spec,
+        revision_prefix="offline",
     )
-    content_sha256 = hashlib.sha256(canonical_bytes).hexdigest()
-    revision = f"offline:{content_sha256[:16]}"
-    public_content["revision"] = revision
 
-    assert_no_forbidden_keys(public_content)
-    answer_spec = extract_answer_spec(solvable, author)
 
-    return {
-        "numeric_id": numeric_id,
-        "problem_id": problem_id,
-        "language": language,
-        "title": title,
-        "grade": grade,
-        "category": category,
-        "unit_category": author.get("unit_category"),
-        "problem_type": public_content["problem_type"],
-        "topic": author.get("topic"),
-        "sub_unit": author.get("sub_unit"),
-        "revision": revision,
-        "content_path": f"problems/{numeric_id}.json",
-        "content_sha256": content_sha256,
-        "public_content": public_content,
-        "answer_spec": answer_spec,
+def build_entry_from_learning_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Convert a legacy public.learning_problem row into a sanitized student bundle entry."""
+    numeric_id = int(row["id"])
+    problem_id = str(row["problem_id"]).strip()
+    language = str(row.get("language") or "ko")
+    catalog = row.get("catalog_data") if isinstance(row.get("catalog_data"), dict) else {}
+    renderer = row.get("renderer_data") if isinstance(row.get("renderer_data"), dict) else {}
+    layout = row.get("layout_data") if isinstance(row.get("layout_data"), dict) else None
+    semantic = row.get("semantic_data") if isinstance(row.get("semantic_data"), dict) else {}
+    solvable = row.get("solvable_data") if isinstance(row.get("solvable_data"), dict) else {}
+    row_answer = row.get("answer") if isinstance(row.get("answer"), dict) else {}
+
+    grade = infer_grade(problem_id, {"grade": row.get("grade")})
+    problem_type = str(row.get("problem_type") or solvable.get("problem_type") or "short_answer")
+    category = str(catalog.get("category") or catalog.get("topic") or problem_type or "practice")
+    title = str(catalog.get("title") or problem_id)
+    prompt = str(catalog.get("prompt") or _extract_prompt_from_data(semantic, renderer, ""))
+
+    choices = _sanitize_choices(row_answer.get("choices") or (solvable.get("answer") or {}).get("choices"))
+    blanks = _sanitize_blanks(row_answer.get("blanks") or (solvable.get("answer") or {}).get("blanks"))
+    presentation = solvable.get("presentation") if isinstance(solvable.get("presentation"), dict) else None
+    input_schema = solvable.get("input_schema") if isinstance(solvable.get("input_schema"), dict) else None
+
+    answer_spec = extract_answer_spec(solvable, row_answer)
+
+    return _finalize_entry(
+        numeric_id=numeric_id,
+        problem_id=problem_id,
+        language=language,
+        title=title,
+        prompt=prompt,
+        problem_type=problem_type,
+        grade=grade,
+        category=category,
+        unit_category=catalog.get("unit_category"),
+        topic=catalog.get("topic"),
+        sub_unit=catalog.get("sub_unit"),
+        renderer_data=renderer,
+        layout_data=layout,
+        semantic_data=semantic or None,
+        presentation=presentation,
+        input_schema=input_schema,
+        choices=choices,
+        blanks=blanks,
+        answer_spec=answer_spec,
+        revision_prefix="legacy",
+    )
+
+
+def _supabase_headers(service_role_key: str, extra: dict[str, str] | None = None) -> dict[str, str]:
+    headers = {
+        "Content-Type": "application/json",
+        "apikey": service_role_key,
     }
+    if not service_role_key.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {service_role_key}"
+    if extra:
+        headers.update(extra)
+    return headers
+
+
+def _supabase_get_json(url: str, service_role_key: str, path_and_query: str) -> Any:
+    endpoint = f"{url.rstrip('/')}/rest/v1/{path_and_query.lstrip('/')}"
+    req = urllib.request.Request(
+        endpoint,
+        method="GET",
+        headers=_supabase_headers(service_role_key, {"Accept": "application/json"}),
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Supabase GET failed for {path_and_query}: HTTP {exc.code} {body}") from exc
+
+
+def fetch_published_learning_entries(
+    supabase_url: str,
+    service_role_key: str,
+    language: str = "ko",
+    page_size: int = 100,
+) -> list[dict[str, Any]]:
+    """Fetch public & published rows from legacy learning_problem and convert them to bundle entries."""
+    pubs = _supabase_get_json(
+        supabase_url,
+        service_role_key,
+        "learning_problempublication?select=problem_id&status=eq.published&visibility=eq.public&limit=5000",
+    )
+    public_ids = sorted({int(r["problem_id"]) for r in pubs if r.get("problem_id") is not None})
+    if not public_ids:
+        return []
+
+    select_cols = (
+        "id,problem_id,language,grade,problem_type,answer,semantic_data,solvable_data,"
+        "layout_data,renderer_data,catalog_data,studio_approved_revision,studio_approved_sha256"
+    )
+    entries: list[dict[str, Any]] = []
+    for i in range(0, len(public_ids), page_size):
+        chunk = public_ids[i : i + page_size]
+        id_filter = ",".join(str(x) for x in chunk)
+        query = (
+            f"learning_problem?select={select_cols}"
+            f"&language=eq.{urllib.parse.quote(language)}"
+            f"&id=in.({id_filter})&order=id.asc"
+        )
+        rows = _supabase_get_json(supabase_url, service_role_key, query)
+        for row in rows:
+            entries.append(build_entry_from_learning_row(row))
+    return entries
 
 
 def write_bundle(entries: list[dict[str, Any]], output_dir: Path, language: str = "ko") -> dict[str, Any]:
@@ -237,19 +456,15 @@ def write_bundle(entries: list[dict[str, Any]], output_dir: Path, language: str 
 
 def _supabase_upsert(url: str, service_role_key: str, table: str, rows: list[dict[str, Any]], on_conflict: str) -> None:
     endpoint = f"{url.rstrip('/')}/rest/v1/{table}?on_conflict={on_conflict}"
+    headers = _supabase_headers(service_role_key, {"Prefer": "resolution=merge-duplicates,return=minimal"})
     req = urllib.request.Request(
         endpoint,
         data=json.dumps(rows, ensure_ascii=False).encode("utf-8"),
         method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "apikey": service_role_key,
-            "Authorization": f"Bearer {service_role_key}",
-            "Prefer": "resolution=merge-duplicates,return=minimal",
-        },
+        headers=headers,
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             if resp.status not in (200, 201, 204):
                 raise RuntimeError(f"Supabase upsert failed for {table}: HTTP {resp.status}")
     except urllib.error.HTTPError as exc:
@@ -295,39 +510,46 @@ def push_bundle_to_b2(
     return uploaded_keys
 
 
-def push_entries_to_supabase(entries: list[dict[str, Any]], supabase_url: str, service_role_key: str) -> None:
-    """Upsert public metadata to published_problems and private keys to problem_answer_keys."""
+def push_entries_to_supabase(
+    entries: list[dict[str, Any]],
+    supabase_url: str,
+    service_role_key: str,
+    batch_size: int = 100,
+) -> None:
+    """Upsert public metadata to published_problems and private keys to problem_answer_keys in batches."""
     if not entries:
         return
-    published_rows = [
-        {
-            "numeric_id": e["numeric_id"],
-            "problem_id": e["problem_id"],
-            "language": e["language"],
-            "title": e["title"],
-            "grade": e["grade"],
-            "category": e["category"],
-            "unit_category": e["unit_category"],
-            "problem_type": e["problem_type"],
-            "topic": e["topic"],
-            "sub_unit": e["sub_unit"],
-            "revision": e["revision"],
-            "content_path": e["content_path"],
-            "content_sha256": e["content_sha256"],
-            "is_active": True,
-        }
-        for e in entries
-    ]
-    key_rows = [
-        {
-            "problem_numeric_id": e["numeric_id"],
-            "revision": e["revision"],
-            "answer_spec": e["answer_spec"],
-        }
-        for e in entries
-    ]
-    _supabase_upsert(supabase_url, service_role_key, "published_problems", published_rows, "numeric_id")
-    _supabase_upsert(supabase_url, service_role_key, "problem_answer_keys", key_rows, "problem_numeric_id")
+    for i in range(0, len(entries), batch_size):
+        chunk = entries[i : i + batch_size]
+        published_rows = [
+            {
+                "numeric_id": e["numeric_id"],
+                "problem_id": e["problem_id"],
+                "language": e["language"],
+                "title": e["title"],
+                "grade": e["grade"],
+                "category": e["category"],
+                "unit_category": e["unit_category"],
+                "problem_type": e["problem_type"],
+                "topic": e["topic"],
+                "sub_unit": e["sub_unit"],
+                "revision": e["revision"],
+                "content_path": e["content_path"],
+                "content_sha256": e["content_sha256"],
+                "is_active": True,
+            }
+            for e in chunk
+        ]
+        key_rows = [
+            {
+                "problem_numeric_id": e["numeric_id"],
+                "revision": e["revision"],
+                "answer_spec": e["answer_spec"],
+            }
+            for e in chunk
+        ]
+        _supabase_upsert(supabase_url, service_role_key, "published_problems", published_rows, "numeric_id")
+        _supabase_upsert(supabase_url, service_role_key, "problem_answer_keys", key_rows, "problem_numeric_id")
 
 
 def discover_problem_dirs(source_dir: Path, problem_ids: list[str] | None = None) -> list[Path]:
@@ -340,7 +562,12 @@ def discover_problem_dirs(source_dir: Path, problem_ids: list[str] | None = None
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Publish sanitized student problem bundle for Cloudflare + Supabase.")
-    parser.add_argument("--source-dir", type=Path, required=True, help="Directory containing authored problem folders.")
+    parser.add_argument("--source-dir", type=Path, help="Directory containing authored problem folders.")
+    parser.add_argument(
+        "--include-learning-db",
+        action="store_true",
+        help="Also migrate public/published rows from legacy Supabase public.learning_problem.",
+    )
     parser.add_argument("--output-dir", type=Path, required=True, help="Output directory for public static JSON bundle.")
     parser.add_argument("--language", default="ko", choices=("ko", "uk"))
     parser.add_argument("--problem-id", action="append", dest="problem_ids", help="Specific problem_id(s) to publish.")
@@ -349,8 +576,32 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--push-supabase", action="store_true", help="Upsert metadata & private answer keys to Supabase.")
     args = parser.parse_args(argv)
 
-    dirs = discover_problem_dirs(args.source_dir, args.problem_ids)
-    entries = [build_public_problem_entry(d, language=args.language) for d in dirs]
+    if not args.source_dir and not args.include_learning_db:
+        print("ERROR: Specify at least one of --source-dir or --include-learning-db.", file=sys.stderr)
+        return 2
+
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+    service_role_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
+    merged_by_pid: dict[str, dict[str, Any]] = {}
+
+    if args.include_learning_db:
+        if not supabase_url or not service_role_key:
+            print(
+                "ERROR: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for --include-learning-db.",
+                file=sys.stderr,
+            )
+            return 2
+        for entry in fetch_published_learning_entries(supabase_url, service_role_key, language=args.language):
+            merged_by_pid[entry["problem_id"]] = entry
+
+    if args.source_dir:
+        dirs = discover_problem_dirs(args.source_dir, args.problem_ids)
+        for d in dirs:
+            entry = build_public_problem_entry(d, language=args.language)
+            merged_by_pid[entry["problem_id"]] = entry
+
+    entries = list(merged_by_pid.values())
     manifest = write_bundle(entries, args.output_dir, language=args.language)
 
     b2_uploaded = 0
@@ -359,8 +610,6 @@ def main(argv: list[str] | None = None) -> int:
         b2_uploaded = len(uploaded_keys)
 
     if args.push_supabase:
-        supabase_url = os.environ.get("SUPABASE_URL", "").strip()
-        service_role_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
         if not supabase_url or not service_role_key:
             print("ERROR: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for --push-supabase.", file=sys.stderr)
             return 2
