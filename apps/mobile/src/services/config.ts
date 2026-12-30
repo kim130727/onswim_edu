@@ -54,6 +54,29 @@ export function isStaticMode(): boolean {
   return String(import.meta.env.VITE_STATIC_MODE ?? "").trim().toLowerCase() === "true";
 }
 
+export function isSupabaseStudentMode(): boolean {
+  if (isStaticMode()) return false;
+  const backend = String(import.meta.env.VITE_STUDENT_BACKEND ?? "").trim().toLowerCase();
+  const flag = String(import.meta.env.VITE_SUPABASE_STUDENT_MODE ?? "").trim().toLowerCase();
+  return backend === "supabase" || flag === "true";
+}
+
+export function resolveSupabaseStudentConfig(): {
+  url: string;
+  anonKey: string;
+  contentBaseUrl: string;
+} {
+  const url = String(import.meta.env.VITE_SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
+  const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
+  const explicitContent = String(import.meta.env.VITE_CONTENT_BASE_URL ?? "").trim().replace(/\/+$/, "");
+  const base = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
+  return {
+    url,
+    anonKey,
+    contentBaseUrl: explicitContent || `${base}/static-data`,
+  };
+}
+
 export function publicProblemSnapshotEnabled(): boolean {
-  return !isStaticMode() && import.meta.env.VITE_STUDIO_PUBLIC_SNAPSHOT === "true";
+  return !isStaticMode() && !isSupabaseStudentMode() && import.meta.env.VITE_STUDIO_PUBLIC_SNAPSHOT === "true";
 }

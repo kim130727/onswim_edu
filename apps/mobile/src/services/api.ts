@@ -133,6 +133,10 @@ export class StudentApiClient {
     return import.meta.env.VITE_CONTENT_GATEWAY === "true";
   }
 
+  get supportsAssignments(): boolean {
+    return true;
+  }
+
   get currentUser(): AuthUser | null {
     return this.user;
   }

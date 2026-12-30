@@ -9,8 +9,9 @@ import { PracticeLearningScreen, type PracticeSessionContext } from "./screens/P
 import { ProblemLibraryScreen } from "./screens/ProblemLibraryScreen";
 import { StudentPreviewRoute } from "./screens/StudentPreviewRoute";
 import { StudentApiClient, type AuthUser } from "./services/api";
-import { isStaticMode } from "./services/config";
+import { isStaticMode, isSupabaseStudentMode } from "./services/config";
 import { STATIC_GUEST_USER, StaticStudentApiClient } from "./services/staticApi";
+import { SupabaseStudentApiClient } from "./services/supabaseStudentApi";
 import { getStorageItem, LOCALE_KEY, setStorageItem } from "./services/storage";
 
 export interface AppProps {
@@ -19,9 +20,16 @@ export interface AppProps {
 
 export const App: React.FC<AppProps> = ({ apiClient }) => {
   const staticMode = isStaticMode() && !apiClient;
+  const supabaseStudentMode = isSupabaseStudentMode() && !apiClient;
   const api = useMemo(
-    () => apiClient ?? (staticMode ? new StaticStudentApiClient() : new StudentApiClient()),
-    [apiClient, staticMode],
+    () =>
+      apiClient ??
+      (staticMode
+        ? new StaticStudentApiClient()
+        : supabaseStudentMode
+          ? new SupabaseStudentApiClient()
+          : new StudentApiClient()),
+    [apiClient, staticMode, supabaseStudentMode],
   );
   const isStandalonePreview = useMemo(() => {
     try {
@@ -142,7 +150,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
         />
       ) : (
         <>
-          {!staticMode && !practiceCtx && activeAssignmentId === null && (
+          {!staticMode && api.supportsAssignments && !practiceCtx && activeAssignmentId === null && (
             <nav className="student-tabs" role="tablist" aria-label={translateStudent(locale, "learningHome")}>
               <button
                 type="button"
