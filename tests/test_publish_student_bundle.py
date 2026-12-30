@@ -8,6 +8,7 @@ import pytest
 from scripts.publish_student_bundle import (
     assert_no_forbidden_keys,
     build_public_problem_entry,
+    push_bundle_to_b2,
     write_bundle,
 )
 
@@ -56,3 +57,21 @@ def test_student_practice_migration_enforces_rls_on_private_answer_keys():
     assert "revoke all on public.problem_answer_keys from public, anon, authenticated;" in sql
     assert "alter table public.student_practice_attempts enable row level security;" in sql
     assert "create policy student_practice_attempts_select_own" in sql
+
+
+def test_push_bundle_to_b2_uploads_sanitized_public_objects_only(tmp_path: Path):
+    from modu_math_web.problem_bank.object_storage import MockStorageAdapter
+
+    entry = build_public_problem_entry(SAMPLE_DRAFT, language="ko")
+    write_bundle([entry], tmp_path, language="ko")
+    storage = MockStorageAdapter()
+
+    keys = push_bundle_to_b2(tmp_path, [entry], language="ko", storage=storage, prefix="student-public")
+    expected_problem_key = f"student-public/problems/{entry['numeric_id']}.json"
+    assert expected_problem_key in keys
+    assert "student-public/catalog-ko.json" in keys
+    assert "student-public/manifest.json" in keys
+
+    uploaded_problem = json.loads(storage.get(expected_problem_key).decode("utf-8"))
+    assert_no_forbidden_keys(uploaded_problem)
+    assert uploaded_problem["revision"] == entry["revision"]

@@ -257,6 +257,44 @@ def _supabase_upsert(url: str, service_role_key: str, table: str, rows: list[dic
         raise RuntimeError(f"Supabase upsert failed for {table}: HTTP {exc.code} {body}") from exc
 
 
+def push_bundle_to_b2(
+    output_dir: Path,
+    entries: list[dict[str, Any]],
+    language: str = "ko",
+    storage: Any = None,
+    prefix: str = "student-public",
+) -> list[str]:
+    """Upload sanitized public JSON bundle to Backblaze B2 using existing object_storage adapter."""
+    if storage is None:
+        src_dir = str(Path(__file__).resolve().parents[1] / "src")
+        if src_dir not in sys.path:
+            sys.path.insert(0, src_dir)
+        from modu_math_web.problem_bank.object_storage import BackblazeB2StorageAdapter
+
+        storage = BackblazeB2StorageAdapter("content")
+
+    clean_prefix = prefix.strip("/")
+    uploaded_keys: list[str] = []
+
+    for entry in entries:
+        assert_no_forbidden_keys(entry["public_content"])
+        rel = entry["content_path"].lstrip("/")
+        local_path = output_dir / rel
+        data = local_path.read_bytes()
+        key = f"{clean_prefix}/{rel}" if clean_prefix else rel
+        storage.put(key, data, mime="application/json")
+        uploaded_keys.append(key)
+
+    for fname in (f"catalog-{language}.json", f"problems-{language}.json", "manifest.json"):
+        local_path = output_dir / fname
+        if local_path.exists():
+            key = f"{clean_prefix}/{fname}" if clean_prefix else fname
+            storage.put(key, local_path.read_bytes(), mime="application/json")
+            uploaded_keys.append(key)
+
+    return uploaded_keys
+
+
 def push_entries_to_supabase(entries: list[dict[str, Any]], supabase_url: str, service_role_key: str) -> None:
     """Upsert public metadata to published_problems and private keys to problem_answer_keys."""
     if not entries:
@@ -306,12 +344,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, required=True, help="Output directory for public static JSON bundle.")
     parser.add_argument("--language", default="ko", choices=("ko", "uk"))
     parser.add_argument("--problem-id", action="append", dest="problem_ids", help="Specific problem_id(s) to publish.")
+    parser.add_argument("--push-b2", action="store_true", help="Upload public JSON bundle to Backblaze B2.")
+    parser.add_argument("--b2-prefix", default="student-public", help="B2 key prefix for public student bundle.")
     parser.add_argument("--push-supabase", action="store_true", help="Upsert metadata & private answer keys to Supabase.")
     args = parser.parse_args(argv)
 
     dirs = discover_problem_dirs(args.source_dir, args.problem_ids)
     entries = [build_public_problem_entry(d, language=args.language) for d in dirs]
     manifest = write_bundle(entries, args.output_dir, language=args.language)
+
+    b2_uploaded = 0
+    if args.push_b2:
+        uploaded_keys = push_bundle_to_b2(args.output_dir, entries, language=args.language, prefix=args.b2_prefix)
+        b2_uploaded = len(uploaded_keys)
 
     if args.push_supabase:
         supabase_url = os.environ.get("SUPABASE_URL", "").strip()
@@ -321,7 +366,16 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         push_entries_to_supabase(entries, supabase_url, service_role_key)
 
-    print(json.dumps({"published_count": manifest["count"], "output_dir": str(args.output_dir)}, ensure_ascii=False))
+    print(
+        json.dumps(
+            {
+                "published_count": manifest["count"],
+                "output_dir": str(args.output_dir),
+                "b2_uploaded": b2_uploaded,
+            },
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 
