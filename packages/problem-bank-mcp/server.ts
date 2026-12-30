@@ -1,6 +1,6 @@
 ﻿import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -136,18 +136,111 @@ tool("find_source_by_id", "Find one local Korean PNG by exact ID. Path relative 
   return JSON.parse(stdout);
 });
 
-function localWorker(action: string, args: object): Promise<unknown> {
-  const script = fileURLToPath(new URL("scripts/offline_author.py", root));
-  return new Promise((resolve, reject) => {
-    const child = execFile(python, ["-B", "-X", "utf8", script, action],
-      { cwd: fileURLToPath(root), windowsHide: true, timeout: 45000, maxBuffer: 12 * 1024 * 1024 },
-      (error, stdout, stderr) => {
-        if (error) return reject(new Error(stderr.trim().slice(-800) || error.message));
-        try { resolve(JSON.parse(stdout)); } catch { reject(new Error("Invalid offline worker output")); }
-      });
-    child.stdin?.on("error", reject);
-    child.stdin?.end(JSON.stringify(args));
+const workerScript = fileURLToPath(new URL("scripts/offline_author.py", root));
+let workerProc: ChildProcess | null = null;
+let workerReqId = 0;
+let workerStdoutBuf = "";
+let workerStderrTail = "";
+let workerInFlight: {
+  id: number;
+  resolve: (value: unknown) => void;
+  reject: (err: Error) => void;
+  timer: NodeJS.Timeout;
+} | null = null;
+let workerQueue: Promise<unknown> = Promise.resolve();
+
+function stopLocalWorker(reason?: string) {
+  const proc = workerProc;
+  workerProc = null;
+  workerStdoutBuf = "";
+  const pending = workerInFlight;
+  workerInFlight = null;
+  if (pending) {
+    clearTimeout(pending.timer);
+    pending.reject(new Error(reason || workerStderrTail.trim().slice(-800) || "Offline worker exited"));
+  }
+  if (proc && !proc.killed) {
+    try { proc.stdin?.end(); } catch { /* ignore */ }
+    try { proc.kill(); } catch { /* ignore */ }
+  }
+}
+
+function ensureLocalWorker(): ChildProcess {
+  if (workerProc && !workerProc.killed && workerProc.exitCode === null) return workerProc;
+  workerStdoutBuf = "";
+  workerStderrTail = "";
+  const proc = spawn(python, ["-B", "-X", "utf8", workerScript, "--serve"], {
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
   });
+  workerProc = proc;
+  proc.stdout?.setEncoding("utf8");
+  proc.stderr?.setEncoding("utf8");
+  proc.stderr?.on("data", (chunk: string) => {
+    workerStderrTail = (workerStderrTail + chunk).slice(-1600);
+  });
+  proc.stdout?.on("data", (chunk: string) => {
+    workerStdoutBuf += chunk;
+    let nl = workerStdoutBuf.indexOf("\n");
+    while (nl !== -1) {
+      const line = workerStdoutBuf.slice(0, nl).trim();
+      workerStdoutBuf = workerStdoutBuf.slice(nl + 1);
+      nl = workerStdoutBuf.indexOf("\n");
+      if (!line) continue;
+      const pending = workerInFlight;
+      if (!pending) continue;
+      let parsed: { id?: number; ok?: boolean; result?: unknown; error?: string };
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        stopLocalWorker("Invalid offline worker output");
+        return;
+      }
+      if (parsed.id !== pending.id) continue;
+      workerInFlight = null;
+      clearTimeout(pending.timer);
+      if (parsed.ok) pending.resolve(parsed.result);
+      else pending.reject(new Error(parsed.error || "Offline worker error"));
+    }
+  });
+  proc.on("error", err => {
+    if (workerProc === proc) stopLocalWorker(err.message);
+  });
+  proc.on("exit", code => {
+    if (workerProc === proc) {
+      stopLocalWorker(workerStderrTail.trim().slice(-800) || `Offline worker exited (${code ?? "signal"})`);
+    }
+  });
+  return proc;
+}
+
+if (offline) {
+  process.once("exit", () => stopLocalWorker("MCP server exiting"));
+  process.once("SIGTERM", () => { stopLocalWorker("SIGTERM"); process.exit(0); });
+  process.once("SIGINT", () => { stopLocalWorker("SIGINT"); process.exit(0); });
+  process.stdin.once("end", () => stopLocalWorker("MCP stdin ended"));
+  process.stdin.once("close", () => stopLocalWorker("MCP stdin closed"));
+}
+
+function localWorker(action: string, args: object): Promise<unknown> {
+  const run = () => new Promise((resolve, reject) => {
+    const proc = ensureLocalWorker();
+    const reqId = ++workerReqId;
+    const timer = setTimeout(() => {
+      if (workerInFlight?.id === reqId) {
+        stopLocalWorker(`Offline worker timed out after 45000ms (${action})`);
+      }
+    }, 45000);
+    workerInFlight = { id: reqId, resolve, reject, timer };
+    try {
+      proc.stdin?.write(JSON.stringify({ id: reqId, action, args }) + "\n");
+    } catch (err) {
+      stopLocalWorker(err instanceof Error ? err.message : String(err));
+    }
+  });
+  const next = workerQueue.then(run, run);
+  workerQueue = next.catch(() => undefined);
+  return next;
 }
 
 if (offline) {
@@ -560,4 +653,13 @@ if (studioEndpoint) {
 
 }
 
-await server.connect(new StdioServerTransport());
+const transport = new StdioServerTransport();
+await server.connect(transport);
+if (offline) {
+  const prevClose = transport.onclose;
+  transport.onclose = () => {
+    stopLocalWorker("MCP transport closed");
+    prevClose?.();
+    process.exit(0);
+  };
+}

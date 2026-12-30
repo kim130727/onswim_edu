@@ -34,6 +34,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@dicebear/collection": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
     "@vitejs/plugin-react": "^5.1.2",
     "html-to-image": "^1.11.13",
     "konva": "^10.3.0",

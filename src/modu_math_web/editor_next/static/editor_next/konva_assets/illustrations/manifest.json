@@ -1,0 +1,368 @@
+{
+  "strawberry_crate": {
+    "id": "strawberry_crate",
+    "uri": "illus://props/strawberry_crate",
+    "category": "props",
+    "file": "strawberry_crate.webp",
+    "width": 360,
+    "height": 271,
+    "tags": [
+      "딸기",
+      "딸기상자",
+      "과일",
+      "과일가게",
+      "strawberry",
+      "fruit"
+    ],
+    "label": "딸기 상자"
+  },
+  "test_tubes": {
+    "id": "test_tubes",
+    "uri": "illus://props/test_tubes",
+    "category": "props",
+    "file": "test_tubes.webp",
+    "width": 320,
+    "height": 396,
+    "tags": [
+      "시험관",
+      "과학",
+      "과학실",
+      "실험",
+      "science",
+      "lab"
+    ],
+    "label": "과학 시험관"
+  },
+  "telescope": {
+    "id": "telescope",
+    "uri": "illus://props/telescope",
+    "category": "props",
+    "file": "telescope.webp",
+    "width": 320,
+    "height": 342,
+    "tags": [
+      "망원경",
+      "천체",
+      "박물관",
+      "과학관",
+      "우주",
+      "telescope",
+      "planet"
+    ],
+    "label": "천체 망원경"
+  },
+  "long_jump": {
+    "id": "long_jump",
+    "uri": "illus://scenes/long_jump",
+    "category": "scenes",
+    "file": "long_jump.webp",
+    "width": 480,
+    "height": 466,
+    "tags": [
+      "멀리뛰기",
+      "제자리멀리뛰기",
+      "체육",
+      "운동장",
+      "점프",
+      "long_jump",
+      "jump"
+    ],
+    "label": "제자리멀리뛰기"
+  },
+  "apple_basket": {
+    "id": "apple_basket",
+    "uri": "illus://props/apple_basket",
+    "label": "사과 바구니",
+    "category": "props",
+    "file": "apple_basket.webp",
+    "width": 340,
+    "height": 342,
+    "tags": [
+      "사과",
+      "사과바구니",
+      "과일",
+      "바구니",
+      "apple",
+      "basket"
+    ]
+  },
+  "cake_pizza": {
+    "id": "cake_pizza",
+    "uri": "illus://props/cake_pizza",
+    "label": "케이크·조각",
+    "category": "props",
+    "file": "cake_pizza.webp",
+    "width": 340,
+    "height": 357,
+    "tags": [
+      "케이크",
+      "피자",
+      "조각",
+      "분수",
+      "생일",
+      "cake",
+      "pizza",
+      "fraction"
+    ]
+  },
+  "bakery_cookies": {
+    "id": "bakery_cookies",
+    "uri": "illus://props/bakery_cookies",
+    "label": "빵·쿠키 쟁반",
+    "category": "props",
+    "file": "bakery_cookies.webp",
+    "width": 360,
+    "height": 213,
+    "tags": [
+      "빵",
+      "쿠키",
+      "과자",
+      "베이커리",
+      "빵집",
+      "bread",
+      "cookie",
+      "bakery"
+    ]
+  },
+  "juice_bottle": {
+    "id": "juice_bottle",
+    "uri": "illus://props/juice_bottle",
+    "label": "우유·주스",
+    "category": "props",
+    "file": "juice_bottle.webp",
+    "width": 320,
+    "height": 304,
+    "tags": [
+      "우유",
+      "주스",
+      "음료",
+      "물",
+      "컵",
+      "milk",
+      "juice",
+      "drink"
+    ]
+  },
+  "ribbon_spool": {
+    "id": "ribbon_spool",
+    "uri": "illus://props/ribbon_spool",
+    "label": "리본·실타래",
+    "category": "props",
+    "file": "ribbon_spool.webp",
+    "width": 360,
+    "height": 265,
+    "tags": [
+      "리본",
+      "끈",
+      "실",
+      "테이프",
+      "길이",
+      "ribbon",
+      "string"
+    ]
+  },
+  "beaker_measure": {
+    "id": "beaker_measure",
+    "uri": "illus://props/beaker_measure",
+    "label": "비커·눈금실린더",
+    "category": "props",
+    "file": "beaker_measure.svg",
+    "width": 240,
+    "height": 220,
+    "tags": [
+      "비커",
+      "눈금실린더",
+      "들이",
+      "물통",
+      "액체",
+      "beaker",
+      "cylinder"
+    ]
+  },
+  "scale_balance": {
+    "id": "scale_balance",
+    "uri": "illus://props/scale_balance",
+    "label": "저울·무게",
+    "category": "props",
+    "file": "scale_balance.svg",
+    "width": 240,
+    "height": 220,
+    "tags": [
+      "저울",
+      "전자저울",
+      "무게",
+      "양팔저울",
+      "어림",
+      "scale",
+      "weight"
+    ]
+  },
+  "analog_clock": {
+    "id": "analog_clock",
+    "uri": "illus://props/analog_clock",
+    "label": "시계",
+    "category": "props",
+    "file": "analog_clock.svg",
+    "width": 220,
+    "height": 220,
+    "tags": [
+      "시계",
+      "시간",
+      "분",
+      "각도",
+      "clock",
+      "time"
+    ]
+  },
+  "ruler_set": {
+    "id": "ruler_set",
+    "uri": "illus://props/ruler_set",
+    "label": "자·삼각자",
+    "category": "props",
+    "file": "ruler_set.svg",
+    "width": 240,
+    "height": 200,
+    "tags": [
+      "자",
+      "삼각자",
+      "길이",
+      "각도",
+      "도형",
+      "ruler",
+      "geometry"
+    ]
+  },
+  "pencil_notebook": {
+    "id": "pencil_notebook",
+    "uri": "illus://props/pencil_notebook",
+    "label": "연필·공책",
+    "category": "props",
+    "file": "pencil_notebook.svg",
+    "width": 240,
+    "height": 220,
+    "tags": [
+      "연필",
+      "공책",
+      "노트",
+      "학용품",
+      "문구점",
+      "pencil",
+      "notebook"
+    ]
+  },
+  "origami_scissors": {
+    "id": "origami_scissors",
+    "uri": "illus://props/origami_scissors",
+    "label": "색종이·가위",
+    "category": "props",
+    "file": "origami_scissors.svg",
+    "width": 240,
+    "height": 220,
+    "tags": [
+      "색종이",
+      "종이",
+      "가위",
+      "접기",
+      "넓이",
+      "도형",
+      "origami",
+      "scissors"
+    ]
+  },
+  "gift_box": {
+    "id": "gift_box",
+    "uri": "illus://props/gift_box",
+    "label": "선물상자",
+    "category": "props",
+    "file": "gift_box.svg",
+    "width": 220,
+    "height": 220,
+    "tags": [
+      "선물",
+      "선물상자",
+      "상자",
+      "직육면체",
+      "정육면체",
+      "부피",
+      "겉넓이",
+      "gift",
+      "box"
+    ]
+  },
+  "dice_cards": {
+    "id": "dice_cards",
+    "uri": "illus://props/dice_cards",
+    "label": "주사위·카드",
+    "category": "props",
+    "file": "dice_cards.svg",
+    "width": 240,
+    "height": 210,
+    "tags": [
+      "주사위",
+      "카드",
+      "가능성",
+      "확률",
+      "평균",
+      "게임",
+      "dice",
+      "cards"
+    ]
+  },
+  "sports_ball": {
+    "id": "sports_ball",
+    "uri": "illus://props/sports_ball",
+    "label": "축구공·농구공",
+    "category": "props",
+    "file": "sports_ball.svg",
+    "width": 240,
+    "height": 200,
+    "tags": [
+      "공",
+      "축구공",
+      "농구공",
+      "체육",
+      "운동",
+      "구",
+      "ball",
+      "sports"
+    ]
+  },
+  "bus_bicycle": {
+    "id": "bus_bicycle",
+    "uri": "illus://props/bus_bicycle",
+    "label": "버스·자전거",
+    "category": "props",
+    "file": "bus_bicycle.svg",
+    "width": 260,
+    "height": 190,
+    "tags": [
+      "버스",
+      "자전거",
+      "자동차",
+      "속력",
+      "거리",
+      "이동",
+      "bus",
+      "bicycle"
+    ]
+  },
+  "books_globe": {
+    "id": "books_globe",
+    "uri": "illus://props/books_globe",
+    "label": "책·지구본",
+    "category": "props",
+    "file": "books_globe.svg",
+    "width": 240,
+    "height": 220,
+    "tags": [
+      "책",
+      "도서관",
+      "독서",
+      "지구본",
+      "박물관",
+      "교실",
+      "books",
+      "globe"
+    ]
+  }
+}

@@ -979,16 +979,17 @@ function measureInlineRunWidth(token: InlineMathToken, fontSize: number, fontFam
     const padX = Math.max(3, Math.round(fontSize * 0.14));
     return { width: fractionLayout.contentWidth + padX * 2, fractionLayout };
   }
-  if (token.type === "superscript") {
+  if (token.type === "superscript" || token.type === "subscript") {
     const supFont = Math.max(10, Math.round(fontSize * 0.65));
     return { width: measureMathTextWidth(token.value, supFont, fontFamily) + 2 };
   }
-  if (!token.value) return { width: 0 };
-  const measured = measureTextBox(token.value, fontSize, undefined, 1, fontFamily);
+  const textVal = token.type === "sqrt" ? `√${token.radicand}` : token.value;
+  if (!textVal) return { width: 0 };
+  const measured = measureTextBox(textVal, fontSize, undefined, 1, fontFamily);
   if (measured && Number.isFinite(measured.width) && measured.width > 0) {
     return { width: measured.width };
   }
-  return { width: estimateLineWidth(token.value, fontSize) };
+  return { width: estimateLineWidth(textVal, fontSize) };
 }
 
 export function layoutInlineMathLines(

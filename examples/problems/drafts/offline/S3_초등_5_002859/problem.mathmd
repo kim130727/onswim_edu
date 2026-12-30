@@ -1,0 +1,28 @@
+---
+mathmd_version: "0.1"
+id: "S3_초등_5_002859"
+base_revision: null
+---
+
+# 문제
+
+무게가 500 g 초과인 것을 찾아 기호를 써 보세요. (가 500 g, 나 497 g, 다 501 g)
+
+## 답 지문
+
+{{pick}}
+
+## 답안
+
+```math-answer
+id: pick
+type: single_choice
+choices:
+- id: a
+  text: '가'
+- id: b
+  text: '나'
+- id: c
+  text: '다'
+correct: c
+```

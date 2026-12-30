@@ -1899,7 +1899,8 @@ def _rounded_speech_bubble_path(x: float, y: float, w: float, h: float, *, tail_
 
 
 def _expand_dialogue_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
-    """Expand character dialogue using editor_next watercolor avatars and seamless rounded speech bubbles."""
+    """Expand character dialogue using Open Peeps semantic URIs (avatar://peeps?...) and rounded speech bubbles."""
+    from modu_math.avatar import BOY_DEFAULT_HEADS, GIRL_DEFAULT_HEADS, encode_peeps_uri
     from modu_math.dsl import ImageSlot, PathSlot, TextBoxSlot, TextSlot
 
     speakers = entry.get("speakers")
@@ -1919,11 +1920,16 @@ def _expand_dialogue_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
         h_val = sum(ord(ch) for ch in f"{slot_id}:{name}:{idx}:{seed}")
         gender = ("girl" if h_val % 2 else "boy") if raw_gender not in {"boy", "girl"} else raw_gender
 
-        avatar_cfg = {"gender": gender}
-        for key in ("hair", "pose", "skinTone", "hairColor", "clothColor", "eyes", "mouth", "accessory"):
-            if sp.get(key):
-                avatar_cfg[key] = sp[key]
-        avatar_href = _render_watercolor_avatar_data_url(avatar_cfg)
+        default_heads = GIRL_DEFAULT_HEADS if gender == "girl" else BOY_DEFAULT_HEADS
+        peeps_cfg: dict[str, Any] = {
+            "seed": str(sp.get("seed") or name or f"{slot_id}_{idx}_{seed}"),
+            "head": sp.get("head") or default_heads[h_val % len(default_heads)],
+            "face": sp.get("face") or "smile",
+            "accessories": sp.get("accessories") or "none",
+            "clothingColor": sp.get("clothingColor") or "ffffff",
+            "skinColor": sp.get("skinColor") or "ffffff",
+        }
+        avatar_href = encode_peeps_uri(peeps_cfg)
 
         if count == 1:
             avatar_w, avatar_h = 154.0, 224.0
@@ -1999,6 +2005,35 @@ def _expand_dialogue_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
                 )
             )
     return expanded
+
+
+def _expand_illustration_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
+    """Expand an illustration preset (asset/tags) into a clean ImageSlot using illus:// semantic URI."""
+    from modu_math.avatar import resolve_illustration
+    from modu_math.dsl import ImageSlot
+
+    query = str(entry.get("asset") or entry.get("tags") or entry.get("scene") or "").strip()
+    resolved = resolve_illustration(query)
+    if not resolved:
+        raise ValueError(f"illustration slot {slot_id!r}: unknown asset/tags {query!r}")
+    nat_w = float(resolved.get("width") or 240.0)
+    nat_h = float(resolved.get("height") or 200.0)
+    w = _num(entry.get("width"), min(320.0, nat_w))
+    h = _num(entry.get("height"), round(w * nat_h / max(1.0, nat_w), 1))
+    x = _num(entry.get("x"), round((860.0 - w) / 2.0, 1))
+    y = _num(entry.get("y"), 140.0)
+    return [
+        ImageSlot(
+            id=f"{slot_id}.img",
+            href=str(resolved["uri"]),
+            x=x,
+            y=y,
+            width=w,
+            height=h,
+            preserve_aspect_ratio="xMidYMid meet",
+            semantic_role="diagram",
+        )
+    ]
 
 
 def _expand_arrow_preset(slot_id: str, entry: dict[str, Any]) -> list[Any]:
@@ -3156,7 +3191,7 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 widget=widget_spec,
             )
             diagram_ids.append(slot_id)
-        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line", "dimension_arc", "arrow", "right_angle", "math_expr", "tape_diagram", "math_flow", "dialogue"}:
+        elif kind in {"fraction", "mixed_fraction", "choice_card", "pattern_block", "number_line", "dimension_arc", "arrow", "right_angle", "math_expr", "tape_diagram", "math_flow", "dialogue", "illustration"}:
             if kind == "fraction":
                 preset_slots = _expand_fraction_preset(slot_id, entry)
             elif kind == "mixed_fraction":
@@ -3179,6 +3214,8 @@ def compile_author_spec(problem_id: str, spec: dict[str, Any], *, input_report=N
                 preset_slots = _expand_math_flow_preset(slot_id, entry)
             elif kind == "dialogue":
                 preset_slots = _expand_dialogue_preset(slot_id, entry)
+            elif kind == "illustration":
+                preset_slots = _expand_illustration_preset(slot_id, entry)
             else:
                 preset_slots = _expand_number_line_preset(slot_id, entry)
             for ps in preset_slots:

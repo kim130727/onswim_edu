@@ -1,0 +1,49 @@
+{
+  "schema": "modu.solvable.v1.2",
+  "problem_id": "S3_초등_5_002865",
+  "problem_type": "short_answer",
+  "inputs": {
+    "target_label": "S3_초등_5_002865",
+    "unit": ""
+  },
+  "given": [],
+  "target": {
+    "ref": "answer",
+    "type": "short_answer"
+  },
+  "method": "authored",
+  "plan": [],
+  "steps": [],
+  "checks": [],
+  "answer": {
+    "value": "32000",
+    "unit": "",
+    "choices": [],
+    "blanks": [],
+    "answer_key": [
+      {
+        "value": "32000",
+        "label": "• 태오네 가족이 모두 과학 박물관에 입장하려면 얼마를 내야 하는지 구해 보세요."
+      }
+    ],
+    "presentation": {
+      "mode": "panel_input",
+      "show_canvas": true,
+      "editor_managed": true,
+      "review": {
+        "mode": "panel_input",
+        "show_canvas": true,
+        "status": "pending",
+        "note": "",
+        "answers": [
+          {
+            "value": "32000",
+            "ref": "answer.value",
+            "label": "• 태오네 가족이 모두 과학 박물관에 입장하려면 얼마를 내야 하는지 구해 보세요."
+          }
+        ],
+        "choices": []
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ import type { ChoiceOption, StudentLocale } from "./types";
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 const COMPARISONS = [">", "=", "<", "≥", "≤", "≠"];
 const OPERATORS = ["+", "−", "×", "÷"];
+const EXTRA_MATH_SYMBOLS = ["√", "^2", "^", "π", "α", "β", "θ", "∑", "±", "≤", "≥", "≠", "°"];
 const FRACTION_DRAFT = /^(-?(?:\d+ )?\d*)\/(\d*)$/;
 
 interface MathKeypadProps {
@@ -27,6 +28,7 @@ export function MathKeypad({
     ? FRACTION_DRAFT.exec(fractionText) ?? FRACTION_DRAFT.exec(fractionText.replace(/\s*\/\s*/g, "/"))
     : null;
   const [part, setPart] = useState<0 | 1>(() => fraction?.[1] && !fraction[1].endsWith(" ") && !fraction[2] ? 1 : 0);
+  const [showSymbols, setShowSymbols] = useState(false);
   const [whole, numerator, denominator] = fraction
     ? [fraction[1].slice(0, fraction[1].lastIndexOf(" ") + 1), fraction[1].split(" ").at(-1) ?? "", fraction[2]]
     : ["", "", ""];
@@ -134,6 +136,28 @@ export function MathKeypad({
               {(kind === "text" || kind === "expression") && [".", "/", ...OPERATORS, ...COMPARISONS, "(", ")", "%"].map((symbol) => (
                 <button key={symbol} type="button" className="modu-keypad-key is-symbol"
                   onClick={() => change(value + symbol)}>{symbol}</button>
+              ))}
+              <button
+                type="button"
+                className="modu-keypad-key is-symbol"
+                aria-pressed={showSymbols}
+                onClick={() => setShowSymbols((prev) => !prev)}
+              >
+                {showSymbols ? "기호 닫기" : "√·π·α"}
+              </button>
+            </div>
+          )}
+          {showSymbols && (
+            <div className="modu-keypad-extra">
+              {EXTRA_MATH_SYMBOLS.map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  className="modu-keypad-key is-symbol"
+                  onClick={() => editPart((text) => text + sym)}
+                >
+                  {sym}
+                </button>
               ))}
             </div>
           )}

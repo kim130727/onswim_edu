@@ -20,6 +20,7 @@ SRC = str(Path(__file__).resolve().parents[1] / "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
+from modu_math.avatar import load_illustration_manifest
 from modu_math.pipeline.author_contracts import ContractFailure, catalog, evaluate, prepare_slots, summarize
 from modu_math.pipeline import mathmd as mathmd_codec
 
@@ -155,8 +156,10 @@ def batch(args, root):
                 "step_total_ms": step_total_ms,
             }
             attempts_next = int(pending_attempts) + 1
-            if state == "failed" and attempts_next >= 3:
-                result["hint"] = "Failed 3+ times on this problem. Use skip(reason=...) instead of retrying indefinitely."
+            if state == "failed":
+                hint = _failure_hint(result.get("error", ""), attempts_next)
+                if hint:
+                    result["hint"] = hint
             db.execute("UPDATE jobs SET state=?,result=?,attempts=attempts+1 WHERE batch=? AND pid=?",
                        (state, json.dumps(result), name, pid))
             db.execute("INSERT OR REPLACE INTO batch_meta(batch,started_at,last_step_at) VALUES (?,?,?)",
@@ -256,22 +259,32 @@ def _mathmd_status(directory):
 
 
 AUTHORING = {
-    "mathmd": "단건 작성 전용. EXAMPLE을 문항 ID로 바꾼다. 넓이·분수 변환·단일/복수 선택·복수 입력 지원(v0.1) 및 Editor Contract First 표 형식(v0.2: voxel_3d·vertical_arithmetic·table·multi_select·canvas_blank·short_answer) 지원. test_answer는 선택지 ID 또는 ID 목록, 빈칸별 ID와 값의 객체, 넓이는 숫자다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
+    "mathmd": "단건 작성 전용. EXAMPLE을 문항 ID로 바꾼다. 넓이·분수 변환·단일/복수 선택·복수 입력 지원(v0.1) 및 Editor Contract First 표 형식(v0.2: voxel_3d·vertical_arithmetic·table·dialogue·multi_select·canvas_blank·short_answer) 지원. test_answer는 선택지 ID 또는 ID 목록, 빈칸별 ID와 값의 객체, 넓이는 숫자다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
     "mathmd_example": mathmd_codec.example(),
     "mathmd_v02_example": (
         '---\nmathmd_version: "0.2"\nid: "EXAMPLE"\nbase_revision: null\nexpected_version: null\n'
         'mode: "author"\ntarget_api: "offline"\nanswer_mode: "short_answer"\ncanvas_mode: "hybrid"\n---\n\n'
         "## 1. 에디터 실행 분류\n| 항목 | 값 |\n| --- | --- |\n| mode | `author` |\n\n"
-        "## 2. 문제 및 캔버스 구성\n> 여기에 원본 지문만 씁니다(표는 지문에 넣지 말고 아래 table 요소로 선언).\n\n"
+        "## 2. 문제 및 캔버스 구성\n> 여기에 원본 지문만 씁니다(표는 table, 캐릭터·말풍선은 dialogue 요소로 선언하고 말풍선 대사를 지문에 합치지 말 것).\n\n"
         "| 요소 ID | 에디터 종류 | 역할 | 핵심 속성 / 파라미터 | 편집·잠금 |\n| --- | --- | --- | --- | --- |\n"
         "| `slot.question` | `text_box` | 발문 | `x: 40, y: 20, width: 820, height: 80` | 이동 |\n"
-        "| `slot.data_table` | `table` | 자료 표(표가 있을 때만) | `title: \"표 제목\", rows: [[\"항목\",\"A\",\"B\"],[\"값\",7,6]], x: 60, y: 165` | 이동 |\n\n"
+        "| `slot.data_table` | `table` | 자료 표(표가 있을 때만) | `title: \"표 제목\", rows: [[\"항목\",\"A\",\"B\"],[\"값\",7,6]], x: 60, y: 165` | 이동 |\n"
+        "| `slot.dialogue` | `dialogue` | 캐릭터·말풍선(인물·말풍선이 있을 때만; 이름 없으면 name 빈 문자열) | `speakers: [{\"name\": \"\", \"gender\": \"girl\", \"text\": \"말풍선 대사\"}]` | 이동 |\n\n"
         "## 3. 응답·채점 계약\n| 응답 ID | 입력 위치 | 앞/뒤 고정 텍스트 | 정답 | 허용 동치 |\n| --- | --- | --- | --- | --- |\n"
         "| `ans.1` | 문서 흐름 (`document`) | `( {{ans.1}} )` | `5` | `5` |\n\n"
         "## 4. 에디터 실행 명령\n| # | 명령 (`op`) | 대상 (`target`) | 변경 내용 (`value`) | 의도 |\n| ---: | --- | --- | --- | --- |\n"
         "| 1 | `verify` | `EXAMPLE` | `test_answer: \"5\"` | 채점 확인 |\n\n"
         "## 5. 검증 사례\n| 구분 | 제출 답안 | 기대 판정 | 검증 사유 |\n| --- | --- | --- | --- |\n"
         "| 정답 | `5` | `PASS` | 정답 |\n| 오답 반례 | `0` | `FAIL` | 오답 |"
+    ),
+    "mathmd_v02_cheatsheet": (
+        "v0.2 answer_mode별 ## 3. 응답·채점 계약 형식: "
+        "(1) short_answer: | 응답 ID | 입력 위치 | 앞/뒤 고정 텍스트 | 정답 | 허용 동치 | "
+        "(2) multiple_choice / multi_select / ox_choice: | 보기 ID | 표시 라벨 | 정답 여부 | "
+        "(예: | `choice.1` | `가` | 오답 |, | `choice.2` | `나` | 정답 |; test_answer는 보기 ID 또는 목록) "
+        "(3) canvas_blank: | 슬롯 ID | 정답 | (## 2에 kind=`blank` 선언). "
+        f"자주 쓰는 ## 2 요소: table(rows/title), dialogue(speakers), illustration(asset: {'|'.join(sorted(load_illustration_manifest().keys()))}), number_line, fraction, mixed_fraction, vertical_arithmetic, blank. "
+        "short_answer 답란은 y=395 부근에 배치되므로 표·그림은 y<=360에 맞춰 겹침을 피한다."
     ),
     "mathmd_examples": {kind: mathmd_codec.example(kind) for kind in mathmd_codec.EXAMPLE_TYPES if kind != "square"},
     "usage": "원본을 직접 풀고 예시의 값과 보기 수를 원본에 맞춘다. prompt는 자동 표시된다. 단답형은 answer.value와 별도 test_answer를 쓴다.",
@@ -298,12 +311,41 @@ AUTHORING = {
 }
 
 
+def _failure_hint(error_text, attempts_next=1):
+    msg = str(error_text or "")
+    hints = []
+    if "missing required section" in msg:
+        hints.append("v0.2는 ## 1. 에디터 실행 분류 ~ ## 5. 검증 사례 5개 섹션이 모두 필요합니다.")
+    if any(k in msg for k in ("single_choice", "answer_mode", "보기 ID", "표시 라벨", "정답 여부")):
+        hints.append("v0.2 객관식/복수선택은 answer_mode: multiple_choice 또는 multi_select, ## 3 헤더를 | 보기 ID | 표시 라벨 | 정답 여부 | 로 작성하세요.")
+    if any(k in msg for k in ("Check answer.value", "test_answer", "answer_key")):
+        hints.append("test_answer는 ## 3의 정답(선택형은 보기 ID 또는 ID 목록)과 일치해야 합니다.")
+    if any(k in msg for k in ("out_of_bounds", "slot_overlap")):
+        hints.append("요소 겹침/범위 초과: table·dialogue 높이나 y 좌표를 줄여 답란(y=395)과 겹치지 않게 조정하세요.")
+    if attempts_next >= 3:
+        hints.append("Failed 3+ times on this problem. Use skip(reason=...) instead of retrying indefinitely.")
+    return " ".join(hints)
+
+
 def _preview(png, svg):
     from modu_math_web.editor.services.visual_comparison import compare_preview
 
     raster = BytesIO()
-    result = {"visual_comparison": compare_preview(png, svg, preview_png=raster),
+    comparison = compare_preview(png, svg, preview_png=raster)
+    result = {"visual_comparison": comparison,
               "visual_review_required": True}
+    src_size = comparison.get("source_size") or [0, 0]
+    prv_size = comparison.get("preview_size") or [0, 0]
+    if (
+        isinstance(comparison.get("ink_difference"), (int, float))
+        and comparison["ink_difference"] >= 0.85
+        and len(src_size) >= 2 and src_size[1] >= 300
+        and len(prv_size) >= 2 and prv_size[1] <= 260
+    ):
+        result["visual_warning"] = (
+            "원본 대비 시각 차이가 큽니다(ink_difference>=0.85, 미리보기 높이<=260). "
+            "원본의 캐릭터·말풍선(dialogue), 표(table), 도형이 누락되지 않았는지 preview와 대조하세요."
+        )
     if 0 < raster.tell() <= 768 * 1024:
         result["preview_png"] = base64.b64encode(raster.getbuffer()).decode("ascii")
     return result
@@ -588,8 +630,46 @@ def _log_timing(action, payload, elapsed_ms, *, status="ok", output=None, error=
         pass
 
 
+def _serve_loop(root=ROOT):
+    """Persistent JSONL worker loop: keeps Python + Django warm across MCP calls."""
+    import time
+
+    proto_out = sys.stdout
+    sys.stdout = sys.stderr
+    try:
+        setup(root)
+    except Exception:
+        # Defer setup errors to per-request handling so protocol stays alive.
+        pass
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        req_id = None
+        action = ""
+        payload = {}
+        t0 = time.perf_counter()
+        try:
+            req = json.loads(line)
+            req_id = req.get("id")
+            action = str(req.get("action") or "")
+            payload = req.get("args") if isinstance(req.get("args"), dict) else {}
+            output = process(action, payload, root)
+            _log_timing(action, payload, (time.perf_counter() - t0) * 1000, status="ok", output=output)
+            resp = {"id": req_id, "ok": True, "result": output}
+        except Exception as exc:
+            _log_timing(action, payload, (time.perf_counter() - t0) * 1000, status="error", error=exc)
+            resp = {"id": req_id, "ok": False, "error": f"{type(exc).__name__}: {str(exc)[:700]}"}
+        proto_out.write(json.dumps(resp, ensure_ascii=False) + "\n")
+        proto_out.flush()
+
+
 if __name__ == "__main__":
     import time
+
+    if len(sys.argv) >= 2 and sys.argv[1] == "--serve":
+        _serve_loop(ROOT)
+        sys.exit(0)
 
     _t0 = time.perf_counter()
     _action = sys.argv[1]

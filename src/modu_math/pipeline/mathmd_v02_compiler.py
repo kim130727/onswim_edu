@@ -134,6 +134,19 @@ def _projection_grid_slots(slot_id: str, params: dict[str, Any]) -> list[dict[st
     return slots
 
 
+def _estimate_text_em(text: str) -> float:
+    """Estimate single-line visual width in em units for Korean/ASCII mixed table cells."""
+    units = 0.0
+    for ch in text:
+        if ord(ch) > 127:
+            units += 1.0
+        elif ch in " .,:;()[]il1":
+            units += 0.45
+        else:
+            units += 0.62
+    return units
+
+
 def _data_table_slots(slot_id: str, params: dict[str, Any]) -> list[dict[str, Any]]:
     """Expand a standard data table (rows: [[...], ...], optional title) into crisp bordered cells."""
     rows = params.get("rows") or []
@@ -146,27 +159,45 @@ def _data_table_slots(slot_id: str, params: dict[str, Any]) -> list[dict[str, An
     row_h = float(params.get("row_height", 48.0))
     header_col = bool(params.get("header_col", True))
     header_row = bool(params.get("header_row", False))
-    ncols = max(len(r) for r in rows if isinstance(r, list))
+    valid_rows = [r for r in rows if isinstance(r, list)]
+    ncols = max((len(r) for r in valid_rows), default=0)
     if ncols < 1:
         return []
-    first_w = round(total_w * 0.24, 1) if (header_col and ncols > 1) else round(total_w / ncols, 1)
-    other_w = round((total_w - first_w) / (ncols - 1), 1) if (header_col and ncols > 1) else first_w
+
+    # Size each column proportionally to its widest cell so decimals/labels stay on one line.
+    col_ems = [1.5] * ncols
+    for row in valid_rows:
+        for c_idx in range(min(ncols, len(row))):
+            col_ems[c_idx] = max(col_ems[c_idx], _estimate_text_em(str(row[c_idx])))
+    weights = [em + 1.0 for em in col_ems]
+    weight_sum = sum(weights) or float(ncols)
+    col_widths = [round(total_w * w / weight_sum, 1) for w in weights]
+    # Keep exact total width on the last column.
+    col_widths[-1] = round(total_w - sum(col_widths[:-1]), 1)
+
+    if "font_size" in params:
+        cell_font = int(params["font_size"])
+    else:
+        max_cap = 17 if ncols >= 6 else 18
+        fit_candidates = [
+            max(13, int((cw - 12.0) / max(1.0, em * 1.18)))
+            for cw, em in zip(col_widths, col_ems)
+        ]
+        cell_font = max(13, min(max_cap, min(fit_candidates)))
 
     slots: list[dict[str, Any]] = []
     table_y = y
     if title:
         slots.append({
             "id": f"{slot_id}.title", "kind": "text_box", "text": title,
-            "x": x, "y": y - 38.0, "width": total_w, "height": 32.0,
-            "font_size": 20, "align": "center", "valign": "middle", "fill": "#1e293b",
+            "x": x, "y": round(y - 48.0, 1), "width": total_w, "height": 34.0,
+            "font_size": 19, "align": "center", "valign": "middle", "fill": "#1e293b",
         })
-    for r_idx, row in enumerate(rows):
-        if not isinstance(row, list):
-            continue
+    for r_idx, row in enumerate(valid_rows):
         cx = x
         cy = table_y + r_idx * row_h
         for c_idx in range(ncols):
-            cw = first_w if c_idx == 0 else other_w
+            cw = col_widths[c_idx]
             val = str(row[c_idx]) if c_idx < len(row) else ""
             is_hdr = (header_col and c_idx == 0) or (header_row and r_idx == 0)
             slots.append({
@@ -178,7 +209,7 @@ def _data_table_slots(slot_id: str, params: dict[str, Any]) -> list[dict[str, An
             slots.append({
                 "id": f"{slot_id}.r{r_idx}c{c_idx}_tx", "kind": "text_box", "text": val,
                 "x": round(cx + 4, 1), "y": round(cy + 4, 1), "width": round(cw - 8, 1), "height": round(row_h - 8, 1),
-                "font_size": 19, "align": "center", "valign": "middle", "fill": "#1e293b",
+                "font_size": cell_font, "align": "center", "valign": "middle", "fill": "#1e293b",
             })
             cx += cw
     return slots
@@ -303,7 +334,7 @@ def build_author_spec_from_v02(doc: ParsedMathMDv02) -> dict[str, Any]:
         elif kind == "vertical_arithmetic":
             slots.extend(_vertical_arithmetic_slots(sid, params))
         elif kind in {
-            "dialogue", "fraction", "mixed_fraction", "choice_card", "pattern_block",
+            "dialogue", "illustration", "fraction", "mixed_fraction", "choice_card", "pattern_block",
             "number_line", "dimension_arc", "arrow", "right_angle", "math_expr",
             "tape_diagram", "math_flow",
         }:
@@ -361,15 +392,23 @@ def build_author_spec_from_v02(doc: ParsedMathMDv02) -> dict[str, Any]:
     else:  # short_answer
         val = _strip_code(doc.responses[0]["정답"])
         unit = "%" if "%" in doc.responses[0].get("앞/뒤 고정 텍스트", "") else ""
+        max_bottom = 0.0
+        for s in slots:
+            if s.get("kind") == "dialogue":
+                sp_count = len(s.get("speakers") or [])
+                max_bottom = max(max_bottom, 455.0 if sp_count > 1 else 366.0)
+            elif "y" in s and "height" in s:
+                max_bottom = max(max_bottom, float(s["y"]) + float(s["height"]))
+        answer_y = 395.0 if max_bottom <= 375.0 else round(max_bottom + 28.0, 1)
         slots.append({
             "id": "slot.answer_prompt", "kind": "text_box",
             "text": f"(          ) {unit}".strip(),
-            "x": 540.0, "y": 395.0, "width": 170.0, "height": 38.0,
+            "x": 540.0, "y": answer_y, "width": 170.0, "height": 38.0,
             "font_size": 22, "align": "right", "valign": "middle",
         })
         problem_type = "short_answer"
         answer = {"value": val, "unit": unit}
-        canvas = {"width": 860, "height": 460}
+        canvas = {"width": 860, "height": max(460, int(answer_y + 65))}
 
     return {
         "title": doc.meta["id"],

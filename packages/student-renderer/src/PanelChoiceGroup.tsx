@@ -27,8 +27,9 @@ function visualChoiceLength(label: string): number {
   const trimmed = label.trim();
   if (!hasInlineMath(trimmed)) return trimmed.length;
   return parseInlineMathTokens(trimmed).reduce((sum, token) => {
-    if (token.type === "text") return sum + token.value.length;
-    if (token.type === "superscript") return sum + Math.max(1, Math.ceil(token.value.length * 0.7));
+    if (token.type === "text" || token.type === "symbol") return sum + token.value.length;
+    if (token.type === "superscript" || token.type === "subscript") return sum + Math.max(1, Math.ceil(token.value.length * 0.7));
+    if (token.type === "sqrt") return sum + token.radicand.length + 1;
     return sum + (token.whole?.length ?? 0) + Math.max(token.numerator.length, token.denominator.length) + 1;
   }, 0);
 }
