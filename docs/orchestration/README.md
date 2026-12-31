@@ -1,5 +1,7 @@
 # 문항 작성 자동화
 
+오프라인 작성 시 [문제지문·캔버스·답지문 안내](../specs/editor-app-mcp.md#오프라인-작성-안내)를 먼저 확인한다. [웹에디터 기술명세](../applications/editor-next-spec.md)에서 교구별 설정과 정답 검수 절차를 확인할 수 있다.
+
 [작성 도구 구현](../../packages/problem-bank-mcp/server.ts) · [Harness 명세](harness.md) · [DSL 저작 규칙](DSL_AGENT_GUIDE.md)
 
 | 목적 | 시작점 | 결과와 권한 |

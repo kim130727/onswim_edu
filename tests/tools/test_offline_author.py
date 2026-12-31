@@ -550,6 +550,24 @@ def test_contract_audit_is_read_only_and_continues_after_errors(worker, tmp_path
     assert before == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
 
 
+def test_region_guide_is_available_on_context_and_batch_resume(worker):
+    context = worker("context")
+    guide = context["authoring"]["region_guide"]
+    assert guide["version"] == 1
+    assert set(guide["checks"]) == {
+        "prompt.stem_canvas_split.v1", "prompt.math_diagram.v1", "answer.canvas_blank_binding.v1",
+    }
+    assert set(guide["checks"]) <= {rule["id"] for rule in context["contracts"]}
+    assert "slot.question" in guide["question"]
+    assert "slot.answer_prompt" in guide["response"]
+    assert "별도 입력칸을 만들지" in guide["canvas"]
+    assert "둘 다" in guide["canvas"]
+    for operation in ("start", "next"):
+        args = {"problem_ids": [context["id"]]} if operation == "start" else {}
+        result = worker("batch", batch_id="regions", operation=operation, **args)
+        assert result["authoring"]["region_guide"] == guide
+
+
 def test_batch_reports_contract_failure_and_retries_only_failed_input(worker):
     context = worker("context")
     assert "fraction.denominator.v1" in {rule["id"] for rule in context["contracts"]}

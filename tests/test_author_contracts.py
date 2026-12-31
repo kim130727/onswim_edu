@@ -535,10 +535,12 @@ def test_math_expr_tape_flow_and_dialogue_presets_compile_and_bind():
         "answer": {"value": "21.2", "unit": "cm"},
     }
     dlg_bundle = compile_author_spec("TEST_DIALOGUE", dlg_spec)
-    dlg_ids = {s["id"] for s in dlg_bundle["layout"]["slots"]}
-    assert any(".bubble" in sid for sid in dlg_ids)
-    assert any(".head" in sid for sid in dlg_ids)
-    assert any(s.get("content", {}).get("text") == "태오" for s in dlg_bundle["layout"]["slots"])
+    dialogue = {s["id"]: s["content"] for s in dlg_bundle["layout"]["slots"] if s["id"].startswith("dlg1.sp0.")}
+    assert "dlg1.sp0.balloon.body" in dialogue
+    assert dialogue["dlg1.sp0.avatar"]["href"].startswith("avatar://")
+    speaker = dlg_spec["slots"][0]["speakers"][0]
+    assert dialogue["dlg1.sp0.balloon.text"]["text"] == speaker["text"]
+    assert dialogue["dlg1.sp0.name"]["text"] == speaker["name"]
 
 
 @pytest.mark.parametrize("bad_slot", [
