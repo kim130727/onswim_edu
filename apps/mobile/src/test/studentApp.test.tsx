@@ -400,6 +400,6 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     fireEvent.click(modelsCard);
     const continueBtn = await screen.findByRole("button", { name: "이어서 풀기" });
     fireEvent.click(continueBtn);
-    expect(onStart).toHaveBeenCalledWith(groups[0]);
+    expect(onStart).toHaveBeenCalledWith(groups[0], expect.stringMatching(/^tutor-/));
   });
 });

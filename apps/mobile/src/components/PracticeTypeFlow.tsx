@@ -1,15 +1,17 @@
 // Lucian UX/UI Prompt #328 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#328
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { StudentLocale } from "@modu/student-renderer";
 import {
   OPEN_PEEP_STUDENTS,
   OPEN_PEEP_TUTORS,
+  getSavedStudentPeep,
   peepSvgToDataUri,
+  saveStudentPeep,
+  type OpenPeepCharacter,
 } from "../assets/openPeepsPresets";
 import type { PracticeTypeGroup } from "../services/practiceTypes";
 import "./PracticeTypeFlow.css";
 
-const TYPE_PEEPS = [...OPEN_PEEP_TUTORS, ...OPEN_PEEP_STUDENTS];
 const TONE_COUNT = 6;
 const ANIM_OPTIONS = {
   duration: 560,
@@ -39,10 +41,19 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
   groups: PracticeTypeGroup[];
   completed: ReadonlySet<string>;
   locale: StudentLocale;
-  onStart: (group: PracticeTypeGroup) => void;
+  onStart: (group: PracticeTypeGroup, tutorId?: string) => void;
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [detailIn, setDetailIn] = useState(false);
+  const [myStudent, setMyStudent] = useState<OpenPeepCharacter>(() => getSavedStudentPeep());
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [tutorOffset] = useState<number>(() => Math.floor(Math.random() * OPEN_PEEP_TUTORS.length));
+
+  const groupTutors = useMemo(
+    () =>
+      groups.map((_, idx) => OPEN_PEEP_TUTORS[(idx + tutorOffset) % OPEN_PEEP_TUTORS.length]),
+    [groups, tutorOffset],
+  );
 
   const rootRef = useRef<HTMLElement | null>(null);
   const dtRef = useRef<HTMLDivElement | null>(null);
@@ -97,8 +108,8 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
 
     const right = Math.max(0, rw - c.x - c.w);
     const bottom = Math.max(0, rh - c.y - c.h);
-    const clip0 = `inset(${c.y}px ${right}px ${bottom}px ${c.x}px round 2px)`;
-    const clip1 = "inset(0px 0px 0px 0px round 2px)";
+    const clip0 = `inset(${c.y}px ${right}px ${bottom}px ${c.x}px round 18px)`;
+    const clip1 = "inset(0px 0px 0px 0px round 22px)";
 
     return {
       dt: [{ clipPath: clip0 }, { clipPath: clip1 }],
@@ -259,7 +270,57 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
             {ko ? `${finished}/${groups.length} 유형 완료` : `Пройдено ${finished}/${groups.length}`}
           </small>
         </div>
+
+        <button
+          type="button"
+          className="u328-my-peep-btn"
+          data-testid="my-student-peep-btn"
+          aria-expanded={pickerOpen}
+          onClick={() => setPickerOpen((v) => !v)}
+        >
+          <span className="u328-my-peep-avatar" style={{ borderColor: myStudent.accent }}>
+            <img
+              src={peepSvgToDataUri(myStudent.faces.neutral)}
+              alt={ko ? myStudent.nameKo : myStudent.nameUk}
+            />
+          </span>
+          <span className="u328-my-peep-text">
+            <b>{ko ? myStudent.nameKo : myStudent.nameUk}</b>
+            <small>{ko ? "내 캐릭터 바꾸기" : "Змінити героя"}</small>
+          </span>
+        </button>
       </header>
+
+      {pickerOpen && (
+        <div className="u328-peep-picker" role="region" aria-label={ko ? "내 캐릭터 선택" : "Вибір героя"}>
+          <div className="u328-peep-picker-title">
+            {ko ? "함께 문제를 풀 내 캐릭터를 골라보세요" : "Обери свого героя для діалогу"}
+          </div>
+          <div className="u328-peep-picker-grid">
+            {OPEN_PEEP_STUDENTS.map((candidate) => {
+              const selected = candidate.id === myStudent.id;
+              return (
+                <button
+                  key={candidate.id}
+                  type="button"
+                  className={`u328-peep-option${selected ? " is-selected" : ""}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setMyStudent(saveStudentPeep(candidate.id));
+                    setPickerOpen(false);
+                  }}
+                >
+                  <img
+                    src={peepSvgToDataUri(candidate.faces.neutral)}
+                    alt={ko ? candidate.nameKo : candidate.nameUk}
+                  />
+                  <span>{ko ? candidate.nameKo : candidate.nameUk}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="u328-ls">
         {groups.map((group, index) => {
@@ -267,7 +328,7 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
           const done = solved >= group.count;
           const hidden = openIndex === index;
           const tone = index % TONE_COUNT;
-          const peep = TYPE_PEEPS[index % TYPE_PEEPS.length];
+          const tutor = groupTutors[index] ?? OPEN_PEEP_TUTORS[index % OPEN_PEEP_TUTORS.length];
           return (
             <button
               key={group.id}
@@ -281,9 +342,10 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
               <span className="im" aria-hidden="true" />
               <img
                 className="u328-peep"
-                src={peepSvgToDataUri(peep.faces[done ? "happy" : "neutral"])}
+                src={peepSvgToDataUri(tutor.faces[done ? "happy" : "neutral"])}
                 alt=""
                 aria-hidden="true"
+                data-facing="right"
               />
               <span className="u328-card-top" aria-hidden="true">
                 <span className="u328-step">{String(index + 1).padStart(2, "0")}</span>
@@ -325,7 +387,8 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
             <img
               className="u328-hero-peep"
               src={peepSvgToDataUri(
-                TYPE_PEEPS[openIndex % TYPE_PEEPS.length].faces[activeDone ? "happy" : "ask"],
+                (groupTutors[openIndex] ?? OPEN_PEEP_TUTORS[openIndex % OPEN_PEEP_TUTORS.length])
+                  .faces[activeDone ? "happy" : "ask"],
               )}
               alt=""
               aria-hidden="true"
@@ -373,7 +436,9 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
               setDetailIn(false);
               setOpenIndex(null);
               busyRef.current = false;
-              onStart(activeGroup);
+              const chosenTutor =
+                openIndex !== null ? groupTutors[openIndex]?.id : undefined;
+              onStart(activeGroup, chosenTutor);
             }}
           >
             <svg viewBox="0 0 12 12" aria-hidden="true">

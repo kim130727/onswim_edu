@@ -14,6 +14,7 @@ import {
   type StudentProblemContent,
 } from "@modu/student-renderer";
 import {
+  OPEN_PEEP_TUTORS,
   peepSvgToDataUri,
   pickRandomPeepPair,
   type OpenPeepCharacter,
@@ -34,6 +35,7 @@ export interface ChatQuizSessionProps {
   classroomId: number | null;
   sessionSize?: number;
   characterSeed?: number;
+  tutorId?: string;
   onBack: () => void;
   onSwitchToClassic?: (listIndex: number) => void;
   onCorrectSolved?: () => void;
@@ -159,6 +161,7 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
   scope,
   sessionSize,
   characterSeed,
+  tutorId,
   onBack,
   onSwitchToClassic,
   onCorrectSolved,
@@ -170,7 +173,7 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
 
   const [targetCount, setTargetCount] = useState<number>(defaultTargetCount);
   const [pairSeed, setPairSeed] = useState<number | undefined>(characterSeed);
-  const [pair, setPair] = useState(() => pickRandomPeepPair(characterSeed));
+  const [pair, setPair] = useState(() => pickRandomPeepPair(characterSeed, tutorId));
   const [turns, setTurns] = useState<ChatTurnState[]>([]);
   const [activeAnswer, setActiveAnswer] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -235,12 +238,20 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
     [api, scope, usesSnapshot],
   );
 
+  const rerollTutorOnly = useCallback(() => {
+    setPair((prev) => {
+      const currentIdx = OPEN_PEEP_TUTORS.findIndex((t) => t.id === prev.tutor.id);
+      const nextTutor = OPEN_PEEP_TUTORS[(currentIdx + 1) % OPEN_PEEP_TUTORS.length];
+      return { tutor: nextTutor, student: prev.student };
+    });
+  }, []);
+
   const startSession = useCallback(
     (rerollCharacters = false) => {
       if (rerollCharacters) {
         const nextSeed = (pairSeed ?? Math.floor(Math.random() * 1000)) + 1;
         setPairSeed(nextSeed);
-        setPair(pickRandomPeepPair(nextSeed));
+        rerollTutorOnly();
       }
       setSessionDone(false);
       setTurns([]);
@@ -493,13 +504,9 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
               type="button"
               className="chat-quiz-mini-btn"
               data-testid="chat-reroll-characters"
-              onClick={() => {
-                const nextSeed = (pairSeed ?? Math.floor(Math.random() * 1000)) + 1;
-                setPairSeed(nextSeed);
-                setPair(pickRandomPeepPair(nextSeed));
-              }}
+              onClick={rerollTutorOnly}
             >
-              {locale === "uk" ? "Змінити героїв" : "캐릭터 바꾸기"}
+              {locale === "uk" ? "Інший ведучий" : "선생님 바꾸기"}
             </button>
           </div>
         </div>

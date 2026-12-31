@@ -34,6 +34,7 @@ export interface PracticeSessionContext {
   goalDone: number;
   goalTarget: number;
   stages?: PracticeStage[];
+  tutorId?: string;
 }
 
 export interface PracticeLearningScreenProps {
@@ -324,6 +325,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
           startIndex={index}
           scope={scope}
           classroomId={initialContext.classroomId}
+          tutorId={initialContext.tutorId}
           onBack={onBack}
           onSwitchToClassic={(nextIdx) => {
             setIndex(nextIdx);

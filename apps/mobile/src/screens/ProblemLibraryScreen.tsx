@@ -260,7 +260,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const groups = useMemo(() => groupPracticeTypes(problems ?? [], locale), [locale, problems]);
   const completed = new Set((catalog?.goal?.completed_ids ?? []).map(String));
 
-  const startGroup = (group: PracticeTypeGroup) => {
+  const startGroup = (group: PracticeTypeGroup, tutorId?: string) => {
     const list = groups.flatMap((stage) => stage.problems);
     const problem = group.problems.find((item) => !completed.has(String(item.id))) ?? group.problems[0];
     const context: PracticeSessionContext = {
@@ -276,6 +276,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
       goalDone,
       goalTarget,
       stages: groups.map(({ id, count, title }) => ({ id, count, title })),
+      tutorId,
     };
     setRecent(context);
     onOpenProblem(context);
