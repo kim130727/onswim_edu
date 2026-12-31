@@ -393,30 +393,43 @@ export class SupabaseStudentApiClient extends StudentApiClient {
         query = query.eq("grade", String(params.grade));
       }
     }
-    if (params.category !== undefined && params.category !== null && params.category !== "") {
-      if (params.category.startsWith("unit:")) {
-        query = query.eq("unit_category", params.category);
-      } else {
-        query = query.eq("category", params.category);
-      }
+    const filterDerivedUnit =
+      params.category !== undefined &&
+      params.category !== null &&
+      params.category !== "" &&
+      params.category.startsWith("unit:");
+
+    if (params.category !== undefined && params.category !== null && params.category !== "" && !filterDerivedUnit) {
+      query = query.eq("category", params.category);
     }
 
-    const { data, count, error } = await query.range(from, to);
+    const { data, count, error } = filterDerivedUnit ? await query : await query.range(from, to);
     if (error) {
       throw new ApiError(500, error.message || "문항 목록을 불러오지 못했습니다.");
     }
 
-    const rows = (data as PublishedProblemRow[] | null) ?? [];
-    for (const row of rows) {
+    const fetchedRows = (data as PublishedProblemRow[] | null) ?? [];
+    for (const row of fetchedRows) {
       this.problemMetaCache.set(row.numeric_id, row);
     }
 
-    const totalCount = typeof count === "number" ? count : rows.length;
+    if (filterDerivedUnit) {
+      const matched = fetchedRows.filter((row) => deriveUnitCategory(row) === params.category);
+      const paged = matched.slice(from, to + 1);
+      return {
+        count: matched.length,
+        previous: page > 1 ? String(page - 1) : null,
+        next: from + paged.length < matched.length ? String(page + 1) : null,
+        results: paged.map(toProblemListItem),
+      };
+    }
+
+    const totalCount = typeof count === "number" ? count : fetchedRows.length;
     return {
       count: totalCount,
       previous: page > 1 ? String(page - 1) : null,
-      next: from + rows.length < totalCount ? String(page + 1) : null,
-      results: rows.map(toProblemListItem),
+      next: from + fetchedRows.length < totalCount ? String(page + 1) : null,
+      results: fetchedRows.map(toProblemListItem),
     };
   }
 

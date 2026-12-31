@@ -222,4 +222,54 @@ describe("SupabaseStudentApiClient", () => {
     ).rejects.toBeInstanceOf(ApiError);
     expect(onUnauth).toHaveBeenCalledTimes(1);
   });
+
+  it("matches derived unit:* categories in getProblems when DB unit_category is null", async () => {
+    const publishedRows = [
+      {
+        numeric_id: 11,
+        problem_id: "P3_1_04_00001",
+        language: "ko",
+        title: "곱셈 1",
+        grade: "3",
+        category: "곱셈",
+        unit_category: null,
+        problem_type: "calculation",
+        topic: null,
+        sub_unit: null,
+        revision: "r1",
+        content_path: "problems/11.json",
+        content_sha256: "a".repeat(64),
+      },
+      {
+        numeric_id: 12,
+        problem_id: "P3_1_01_00002",
+        language: "ko",
+        title: "덧셈 1",
+        grade: "3",
+        category: "덧셈과 뺄셈",
+        unit_category: null,
+        problem_type: "calculation",
+        topic: null,
+        sub_unit: null,
+        revision: "r1",
+        content_path: "problems/12.json",
+        content_sha256: "b".repeat(64),
+      },
+    ];
+
+    const client = new SupabaseStudentApiClient({
+      supabaseClient: createMockSupabase({ publishedRows }),
+      supabaseUrl: "https://example.supabase.co",
+      supabaseAnonKey: "anon-key",
+    });
+
+    const res = await client.getProblems({
+      scope: "public",
+      language: "ko",
+      grade: "3",
+      category: "unit:1:04:곱셈",
+    });
+    expect(res.count).toBe(1);
+    expect(res.results.map((r) => r.id)).toEqual([11]);
+  });
 });
