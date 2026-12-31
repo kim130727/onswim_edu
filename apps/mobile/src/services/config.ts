@@ -58,7 +58,14 @@ export function isSupabaseStudentMode(): boolean {
   if (isStaticMode()) return false;
   const backend = String(import.meta.env.VITE_STUDENT_BACKEND ?? "").trim().toLowerCase();
   const flag = String(import.meta.env.VITE_SUPABASE_STUDENT_MODE ?? "").trim().toLowerCase();
-  return backend === "supabase" || flag === "true";
+  if (flag === "false" || backend === "django") return false;
+  if (backend === "supabase" || flag === "true") return true;
+  // Auto-enable when Supabase URL & anon key are configured without a separate Django API base URL.
+  const hasSupabaseUrl = Boolean(String(import.meta.env.VITE_SUPABASE_URL ?? "").trim());
+  const hasSupabaseKey = Boolean(String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? "").trim());
+  const apiBase = String(import.meta.env.VITE_API_BASE_URL ?? "").trim();
+  const hasExplicitDjangoApi = Boolean(apiBase && apiBase !== "same-origin");
+  return hasSupabaseUrl && hasSupabaseKey && !hasExplicitDjangoApi;
 }
 
 export function resolveSupabaseStudentConfig(): {
