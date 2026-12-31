@@ -15,7 +15,7 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const scripts = join(temp, "scripts");
   const dist = join(temp, "packages/problem-bank-mcp/dist");
-  const ko = join(temp, "examples/problems/ko");
+  const ko = join(temp, "examples/problems/ko/초등학교 1학년_1.연산/1학기_1단원_덧셈");
   for (const dir of [scripts, dist, ko]) mkdirSync(dir, { recursive: true });
   for (const name of ["build_source_index.py", "find_source.py", "offline_author.py"]) {
     copyFileSync(join(project, "scripts", name), join(scripts, name));
@@ -37,7 +37,7 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   for (const kind of Object.keys(responses)) {
     copyFileSync(join(ko, problem_id + ".png"), join(ko, kind + ".png"));
   }
-  copyFileSync(join(ko, problem_id + ".png"), join(ko, mathId + ".png"));
+  copyFileSync(join(ko, problem_id + ".png"), join(temp, "examples/problems/ko", mathId + ".png"));
   copyFileSync(join(ko, problem_id + ".png"), join(ko, nextId + ".png"));
   execFileSync(python, [join(scripts, "build_source_index.py")]);
   const studioDb = join(temp, "studio.sqlite3");
@@ -49,8 +49,9 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   }));
   t.after(() => client.close());
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), ["author_offline_problem", "batch_author_problems", "find_source_by_id",
-    "get_offline_mathmd", "get_offline_status", "get_problem_context", "sync_mathmd", "validate_offline_problem"]);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ["audit_related_offline_problems", "author_offline_problem", "batch_author_problems", "find_source_by_id",
+    "get_offline_mathmd", "get_offline_status", "get_problem_context", "improve_offline_problem",
+    "record_offline_feedback", "review_offline_problem", "sync_mathmd", "validate_offline_problem"]);
   const call = async (name, args) => {
     const result = await client.callTool({ name, arguments: { problem_id, ...args } });
     assert.ok(!result.isError, result.content[0].text);
@@ -78,6 +79,16 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   const check = await call("validate_offline_problem", { test_answer: "5" });
   assert.equal(JSON.parse(check[0].text).editor_id, draft.editor_id);
   assert.equal(check[1].mimeType, "image/png");
+  const review = JSON.parse((await call("review_offline_problem"))[0].text);
+  assert.deepEqual(review.image_roles, ["source", "preview"]);
+  const edit = { draft_revision: review.draft_revision, changes: { prompt: "2+3을 계산하세요." }, test_answer: "5" };
+  const candidate = JSON.parse((await call("improve_offline_problem", edit))[0].text);
+  assert.equal(candidate.applied, false);
+  const updated = JSON.parse((await call("improve_offline_problem", { ...edit, apply: true, review_token: candidate.review_token }))[0].text);
+  assert.ok(updated.applied && updated.grading_checked);
+  const guidance = "계산할 식과 지시문을 대조한다.";
+  await call("record_offline_feedback", { draft_revision: updated.draft_revision, category: "prompt",
+    feedback: "개별 검토 내용", guidance });
   const batch = { batch_id: "test" };
   const first = await call("batch_author_problems", { ...batch, operation: "start", problem_ids: [problem_id, nextId] });
   assert.equal(first[1].mimeType, "image/png");
@@ -87,6 +98,9 @@ test("offline stdio compiles and reopens a temporary PNG draft without API crede
   const summary = JSON.parse(last[0].text);
   assert.equal(summary.counts.draft, 1, last[0].text);
   assert.equal(summary.id, nextId);
+  assert.deepEqual(summary.review_guidance, [{ category: "prompt", guidance, examples: 1 }]);
+  const audit = JSON.parse((await call("audit_related_offline_problems", { problem_id: nextId }))[0].text);
+  assert.equal(audit.items[0].problem_id, problem_id);
   assert.equal(summary.last.problem_id, problem_id);
   assert.deepEqual(summary.image_roles, ["source", "preview"]);
   assert.equal(last[1].data, first[1].data);

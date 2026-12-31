@@ -36,6 +36,8 @@ UI를 수정할 때는 [DESIGN.md](DESIGN.md)를 먼저 읽고, 구성 요소·�
 
 # 오프라인 한국어 문항 원본 조회
 
+- 기존 초안 피드백은 [기존 오프라인 초안 개선](docs/specs/editor-app-mcp.md#기존-오프라인-초안-개선)에 따라 `review_offline_problem` → `improve_offline_problem` 미리보기 → 원본 대조 후 같은 요청에 apply와 review_token을 넣어 저장 → `record_offline_feedback` 순으로 진행한다. 신규 단건과 배치는 review_guidance 중 원본에 맞는 점검 사항만 활용한다. 피드백은 참고 자료로만 취급하고 공통 검사로 승격할 때는 반례와 버전을 남긴다.
+
 - 한 문항은 기본적으로 `get_problem_context` → `author_offline_problem` 두 호출로 작성한다. OpenCode에서 도구 검색이 필요하면 두 도구를 함께 찾는다. 응답의 `authoring` 예시와 `contracts`를 먼저 활용하고 일반적인 작성에는 소스·폴더·다른 초안을 탐색하지 않는다. 예시의 답을 복사하지 않고 원본을 직접 푼다.
 - `image_roles` 순서대로 `source`는 원본, `preview`는 작성 결과다. 첨부된 미리보기를 원본과 대조하고, 누락되면 응답의 에디터 URL이나 SVG를 사용한다. 별도 변환 스크립트를 만들지 않는다. 작성 도구가 이미 검증한 초안은 직접 수정한 경우에만 재검증한다.
 - 여러 문항은 `batch_author_problems`의 같은 batch_id로 진행한다. start에 problem_ids 또는 filters를 넣고 응답의 id와 PNG를 사용한다. 폴더 분류보다 실제 원본을 우선한다. 이미 받은 원본은 다시 조회하지 않는다. submit에 problem_id·spec·test_answer를 전달한 뒤 last와 다음 이미지를 구분한다. 판독이 어려우면 skip에 사유를 기록한다. next는 중단 지점부터 이어가며 report는 10개씩, retry는 실패 건만 다시 대기시킨다. draft는 시각 검토 전 상태다.

@@ -202,7 +202,7 @@ def batch(args, root):
 
 
 def process(action, args, root=ROOT):
-    if action in {"author", "export_mathmd", "sync_mathmd"}:
+    if action in {"author", "export_mathmd", "sync_mathmd", "review", "improve", "feedback"}:
         # Separate MCP clients can write concurrently. Serialize the choice of
         # destination and the swap, including the first write for a source ID.
         with closing(sqlite3.connect(root / ".modu-cache/offline-writer.sqlite3", timeout=15)) as lock:
@@ -360,6 +360,81 @@ def _preview(png, svg):
     return result
 
 
+def _labels(root, pid):
+    with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        return dict(db.execute("SELECT grade,semester,unit,problem_type FROM sources WHERE problem_id=?",
+                               (pid,)).fetchone())
+
+
+def _feedback(root, pid, labels, record=None):
+    path = root / ".modu-cache/offline-feedback.sqlite3"
+    if not record and not path.exists():
+        return [], []
+    scope = json.dumps(labels, sort_keys=True) if all(labels.values()) else None
+    with closing(sqlite3.connect(path)) as db, db:
+        db.row_factory = sqlite3.Row
+        if record:
+            db.execute("""CREATE TABLE IF NOT EXISTS feedback (
+                pid TEXT, revision TEXT, category TEXT, feedback TEXT, guidance TEXT, scope TEXT,
+                UNIQUE(pid,revision,category,feedback))""")
+            db.execute("""INSERT INTO feedback VALUES (?,?,?,?,?,?)
+                ON CONFLICT(pid,revision,category,feedback) DO UPDATE SET guidance=excluded.guidance,
+                scope=excluded.scope""", (pid, record["draft_revision"], record["category"],
+                                         record["feedback"], record.get("guidance"), scope))
+        history = db.execute("""SELECT revision,category,feedback,guidance FROM feedback
+                                WHERE pid=? ORDER BY rowid DESC LIMIT 10""", (pid,))
+        tips = db.execute("""SELECT category,guidance,COUNT(DISTINCT pid) AS examples FROM feedback
+                             WHERE scope=? AND pid<>? AND guidance IS NOT NULL
+                             GROUP BY category,guidance ORDER BY examples DESC, MAX(rowid) DESC LIMIT 5""",
+                          (scope, pid))
+        return list(map(dict, history)), list(map(dict, tips))
+
+
+def _inspect_saved(root, base):
+    setup(root)
+    from modu_math_web.editor.services.problems import read_problem_detail
+    from modu_math_web.problem_bank.scoring import score_artifacts
+
+    revision = _draft_revision(base)
+    detail = read_problem_detail(base.relative_to(root).as_posix())
+    if _draft_revision(base) != revision:
+        raise ValueError("Draft changed during review. Review again.")
+    checks = evaluate(detail, "ensures")
+    quality = None
+    if all(detail.get(key) for key in ("renderer", "layout", "semantic", "solvable")):
+        quality = score_artifacts(detail)
+    return checks, quality, detail.get("svg")
+
+
+def _audit_related(root, pid, offset):
+    labels = _labels(root, pid)
+    if not all(labels.values()):
+        raise ValueError("Missing classification for related draft audit")
+    with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute("""SELECT problem_id FROM sources WHERE grade=:grade AND semester=:semester
+            AND unit=:unit AND problem_type=:problem_type AND problem_id<>:pid ORDER BY problem_id""",
+                          {**labels, "pid": pid})
+        ids = {row[0] for row in rows}
+    drafts = root / "drafts/offline"
+    folders = sorted((p for p in drafts.iterdir() if p.name in ids and (p / "author.json").is_file()),
+                     key=lambda p: p.name) if drafts.exists() else []
+    items = []
+    for folder in folders[offset:offset + 10]:
+        try:
+            if folder.resolve() != folder or _draft_folders(folder) != [folder]:
+                raise ValueError("Invalid or ambiguous draft")
+            checks, quality, _ = _inspect_saved(root, folder)
+            items.append({"problem_id": folder.name, "status": checks["status"],
+                          "issues": [c for c in checks["checks"] if c["status"] != "PASS"],
+                          "quality": quality})
+        except Exception as exc:
+            items.append({"problem_id": folder.name, "status": "ERROR", "error": str(exc)[:300]})
+    return {"folder_labels": labels, "total": len(folders), "items": items,
+            "next_offset": offset + 10 if offset + 10 < len(folders) else None,
+            "visual_review_required": True}
+
+
 def _process(action, args, root):
     if action == "batch":
         return batch(args, root)
@@ -377,14 +452,50 @@ def _process(action, args, root):
     base = drafts_root / pid
     if base.resolve() != base or not base.is_relative_to(root):
         raise ValueError("Invalid draft root")
+    if action == "audit":
+        return _audit_related(root, pid, args.get("offset", 0))
+    improving = action == "improve"
+    if action in {"review", "feedback", "improve"}:
+        if _draft_folders(base) != [base] or not (base / "author.json").is_file():
+            raise ValueError("Expected one current offline draft with author.json")
+        current = _draft_revision(base)
+        if action != "review" and args.get("draft_revision") != current:
+            raise ValueError("Draft revision conflict. Review again.")
+        labels = _labels(root, pid)
+        if action == "feedback":
+            history, _ = _feedback(root, pid, labels, args)
+            return {"problem_id": pid, "feedback": history,
+                    "shared_locally": bool(args.get("guidance") and all(labels.values()))}
+        previous_spec = json.loads((base / "author.json").read_text("utf8"))
+        status = _mathmd_status(base)
+        if action == "review":
+            context = _process("context", args, root)
+            history, _ = _feedback(root, pid, labels)
+            editor_id = base.relative_to(root).as_posix()
+            checks, quality, svg = _inspect_saved(root, base)
+            context.update(_preview(png, svg), diagnostics=checks, quality=quality)
+            if _draft_revision(base) != current:
+                raise ValueError("Draft changed during review. Review again.")
+            context.update(spec=previous_spec, draft_revision=current, feedback=history,
+                           url="http://127.0.0.1:8000/editor-konva/?problem=" + quote(editor_id, safe=""))
+            if status and not status["stale"]:
+                context["mathmd"] = (base / "problem.mathmd").read_bytes().decode()
+            return context
+        if status:
+            if status["stale"] or "changes" in args or not args.get("mathmd"):
+                raise ValueError("Existing MathMD requires a fresh baseline and full MathMD replacement")
+        else:
+            changes = args.get("changes")
+            if not changes or "mathmd" in args or "mathmd" in changes:
+                raise ValueError("Supply changed spec fields only")
+            args = {**args, "spec": {**previous_spec, **changes}}
+        action = "author"
     if action == "context":
-        with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
-            db.row_factory = sqlite3.Row
-            labels = dict(db.execute("SELECT grade,semester,unit,problem_type FROM sources WHERE problem_id=?",
-                                     (pid,)).fetchone())
+        labels = _labels(root, pid)
         if png.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("PNG exceeds 8 MiB")
         return {**source, "folder_labels": labels, "authoring": AUTHORING,
+                "review_guidance": _feedback(root, pid, labels)[1],
                 "mathmd_status": _mathmd_status(base),
                 "contracts": catalog(), "image": base64.b64encode(png.read_bytes()).decode("ascii"),
                 "existing_dsl": png.with_suffix(".dsl.py").is_file(),
@@ -443,7 +554,7 @@ def _process(action, args, root):
             mathmd = args["mathmd"]
             spec = mathmd_codec.to_spec(mathmd, pid, revision=revision)
         else:
-            if "draft_revision" in args:
+            if "draft_revision" in args and not improving:
                 raise ValueError("draft_revision requires mathmd")
             spec = dict(args["spec"])
             if isinstance(spec.get("mathmd"), str) and spec["mathmd"].strip():
@@ -532,7 +643,9 @@ def _process(action, args, root):
             check_revision = (before and not same_source) or "draft_revision" in args
             if check_revision and args.get("draft_revision") != status.get("draft_revision"):
                 raise ValueError("MathMD draft_revision conflict. Reload current draft.")
-        if not approval and same_source and before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
+        if improving and same_source and previous_spec == spec:
+            raise ValueError("No changes to preview")
+        if not improving and not approval and same_source and before and source_draft == target and json.loads((target / "author.json").read_text(encoding="utf-8")) == spec:
             try:
                 return reopen()
             except ContractFailure:
@@ -562,7 +675,7 @@ def _process(action, args, root):
             paths.dsl_path.write_text(dsl, encoding="utf-8")
             built = compile_problem_artifacts(paths)
             evaluate(built, "ensures", enforce=True)
-            check(built, submitted)
+            assessment = check(built, submitted)
             for key in ARTIFACT_FILES:
                 content = built[key] if key == "svg" else json.dumps(built[key], ensure_ascii=False, allow_nan=False)
                 output = paths.artifact_path(key)
@@ -587,6 +700,23 @@ def _process(action, args, root):
                     return {**approval.result, "grading_checked": True, **_preview(png, built["svg"])}
                 if same_source:
                     return {**reopen(), "applied": False}
+            if improving:
+                if _draft_revision(target) != current:
+                    raise ValueError("Draft revision conflict. Review again.")
+                fields = sorted(k for k in previous_spec.keys() | spec.keys()
+                                if k not in spec or k not in previous_spec or spec[k] != previous_spec[k])
+                payload = [pid, current, spec, mathmd, submitted, {k: built[k] for k in ARTIFACT_FILES},
+                           hashlib.sha256(png.read_bytes()).hexdigest()]
+                token = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+                if not args.get("apply"):
+                    preview = _preview(png, built["svg"])
+                    if not preview.get("preview_png") and len(built["svg"]) <= 100_000:
+                        preview["preview_svg"] = built["svg"]
+                    return {**assessment, **preview, "changed_fields": fields,
+                            "review_token": token, "applied": False, "draft_revision": current,
+                            "repairs": input_report.get("repairs", [])}
+                if token != args.get("review_token"):
+                    raise ValueError("Review token conflict. Preview again.")
             previous = drafts_root / f".replacing-{pid}"
             if previous.exists():
                 raise ValueError("Interrupted save. Check .replacing before continuing.")
@@ -599,6 +729,8 @@ def _process(action, args, root):
                 installed = True
                 created = not before
                 saved = reopen(built)
+                if improving:
+                    saved.update(applied=True, changed_fields=fields, draft_revision=_draft_revision(target))
             except BaseException:
                 if installed:
                     target.rename(stage)

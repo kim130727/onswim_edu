@@ -34,6 +34,8 @@ def studio(tmp_path, monkeypatch):
     from modu_math_web.problem_bank.studio_revisions import StudioRevisionStore
 
     path = tmp_path / "studio.sqlite3"
+    # mathmd_snapshot requires inline snapshots even after storage adapter tests.
+    monkeypatch.setenv("STORAGE_BACKEND", "local")
     monkeypatch.setenv("MODU_STUDIO_DB", str(path))
     return StudioRevisionStore(path, initialize=True)
 
@@ -633,3 +635,80 @@ def test_batch_missing_source_and_skip(worker):
     assert step("start", problem_ids=["unknown", "초등_테스트"])["id"] == "초등_테스트"
     assert step("skip", reason="unreadable")["counts"] == {"failed": 2}
     assert step("report")["items"][1]["error"] == "unreadable"
+
+def test_feedback_preview_and_revision_guard(worker, tmp_path):
+    spec = {"prompt": "2+3", "answer": {"value": "5"}}
+    saved = worker("author", spec=spec, test_answer="5")
+    folder = tmp_path / saved["editor_id"]
+    snapshot = lambda: {p.name: p.read_bytes() for p in folder.iterdir()}
+    before = snapshot()
+    review = worker("review")
+    assert review["spec"] == spec and review["image"]
+    assert review["diagnostics"]["status"] == "PASS" and review["quality"]["passed"]
+    args = dict(changes={"prompt": "2+3은 얼마인가요?"}, test_answer="5",
+                draft_revision=review["draft_revision"])
+    with pytest.raises(ValueError, match="test_answer"):
+        worker("improve", **{**args, "test_answer": "6"})
+    preview = worker("improve", **args)
+    assert preview["changed_fields"] == ["prompt"] and not preview["applied"]
+    apply = dict(apply=True, review_token=preview["review_token"])
+    with pytest.raises(ValueError, match="token"):
+        worker("improve", **apply, **{**args, "changes": {"prompt": "2+3=?"}})
+    assert snapshot() == before
+    result = worker("improve", **args, **apply)
+    assert result["applied"] and result["grading_checked"]
+    assert worker("review")["spec"] == {**spec, **args["changes"]}
+    with pytest.raises(ValueError, match="conflict"):
+        worker("improve", **args, **apply)
+    feedback = dict(draft_revision=result["draft_revision"], category="prompt",
+                    feedback="지시가 빠져 있음", guidance="무엇을 구하는지 확인한다.")
+    worker("feedback", **feedback)
+    worker("feedback", **feedback)
+    assert len(worker("review")["feedback"]) == 1
+    assert not worker("context")["review_guidance"]
+    with pytest.raises(ValueError, match="conflict"):
+        worker("feedback", **{**feedback, "draft_revision": args["draft_revision"]})
+
+
+def test_improve_mathmd_preserves_source(worker, mathmd):
+    worker("author", mathmd=mathmd, test_answer="25")
+    review = worker("review")
+    assert review["mathmd"] == mathmd
+    args = dict(draft_revision=review["draft_revision"], test_answer="25")
+    with pytest.raises(ValueError, match="MathMD"):
+        worker("improve", changes={"prompt": "x"}, **args)
+    args["mathmd"] = mathmd.replace("value: 5", "value: 7").replace("correct: 25", "correct: 49")
+    args["test_answer"] = "49"
+    preview = worker("improve", **args)
+    assert worker("export_mathmd")["mathmd"] == mathmd
+    worker("improve", **args, apply=True, review_token=preview["review_token"])
+    assert worker("export_mathmd")["mathmd"] == args["mathmd"]
+
+
+def test_related_audit_scopes_and_feedback(worker, tmp_path):
+    from build_source_index import build_index
+    from offline_author import process
+
+    with pytest.raises(ValueError, match="classification"):
+        worker("audit")
+    for pid, unit in [("A", "덧셈"), ("B", "덧셈"), ("C", "뺄셈"), ("D", "덧셈")]:
+        folder = tmp_path / f"ko/초등학교 1학년_01.주관식/1학기_01단원_{unit}"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{pid}.png").write_bytes(b"fixture")
+    build_index(tmp_path)
+
+    def call(action, pid="A", **args):
+        return process(action, dict(problem_id=pid, **args), tmp_path)
+
+    for pid in "ABC":
+        call("author", pid, spec={"prompt": "2+3", "answer": {"value": "5"}}, test_answer="5")
+    note = dict(feedback="개별 의견", category="prompt", draft_revision=call("review")["draft_revision"])
+    call("feedback", **note, guidance="식 확인")
+    assert call("context", "B")["review_guidance"][0]["guidance"] == "식 확인"
+    assert not call("context", "C")["review_guidance"]
+    result = call("audit")
+    assert [row["problem_id"] for row in result["items"]] == ["B"]
+    assert result["items"][0]["status"] == "PASS"
+    assert result["visual_review_required"]
+    call("feedback", **note)
+    assert not call("context", "B")["review_guidance"]
