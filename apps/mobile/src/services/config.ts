@@ -70,10 +70,11 @@ export function resolveSupabaseStudentConfig(): {
   const anonKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY ?? "").trim();
   const explicitContent = String(import.meta.env.VITE_CONTENT_BASE_URL ?? "").trim().replace(/\/+$/, "");
   const base = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
+  const fallbackContent = url ? `${url}/storage/v1/object/public/student-public` : `${base}/static-data`;
   return {
     url,
     anonKey,
-    contentBaseUrl: explicitContent || `${base}/static-data`,
+    contentBaseUrl: explicitContent || fallbackContent,
   };
 }
 
