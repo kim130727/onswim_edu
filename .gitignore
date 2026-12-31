@@ -59,6 +59,7 @@ webapp/staticfiles/
 .env.local
 apps/mobile/.env.local
 /apps/mobile/storybook-static/
+/apps/mobile/public/static-data/
 /.tmp/onswim-storybook/
 /apps/mobile/test-results/
 
