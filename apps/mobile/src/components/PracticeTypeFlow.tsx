@@ -1,9 +1,15 @@
 // Lucian UX/UI Prompt #328 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#328
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StudentLocale } from "@modu/student-renderer";
+import {
+  OPEN_PEEP_STUDENTS,
+  OPEN_PEEP_TUTORS,
+  peepSvgToDataUri,
+} from "../assets/openPeepsPresets";
 import type { PracticeTypeGroup } from "../services/practiceTypes";
 import "./PracticeTypeFlow.css";
 
+const TYPE_PEEPS = [...OPEN_PEEP_TUTORS, ...OPEN_PEEP_STUDENTS];
 const TONE_COUNT = 6;
 const ANIM_OPTIONS = {
   duration: 560,
@@ -91,8 +97,8 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
 
     const right = Math.max(0, rw - c.x - c.w);
     const bottom = Math.max(0, rh - c.y - c.h);
-    const clip0 = `inset(${c.y}px ${right}px ${bottom}px ${c.x}px round 18px)`;
-    const clip1 = "inset(0px 0px 0px 0px round 24px)";
+    const clip0 = `inset(${c.y}px ${right}px ${bottom}px ${c.x}px round 2px)`;
+    const clip1 = "inset(0px 0px 0px 0px round 2px)";
 
     return {
       dt: [{ clipPath: clip0 }, { clipPath: clip1 }],
@@ -261,6 +267,7 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
           const done = solved >= group.count;
           const hidden = openIndex === index;
           const tone = index % TONE_COUNT;
+          const peep = TYPE_PEEPS[index % TYPE_PEEPS.length];
           return (
             <button
               key={group.id}
@@ -272,6 +279,12 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
               onClick={() => handleOpen(index)}
             >
               <span className="im" aria-hidden="true" />
+              <img
+                className="u328-peep"
+                src={peepSvgToDataUri(peep.faces[done ? "happy" : "neutral"])}
+                alt=""
+                aria-hidden="true"
+              />
               <span className="u328-card-top" aria-hidden="true">
                 <span className="u328-step">{String(index + 1).padStart(2, "0")}</span>
                 <span className={`u328-status${done ? " is-done" : ""}`}>
@@ -307,7 +320,18 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
         aria-hidden={openIndex === null}
         data-tone={activeTone}
       >
-        <div ref={heroRef} className="u328-hero" data-tone={activeTone} />
+        <div ref={heroRef} className="u328-hero" data-tone={activeTone}>
+          {openIndex !== null && (
+            <img
+              className="u328-hero-peep"
+              src={peepSvgToDataUri(
+                TYPE_PEEPS[openIndex % TYPE_PEEPS.length].faces[activeDone ? "happy" : "ask"],
+              )}
+              alt=""
+              aria-hidden="true"
+            />
+          )}
+        </div>
         <div ref={ttlRef} className="u328-ttl">
           <b>{activeGroup?.title ?? ""}</b>
           <span>
