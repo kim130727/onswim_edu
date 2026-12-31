@@ -67,7 +67,10 @@
 .u406.u406-b.u406-panel {
   position: relative;
   min-height: max(48px, var(--mm-touch-min));
-  border-radius: 12px;
+  --ux-box-border: var(--mm-color-text-primary);
+  --ux-box-border-active: var(--mm-color-border-focus);
+  --ux-accent-soft: var(--mm-color-primary-soft);
+  border-radius: var(--mm-input-radius);
 }
 
 .u406.u406-b.u406-panel .u406-in.modu-answer-input {

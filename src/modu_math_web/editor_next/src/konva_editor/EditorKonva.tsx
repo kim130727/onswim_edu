@@ -37,7 +37,7 @@ import { KONVA_PREVIEW_FONT_FAMILY } from "./fonts";
 import { JsonImportExport } from "./JsonImportExport";
 import { KonvaStage, type CanvasPoint } from "./KonvaStage";
 import { InsertPanel } from "./InsertPanel";
-import { KonvaToolbar, type CompactEditorPanel, type ShapePreset } from "./KonvaToolbar";
+import { KonvaToolbar, ToolbarIcon, type CompactEditorPanel, type ShapePreset } from "./KonvaToolbar";
 import { KidAvatarMakerModal, type AvatarInsertPayload } from "./avatar/KidAvatarMakerModal";
 import { isIllustrationUri, isPeepsUri, parsePeepsUri } from "./avatar/openPeepsRenderer";
 import { avatarTargets, replaceAvatarShapes } from "./avatar/avatarReplacement";
@@ -2589,7 +2589,10 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         compactPanel={compactPanel}
         onCompactPanelChange={setCompactPanel}
         workspaceHeader={<>
-          <div className="editor-workspace-brand"><span className="editor-brand-mark" aria-hidden="true">m.</span><strong>{studioPreview ? ui("온쉼에듀 Studio") : ui("문제 스튜디오")}</strong></div>
+          <div className="editor-workspace-brand">
+            {!studioPreview && <span className="editor-wordmark">{ui("온쉼에듀")}</span>}
+            <strong>{studioPreview ? ui("온쉼에듀 Studio") : ui("문제 스튜디오")}</strong>
+          </div>
           {studioEditingVersion !== null && <div className="editor-layout-controls">
             <span className="studio-draft-notice" role="status">{studioNotice || ui("Studio 초안 편집 중")}</span>
             <button type="button" onClick={() => void closeStudioDraft()}>{ui("초안 닫기")}</button>
@@ -3153,6 +3156,24 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 {ui("원본 보기")}
               </button>
             )}
+          {!answerReviewMode && !canvasFocused && (
+            <nav className="editor-quick-tools" aria-label={ui("빠른 편집")}>
+              <button type="button" title={ui("선택 도구")} aria-pressed={toolMode === "select" && !drawingPreset}
+                onClick={() => { setDrawingPreset(null); setToolMode("select"); }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 3l15 11h-7l-4 6z" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+              </button>
+              <button type="button" title={ui("글자 추가")} onClick={() => { setDrawingPreset(null); setToolMode("select"); addText(); }}><ToolbarIcon name="text" /></button>
+              <button type="button" title={ui("사각형 그리기")} aria-pressed={drawingPreset === "rect"}
+                onClick={() => handleStartDrawPreset("rect")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" />
+                </svg>
+              </button>
+              <button type="button" title={ui("이미지 추가")} onClick={() => { setDrawingPreset(null); setToolMode("select"); addImage(); }}><ToolbarIcon name="image" /></button>
+            </nav>
+          )}
           <KonvaStage
             key={selectedProblemId}
             width={document.canvas.width}

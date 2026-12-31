@@ -4,21 +4,21 @@
  * and aligned grid geometry to all V1 panels without changing any behavior.
  */
 
-:root {
-  --sv-radius-control: 6px;
-  --sv-radius-card: 8px;
-  --sv-radius-modal: 10px;
-  --sv-border: #d6dfd8;
-  --sv-border-hover: #aebfb2;
-  --sv-surface: #ffffff;
-  --sv-surface-subtle: #f4f7f5;
-  --sv-surface-canvas: #edf1ee;
-  --sv-text: #1c241e;
-  --sv-text-muted: #59675c;
-  --sv-primary: var(--mm-color-primary, #2b6b4f);
-  --sv-primary-hover: #22563f;
-  --sv-primary-soft: #e6f2ec;
-  --sv-primary-border: #2b6b4f;
+.konva-editor {
+  --sv-radius-control: 2px;
+  --sv-radius-card: 2px;
+  --sv-radius-modal: 4px;
+  --sv-border: var(--mm-color-border-subtle);
+  --sv-border-hover: var(--mm-color-border-strong);
+  --sv-surface: var(--mm-color-bg-surface);
+  --sv-surface-subtle: var(--mm-color-bg-subtle);
+  --sv-surface-canvas: var(--mm-color-bg-app);
+  --sv-text: var(--mm-color-text-primary);
+  --sv-text-muted: var(--mm-color-text-secondary);
+  --sv-primary: var(--mm-color-primary);
+  --sv-primary-hover: var(--mm-color-primary-hover);
+  --sv-primary-soft: var(--mm-color-primary-soft);
+  --sv-primary-border: var(--mm-color-primary-border);
   --sv-control-h: 32px;
 }
 
@@ -110,7 +110,7 @@
 .konva-editor .editor-toolbox .editor-workspace-header button.save-button {
   background: var(--sv-primary);
   border-color: var(--sv-primary);
-  color: #ffffff;
+  color: var(--mm-color-text-on-primary);
   font-weight: 600;
 }
 
@@ -339,7 +339,7 @@
 }
 
 .konva-editor .insert-library section {
-  border-bottom: 1px solid #e6ece7;
+  border-bottom: 1px solid var(--sv-border);
   padding: 6px 0;
 }
 
@@ -357,7 +357,7 @@
 }
 
 .konva-editor .insert-library .insert-heading:hover {
-  background: #eaf0ec;
+  background: var(--sv-primary-soft);
 }
 
 .konva-editor .insert-heading span {
@@ -451,7 +451,7 @@
   color: var(--sv-text);
   font-size: 12px;
   font-weight: 700;
-  border-bottom: 1px solid #e6ece7;
+  border-bottom: 1px solid var(--sv-border);
   border-radius: 0;
 }
 
@@ -1023,7 +1023,7 @@
   height: 36px;
   transform: translate(-50%, -50%);
   border-radius: 999px;
-  background: #c5d1c8;
+  background: var(--sv-border-hover);
   transition: background-color 0.12s ease, height 0.12s ease;
 }
 
@@ -1193,4 +1193,80 @@
   border-color: #ef4444;
   background: rgba(239, 68, 68, 0.08);
   color: #b91c1c;
+}
+
+/* Editorial frame around the author's canvas, never applied to its artwork. */
+.konva-editor .editor-toolbox,
+.konva-editor .editor-toolbox > .editor-workspace-header,
+.konva-editor .editor-toolbox > .editor-insert-row {
+  background: var(--sv-surface);
+  border-color: var(--sv-text);
+  color: var(--sv-text);
+  box-shadow: none;
+}
+.konva-editor .editor-workspace-brand .editor-wordmark {
+  color: var(--sv-text);
+  font: 950 20px/1.15 var(--mm-p-font-sans);
+  letter-spacing: -.075em;
+  white-space: nowrap;
+}
+.konva-editor .editor-workspace-brand:has(.editor-wordmark) strong {
+  font-size: 11px;
+  color: var(--sv-text-muted);
+}
+.konva-editor .editor-workspace-brand:not(:has(.editor-wordmark)) strong { font-size: 17px; }
+.konva-editor .konva-editor-body,
+.konva-editor .editor-source-workspace,
+.konva-editor .konva-stage-wrap.presentation-layout {
+  background: var(--sv-surface-canvas);
+  color: var(--sv-text);
+  accent-color: var(--sv-primary);
+}
+.konva-editor .konva-canvas-viewport,
+.konva-editor .konva-side-panel {
+  border: 1px solid var(--sv-text);
+  border-radius: 0;
+  box-shadow: none;
+}
+.konva-editor .konva-side-panel .konva-side-tabs {
+  background: var(--sv-surface);
+  border-bottom: 1px solid var(--sv-text);
+}
+.konva-editor .konva-side-panel .konva-side-tabs button[aria-selected=true],
+.konva-editor .editor-quick-tools button[aria-pressed=true] {
+  background: var(--sv-primary);
+  border-color: var(--sv-primary);
+  color: var(--mm-color-text-on-primary);
+  box-shadow: none;
+}
+.konva-editor .editor-quick-tools { display: none; }
+@media (min-width: 1200px) {
+  .konva-editor .editor-quick-tools {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 10px;
+    padding: 16px 6px;
+    border-right: 1px solid var(--sv-text);
+  }
+  .konva-editor .editor-quick-tools button {
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    background: var(--sv-surface);
+    color: var(--sv-text);
+    border-radius: 0;
+    padding: 0;
+    width: 42px;
+    height: 42px;
+  }
+  .konva-editor .editor-quick-tools button:hover { border-color: var(--sv-text); }
+  .konva-editor .editor-quick-tools svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
 }

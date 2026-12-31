@@ -4,6 +4,9 @@ test("switches main screen to a grade unit route and opens the unit dropped on t
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/iframe.html?id=problem-library--library&viewMode=story");
   const grade = page.getByRole("button", { name: /^3학년/ });
+  await expect(page.getByRole("button", { name: "이어 풀기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "학년 고르기" }).click();
+  await expect(page.getByRole("heading", { name: "학년 고르기" })).toBeFocused();
   await expect(grade).toBeVisible();
   await expect(page.getByRole("button", { name: /^전체 학년/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^4학년/ })).toBeVisible();
@@ -55,6 +58,9 @@ test("continues through problems of the selected type and returns to the same un
   await page.getByRole("button", { name: /유형별 학습으로/ }).click();
   await expect(page.getByRole("heading", { name: /01단원 · 덧셈과 뺄셈/ })).toBeVisible();
   await expect(flow).toBeVisible();
+  await page.getByRole("button", { name: "학년 고르기" }).click();
+  await page.getByRole("button", { name: "이어 풀기" }).click();
+  await expect(page.locator(".modu-student-problem-view")).toBeVisible();
 });
 
 test("opens all grades by keyboard in dark mode and returns to grade list via breadcrumb", async ({ page }) => {

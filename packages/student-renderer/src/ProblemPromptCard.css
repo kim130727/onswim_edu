@@ -9,44 +9,24 @@
 }
 
 .modu-student-prompt-wrap.u281 {
-  --u281-m: #f2c94c;
+  --u281-m: #bdbdbd;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 20px 16px 22px;
+  padding: 10px 0;
   border: 0;
-  box-shadow:
-    0 0 0 1px var(--ux-line),
-    0 12px 28px -22px color-mix(in srgb, var(--ux-shadow-strong) 45%, transparent);
+  box-shadow: none;
   overflow: hidden;
   transition: --u281-m 0.7s var(--ux-ease);
-}
-
-.modu-student-prompt-wrap.u281::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 14px;
-  bottom: 14px;
-  width: 3.5px;
-  border-radius: 0 4px 4px 0;
-  background: var(--ux-accent);
-  opacity: 0.78;
 }
 
 .modu-student-problem-view.is-compact .modu-student-prompt-wrap.u281 {
   padding: 10px 14px 10px 16px;
 }
 
-.modu-student-problem-view.is-compact .modu-student-prompt-wrap.u281::before {
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-}
-
 [data-theme="dark"] .modu-student-prompt-wrap.u281 {
-  --u281-m: #d5aa60;
+  --u281-m: #777777;
 }
 
 /* Optional #368 focus-reading toolbar (only rendered for 3+ sentence prompts) */

@@ -1,6 +1,6 @@
 /* ==========================================================================
    ModuMath / Onswim Edu — 3-Tier Design System Tokens & Shared Solver Styles
-   Brilliant Inspired Warm Minimalism
+   Open Peeps · ink and paper
    Shared by: Student Web (/student/), Capacitor App, and Konva Editor Preview
    ========================================================================== */
 
@@ -68,7 +68,7 @@
   --mm-p-space-8: 32px;
 
   --mm-p-radius-xs: 8px;
-  --mm-p-radius-sm: 12px;
+  --mm-p-radius-sm: 2px;
   --mm-p-radius-md: 16px;
   --mm-p-radius-lg: 20px;
   --mm-p-radius-xl: 24px;
@@ -84,33 +84,33 @@
 :root,
 [data-theme="light"] {
   /* Tier 2: Semantic Tokens */
-  --mm-color-bg-app: var(--mm-p-warm-50);
+  --mm-color-bg-app: #ffffff;
   --mm-bg-app-gradient: var(--mm-color-bg-app);
-  --mm-color-bg-surface: var(--mm-p-white);
-  --mm-color-bg-subtle: var(--mm-p-paper-100);
-  --mm-color-bg-prompt: var(--mm-p-white);
-  --mm-color-bg-canvas-surround: var(--mm-p-slate-100);
+  --mm-color-bg-surface: #ffffff;
+  --mm-color-bg-subtle: #f5f5f5;
+  --mm-color-bg-prompt: #ffffff;
+  --mm-color-bg-canvas-surround: #ffffff;
 
-  --mm-color-text-primary: #27372e;
-  --mm-color-text-formula: var(--mm-p-slate-800);
-  --mm-color-text-secondary: #56665d;
-  --mm-color-text-muted: #627067;
+  --mm-color-text-primary: #111111;
+  --mm-color-text-formula: #111111;
+  --mm-color-text-secondary: #505050;
+  --mm-color-text-muted: #595959;
   --mm-color-text-credit: var(--mm-color-text-muted);
-  --mm-color-text-on-primary: var(--mm-p-white);
+  --mm-color-text-on-primary: #ffffff;
 
-  --mm-color-border-subtle: #dfe5e0;
-  --mm-color-border-strong: #829086;
-  --mm-color-border-focus: var(--mm-p-green-600);
+  --mm-color-border-subtle: #cecece;
+  --mm-color-border-strong: #555555;
+  --mm-color-border-focus: #111111;
 
-  --mm-color-primary: var(--mm-p-green-600);
-  --mm-color-primary-hover: var(--mm-p-green-700);
-  --mm-color-primary-depth: var(--mm-p-green-800);
-  --mm-color-primary-soft: var(--mm-p-green-50);
-  --mm-color-primary-border: #afc8b8;
+  --mm-color-primary: #000000;
+  --mm-color-primary-hover: #303030;
+  --mm-color-primary-depth: #000000;
+  --mm-color-primary-soft: #f2f2f2;
+  --mm-color-primary-border: #111111;
 
-  --mm-color-accent: var(--mm-p-teal-600);
-  --mm-color-accent-hover: var(--mm-p-teal-700);
-  --mm-color-accent-soft: var(--mm-p-teal-50);
+  --mm-color-accent: #111111;
+  --mm-color-accent-hover: #303030;
+  --mm-color-accent-soft: #eeeeee;
 
   --mm-color-success: #287a50;
   --mm-color-success-bg: #e5f3ea;
@@ -127,7 +127,7 @@
   --mm-color-danger-border: #e7bab6;
   --mm-color-danger-text: #a43c3a;
 
-  --mm-color-disabled-bg: var(--mm-color-bg-subtle);
+  --mm-color-disabled-bg: #eeeeee;
   --mm-color-disabled-text: var(--mm-color-text-muted);
 
   --mm-focus-ring: 0 0 0 3px color-mix(in srgb, var(--mm-color-border-focus) 24%, transparent);
@@ -168,8 +168,8 @@
   --mm-prompt-card-shadow: none;
 
   --mm-btn-radius: var(--mm-p-radius-sm);
-  --mm-btn-primary-bg: var(--mm-p-green-600);
-  --mm-btn-primary-bg-hover: var(--mm-p-green-700);
+  --mm-btn-primary-bg: var(--mm-color-primary);
+  --mm-btn-primary-bg-hover: var(--mm-color-primary-hover);
   --mm-btn-primary-text: var(--mm-color-text-on-primary);
   --mm-btn-soft-bg: var(--mm-color-primary-soft);
   --mm-btn-soft-bg-hover: color-mix(in srgb, var(--mm-color-primary) 16%, var(--mm-color-bg-surface));
@@ -649,7 +649,7 @@
 }
 
 .modu-student-canvas-frame {
-  border-radius: 14px;
+  border-radius: 0;
   border: none;
   box-shadow: none;
   transition: border-color var(--mm-motion-fast) var(--mm-p-ease),
@@ -1036,11 +1036,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--mm-color-bg-subtle);
-  color: var(--mm-color-text-secondary);
-  font-size: 1rem;
+  padding: 0 4px;
+  color: var(--mm-color-text-primary);
+  font-size: 1.25rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1207,8 +1205,8 @@
 
 /* Lucian #336 sheet surface, sized to its answer controls. */
 .u336 {
-  --mm-keypad-sheet-radius: 18px;
-  --mm-keypad-sheet-shadow: 0 -8px 24px -10px var(--mm-color-border-strong);
+  --mm-keypad-sheet-radius: var(--mm-input-radius);
+  --mm-keypad-sheet-shadow: 0 -1px var(--mm-color-text-primary);
 }
 
 .viewport-mobile .modu-math-keypad.u336 {
@@ -1272,15 +1270,15 @@
   justify-content: center;
   gap: 5px;
   min-width: 38px;
-  min-height: 38px;
+  min-height: var(--mm-touch-min);
   border: 1.5px solid var(--mm-color-border-subtle);
-  border-radius: 10px;
+  border-radius: var(--mm-btn-radius);
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-primary);
   font-family: var(--mm-p-font-sans);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--mm-p-shadow-key);
+  box-shadow: none;
   transition:
     background-color var(--mm-motion-fast) var(--mm-p-ease),
     border-color var(--mm-motion-fast) var(--mm-p-ease),
@@ -1333,7 +1331,7 @@
 .modu-keypad-key.is-inline-symbol {
   flex: 0 0 auto;
   min-width: 38px;
-  min-height: 36px;
+  min-height: var(--mm-touch-min);
   padding-inline: 10px;
   font-size: 1rem;
 }
@@ -1344,17 +1342,17 @@
 
 .modu-keypad-action {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--mm-touch-min);
   padding-inline: 10px;
   font-size: 0.84rem;
-  background: var(--mm-p-slate-50);
+  background: var(--mm-color-bg-subtle);
 }
 
 .modu-keypad-close.modu-keypad-action {
   flex: 0 0 auto;
   margin-left: auto;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--mm-btn-radius);
   font-size: 0.84rem;
   color: var(--mm-color-text-secondary);
   background: var(--mm-color-bg-surface);
@@ -1537,7 +1535,6 @@
 
 /* Editor surface overrides: VISUAL_DENSITY=8, MOTION_INTENSITY=2, low-fatigue precision */
 [data-mm-surface="editor"] {
-  --mm-color-bg-app: #f0f2ee;
   --mm-touch-min: 34px;
   --mm-motion-fast: 90ms;
   --mm-motion-base: 130ms;
@@ -1601,33 +1598,33 @@ a:focus-visible {
 
 /* Dark Mode Semantic Token Overrides (Editor Studio & Optional Student Dark) */
 [data-theme="dark"] {
-  --mm-color-bg-app: #17201c;
+  --mm-color-bg-app: #151515;
   --mm-bg-app-gradient: var(--mm-color-bg-app);
-  --mm-color-bg-surface: #222d27;
-  --mm-color-bg-subtle: #29362f;
-  --mm-color-bg-prompt: #222d27;
-  --mm-color-bg-canvas-surround: #0b1120;
+  --mm-color-bg-surface: #222222;
+  --mm-color-bg-subtle: #303030;
+  --mm-color-bg-prompt: #222222;
+  --mm-color-bg-canvas-surround: #171717;
 
-  --mm-color-text-primary: #f2f5f0;
-  --mm-color-text-formula: #f1f5f9;
-  --mm-color-text-secondary: #ccd8cf;
-  --mm-color-text-muted: #a6b5ab;
+  --mm-color-text-primary: #fafafa;
+  --mm-color-text-formula: #fafafa;
+  --mm-color-text-secondary: #cccccc;
+  --mm-color-text-muted: #bbbbbb;
   --mm-color-text-credit: var(--mm-color-text-muted);
-  --mm-color-text-on-primary: #ffffff;
+  --mm-color-text-on-primary: #111111;
 
-  --mm-color-border-subtle: #394940;
-  --mm-color-border-strong: #74867a;
-  --mm-color-border-focus: #8ac7a8;
+  --mm-color-border-subtle: #505050;
+  --mm-color-border-strong: #bdbdbd;
+  --mm-color-border-focus: #ffffff;
 
-  --mm-color-primary: #8ac7a8;
-  --mm-color-primary-hover: #b4dac3;
-  --mm-color-primary-depth: #20533e;
-  --mm-color-primary-soft: #263d33;
-  --mm-color-primary-border: #597b68;
+  --mm-color-primary: #ffffff;
+  --mm-color-primary-hover: #dddddd;
+  --mm-color-primary-depth: #ffffff;
+  --mm-color-primary-soft: #363636;
+  --mm-color-primary-border: #ffffff;
 
-  --mm-color-accent: #14b8a6;
-  --mm-color-accent-hover: #2dd4bf;
-  --mm-color-accent-soft: rgba(20, 184, 166, 0.16);
+  --mm-color-accent: #fafafa;
+  --mm-color-accent-hover: #dddddd;
+  --mm-color-accent-soft: #333333;
 
   --mm-color-success: #a4dcb8;
   --mm-color-success-bg: #244032;
@@ -1644,7 +1641,7 @@ a:focus-visible {
   --mm-color-danger-border: #8f5c57;
   --mm-color-danger-text: #f5b4ad;
 
-  --mm-color-disabled-bg: #28332d;
+  --mm-color-disabled-bg: #303030;
   --mm-color-disabled-text: var(--mm-color-text-muted);
 
   --mm-math-ink: #e6edf3;
@@ -1665,10 +1662,6 @@ a:focus-visible {
   --mm-math-violet-soft: rgba(167, 139, 250, 0.18);
 }
 
-[data-mm-surface="editor"][data-theme="dark"] {
-  --mm-color-bg-app: #151d19;
-  --mm-color-bg-subtle: #202b25;
-}
 
 @keyframes mm-skeleton-shimmer {
   0% {
@@ -1695,4 +1688,38 @@ a:focus-visible {
   .mm-skeleton {
     animation: none;
   }
+}
+
+/* Keep the drawing surface and its authored colors independent of the UI. */
+.modu-student-problem-view .modu-student-workspace-card {
+  padding: 2px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.modu-student-problem-view .modu-student-area-canvas {
+  outline: 1px solid var(--mm-color-text-primary);
+  outline-offset: -1px;
+}
+.modu-student-problem-view .modu-student-prompt-wrap {
+  padding: 10px 0;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.modu-student-problem-view .modu-student-prompt {
+  font-weight: 800;
+  letter-spacing: -.035em;
+  color: var(--mm-color-text-primary);
+}
+.modu-student-problem-view:not(.is-compact) .modu-student-prompt {
+  font-size: max(1.25rem, var(--mm-synced-prompt-size, var(--mm-problem-font-size)));
+}
+.modu-answer-panel .modu-answer-field:only-child .modu-answer-input-row {
+  justify-content: center;
+}
+[data-mm-surface] :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--mm-color-border-focus);
+  outline-offset: 2px;
 }

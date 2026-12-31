@@ -558,7 +558,7 @@ export const Solid3DWidget: React.FC<Solid3DWidgetProps> = ({
                   cursor: "pointer",
                 }}
               >
-                {overlayMode ? "나란히" : "겹쳐 비교"}
+                {overlayMode ? "나란히 보기" : "겹쳐 비교하기"}
               </button>
             )}
             {fillAvailable && (

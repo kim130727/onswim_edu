@@ -99,7 +99,7 @@ export const StudentPreviewRoute: React.FC<{ locale: StudentLocale }> = ({ local
                 busy={submitting} done={grading?.correct != null}
                 busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
             >
-              {translateStudent(locale, "send")}
+              {translateStudent(locale, "checkAnswer")}
             </ProgressButton>
           </div>
         </div>

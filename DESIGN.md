@@ -8,7 +8,7 @@
 
 ## 색과 크기
 
-공통 토큰은 `packages/student-renderer/src/tokens.css`에서 관리한다. 숲색 `--mm-color-primary`는 주요 조작에, `--mm-color-text-secondary`는 보조 설명에 사용한다. 밝은 테마와 어두운 테마 모두 의미 기반 토큰을 쓴다. 본문은 1rem, 카드 제목은 1.125rem 이상을 기본으로 하고 문제 속 수학 표기는 원본의 상대 크기를 따른다. 터치 버튼은 48px, 간격은 8px 이상을 기본으로 한다.
+공통 토큰은 `packages/student-renderer/src/tokens.css`에서 관리한다. [Open Peeps 디자인 시스템](docs/applications/open-peeps-design-system.md)에 따라 주요 조작은 `--mm-color-primary`와 `--mm-color-text-on-primary`를 짝지어 밝은 화면은 검은 면에 흰 글자, 어두운 화면은 흰 면에 어두운 글자로 표시한다. 보조 설명에는 `--mm-color-text-secondary`를 사용한다. 원본 삽화·교구·상태 표시의 의미 있는 색은 유지한다. 본문은 1rem, 카드 제목은 1.125rem 이상을 기본으로 하고 문제 속 수학 표기는 원본의 상대 크기를 따른다. 터치 버튼은 48px, 간격은 8px 이상을 기본으로 한다.
 
 ## 반응형 풀이 공간
 
