@@ -178,10 +178,27 @@
   max-width: min(86%, 760px);
 }
 
-.chat-msg-row.is-problem-turn .chat-msg-body {
+.chat-msg-row.is-problem-turn .chat-msg-body,
+.chat-msg-row.is-student-workspace .chat-msg-body {
   flex: 1 1 auto;
   width: 100%;
   max-width: calc(100% - 46px);
+}
+
+.chat-msg-row.is-student-workspace .chat-bubble.chat-student-canvas-card {
+  width: 100%;
+  background: #ffffff;
+  color: #1a241f;
+  border: 2px solid #1f6b47;
+  border-top-right-radius: 4px;
+  padding: 10px;
+}
+
+.chat-msg-row.is-tutor .chat-bubble.chat-advice-bubble {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #451a03;
+  font-weight: 500;
 }
 
 .chat-msg-row.is-student .chat-msg-body {
@@ -402,9 +419,27 @@
 .chat-composer-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.chat-hint-btn {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-hint-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .chat-send-btn {

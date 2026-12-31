@@ -52,6 +52,7 @@ interface ChatTurnState {
   loadState: "loading" | "loaded" | "error";
   content: StudentProblemContent | null;
   attempts: ChatAttempt[];
+  hintsShown: number;
   status: "active" | "correct" | "skipped";
   canvasExpanded: boolean;
 }
@@ -153,6 +154,134 @@ function getCharacterName(character: OpenPeepCharacter, locale: StudentLocale): 
   return locale === "uk" ? character.nameUk : character.nameKo;
 }
 
+export function buildTutorAdviceList(
+  item: NormalizedStudentItem | null,
+  meta: ProblemListItem,
+  locale: StudentLocale,
+): string[] {
+  const ko = locale !== "uk";
+  const raw = (item?.rawContent ?? {}) as Record<string, unknown>;
+  const explicitHints: string[] = [];
+  if (typeof raw.hint === "string" && raw.hint.trim()) {
+    explicitHints.push(raw.hint.trim());
+  }
+  if (Array.isArray(raw.hints)) {
+    for (const h of raw.hints) {
+      if (typeof h === "string" && h.trim()) explicitHints.push(h.trim());
+    }
+  }
+  if (explicitHints.length > 0) return explicitHints;
+
+  const corpus = [
+    item?.problemType ?? "",
+    meta.problem_type ?? "",
+    meta.category ?? "",
+    meta.topic ?? "",
+    item?.prompt ?? "",
+    meta.title ?? "",
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  if (/vertical_addition|부분합|덧셈|addition/.test(corpus)) {
+    return ko
+      ? [
+          "일의 자리, 십의 자리, 백의 자리를 각각 맞추어 계산해 보세요. 받아올림이 생기는지 꼭 확인해 봐요!",
+          "부분합을 차례대로 적은 뒤 마지막에 모두 더해 검산하면 실수를 줄일 수 있어요.",
+        ]
+      : [
+          "Вирівняй розряди одиниць, десятків і сотень та обчислюй по черзі.",
+          "Перевір, чи є перехід через десяток, і ще раз перерахуй підсумкову суму.",
+        ];
+  }
+  if (/subtraction|뺄셈/.test(corpus)) {
+    return ko
+      ? [
+          "같은 자리 숫자끼리 맞추어 빼 보세요. 위 숫자가 작으면 앞 자리에서 10을 받아내림해야 해요.",
+          "구한 답에 뺀 수를 다시 더해 원래 수가 나오는지 검산해 보세요!",
+        ]
+      : [
+          "Віднімай по розрядах, починаючи з одиниць. Якщо потрібно, позич десяток.",
+          "Перевір результат додаванням: різниця плюс від’ємник має дати зменшуване.",
+        ];
+  }
+  if (/multiplication|곱셈|나눗셈|division/.test(corpus)) {
+    return ko
+      ? [
+          "먼저 식에서 어떤 수와 어떤 수를 곱하거나 나누는지 정리해 보세요.",
+          "어림짐작으로 답의 크기가 대략 얼마쯤 될지 먼저 생각해 보면 실수를 쉽게 찾을 수 있어요!",
+        ]
+      : [
+          "Визнач, які числа потрібно помножити або поділити за умовою.",
+          "Спочатку оціни приблизний результат, щоб легко перевірити відповідь.",
+        ];
+  }
+  if (/comparison|크기 비교|부등호/.test(corpus)) {
+    return ko
+      ? [
+          "양쪽의 값을 각각 먼저 계산하거나 가장 큰 자리 숫자부터 차례대로 비교해 보세요.",
+          "왼쪽이 크면 >, 같으면 =, 오른쪽이 크면 < 기호를 골라 넣으면 돼요!",
+        ]
+      : [
+          "Спочатку обчисли значення з обох сторін або порівняй цифри зі старшого розряду.",
+          "Обери > якщо ліворуч більше, = якщо рівні, або < якщо більше праворуч.",
+        ];
+  }
+  if (/number_line|수직선/.test(corpus)) {
+    return ko
+      ? [
+          "수직선에서 큰 눈금 사이가 몇 칸으로 나누어져 있는지 먼저 세어 보세요.",
+          "한 칸의 크기를 구한 뒤, 시작 눈금에서 몇 칸 이동했는지 세면 정확한 수를 찾을 수 있어요!",
+        ]
+      : [
+          "Порахуй, на скільки рівних частин поділено відрізок між великими поділками.",
+          "Визнач ціну однієї поділки й відрахуй потрібну кількість кроків.",
+        ];
+  }
+  if (/fraction|분수|decimal|소수/.test(corpus)) {
+    return ko
+      ? [
+          "전체가 몇 등분 되어 있는지(분모)와 색칠되거나 선택된 부분(분자), 또는 소수점 자리를 먼저 확인해 보세요.",
+          "단위 크기와 소수점 위치를 한 번 더 점검하면 정확하게 답을 찾을 수 있어요!",
+        ]
+      : [
+          "Перевір, на скільки рівних частин поділено ціле або де стоїть десяткова кома.",
+          "Ще раз звір чисельник, знаменник та одиниці вимірювання.",
+        ];
+  }
+  if (/perimeter|area|도형|둘레|넓이|각도/.test(corpus)) {
+    return ko
+      ? [
+          "그림에 표시된 변의 길이와 조건을 먼저 모두 찾아 적어 보세요.",
+          "둘레는 모든 변의 합, 넓이는 가로×세로처럼 도형의 성질을 차근차근 적용해 보세요!",
+        ]
+      : [
+          "Спочатку знайди на малюнку всі задані довжини сторін та кути.",
+          "Застосуй формулу периметра чи площі крок за кроком і перевір одиниці.",
+        ];
+  }
+  if (item?.canvasInputs && item.fields.length > 1) {
+    return ko
+      ? [
+          `빈칸이 모두 ${item.fields.length}개예요. 위에서부터 한 칸씩 차근차근 채워 보세요.`,
+          "각 빈칸이 어떤 자리나 조건을 뜻하는지 그림과 함께 다시 확인해 보면 답이 보여요!",
+        ]
+      : [
+          `У завданні ${item.fields.length} порожніх клітинок — заповнюй їх по черзі.`,
+          "Перевір за малюнком, що саме означає кожна клітинка.",
+        ];
+  }
+  return ko
+    ? [
+        "문제에서 주어진 숫자와 조건에 밑줄 긋듯 핵심을 먼저 찾아보세요.",
+        "구하려는 것이 무엇인지 다시 읽고, 한 단계씩 식을 세워 계산해 보면 답을 찾을 수 있어요!",
+      ]
+    : [
+        "Виділи в умові всі відомі числа та головне запитання задачі.",
+        "Розв’язуй крок за кроком і перевір, чи відповідає число запитанню.",
+      ];
+}
+
 export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
   api,
   locale,
@@ -204,6 +333,7 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
           loadState: "loading",
           content: null,
           attempts: [],
+          hintsShown: 0,
           status: "active",
           canvasExpanded: true,
         };
@@ -457,6 +587,19 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
     );
   };
 
+  const requestTutorHint = (turnIdx: number) => {
+    const turn = turns[turnIdx];
+    const item = normalizedItems[turnIdx];
+    if (!turn) return;
+    const advices = buildTutorAdviceList(item, turn.meta, locale);
+    if (turn.hintsShown >= advices.length) return;
+    setTurns((prev) =>
+      prev.map((t, idx) =>
+        idx === turnIdx ? { ...t, hintsShown: Math.min(advices.length, t.hintsShown + 1) } : t,
+      ),
+    );
+  };
+
   const canOfferTen = remainingCount >= 10;
 
   return (
@@ -557,8 +700,62 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
               Array.isArray(prepared.elements) &&
               prepared.elements.length > 0,
           );
+          const isInteractiveCanvas = Boolean(item && (item.canvasInputs || item.canvasSelect));
+          const advices = buildTutorAdviceList(item, turn.meta, locale);
+          const shownAdvices = advices.slice(0, turn.hintsShown);
           const headingText = item ? item.prompt || item.title : turn.meta.title;
           const isLastTurn = turnIdx === sessionSlice.length - 1;
+
+          const renderCanvasBlock = () => {
+            if (!hasCanvas || !prepared || !item) return null;
+            if (turn.canvasExpanded || isCurrent) {
+              return (
+                <div className="chat-problem-canvas-wrap">
+                  <RendererCanvas
+                    key={`chat-canvas-${item.id}-${item.revision}-${turnIdx}`}
+                    renderer={prepared}
+                    fieldValues={isCurrent ? activeFieldValues : null}
+                    fields={item.fields}
+                    locale={locale}
+                    inputsEnabled={isCurrent && !submitting && turn.status === "active"}
+                    onFieldsChanged={(nextValues, selected) => {
+                      if (!isCurrent) return;
+                      const nextVal = nextValues.length === 1 ? nextValues[0] : nextValues;
+                      setActiveAnswer(nextVal);
+                      if (selected) void handleSubmit(nextVal);
+                    }}
+                    canvasChoices={item.canvasSelect ? item.canvasChoices : []}
+                    selectedChoices={isCurrent ? activeSelectedChoices : new Set()}
+                    onChoiceTap={
+                      isCurrent && item.canvasSelect ? handleCanvasChoiceTap : undefined
+                    }
+                    assetBaseUrl={api.apiBaseUrl}
+                    maxCanvasHeight={360}
+                    fitMode="natural"
+                  />
+                  {!isCurrent && (
+                    <button
+                      type="button"
+                      className="chat-problem-canvas-toggle"
+                      onClick={() => toggleCanvasExpand(turnIdx)}
+                    >
+                      {locale === "uk" ? "Сховати малюнок" : "그림 접기"}
+                    </button>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <button
+                type="button"
+                className="chat-problem-canvas-toggle"
+                data-testid={`chat-expand-canvas-${turnIdx}`}
+                onClick={() => toggleCanvasExpand(turnIdx)}
+              >
+                {locale === "uk" ? "Показати малюнок знову" : "그림 다시 보기"}
+              </button>
+            );
+          };
 
           return (
             <React.Fragment key={`turn-${turn.meta.id}-${turnIdx}`}>
@@ -593,57 +790,51 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
                             <InlineMathText text={headingText} />
                           </div>
                         )}
-                        {hasCanvas && prepared && (
-                          turn.canvasExpanded || isCurrent ? (
-                            <div className="chat-problem-canvas-wrap">
-                              <RendererCanvas
-                                key={`chat-canvas-${item.id}-${item.revision}-${turnIdx}`}
-                                renderer={prepared}
-                                fieldValues={isCurrent ? activeFieldValues : null}
-                                fields={item.fields}
-                                locale={locale}
-                                inputsEnabled={isCurrent && !submitting && turn.status === "active"}
-                                onFieldsChanged={(nextValues, selected) => {
-                                  if (!isCurrent) return;
-                                  const nextVal = nextValues.length === 1 ? nextValues[0] : nextValues;
-                                  setActiveAnswer(nextVal);
-                                  if (selected) void handleSubmit(nextVal);
-                                }}
-                                canvasChoices={item.canvasSelect ? item.canvasChoices : []}
-                                selectedChoices={isCurrent ? activeSelectedChoices : new Set()}
-                                onChoiceTap={
-                                  isCurrent && item.canvasSelect ? handleCanvasChoiceTap : undefined
-                                }
-                                assetBaseUrl={api.apiBaseUrl}
-                                maxCanvasHeight={360}
-                                fitMode="natural"
-                              />
-                              {!isCurrent && (
-                                <button
-                                  type="button"
-                                  className="chat-problem-canvas-toggle"
-                                  onClick={() => toggleCanvasExpand(turnIdx)}
-                                >
-                                  {locale === "uk" ? "Сховати малюнок" : "그림 접기"}
-                                </button>
-                              )}
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              className="chat-problem-canvas-toggle"
-                              data-testid={`chat-expand-canvas-${turnIdx}`}
-                              onClick={() => toggleCanvasExpand(turnIdx)}
-                            >
-                              {locale === "uk" ? "Показати малюнок знову" : "그림 다시 보기"}
-                            </button>
-                          )
-                        )}
+                        {!isInteractiveCanvas && renderCanvasBlock()}
                       </>
                     )}
                   </div>
                 </div>
               </div>
+
+              {/* Tutor step-by-step advice bubbles when requested */}
+              {shownAdvices.map((advice, adviceIdx) => (
+                <div
+                  key={`advice-${turnIdx}-${adviceIdx}`}
+                  className="chat-msg-row is-tutor"
+                  data-testid={`chat-advice-bubble-${turnIdx}-${adviceIdx}`}
+                >
+                  <div className="chat-msg-avatar">
+                    <img src={peepSvgToDataUri(pair.tutor.faces.ask)} alt="" aria-hidden="true" />
+                  </div>
+                  <div className="chat-msg-body">
+                    <span className="chat-msg-sender">
+                      {tutorName} · {locale === "uk" ? `Підказка ${adviceIdx + 1}` : `풀이 조언 ${adviceIdx + 1}`}
+                    </span>
+                    <div className="chat-bubble chat-advice-bubble">{advice}</div>
+                  </div>
+                </div>
+              ))}
+
+              {/* When the problem requires direct canvas input/selection, hand the canvas to the student side */}
+              {turn.loadState === "loaded" && item && hasCanvas && isInteractiveCanvas && (
+                <div
+                  className="chat-msg-row is-student is-student-workspace"
+                  data-testid={`chat-student-canvas-${turnIdx}`}
+                >
+                  <div className="chat-msg-body">
+                    <span className="chat-msg-sender">
+                      {studentName} · {locale === "uk" ? "Поле відповіді" : "직접 입력 풀이판"}
+                    </span>
+                    <div className="chat-bubble chat-student-canvas-card">
+                      {renderCanvasBlock()}
+                    </div>
+                  </div>
+                  <div className="chat-msg-avatar">
+                    <img src={peepSvgToDataUri(pair.student.faces.neutral)} alt="" aria-hidden="true" />
+                  </div>
+                </div>
+              )}
 
               {/* Student attempt bubbles + tutor reaction */}
               {turn.attempts.map((attempt, attIdx) => {
@@ -722,6 +913,16 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
                                   >
                                     {locale === "uk" ? "Спробувати ще" : "다시 풀기"}
                                   </button>
+                                  {turn.hintsShown < advices.length && (
+                                    <button
+                                      type="button"
+                                      className="chat-inline-btn"
+                                      data-testid="chat-inline-hint-btn"
+                                      onClick={() => requestTutorHint(turnIdx)}
+                                    >
+                                      {locale === "uk" ? "Отримати підказку" : "풀이 조언 듣기"}
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     className="chat-inline-btn primary"
@@ -868,6 +1069,29 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
           )}
 
           <div className="chat-composer-actions">
+            {!activeTurnSolvedOrSkipped && activeTurn && (
+              (() => {
+                const maxHints = buildTutorAdviceList(activeItem, activeTurn.meta, locale).length;
+                const canAskHint = activeTurn.hintsShown < maxHints;
+                return (
+                  <button
+                    type="button"
+                    className="chat-hint-btn"
+                    data-testid="chat-hint-btn"
+                    disabled={!canAskHint}
+                    onClick={() => requestTutorHint(activeTurnIndex)}
+                  >
+                    {canAskHint
+                      ? locale === "uk"
+                        ? "Підказка ведучого"
+                        : "선생님 조언 듣기"
+                      : locale === "uk"
+                        ? "Усі підказки показано"
+                        : "조언 모두 확인함"}
+                  </button>
+                );
+              })()
+            )}
             {activeTurnSolvedOrSkipped ? (
               <button
                 type="button"

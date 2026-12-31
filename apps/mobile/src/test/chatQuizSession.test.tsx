@@ -209,4 +209,66 @@ describe("ChatQuizSession", () => {
     expect(await screen.findByTestId("chat-quiz-session")).toBeInTheDocument();
     expect(await screen.findByText("2 + 3은 얼마인가요?")).toBeInTheDocument();
   });
+
+  it("recovers canvas direct inputs when presentation/input_schema are null, hands canvas to student bubble, and shows tutor advice", async () => {
+    const legacyDirectInputProblem: StudentProblemContent = {
+      id: 12,
+      title: "자리값별 부분합으로 덧셈하기",
+      prompt: "자리값별 부분합으로 덧셈하기",
+      problem_type: "multi_numeric_answer_expanded_vertical_addition_problem",
+      revision: "r1",
+      renderer_data: {
+        view_box: { width: 640, height: 420, background: "#ffffff" },
+        elements: [
+          {
+            id: "slot.ones",
+            type: "rect",
+            attributes: { x: 280, y: 120, width: 60, height: 44, stroke: "#111" },
+            interaction: { role: "answer", type: "input", order: 0, keyboard: "number", max_length: 1, value_type: "digit", include_in_submission: true },
+          },
+          {
+            id: "slot.tens",
+            type: "rect",
+            attributes: { x: 250, y: 180, width: 90, height: 44, stroke: "#111" },
+            interaction: { role: "answer", type: "input", order: 1, keyboard: "number", max_length: 2, value_type: "integer", include_in_submission: true },
+          },
+        ],
+      },
+    };
+
+    const normalized = normalizeProblemContent(legacyDirectInputProblem, 12);
+    expect(normalized.canvasInputs).toBe(true);
+    expect(normalized.fields).toHaveLength(2);
+
+    const api = {
+      apiBaseUrl: "",
+      usesPublicProblemSnapshot: false,
+      usesContentGateway: false,
+      getStudentProblem: vi.fn(async () => legacyDirectInputProblem),
+      submitPracticeAttempt: vi.fn(async () => ({ is_correct: true })),
+    } as unknown as StudentApiClient;
+
+    render(
+      <ChatQuizSession
+        api={api}
+        locale="ko"
+        list={[{ id: 12, title: "자리값별 부분합으로 덧셈하기", problem_type: "multi_numeric_answer_expanded_vertical_addition_problem" }]}
+        startIndex={0}
+        scope="public"
+        classroomId={null}
+        sessionSize={1}
+        characterSeed={0}
+        onBack={vi.fn()}
+      />,
+    );
+
+    // Interactive canvas is handed to the student side bubble
+    expect(await screen.findByTestId("chat-student-canvas-0")).toBeInTheDocument();
+    expect(screen.getByTestId("renderer-input-slot-0")).toBeInTheDocument();
+    expect(screen.getByTestId("renderer-input-slot-1")).toBeInTheDocument();
+
+    // Request tutor step-by-step advice
+    fireEvent.click(screen.getByTestId("chat-hint-btn"));
+    expect(await screen.findByTestId("chat-advice-bubble-0-0")).toBeInTheDocument();
+  });
 });

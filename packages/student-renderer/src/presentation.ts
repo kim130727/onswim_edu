@@ -39,7 +39,7 @@ export function normalizeProblemContent(
   const inputSchema = asRecord(content.input_schema);
   const rawFields = Array.isArray(inputSchema.fields) ? inputSchema.fields : [];
 
-  const fields: AssignmentField[] =
+  let fields: AssignmentField[] =
     rawFields.length > 0
       ? rawFields.map((entry) => {
           const obj = asRecord(entry);
@@ -67,7 +67,7 @@ export function normalizeProblemContent(
   const rawCanvasChoices = Array.isArray(presentation.canvas_choices)
     ? presentation.canvas_choices
     : [];
-  const canvasChoices: CanvasChoiceSpec[] = rawCanvasChoices.map((entry) => {
+  let canvasChoices: CanvasChoiceSpec[] = rawCanvasChoices.map((entry) => {
     const co = asRecord(entry);
     return {
       choice_id: co.choice_id != null ? String(co.choice_id) : undefined,
@@ -80,6 +80,154 @@ export function normalizeProblemContent(
   });
 
   let rendererData = asRecord(content.renderer_data) as RendererData;
+
+  // Recover presentation & input fields from renderer_data.elements[].interaction
+  // when legacy published bundles omit presentation/input_schema.
+  if (!presentation.mode && rawFields.length === 0 && Array.isArray(rendererData.elements) && rendererData.elements.length > 0) {
+    const answerInputs = rendererData.elements
+      .map((el, idx) => ({ el, idx, inter: asRecord(el?.interaction) }))
+      .filter(({ el, inter }) => {
+        if (!el?.id) return false;
+        const t = String(inter.type ?? "").toLowerCase();
+        if (t !== "input") return false;
+        return inter.role === "answer" || inter.include_in_submission === true;
+      })
+      .sort((a, b) => {
+        const ai = readNumber(a.inter.answer_key_index) ?? readNumber(a.inter.order) ?? a.idx;
+        const bi = readNumber(b.inter.answer_key_index) ?? readNumber(b.inter.order) ?? b.idx;
+        return ai - bi || a.idx - b.idx;
+      });
+
+    if (answerInputs.length > 0) {
+      const bindings: Record<string, number> = {};
+      fields = answerInputs.map(({ el, inter }, i) => {
+        const elId = String(el.id);
+        bindings[elId] = i;
+        const vType = String(inter.value_type ?? "").toLowerCase();
+        const kb = String(inter.keyboard ?? "").toLowerCase();
+        const isComp = vType === "comparison_operator";
+        const isOp = vType === "operator";
+        const choices: ChoiceOption[] = isComp
+          ? [
+              { label: ">", value: ">" },
+              { label: "=", value: "=" },
+              { label: "<", value: "<" },
+            ]
+          : isOp
+            ? [
+                { label: "+", value: "+" },
+                { label: "-", value: "-" },
+                { label: "×", value: "×" },
+                { label: "÷", value: "÷" },
+              ]
+            : [];
+        const fieldType =
+          vType === "fraction"
+            ? "fraction"
+            : isComp || isOp
+              ? "choice"
+              : kb === "number" || vType === "digit" || vType === "integer" || vType === "number" || vType === "decimal"
+                ? "number"
+                : "text";
+        return {
+          id: `answer_${i}`,
+          type: fieldType,
+          maxLength: readInt(inter.max_length),
+          displayLength: readInt(inter.max_length),
+          choices,
+        };
+      });
+      presentation = { ...presentation, mode: "canvas_slots", canvas_bindings: bindings };
+    } else {
+      const selectableEls = rendererData.elements
+        .map((el, idx) => ({ el, idx, inter: asRecord(el?.interaction) }))
+        .filter(({ el, inter }) => {
+          if (!el?.id) return false;
+          const t = String(inter.type ?? "").toLowerCase();
+          if (t !== "select" && t !== "choice") return false;
+          return inter.include_in_submission !== false;
+        });
+
+      const compBlank =
+        selectableEls.length === 1 &&
+        String(selectableEls[0].inter.value_type ?? "").toLowerCase() === "comparison_operator"
+          ? selectableEls[0]
+          : null;
+
+      if (compBlank) {
+        const elId = String(compBlank.el.id);
+        fields = [
+          {
+            id: "answer",
+            type: "choice",
+            maxLength: 1,
+            choices: [
+              { label: ">", value: ">" },
+              { label: "=", value: "=" },
+              { label: "<", value: "<" },
+            ],
+          },
+        ];
+        presentation = { ...presentation, mode: "canvas_slots", canvas_bindings: { [elId]: 0 } };
+        rendererData = {
+          ...rendererData,
+          elements: rendererData.elements.map((element) =>
+            element.id === elId
+              ? {
+                  ...element,
+                  interaction: {
+                    ...element.interaction,
+                    type: "input",
+                    role: "answer",
+                    value_type: "comparison_operator",
+                    max_length: 1,
+                  },
+                }
+              : element,
+          ),
+        };
+      } else if (selectableEls.length >= 2) {
+        const grouped = new Map<string, { value: string; label: string; elementIds: string[]; order: number }>();
+        for (const { el, idx, inter } of selectableEls) {
+          const val = String(inter.choice_value ?? inter.choice_id ?? el.id);
+          const label = String(inter.label ?? inter.choice_label ?? el.text ?? val).trim() || val;
+          const existing = grouped.get(val);
+          if (existing) {
+            existing.elementIds.push(String(el.id));
+          } else {
+            grouped.set(val, {
+              value: val,
+              label,
+              elementIds: [String(el.id)],
+              order: readNumber(inter.order) ?? idx,
+            });
+          }
+        }
+        const sortedGroups = Array.from(grouped.values()).sort((a, b) => a.order - b.order);
+        if (sortedGroups.length >= 2) {
+          canvasChoices = sortedGroups.map((g) => ({
+            choice_id: g.value,
+            value: g.value,
+            label: g.label,
+            element_ids: g.elementIds,
+          }));
+          fields = [
+            {
+              id: "answer",
+              type: "choice",
+              maxLength: null,
+              choices: sortedGroups.map((g) => ({ label: g.label, value: g.value, choice_id: g.value })),
+            },
+          ];
+          presentation = {
+            ...presentation,
+            mode: "canvas_select",
+            canvas_choices: canvasChoices,
+          };
+        }
+      }
+    }
+  }
   // Older operator exercises were authored as choice questions with a
   // selectable circle. Keep their choice IDs for drafts and grading.
   const options = fields[0].choices;
