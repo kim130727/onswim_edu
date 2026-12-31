@@ -13,6 +13,7 @@ export * from "./PanelChoiceGroup";
 export * from "./inlineMath";
 export * from "./ProblemPromptCard";
 export * from "./StudentFeedbackPill";
+export { YuseongMark } from "./YuseongMark";
 export * from "./StudentProblemView";
 export * from "./widgets/types";
 export * from "./widgets/registry";

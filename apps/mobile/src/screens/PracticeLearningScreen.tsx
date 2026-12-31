@@ -12,6 +12,7 @@ import {
   type StudentLocale,
   type StudentProblemContent,
 } from "@modu/student-renderer";
+import { ChatQuizSession } from "../components/ChatQuizSession";
 import { PracticeGoalCard } from "../components/PracticeGoalCard";
 import { ProblemSkeleton } from "../components/LoadingSkeleton";
 import { ProblemLoadError } from "../components/ProblemLoadError";
@@ -69,6 +70,9 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   const [grading, setGrading] = useState<GradingResultModel | null>(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [toast, setToast] = useState("");
+  const [viewMode, setViewMode] = useState<"classic" | "chat">(() =>
+    !review && initialContext.list.length > 0 ? "chat" : "classic",
+  );
   const submissionInProgress = useRef(false);
 
   const currentProblemId = list[index]?.id ?? initialContext.problemId;
@@ -108,9 +112,10 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
   );
 
   useEffect(() => {
+    if (viewMode === "chat" && !review) return;
     void loadProblem(currentProblemId);
     return () => { loadSequence.current += 1; };
-  }, [currentProblemId, loadProblem]);
+  }, [currentProblemId, loadProblem, review, viewMode]);
 
   useEffect(() => {
     if (initialContext.stages) window.scrollTo({ top: 0, behavior: "instant" });
@@ -146,6 +151,27 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
     };
   }, [api, currentProblemId, loadProblem, review, usesSnapshot]);
 
+  const syncGoal = useCallback(async () => {
+    if (review) return;
+    try {
+      const prevDone = goalDone;
+      const cat = await api.getProblemCatalog({
+        scope: initialContext.scope,
+        language: problemLanguage,
+        classroom: initialContext.classroomId,
+      });
+      const nextDone = cat.goal?.completed_ids?.length ?? prevDone;
+      const nextTarget = cat.goal?.target ?? goalTarget;
+      setGoalDone(nextDone);
+      setGoalTarget(nextTarget);
+      if (prevDone < nextTarget && nextDone >= nextTarget) {
+        setToast(translateStudent(locale, "goalToast", { count: nextDone }));
+      }
+    } catch {
+      setToast(translateStudent(locale, "goalSyncFailed"));
+    }
+  }, [api, goalDone, goalTarget, initialContext.classroomId, initialContext.scope, locale, problemLanguage, review]);
+
   const handleSubmit = async (value = answer) => {
     if (!item || submissionInProgress.current || grading?.correct === true || !isAnswerComplete(value, item.fields)) return;
     submissionInProgress.current = true;
@@ -160,23 +186,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
       });
       setGrading(buildGradingResult(locale, res.is_correct));
       if (res.is_correct && !review) {
-        try {
-          const prevDone = goalDone;
-          const cat = await api.getProblemCatalog({
-            scope: initialContext.scope,
-            language: problemLanguage,
-            classroom: initialContext.classroomId,
-          });
-          const nextDone = cat.goal?.completed_ids?.length ?? prevDone;
-          const nextTarget = cat.goal?.target ?? goalTarget;
-          setGoalDone(nextDone);
-          setGoalTarget(nextTarget);
-          if (prevDone < nextTarget && nextDone >= nextTarget) {
-            setToast(translateStudent(locale, "goalToast", { count: nextDone }));
-          }
-        } catch {
-          setToast(translateStudent(locale, "goalSyncFailed"));
-        }
+        await syncGoal();
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -246,12 +256,32 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         <button type="button" className="student-btn" onClick={onBack}>
           ← {backLabel}
         </button>
-        <span className="student-position-badge">
-          {translateStudent(locale, "lessonPosition", { current: absolutePos, total: Math.max(totalCount, absolutePos) })}
-        </span>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {list.length > 0 && (
+            <button
+              type="button"
+              className={`student-btn small${viewMode === "chat" ? " primary" : ""}`}
+              data-testid="toggle-chat-mode-btn"
+              onClick={() => setViewMode((m) => (m === "chat" ? "classic" : "chat"))}
+            >
+              {viewMode === "chat"
+                ? locale === "uk"
+                  ? "Звичайний режим"
+                  : "일반 모드로"
+                : locale === "uk"
+                  ? "Діалоговий режим"
+                  : "대화형으로 풀기"}
+            </button>
+          )}
+          {viewMode === "classic" && (
+            <span className="student-position-badge">
+              {translateStudent(locale, "lessonPosition", { current: absolutePos, total: Math.max(totalCount, absolutePos) })}
+            </span>
+          )}
+        </div>
       </div>
 
-      {stage ? <section className="ux u201 u201-current" aria-labelledby="practice-stage-title">
+      {viewMode === "classic" && (stage ? <section className="ux u201 u201-current" aria-labelledby="practice-stage-title">
         <div className="u201-nd is-run">
           <span className="u201-ic" aria-hidden="true">{stageIndex + 1}</span>
           <div className="u201-tx">
@@ -269,7 +299,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
           current: absolutePos,
           total: Math.max(totalCount, absolutePos),
         })}
-      />}
+      />)}
 
       <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} /></>}
 
@@ -279,80 +309,100 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         </div>
       )}
 
-      {updateAvailable && (
-        <div className="student-alert warning" role="alert">
-          <span>{translateStudent(locale, "problemUpdated")}</span>
-          <button
-            type="button"
-            className="student-btn primary small"
-            onClick={() => void loadProblem(currentProblemId, true)}
-          >
-            {translateStudent(locale, "applyProblemUpdate")}
-          </button>
-        </div>
-      )}
-
-      {item && <ProblemOrientationHint item={item} locale={locale} />}
-      {currentLoad?.state === "error" ? (
-        <ProblemLoadError locale={locale} onRetry={() => void loadProblem(currentProblemId, true)} />
-      ) : !item ? (
-        <ProblemSkeleton label={translateStudent(locale, "loading")} />
+      {viewMode === "chat" && !review ? (
+        <ChatQuizSession
+          api={api}
+          locale={locale}
+          problemLanguage={problemLanguage}
+          list={list}
+          startIndex={index}
+          scope={scope}
+          classroomId={initialContext.classroomId}
+          onBack={onBack}
+          onSwitchToClassic={(nextIdx) => {
+            setIndex(nextIdx);
+            setViewMode("classic");
+          }}
+          onCorrectSolved={() => void syncGoal()}
+        />
       ) : (
-        <form className="modu-solve-card student-problem-card student-has-sticky-bar"
-          onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}>
-          <StudentProblemView
-            item={item}
-            value={answer}
-            enabled={!submitting && grading?.correct !== true}
-            locale={locale}
-            onChange={changeAnswer}
-            onAnswerSelected={(nextValue) => {
-              if (grading && nextValue === answer) return;
-              changeAnswer(nextValue);
-              void handleSubmit(nextValue);
-            }}
-            assetBaseUrl={api.apiBaseUrl}
-          />
-
-          <div className="student-action-row student-sticky-action-bar">
-            <div className="student-submit-group">
-              {grading && (
-                <StudentFeedbackPill
-                  grading={grading}
-                  testId="practice-grading-feedback"
-                />
-              )}
-              <ProgressButton
-                type="submit"
-                className="modu-action-btn primary"
-                data-testid="practice-submit-btn"
-                disabled={!canSubmit}
-                busy={submitting} done={grading?.correct != null}
-                busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
+        <>
+          {updateAvailable && (
+            <div className="student-alert warning" role="alert">
+              <span>{translateStudent(locale, "problemUpdated")}</span>
+              <button
+                type="button"
+                className="student-btn primary small"
+                onClick={() => void loadProblem(currentProblemId, true)}
               >
-                {translateStudent(locale, "send")}
-              </ProgressButton>
+                {translateStudent(locale, "applyProblemUpdate")}
+              </button>
             </div>
-            {!review && <div className="student-nav-pair">
-              <button
-                type="button"
-                className="modu-action-btn"
-                disabled={submitting || absolutePos <= 1}
-                onClick={() => void goStep(-1)}
-              >
-                {translateStudent(locale, "previous")}
-              </button>
-              <button
-                type="button"
-                className="modu-action-btn"
-                disabled={submitting || (!finishFlow && absolutePos >= totalCount)}
-                onClick={() => { if (finishFlow) onBack(); else void goStep(1); }}
-              >
-                {finishFlow ? backLabel : nextStage ? (locale === "ko" ? "다음 유형" : "Наступний тип") : translateStudent(locale, "next")}
-              </button>
-            </div>}
-          </div>
-        </form>
+          )}
+
+          {item && <ProblemOrientationHint item={item} locale={locale} />}
+          {currentLoad?.state === "error" ? (
+            <ProblemLoadError locale={locale} onRetry={() => void loadProblem(currentProblemId, true)} />
+          ) : !item ? (
+            <ProblemSkeleton label={translateStudent(locale, "loading")} />
+          ) : (
+            <form className="modu-solve-card student-problem-card student-has-sticky-bar"
+              onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}>
+              <StudentProblemView
+                item={item}
+                value={answer}
+                enabled={!submitting && grading?.correct !== true}
+                locale={locale}
+                onChange={changeAnswer}
+                onAnswerSelected={(nextValue) => {
+                  if (grading && nextValue === answer) return;
+                  changeAnswer(nextValue);
+                  void handleSubmit(nextValue);
+                }}
+                assetBaseUrl={api.apiBaseUrl}
+              />
+
+              <div className="student-action-row student-sticky-action-bar">
+                <div className="student-submit-group">
+                  {grading && (
+                    <StudentFeedbackPill
+                      grading={grading}
+                      testId="practice-grading-feedback"
+                    />
+                  )}
+                  <ProgressButton
+                    type="submit"
+                    className="modu-action-btn primary"
+                    data-testid="practice-submit-btn"
+                    disabled={!canSubmit}
+                    busy={submitting} done={grading?.correct != null}
+                    busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
+                  >
+                    {translateStudent(locale, "send")}
+                  </ProgressButton>
+                </div>
+                {!review && <div className="student-nav-pair">
+                  <button
+                    type="button"
+                    className="modu-action-btn"
+                    disabled={submitting || absolutePos <= 1}
+                    onClick={() => void goStep(-1)}
+                  >
+                    {translateStudent(locale, "previous")}
+                  </button>
+                  <button
+                    type="button"
+                    className="modu-action-btn"
+                    disabled={submitting || (!finishFlow && absolutePos >= totalCount)}
+                    onClick={() => { if (finishFlow) onBack(); else void goStep(1); }}
+                  >
+                    {finishFlow ? backLabel : nextStage ? (locale === "ko" ? "다음 유형" : "Наступний тип") : translateStudent(locale, "next")}
+                  </button>
+                </div>}
+              </div>
+            </form>
+          )}
+        </>
       )}
     </div>
   );

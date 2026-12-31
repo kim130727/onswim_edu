@@ -215,6 +215,7 @@ export interface RendererCanvasProps {
   onChoiceTap?: (choiceValue: string) => void;
   assetBaseUrl?: string;
   maxCanvasHeight?: number;
+  fitMode?: "square" | "natural";
   onCanvasWidthChange?: (width: number) => void;
   onRenderedFontSizeChange?: (fontSize: number | null, containerWidth?: number) => void;
   onWidgetStateChange?: (elementId: string, state: WidgetInteractionState) => void;
@@ -236,6 +237,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
   onChoiceTap,
   assetBaseUrl,
   maxCanvasHeight,
+  fitMode = "square",
   onCanvasWidthChange,
   onRenderedFontSizeChange,
   onWidgetStateChange,
@@ -310,14 +312,25 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     return Math.min(hasOperatorSlots ? 480 : 540, Math.max(320, Math.round(viewportHeight * 0.62)));
   }, [containerWidth, hasOperatorSlots, maxCanvasHeight, viewportHeight]);
 
+  const hasInteractiveWidgets = useMemo(
+    () =>
+      Array.isArray(renderer.elements) &&
+      renderer.elements.some((el) => el && typeof el === "object" && el.type === "interactive_widget"),
+    [renderer.elements],
+  );
+  const resolvedFitMode = fitMode === "natural" && !hasInteractiveWidgets ? "natural" : "square";
+
   const squareSide = useMemo(
     () => Math.max(120, Math.min(containerWidth, effectiveMaxHeight)),
     [containerWidth, effectiveMaxHeight],
   );
 
   const metrics = useMemo(
-    () => computeCanvasMetrics(renderer, squareSide, squareSide),
-    [renderer, squareSide],
+    () =>
+      resolvedFitMode === "natural"
+        ? computeCanvasMetrics(renderer, Math.max(120, containerWidth), effectiveMaxHeight)
+        : computeCanvasMetrics(renderer, squareSide, squareSide),
+    [containerWidth, effectiveMaxHeight, renderer, resolvedFitMode, squareSide],
   );
 
   useEffect(() => {
@@ -1341,10 +1354,15 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       <>
       <div className={`modu-student-canvas-scroll${metrics.overflowX ? " is-scrollable" : ""}`}>
       <div
-        className={`modu-student-canvas-square${metrics.overflowX ? " is-overflow-x" : ""}`}
+        className={`modu-student-canvas-square${metrics.overflowX ? " is-overflow-x" : ""}${resolvedFitMode === "natural" ? " is-natural-fit" : ""}`}
+        data-fit-mode={resolvedFitMode}
         style={{
-          width: metrics.overflowX ? "100%" : squareSide,
-          height: Math.max(squareSide, metrics.canvasHeight),
+          width: metrics.overflowX
+            ? "100%"
+            : resolvedFitMode === "natural"
+              ? Math.max(120, Math.min(containerWidth, Math.ceil(metrics.canvasWidth)))
+              : squareSide,
+          height: resolvedFitMode === "natural" ? metrics.canvasHeight : Math.max(squareSide, metrics.canvasHeight),
           background: metrics.background,
         }}
       >
