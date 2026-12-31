@@ -273,6 +273,12 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
       expect(screen.getByRole("tab", { name: "공개 문제" })).toBeInTheDocument();
     });
 
+    const menu = screen.getByLabelText("메뉴");
+    fireEvent.click(menu);
+    expect(menu.closest("details")).toHaveAttribute("open");
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(menu.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(menu);
     fireEvent.change(screen.getByRole("combobox", { name: "문항 언어" }), { target: { value: "uk" } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes("language=uk"))).toBe(true));
     fireEvent.click(screen.getByTestId("language-toggle"));
@@ -282,6 +288,7 @@ describe("Student React App (auth, session persistence, locale, practice)", () =
     unmount();
     render(<App apiClient={new StudentApiClient("")} />);
     expect(await screen.findByRole("tab", { name: "공개 문제" })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("메뉴"));
     expect(screen.getByRole("combobox", { name: "문항 언어" })).toHaveValue("uk");
 
     // Logout

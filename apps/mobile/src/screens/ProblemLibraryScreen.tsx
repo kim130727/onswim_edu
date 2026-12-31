@@ -45,12 +45,14 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [problems, setProblems] = useState<ProblemListItem[] | null>(null);
+  const [recent, setRecent] = useState<PracticeSessionContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const catalogRequest = useRef<symbol | null>(null);
   const lastRevisionRef = useRef<string | null | undefined>(undefined);
   const previouslyActive = useRef(active);
   const problemRequest = useRef(0);
+  const levelHeading = useRef<HTMLHeadingElement>(null);
   const gradeHeading = useRef<HTMLHeadingElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const hasProblems = problems !== null;
@@ -137,6 +139,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
   useEffect(() => {
     lastRevisionRef.current = undefined;
+    setRecent(null);
     setSelectedGrade(null);
     setSelectedCategory(null);
     setProblems(null);
@@ -152,6 +155,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
     if (!catalog) return;
     const previousRevision = lastRevisionRef.current;
     lastRevisionRef.current = catalog.revision;
+    if (previousRevision !== catalog.revision) setRecent(null);
     if (previousRevision !== undefined && previousRevision !== catalog.revision && showingUnit) {
       void loadProblems(gradeFilter(selectedGrade), selectedCategory);
     }
@@ -259,7 +263,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
   const startGroup = (group: PracticeTypeGroup) => {
     const list = groups.flatMap((stage) => stage.problems);
     const problem = group.problems.find((item) => !completed.has(String(item.id))) ?? group.problems[0];
-    onOpenProblem({
+    const context: PracticeSessionContext = {
       problemId: problem.id,
       list,
       index: list.findIndex((item) => item.id === problem.id),
@@ -272,11 +276,37 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
       goalDone,
       goalTarget,
       stages: groups.map(({ id, count, title }) => ({ id, count, title })),
-    });
+    };
+    setRecent(context);
+    onOpenProblem(context);
   };
 
+  const atHome = !showingGradeUnits && !showingUnit;
+  // Only resume within the current catalog and classroom. Never infer a unit from the daily total.
+  const resumeIndex = recent?.list.findIndex((item, index) =>
+    index >= recent.index && !completed.has(String(item.id))) ?? -1;
+  const canResume = recent && recent.classroomId === classroomId && resumeIndex >= 0;
   return (
     <div className="student-section">
+      {atHome && (
+        <div className="learning-home">
+          <h1>{locale === "ko" ? <>오늘의<br />수학</> : <>Математика<br />сьогодні</>}</h1>
+          <div className="learning-portraits" aria-hidden="true" />
+          {catalog && !error && (
+            <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} />
+          )}
+          {totalCatalogProblems > 0 && !error && (
+            <button type="button" className="student-btn primary learning-start" onClick={() => {
+              if (canResume) {
+                onOpenProblem({ ...recent, index: resumeIndex, problemId: recent.list[resumeIndex].id, goalDone, goalTarget });
+                return;
+              }
+              levelHeading.current?.focus({ preventScroll: true });
+              levelHeading.current?.scrollIntoView?.({ block: "start" });
+            }}>{canResume ? (locale === "ko" ? "이어 풀기" : "Продовжити") : translateStudent(locale, "chooseLevel")}</button>
+          )}
+        </div>
+      )}
       <div className="student-intro-card student-library-intro">
         <h2>{translateStudent(locale, approvedClasses.length > 0 ? "library" : "publicTab")}</h2>
         {scope === "public" && <p>{translateStudent(locale, "libraryWelcome")}</p>}
@@ -310,12 +340,12 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
         )}
       </div>
 
-      {catalog && !error && (
+      {!atHome && catalog && !error && (
         <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} />
       )}
 
       {!showingGradeUnits && !showingUnit ? (
-        <h2 className="student-path-heading">{translateStudent(locale, "chooseLevel")}</h2>
+        <h2 ref={levelHeading} tabIndex={-1} className="student-path-heading">{translateStudent(locale, "chooseLevel")}</h2>
       ) : (
         <div className="student-breadcrumb">
           <button type="button" className="student-link-btn" onClick={resetToGrades}>

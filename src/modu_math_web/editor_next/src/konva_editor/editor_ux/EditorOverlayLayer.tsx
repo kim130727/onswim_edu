@@ -306,20 +306,21 @@ export const EditorOverlayLayer = memo(function EditorOverlayLayer({
         );
       })}
 
-      {/* Refined tldraw-style Transformer */}
+      {/* Alternating ink and gaps keep the selection distinct from authored lines. */}
       <Transformer
         ref={transformerRef}
         keepRatio={hasImageSelected}
         enabledAnchors={cornersOnly ? ["top-left", "top-right", "bottom-left", "bottom-right"] : undefined}
         rotateEnabled
         ignoreStroke
-        borderStroke="#2F6FED"
-        borderStrokeWidth={1.35}
+        borderStroke="#111111"
+        borderDash={[6, 4]}
+        borderStrokeWidth={1.6}
         anchorFill="#ffffff"
-        anchorStroke="#2F6FED"
+        anchorStroke="#111111"
         anchorStrokeWidth={1.6}
         anchorSize={anchorSize}
-        anchorCornerRadius={anchorSize / 2}
+        anchorCornerRadius={0}
         rotateAnchorOffset={28}
         rotateAnchorCursor="grab"
         boundBoxFunc={(oldBox, newBox) => {

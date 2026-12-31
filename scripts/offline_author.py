@@ -259,6 +259,15 @@ def _mathmd_status(directory):
 
 
 AUTHORING = {
+    "region_guide": {
+        "version": 1,
+        "question": "문제지문(prompt → slot.question)에는 조건과 지시를 한 번만 쓴다. 표·대화·그림의 내용을 중복하지 않는다.",
+        "canvas": "캔버스에는 자료와 교구를 배치하고 눈금·치수·식 속 빈칸 위치를 보존한다. "
+                  "점 찍기만 요구하면 별도 입력칸을 만들지 않는다. 점 찍기와 수 쓰기를 요구하면 둘 다 유지한다.",
+        "response": "답지문은 학생에게 보이는 문구다. slot.answer_prompt 같은 표시 텍스트에 정답을 쓰지 않는다. "
+                    "단위는 원문대로 한 번만 표시하고 입력용 빈칸은 슬롯 ID로 정답과 연결한다. 세 영역을 강제로 만들지 않는다.",
+        "checks": ["prompt.stem_canvas_split.v1", "prompt.math_diagram.v1", "answer.canvas_blank_binding.v1"],
+    },
     "mathmd": "단건 작성 전용. EXAMPLE을 문항 ID로 바꾼다. 넓이·분수 변환·단일/복수 선택·복수 입력 지원(v0.1) 및 Editor Contract First 표 형식(v0.2: voxel_3d·vertical_arithmetic·table·dialogue·multi_select·canvas_blank·short_answer) 지원. test_answer는 선택지 ID 또는 ID 목록, 빈칸별 ID와 값의 객체, 넓이는 숫자다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
     "mathmd_example": mathmd_codec.example(),
     "mathmd_v02_example": (

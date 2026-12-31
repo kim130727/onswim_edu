@@ -104,35 +104,55 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
         <div className="student-topbar-left">
           <span className="student-brand">{translateStudent(locale, "appName")}</span>
         </div>
-        <div className="student-topbar-right">
-          {user && !staticMode && (
-            <>
-              <button
-                type="button"
-                className="student-btn small"
-                onClick={() => setRefreshTick((v) => v + 1)}
-              >
-                {translateStudent(locale, "refresh")}
-              </button>
-              <button
-                type="button"
-                className="student-btn small"
-                data-testid="logout-btn"
-                onClick={() => {
-                  void api.logout().then(() => {
-                    setUser(null);
-                    setPracticeCtx(null);
-                    setActiveAssignmentId(null);
-                    setAuthNotice(null);
-                  });
-                }}
-              >
-                {translateStudent(locale, "logout")}
-              </button>
-            </>
-          )}
-          <LanguageToggleButton locale={locale} onChange={handleLocaleChange} />
-        </div>
+        <details className="student-menu" onKeyDown={event => {
+          if (event.key === "Escape") {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }} onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}>
+          <summary aria-label={locale === "ko" ? "메뉴" : "Меню"}>
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 5h20M2 12h20M2 19h20" stroke="currentColor" strokeWidth="2.5" />
+            </svg>
+          </summary>
+          <div className="student-topbar-right">
+            {user && !staticMode && (
+              <>
+                <button
+                  type="button"
+                  className="student-btn small"
+                  onClick={() => setRefreshTick((v) => v + 1)}
+                >
+                  {translateStudent(locale, "refresh")}
+                </button>
+                <button
+                  type="button"
+                  className="student-btn small"
+                  data-testid="logout-btn"
+                  onClick={() => {
+                    void api.logout().then(() => {
+                      setUser(null);
+                      setPracticeCtx(null);
+                      setActiveAssignmentId(null);
+                      setAuthNotice(null);
+                    });
+                  }}
+                >
+                  {translateStudent(locale, "logout")}
+                </button>
+              </>
+            )}
+            <LanguageToggleButton locale={locale} onChange={handleLocaleChange} />
+            {user && activeTab === "public" && !practiceCtx && activeAssignmentId === null && (
+              <LanguageSelect locale={locale} value={problemLanguage} onChange={language => {
+                setProblemLanguage(language);
+                void setStorageItem("student.problemLanguage", language);
+              }} />
+            )}
+          </div>
+        </details>
       </header>
 
       <RocketBackToTop label={locale === "uk" ? "На початок" : "맨 위로"} />
@@ -176,10 +196,6 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
           <main className="student-main">
             {activeTab === "public" && activeAssignmentId === null && (
               <div hidden={Boolean(practiceCtx)}>
-                <LanguageSelect locale={locale} value={problemLanguage} onChange={language => {
-                  setProblemLanguage(language);
-                  void setStorageItem("student.problemLanguage", language);
-                }} />
                 <ProblemLibraryScreen key={problemLanguage} api={api} locale={locale} problemLanguage={problemLanguage}
                   active={!practiceCtx} onOpenProblem={setPracticeCtx} />
               </div>

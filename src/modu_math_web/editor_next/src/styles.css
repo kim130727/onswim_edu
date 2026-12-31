@@ -3848,7 +3848,7 @@ input {
 }
 
 /* Unified hover, active/pressed, and disabled states in studio chrome */
-[data-mm-surface="editor"] button[aria-pressed="true"]:not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-panel-choice):not(.modu-keypad-key):not(.modu-keypad-action) {
+[data-mm-surface="editor"] button[aria-pressed="true"]:not(.editor-quick-tools button):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-panel-choice):not(.modu-keypad-key):not(.modu-keypad-action) {
   border-color: var(--mm-color-primary);
   background: var(--mm-color-primary-soft);
   color: var(--mm-color-primary-hover);
@@ -3919,13 +3919,13 @@ input {
   border-color: var(--mm-color-border-strong);
 }
 
-[data-mm-surface="editor"] button:not(.primary):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab) {
+[data-mm-surface="editor"] button:not(.editor-quick-tools button, .konva-side-tabs button):not(.primary):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab) {
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-primary);
   border-color: var(--mm-color-border-strong);
 }
 
-[data-mm-surface="editor"] button:not(.primary):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab):hover:not(:disabled) {
+[data-mm-surface="editor"] button:not(.editor-quick-tools button, .konva-side-tabs button):not(.primary):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab):hover:not(:disabled) {
   background: var(--mm-color-primary-soft);
   border-color: var(--mm-color-primary);
   color: var(--mm-color-primary-hover);

@@ -2,6 +2,8 @@
 
 [시스템 구조](../architecture/README.md) · [학생 UI 기준](../../DESIGN.md)
 
+[Open Peeps 디자인 콘셉트와 디자인 시스템](open-peeps-design-system.md)에서 학생 홈·문제 풀이·웹에디터의 흑백 시안과 검토 기준을 확인할 수 있다.
+
 | 사용자 | 진입점 | 확인할 동작 |
 | --- | --- | --- |
 | 작성자 | [웹에디터](../../src/modu_math_web/editor_next/README.md) | Konva에서 배치를 수정하고 ‘앱처럼 풀어보기’로 입력·표시를 대조한다. |

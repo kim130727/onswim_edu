@@ -2,6 +2,8 @@
 
 [프로젝트 소개](../README.md) → [시스템 구조와 데이터 흐름](architecture/README.md) → [개선 우선순위](operations/roadmap.md)
 
+기능별 명세를 작성할 때는 [기술명세 설계 및 작성 기준](specs/README.md)에서 공통 양식, 수직선 예시와 완료 조건을 확인한다.
+
 ## 영역별 기준 문서
 
 [아키텍처 그림](architecture/overview.svg)의 번호를 따른다. 구현을 바꿀 때는 해당 영역의 코드와 테스트를 함께 확인한다.

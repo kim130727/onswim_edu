@@ -256,6 +256,9 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         <button type="button" className="student-btn" onClick={onBack}>
           ← {backLabel}
         </button>
+        {viewMode === "classic" && (
+          <progress className="lesson-progress" aria-hidden="true" value={absolutePos} max={Math.max(1, totalCount, absolutePos)} />
+        )}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {list.length > 0 && (
             <button
@@ -301,7 +304,10 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
         })}
       />)}
 
-      <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} /></>}
+      <details className="lesson-goal">
+        <summary>{translateStudent(locale, "dailyGoal")} · {goalDone} / {goalTarget}</summary>
+        <PracticeGoalCard done={goalDone} target={goalTarget} locale={locale} />
+      </details></>}
 
       {toast && (
         <div className="student-alert success" role="status">
@@ -378,7 +384,7 @@ export const PracticeLearningScreen: React.FC<PracticeLearningScreenProps> = ({
                     busy={submitting} done={grading?.correct != null}
                     busyLabel={translateStudent(locale, "waiting")} doneLabel={translateStudent(locale, "saved")}
                   >
-                    {translateStudent(locale, "send")}
+                    {translateStudent(locale, "checkAnswer")}
                   </ProgressButton>
                 </div>
                 {!review && <div className="student-nav-pair">

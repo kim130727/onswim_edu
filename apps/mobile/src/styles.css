@@ -1047,8 +1047,8 @@ body,
     padding: var(--mm-p-space-3) var(--mm-p-space-4) calc(var(--mm-p-space-3) + env(safe-area-inset-bottom, 0px));
     background: var(--mm-color-bg-surface);
     border-top: 1px solid var(--mm-color-border-subtle);
-    border-radius: 16px 16px 0 0;
-    box-shadow: var(--mm-p-shadow-sm);
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 
@@ -1144,4 +1144,151 @@ body,
 .student-lang-toggle:hover {
   background: var(--mm-color-primary-soft);
   border-color: var(--mm-color-border-focus);
+}
+
+/* Open Peeps learning home */
+.student-topbar {
+  border-color: currentColor;
+  max-width: 1288px;
+  width: 100%;
+  margin-inline: auto;
+}
+.student-brand { font-size: 1.65rem; font-weight: 900; letter-spacing: -.06em; }
+.student-menu { position: relative; }
+.student-menu summary {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: 48px;
+  height: 48px;
+  list-style: none;
+}
+.student-menu summary::-webkit-details-marker { display: none; }
+.student-menu .student-topbar-right {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto auto;
+  width: min(300px, 88vw);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--mm-color-bg-surface);
+  border: 1px solid currentColor;
+  box-shadow: 4px 4px currentColor;
+}
+.student-menu:not([open]) .student-topbar-right { display: none; }
+.learning-home {
+  width: 100%;
+  display: grid;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.learning-home h1 {
+  margin: 0;
+  font-size: clamp(3rem, min(16vw, 8dvh), 5rem);
+  font-weight: 950;
+  line-height: 1.04;
+  letter-spacing: -.075em;
+  font-style: italic;
+  padding: .05em;
+}
+:lang(uk) .learning-home h1 { font-size: clamp(2rem, 11vw, 3.5rem); }
+.learning-portraits {
+  background: white url("./components/learning-group.png") center bottom / contain no-repeat;
+  aspect-ratio: 5/4;
+  width: min(100%, 48dvh);
+  justify-self: center;
+}
+.learning-home .student-goal-card {
+  padding: 18px 0 4px;
+  background: transparent;
+  border: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 0;
+  color: var(--mm-color-text-primary);
+}
+.learning-home .student-goal-header h2 { font-size: 1.5rem; font-weight: 850; }
+.learning-home .student-goal-count {
+  background: none;
+  border: none;
+  font-size: 1.35rem;
+  color: inherit;
+}
+.learning-home .u083-trk {
+  height: 16px;
+  background: transparent;
+  border-radius: 0;
+  border: 2px solid currentColor;
+}
+.learning-home .u083 .u083-fill { background: currentColor; }
+.student-app-shell .student-btn.learning-start {
+  width: 100%;
+  min-height: 60px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  border-radius: 0;
+}
+.student-path-heading { scroll-margin-top: 100px; }
+.student-app-shell :is(.student-btn, .student-tab, .student-chip, .modu-action-btn, .u061-th) {
+  border-radius: var(--mm-btn-radius);
+  box-shadow: none;
+}
+.lesson-progress {
+  appearance: none;
+  flex: 1;
+  min-width: 60px;
+  height: 14px;
+  border: 2px solid currentColor;
+  color: var(--mm-color-primary);
+  background: transparent;
+}
+.lesson-progress::-webkit-progress-bar { background: transparent; }
+.lesson-progress::-webkit-progress-value { background: currentColor; }
+.lesson-progress::-moz-progress-bar { background: currentColor; }
+.student-app-shell .student-position-badge { background: none; color: inherit; }
+.student-problem-card .student-submit-group .primary {
+  min-height: 56px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+@media (min-width: 760px) {
+  .learning-home {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto auto;
+    column-gap: 6%;
+    align-items: center;
+    padding-block: 32px;
+  }
+  .learning-portraits { grid-column: 2; grid-row: 1 / 4; width: 100%; }
+  .learning-home h1 { font-size: clamp(4rem, 7vw, 6rem); }
+}
+
+
+.lesson-goal summary {
+  display: list-item;
+  min-height: var(--mm-touch-min);
+  padding-block: 12px;
+  border-block: 1px solid var(--mm-color-border-subtle);
+  font-weight: 700;
+  cursor: pointer;
+}
+.student-section:has(.lesson-goal) { gap: 8px; }
+.student-section .student-toolbar-row:has(.lesson-progress) {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.student-toolbar-row:has(.lesson-progress) .student-btn {
+  border: none;
+  padding-inline: 0;
+  background: transparent;
+}
+@media (max-width: 480px) {
+  .student-toolbar-row:has(.lesson-progress) .student-btn {
+    max-width: 36%;
+    white-space: normal;
+  }
+  .student-toolbar-row:has(.lesson-progress) .student-position-badge {
+    padding-inline: 0;
+    max-width: 38%;
+    white-space: normal;
+  }
 }
