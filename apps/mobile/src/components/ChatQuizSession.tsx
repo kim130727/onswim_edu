@@ -608,7 +608,7 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
                                   isCurrent && item.canvasSelect ? handleCanvasChoiceTap : undefined
                                 }
                                 assetBaseUrl={api.apiBaseUrl}
-                                maxCanvasHeight={280}
+                                maxCanvasHeight={360}
                                 fitMode="natural"
                               />
                               {!isCurrent && (
