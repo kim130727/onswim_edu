@@ -402,6 +402,16 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
       {showingGradeUnits && selectedGrade !== null && (
         <div className="student-problem-list-wrap">
+          <div className="student-toolbar-row">
+            <button
+              type="button"
+              className="student-btn"
+              data-testid="back-to-grades-btn"
+              onClick={resetToGrades}
+            >
+              ← {locale === "ko" ? "학년 고르기로" : "До вибору класу"}
+            </button>
+          </div>
           <h2 ref={gradeHeading} tabIndex={-1} className="student-path-heading">
             {gradeLabel(selectedGrade)}
           </h2>
@@ -419,6 +429,22 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
 
       {showingUnit && problems && (
         <div className="student-problem-list-wrap">
+          <div className="student-toolbar-row">
+            <button
+              type="button"
+              className="student-btn"
+              data-testid="back-to-units-btn"
+              onClick={() => (selectedGrade !== null ? openGrade(selectedGrade) : resetToGrades())}
+            >
+              ← {selectedGrade !== null
+                ? locale === "ko"
+                  ? `${gradeLabel(selectedGrade)} 단원으로`
+                  : `До розділів (${gradeLabel(selectedGrade)})`
+                : locale === "ko"
+                  ? "학년 고르기로"
+                  : "До вибору класу"}
+            </button>
+          </div>
           <h2 ref={listHeading} tabIndex={-1} className="student-path-heading">
             {categoryLabel(selectedCategory ?? "")}
           </h2>
