@@ -418,8 +418,7 @@ export const ProblemLibraryScreen: React.FC<ProblemLibraryScreenProps> = ({
           <UnitLearningRoute
             stops={stops}
             emptyLabel={translateStudent(locale, "libraryEmpty")}
-            instructions={locale === "ko" ? "표시를 단원까지 끌어 놓거나 단원 카드를 누르세요." : "Перетягніть позначку до розділу або виберіть його картку."}
-            markerLabel={locale === "ko" ? "단원 선택 표시" : "Позначка вибору розділу"}
+            instructions={locale === "ko" ? "원하는 단원을 눌러 학습을 시작해 보세요." : "Оберіть розділ, щоб почати навчання."}
             onSelect={openCategory}
           />
         </div>
