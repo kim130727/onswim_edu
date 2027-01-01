@@ -167,6 +167,58 @@ def _roundtrip(before, semantic, solvable, layout, renderer):
             raise Violation(f"ROUNDTRIP_CHANGED {name}")
 
 
+def _render_clipped(render_snapshot):
+    if not isinstance(render_snapshot, dict):
+        raise Violation("INVALID_RENDER_SNAPSHOT expected object")
+    metrics = render_snapshot.get("metrics") or {}
+    nodes = render_snapshot.get("nodes") or []
+    clipped_ids = [str(n.get("id")) for n in nodes if isinstance(n, dict) and n.get("clipped")]
+    count = int(metrics.get("clipped_count") or 0)
+    if count > 0 or clipped_ids:
+        sample = ", ".join(clipped_ids[:5]) if clipped_ids else f"count={count}"
+        raise Violation(f"RENDER_CLIPPED {sample}")
+
+
+def _render_overflow(render_snapshot):
+    if not isinstance(render_snapshot, dict):
+        raise Violation("INVALID_RENDER_SNAPSHOT expected object")
+    metrics = render_snapshot.get("metrics") or {}
+    nodes = render_snapshot.get("nodes") or []
+    overflow_ids = [
+        str(n.get("id")) for n in nodes
+        if isinstance(n, dict) and (n.get("overflow_x") or n.get("overflow_y"))
+    ]
+    count = int(metrics.get("overflow_count") or 0)
+    if count > 0 or overflow_ids:
+        sample = ", ".join(overflow_ids[:5]) if overflow_ids else f"count={count}"
+        raise Violation(f"RENDER_OVERFLOW {sample}")
+
+
+def _render_overlap(render_snapshot):
+    if not isinstance(render_snapshot, dict):
+        raise Violation("INVALID_RENDER_SNAPSHOT expected object")
+    metrics = render_snapshot.get("metrics") or {}
+    pairs = metrics.get("overlap_pairs") or []
+    count = int(metrics.get("overlap_count") or 0)
+    if count > 0 or pairs:
+        sample = ", ".join(
+            f"{p.get('a')}<->{p.get('b')}({p.get('area_px')}px²)"
+            for p in pairs[:3] if isinstance(p, dict)
+        ) or f"count={count}"
+        raise Violation(f"RENDER_OVERLAP {sample}")
+
+
+def _render_broken_image(render_snapshot):
+    if not isinstance(render_snapshot, dict):
+        raise Violation("INVALID_RENDER_SNAPSHOT expected object")
+    metrics = render_snapshot.get("metrics") or {}
+    broken = metrics.get("broken_images") or []
+    count = int(metrics.get("broken_image_count") or 0)
+    if count > 0 or broken:
+        sample = ", ".join(str(b) for b in broken[:5]) if broken else f"count={count}"
+        raise Violation(f"RENDER_BROKEN_IMAGE {sample}")
+
+
 INDEPENDENT_ANSWER_RULE = "answer.independent.v2"
 
 
@@ -218,13 +270,21 @@ RULES = (
          canvas_blank_binding, "Bind positioned non-decorative blank slots to answer input interactions and answer keys."),
     Rule("storage.roundtrip.v1", "invariants", ("before", "semantic", "solvable", "layout", "renderer"),
          _roundtrip, "Preserve all four JSON artifacts across save and reopen."),
+    Rule("render.clipped.v1", "render", ("render_snapshot",),
+         _render_clipped, "Keep all rendered elements within root bounds without clipping."),
+    Rule("render.overflow.v1", "render", ("render_snapshot",),
+         _render_overflow, "Prevent horizontal or vertical text/container overflow in rendered output."),
+    Rule("render.overlap.v1", "render", ("render_snapshot",),
+         _render_overlap, "Prevent unintended bounding-box overlaps between rendered elements."),
+    Rule("render.broken_image.v1", "render", ("render_snapshot",),
+         _render_broken_image, "Ensure all rendered images load without broken links (REN-005)."),
 )
 
 
 def registry(rules):
     registered = {}
     for rule in rules:
-        if rule.id in registered or rule.phase not in ("requires", "ensures", "invariants"):
+        if rule.id in registered or rule.phase not in ("requires", "ensures", "invariants", "render"):
             raise ValueError(f"Duplicate or invalid contract: {rule.id}")
         if rule.repair and (rule.phase != "requires" or rule.inputs != ("slots",)):
             raise ValueError(f"Only author slot repairs are supported: {rule.id}")

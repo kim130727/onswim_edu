@@ -85,9 +85,26 @@ def test_every_registered_rule_detects_its_counterexample():
             "UNBOUND_CANVAS_BLANK",
         ),
         "storage.roundtrip.v1": ({"renderer": {"elements": [], "extra": True}}, "ROUNDTRIP_CHANGED"),
+        "render.clipped.v1": (
+            {"render_snapshot": {"nodes": [{"id": "txt_1", "clipped": True}], "metrics": {"clipped_count": 1}}},
+            "RENDER_CLIPPED",
+        ),
+        "render.overflow.v1": (
+            {"render_snapshot": {"nodes": [{"id": "txt_2", "overflow_x": True}], "metrics": {"overflow_count": 1}}},
+            "RENDER_OVERFLOW",
+        ),
+        "render.overlap.v1": (
+            {"render_snapshot": {"nodes": [], "metrics": {"overlap_count": 1, "overlap_pairs": [{"a": "a", "b": "b", "area_px": 40}]}}},
+            "RENDER_OVERLAP",
+        ),
+        "render.broken_image.v1": (
+            {"render_snapshot": {"nodes": [], "metrics": {"broken_image_count": 1, "broken_images": ["missing.png"]}}},
+            "RENDER_BROKEN_IMAGE",
+        ),
     }
     assert set(bad) == set(contracts.REGISTRY)
-    baseline = {**good, "before": good, "slots": [], "previous_layout": good["layout"]}
+    clean_snapshot = {"nodes": [], "metrics": {"clipped_count": 0, "overflow_count": 0, "overlap_count": 0, "overlap_pairs": [], "broken_image_count": 0}}
+    baseline = {**good, "before": good, "slots": [], "previous_layout": good["layout"], "render_snapshot": clean_snapshot}
     for key, rule in contracts.REGISTRY.items():
         operation = "edit" if key == "layout.edit.v1" else "save"
         contracts.evaluate(baseline, rule.phase, operation=operation, enforce=True)
