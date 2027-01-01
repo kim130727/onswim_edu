@@ -22,17 +22,22 @@ try {
         'DATABASE_URL',
         'PROBLEM_BANK_DATABASE_URL',
         'REVIEW_DATABASE_URL',
-        'MODU_PROBLEM_BANK_DB',
         'MODU_STUDIO_POSTGRES_URL',
         'PROBLEM_BANK_PUBLISH_TOKEN'
     )) {
         Remove-Item -Path "Env:$varName" -ErrorAction SilentlyContinue
     }
+    $masterDb = Join-Path $root 'data\problem-bank\master.sqlite'
+    if (Test-Path -LiteralPath $masterDb) {
+        $env:MODU_PROBLEM_BANK_DB = $masterDb
+    } else {
+        Remove-Item -Path 'Env:MODU_PROBLEM_BANK_DB' -ErrorAction SilentlyContinue
+    }
 
     Write-Host "==========================================================" -ForegroundColor Cyan
     Write-Host "  ModuMath Local Offline Web Editor (Supabase / B2 OFF)" -ForegroundColor Cyan
-    Write-Host "  - DB: local SQLite (db.sqlite3)" -ForegroundColor Gray
-    Write-Host "  - Problems: examples/problems/ (GitHub sync ready)" -ForegroundColor Gray
+    Write-Host "  - Problem Bank DB: $masterDb" -ForegroundColor Gray
+    Write-Host "  - Django Local DB: db.sqlite3" -ForegroundColor Gray
     Write-Host "  - URL: http://127.0.0.1:$Port/editor-konva/" -ForegroundColor Green
     Write-Host "==========================================================" -ForegroundColor Cyan
 
