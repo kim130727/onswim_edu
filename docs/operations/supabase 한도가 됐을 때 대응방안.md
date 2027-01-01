@@ -1,5 +1,7 @@
 # Supabase 한도가 됐을 때 대응방안
 
+[DB 통합 기준](../architecture/database.md)에 따라 복구 대상을 확인한다. 아래 한도 수치와 백업 경로는 작성 당시의 사례다. 실제 적용 전 현재 요금제, 백업 위치와 복원 가능 여부를 확인한다.
+
 이 문서는 온쉼에듀(OnSwim Edu / OnSwim Edu Studio) 운영 중 **Supabase Free Plan의 월간 Egress(5GB) 또는 DB 한도에 도달했을 때** 서비스를 안전하게 보호하고, 로컬에서 개발·문항 편집을 이어간 뒤 **추후 Supabase에 변경분만 다시 반영하는 절차**를 정리한 운영 가이드입니다.
 
 ---

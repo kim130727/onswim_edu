@@ -1,24 +1,6 @@
-# Modu Math 백엔드
+# Django 학습 API와 로컬 실행
 
-기존 Django 웹 편집기에 Django REST Framework 기반 학습 API를 추가했다. 원본
-`semantic.json`, `solvable*.json`, `layout.json`, `renderer.json` 파일과 DSL 빌드
-파이프라인은 그대로 유지하며, 관리 명령이 JSON 문서를 PostgreSQL/SQLite의
-`Problem` 레코드로 복사한다.
-
-## 데이터 모델
-
-- `Problem`: `(problem_id, language)`가 유일하다. 언어·학년·문제 유형은 목록
-  검색용 컬럼이고, concepts/skills/answer 및 네 종류의 원본 JSON 문서를 JSONField로
-  보관한다.
-- `Attempt`: 인증 사용자와 문제, 제출 답안, 서버 판정 결과, 풀이 시간(ms), 힌트 및
-  재시도 횟수, 이벤트 배열을 기록한다. 클라이언트가 보낸 `is_correct` 값은 무시한다.
-- `Mastery`: 사용자와 개념의 조합별 누적 시도/정답 수 및 `정답 수 / 시도 수` 점수를
-  저장한다. 새 Attempt가 저장될 때 해당 문제의 모든 concepts가 한 트랜잭션에서
-  갱신된다.
-
-문제 카탈로그와 사용자별 최근 기록 조회에 복합 인덱스를 두었다. 목록 API는 큰 JSON
-본문을 제외하고 페이지당 50개를 반환하므로 문제 수가 11,000개 이상이어도 전체
-문서를 매번 직렬화하지 않는다.
+데이터 저장과 채점 이력은 [DB 통합 기준의 Django 학습 모델](../architecture/database.md#django)을 따른다. 이 문서는 Django 경로의 실행 방법과 API 요청 형식을 다룬다.
 
 ## 로컬 실행(SQLite)
 

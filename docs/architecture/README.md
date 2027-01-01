@@ -1,6 +1,6 @@
 # 시스템 구조
 
-[전체 문서](../README.md) · [목표 구조 그림](overview.svg) · [단계별 개편 계획과 조사 기준](monorepo-current.md)
+[전체 문서](../README.md) · [DB 아키텍처와 글로벌 문제은행](database.md) · [목표 구조 그림](overview.svg) · [단계별 개편 계획과 조사 기준](monorepo-current.md)
 
 ## 현재 구현
 

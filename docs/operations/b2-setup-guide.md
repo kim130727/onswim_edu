@@ -1,5 +1,7 @@
 # B2 설정과 운영
 
+저장 대상과 공개 조건은 [B2 저장 정책](../architecture/database.md#b2)을 따른다. 이 문서는 설정과 장애 대응을 다룬다.
+
 ## Windows 설정
 
 ### Docker Compose로 테스트하기

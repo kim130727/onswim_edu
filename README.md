@@ -228,7 +228,8 @@ powershell -ExecutionPolicy Bypass -File scripts\modu_monorepo.ps1 -Task check
 
 ## 📚 추가 참고 문서 (Documentation)
 
-- [백엔드 구조 및 데이터 모델 가이드](docs/infrastructure/backend.md)
+- [DB 아키텍처와 글로벌 문제은행](docs/architecture/database.md)
+- [Django 학습 API와 로컬 실행](docs/infrastructure/backend.md)
 - [문제 진단 분류 및 추천 체계](docs/core/semantic/taxonomy_and_diagnostics.md)
 - [수채화 아바타 사양서](docs/applications/WATERCOLOR_AVATARS.md)
 - [Web Editor Konva 안내](src/modu_math_web/editor_next/README.md)

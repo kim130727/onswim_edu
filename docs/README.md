@@ -4,6 +4,8 @@
 
 기능별 명세를 작성할 때는 [기술명세 설계 및 작성 기준](specs/README.md)에서 공통 양식, 수직선 예시와 완료 조건을 확인한다.
 
+DB 설계와 저장 정책은 [DB 아키텍처와 글로벌 문제은행](architecture/database.md)에서 관리한다.
+
 ## 영역별 기준 문서
 
 [아키텍처 그림](architecture/overview.svg)의 번호를 따른다. 구현을 바꿀 때는 해당 영역의 코드와 테스트를 함께 확인한다.
@@ -15,7 +17,7 @@
 | 03. Orchestration | [MCP와 에이전트](orchestration/README.md) | `packages/problem-bank-mcp`, `.agents/`, `scripts/`, `tools/` | [배치 작성과 재시도](orchestration/harness.md) · [Studio 작성](orchestration/studio.md) |
 | 04. Core Engines | [의미와 정답](core/semantic/README.md) · [화면과 교구](core/rendering/README.md) · [품질 검증](core/verification/README.md) | `src/modu_math/`, `src/modu_semantic/`, `packages/student-renderer/` | [진단 분류](core/semantic/taxonomy_and_diagnostics.md) · [DSL 작성](orchestration/DSL_AGENT_GUIDE.md) |
 | 05. Contracts | [문항 데이터 계약](contracts/README.md) | `schema/`, `packages/student-renderer/src/types.ts` | [원본 스키마](../schema) |
-| 06. Infrastructure | [서버와 저장소](infrastructure/README.md) | `src/modu_math_web/`, `supabase/`, `docker/`, `wrangler*.jsonc` | [데이터 모델](infrastructure/backend.md) |
+| 06. Infrastructure | [서버와 저장소](infrastructure/README.md) | `src/modu_math_web/`, `supabase/`, `docker/`, `wrangler*.jsonc` | [Django 학습 API](infrastructure/backend.md) |
 | 07. Operations | [테스트·배포·복구](operations/README.md) | `docs/operations/`, `.github/workflows/`, `scripts/modu_monorepo.ps1` | [로드맵](operations/roadmap.md) |
 | 08. Archive | [이전 기획과 검증 기록](archive/README.md) | `docs/archive/` | 작성 당시의 범위와 결과를 확인할 때 사용한다. |
 
