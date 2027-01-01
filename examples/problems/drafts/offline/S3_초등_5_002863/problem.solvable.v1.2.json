@@ -1,1 +1,0 @@
-{"schema": "modu.solvable.v1.2", "problem_id": "S3_초등_5_002863", "problem_type": "short_answer", "inputs": {"target_label": "S3_초등_5_002863", "unit": ""}, "given": [], "target": {"ref": "answer", "type": "short_answer"}, "method": "authored", "plan": [], "steps": [], "checks": [], "answer": {"value": "정민, 서준", "unit": "", "choices": [], "blanks": [], "answer_key": []}}

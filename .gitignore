@@ -60,6 +60,7 @@ webapp/staticfiles/
 apps/mobile/.env.local
 /apps/mobile/storybook-static/
 /apps/mobile/public/static-data/
+/examples/problems/drafts/offline/
 /.tmp/onswim-storybook/
 /apps/mobile/test-results/
 
