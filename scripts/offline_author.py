@@ -455,6 +455,12 @@ def _process(action, args, root):
     if action == "audit":
         return _audit_related(root, pid, args.get("offset", 0))
     improving = action == "improve"
+    hydrated_from_sqlite = False
+    if action in {"review", "feedback", "improve", "validate"}:
+        if not (base / "problem.dsl.py").is_file() or (
+            action in {"review", "feedback", "improve"} and not (base / "author.json").is_file()
+        ):
+            hydrated_from_sqlite = _hydrate_draft_from_master_sqlite(root, pid, base)
     if action in {"review", "feedback", "improve"}:
         if _draft_folders(base) != [base] or not (base / "author.json").is_file():
             raise ValueError("Expected one current offline draft with author.json")
@@ -480,6 +486,8 @@ def _process(action, args, root):
                            url="http://127.0.0.1:8000/editor-konva/?problem=" + quote(editor_id, safe=""))
             if status and not status["stale"]:
                 context["mathmd"] = (base / "problem.mathmd").read_bytes().decode()
+            if hydrated_from_sqlite:
+                _prune_draft_folder_to_svg_only(base)
             return context
         if status:
             if status["stale"] or "changes" in args or not args.get("mathmd"):
@@ -741,8 +749,11 @@ def _process(action, args, root):
                 previous.rename(Path(tmp) / "retired")
             try:
                 saved["sqlite_sync"] = _sync_draft_to_master_sqlite(
-                    root, pid, built, dsl, improving=improving
+                    root, pid, built, dsl, spec=spec, improving=improving
                 )
+                if saved["sqlite_sync"].get("synced") and mathmd is None:
+                    _prune_draft_folder_to_svg_only(target)
+                    saved["sqlite_sync"]["disk_kept"] = ["problem.svg"]
             except Exception as sync_exc:
                 saved["sqlite_sync"] = {"synced": False, "error": str(sync_exc)}
             return saved
@@ -752,10 +763,108 @@ def _process(action, args, root):
     return reopen()
 
 
-def _sync_draft_to_master_sqlite(root: Path, pid: str, built: dict, dsl: str, *, improving: bool) -> dict:
-    """Sync validated offline MCP draft into the unified master.sqlite authoring DB."""
+def _resolve_master_sqlite_path(root: Path) -> Path:
     env_db = os.environ.get("MODU_PROBLEM_BANK_DB", "").strip()
-    db_path = Path(env_db) if env_db else (root.parent.parent / "data" / "problem-bank" / "master.sqlite")
+    return Path(env_db) if env_db else (root.parent.parent / "data" / "problem-bank" / "master.sqlite")
+
+
+def _prune_draft_folder_to_svg_only(target: Path) -> None:
+    """Keep only problem.svg on disk after full persistence in master.sqlite."""
+    if not target.is_dir():
+        return
+    for entry in list(target.iterdir()):
+        if entry.name == "problem.svg":
+            continue
+        if entry.is_dir():
+            shutil.rmtree(entry, ignore_errors=True)
+        else:
+            try:
+                entry.unlink()
+            except OSError:
+                pass
+
+
+def _hydrate_draft_from_master_sqlite(root: Path, pid: str, base: Path) -> bool:
+    """Materialize a working copy from master.sqlite so review/improve works even when disk keeps only problem.svg."""
+    db_path = _resolve_master_sqlite_path(root)
+    if not db_path.is_file():
+        return False
+
+    from modu_math_web.editor.services.build import _parse_solvable_schema_tag
+    from modu_math_web.problem_bank.repository import Repository
+
+    repo = Repository(db_path)
+    with repo.connection() as db:
+        row = db.execute(
+            "SELECT editor_id, source_path FROM problems WHERE language=? AND problem_id=?",
+            ("ko", pid),
+        ).fetchone()
+    if row is None:
+        return False
+
+    editor_id = str(row["editor_id"])
+    detail = repo.get(editor_id)
+    artifacts = detail.get("artifacts") or {}
+    if not isinstance(artifacts, dict) or "renderer" not in artifacts:
+        return False
+
+    raw_sources = repo.sources(editor_id)
+    source_map = (
+        raw_sources
+        if isinstance(raw_sources, dict)
+        else {str(item["path"]): item for item in raw_sources if isinstance(item, dict) and "path" in item}
+    )
+    dsl_path_key = str(row["source_path"] or f"examples/problems/drafts/offline/{pid}/problem.dsl.py")
+    dsl_entry = source_map.get(dsl_path_key) or next(
+        (v for k, v in source_map.items() if k.endswith(".dsl.py")),
+        None,
+    )
+    author_key = f"examples/problems/drafts/offline/{pid}/author.json"
+    author_entry = source_map.get(author_key)
+
+    base.mkdir(parents=True, exist_ok=True)
+    if dsl_entry and isinstance(dsl_entry.get("bytes"), (bytes, bytearray)):
+        (base / "problem.dsl.py").write_bytes(bytes(dsl_entry["bytes"]))
+    elif not (base / "problem.dsl.py").exists():
+        (base / "problem.dsl.py").write_text("# hydrated from master.sqlite\n", encoding="utf-8")
+
+    for key in ("semantic", "layout", "renderer", "solvable"):
+        payload = artifacts.get(key)
+        if payload is None:
+            continue
+        if key == "solvable":
+            tag = _parse_solvable_schema_tag(payload)
+            out_path = base / f"problem.solvable.{tag}.json"
+        else:
+            out_path = base / f"problem.{key}.json"
+        out_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+    if author_entry and isinstance(author_entry.get("bytes"), (bytes, bytearray)):
+        (base / "author.json").write_bytes(bytes(author_entry["bytes"]))
+    elif not (base / "author.json").exists():
+        solv = artifacts.get("solvable") or {}
+        sem = artifacts.get("semantic") or {}
+        inferred_spec = {
+            "title": str(solv.get("title") or sem.get("title") or pid),
+            "prompt": str(solv.get("prompt") or sem.get("prompt") or ""),
+            "answer": solv.get("answer") or sem.get("answer") or {"value": ""},
+        }
+        (base / "author.json").write_text(json.dumps(inferred_spec, ensure_ascii=False), encoding="utf-8")
+
+    return True
+
+
+def _sync_draft_to_master_sqlite(
+    root: Path,
+    pid: str,
+    built: dict,
+    dsl: str,
+    *,
+    spec: dict | None = None,
+    improving: bool = False,
+) -> dict:
+    """Sync validated offline MCP draft into the unified master.sqlite authoring DB."""
+    db_path = _resolve_master_sqlite_path(root)
     if not db_path.is_file():
         return {"synced": False, "reason": "master_db_not_found"}
 
@@ -780,6 +889,7 @@ def _sync_draft_to_master_sqlite(root: Path, pid: str, built: dict, dsl: str, *,
         or "short_answer"
     )
     source_path = f"examples/problems/drafts/offline/{pid}/problem.dsl.py"
+    author_path = f"examples/problems/drafts/offline/{pid}/author.json"
     editor_id = f"ko:{pid}"
 
     with repo.connection() as db:
@@ -787,6 +897,20 @@ def _sync_draft_to_master_sqlite(root: Path, pid: str, built: dict, dsl: str, *,
             "SELECT editor_id FROM problems WHERE language=? AND problem_id=?",
             ("ko", pid),
         ).fetchone()
+
+    def _store_author_spec(target_editor_id: str) -> None:
+        if spec is None:
+            return
+        spec_bytes = json.dumps(spec, ensure_ascii=False).encode("utf-8")
+        with repo.connection(write=True) as db:
+            db.execute(
+                "INSERT OR REPLACE INTO source_files (path, digest, encoding, bytes) VALUES (?,?,?,?)",
+                (author_path, pb_digest(spec_bytes), "utf-8", spec_bytes),
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO problem_files (editor_id, path) VALUES (?,?)",
+                (target_editor_id, author_path),
+            )
 
     if row is None:
         created_row = repo.create_problem(
@@ -801,6 +925,7 @@ def _sync_draft_to_master_sqlite(root: Path, pid: str, built: dict, dsl: str, *,
             actor="mcp_offline",
             reason="Author offline problem via MCP",
         )
+        _store_author_spec(created_row["editor_id"])
         return {
             "synced": True,
             "action": "created",
@@ -833,6 +958,7 @@ def _sync_draft_to_master_sqlite(root: Path, pid: str, built: dict, dsl: str, *,
             "INSERT OR IGNORE INTO problem_files (editor_id, path) VALUES (?,?)",
             (existing_editor_id, source_path),
         )
+    _store_author_spec(existing_editor_id)
     return {
         "synced": True,
         "action": "updated",

@@ -726,8 +726,11 @@ def test_author_and_improve_sync_to_master_sqlite(worker, tmp_path, monkeypatch)
     assert saved["sqlite_sync"]["synced"] is True
     assert saved["sqlite_sync"]["action"] == "created"
     assert saved["sqlite_sync"]["revision"] == 1
+    draft_dir = tmp_path / saved["editor_id"]
+    assert sorted(p.name for p in draft_dir.iterdir()) == ["problem.svg"]
 
     review = worker("review")
+    assert sorted(p.name for p in draft_dir.iterdir()) == ["problem.svg"]
     args = dict(
         changes={"prompt": "2+3은 얼마인가요?"},
         test_answer="5",
@@ -738,6 +741,7 @@ def test_author_and_improve_sync_to_master_sqlite(worker, tmp_path, monkeypatch)
     assert improved["sqlite_sync"]["synced"] is True
     assert improved["sqlite_sync"]["action"] == "updated"
     assert improved["sqlite_sync"]["revision"] == 2
+    assert sorted(p.name for p in draft_dir.iterdir()) == ["problem.svg"]
 
     loaded = repo.get(saved["sqlite_sync"]["editor_id"])
     assert loaded["revision"] == 2
