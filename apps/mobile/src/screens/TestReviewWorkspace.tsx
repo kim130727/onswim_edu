@@ -740,6 +740,11 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
         target_language: row.language,
       });
       if (ensureError || !ensured) {
+        if (data.build.build_id === "supabase-live") {
+          setReadOnlyRow(row);
+          setSelectedId(undefined);
+          return;
+        }
         setOpenError(
           ensureError?.message === "review_build_mismatch"
             ? ui("최신 테스트 배포 등록을 확인한 뒤 다시 시도해 주세요.")
