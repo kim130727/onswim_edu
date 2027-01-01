@@ -4,6 +4,7 @@ import {
   computeRenderSnapshotHash,
   RENDER_SNAPSHOT_SCHEMA_VERSION,
   renderSnapshotToDebugSvg,
+  renderSnapshotToStructuredSvg,
 } from "@modu/student-renderer";
 import { captureAndSaveRenderSnapshot } from "../services/reviewRenderSnapshot";
 
@@ -38,6 +39,7 @@ function buildFixtureDom() {
 
   const boxA = document.createElement("div");
   boxA.setAttribute("data-canvas-text-box", "txt_label_a");
+  boxA.setAttribute("data-source-ref", "slot.label.a");
   boxA.textContent = "밑변 6cm";
   mockRect(boxA, 40, 130, 120, 40);
   canvas.appendChild(boxA);
@@ -98,6 +100,7 @@ describe("renderSnapshot", () => {
 
     const boxA = snapshot.nodes.find((n) => n.id === "txt_label_a");
     expect(boxA?.bbox).toEqual({ x: 20, y: 90, w: 120, h: 40 });
+    expect(boxA?.source_ref).toBe("slot.label.a");
 
     expect(snapshot.metrics.overlap_count).toBeGreaterThanOrEqual(1);
     expect(snapshot.metrics.overlap_pairs[0]).toEqual({
@@ -122,6 +125,72 @@ describe("renderSnapshot", () => {
     expect(svg).toContain('data-figure-id="fig_triangle"');
     expect(svg).toContain("#dc2626");
     expect(svg).toContain("txt_label_a");
+  });
+
+  it("emits a grouped structured SVG with prompt/canvas/answer groups and source_ref", () => {
+    const root = buildFixtureDom();
+    const snapshot = captureProblemRenderSnapshot(root);
+    const svg = renderSnapshotToStructuredSvg(snapshot);
+
+    expect(svg.startsWith("<svg ")).toBe(true);
+    expect(svg).toContain('<g id="prompt_area">');
+    expect(svg).toContain('<g id="canvas_area">');
+    expect(svg).toContain('<g id="answer_area">');
+    expect(svg).toContain('data-source-ref="slot.label.a"');
+    expect(svg).toContain('id="fig_triangle"');
+    expect(svg).not.toContain("<script");
+    expect(svg).not.toContain("<foreignObject");
+  });
+
+  it("clips figure_svg bbox to overflow:hidden crop wrappers to prevent false-positive clipping", () => {
+    const root = document.createElement("div");
+    root.className = "modu-student-problem-view";
+    mockRect(root, 0, 0, 360, 500);
+
+    const cropWrap = document.createElement("div");
+    cropWrap.style.overflow = "hidden";
+    mockRect(cropWrap, 10, 100, 340, 220);
+
+    const svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svgEl.setAttribute("id", "fig_cropped");
+    svgEl.setAttribute("viewBox", "0 0 800 400");
+    svgEl.innerHTML = '<rect x="10" y="10" width="100" height="50" fill="none" stroke="#111"/>';
+    // Uncropped viewBox extends outside root on left/right
+    mockRect(svgEl, -50, 100, 460, 220);
+
+    cropWrap.appendChild(svgEl);
+
+    // Empty background <svg/> with no drawable primitives should be ignored
+    const emptySvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    emptySvg.setAttribute("id", "empty_canvas_svg");
+    emptySvg.setAttribute("viewBox", "0 0 500 230");
+    mockRect(emptySvg, 10, 100, 340, 220);
+    cropWrap.appendChild(emptySvg);
+
+    root.appendChild(cropWrap);
+
+    const snapshot = captureProblemRenderSnapshot(root);
+    const figNode = snapshot.nodes.find((n) => n.id === "fig_cropped");
+    expect(figNode?.bbox).toEqual({ x: 10, y: 100, w: 340, h: 220 });
+    expect(figNode?.clipped).toBe(false);
+    expect(snapshot.nodes.find((n) => n.id === "empty_canvas_svg")).toBeUndefined();
+    expect(snapshot.metrics.clipped_count).toBe(0);
+  });
+
+  it("detects broken <img> elements (REN-005)", () => {
+    const root = document.createElement("div");
+    root.className = "modu-student-problem-view";
+    mockRect(root, 0, 0, 360, 500);
+
+    const img = document.createElement("img");
+    img.setAttribute("src", "/assets/missing_prism.png");
+    Object.defineProperty(img, "complete", { value: true });
+    Object.defineProperty(img, "naturalWidth", { value: 0 });
+    root.appendChild(img);
+
+    const snapshot = captureProblemRenderSnapshot(root);
+    expect(snapshot.metrics.broken_image_count).toBe(1);
+    expect(snapshot.metrics.broken_images).toEqual(["/assets/missing_prism.png"]);
   });
 
   it("computes deterministic hash ignoring captured_at", () => {

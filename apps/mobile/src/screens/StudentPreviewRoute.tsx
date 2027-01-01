@@ -1,17 +1,34 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildGradingResult,
+  captureProblemRenderSnapshot,
+  computeRenderSnapshotHash,
   isAnswerComplete,
   normalizeProblemContent,
   normalizeSubmissionAnswer,
+  renderSnapshotToStructuredSvg,
   StudentFeedbackPill,
   ProgressButton,
   StudentProblemView,
   translateStudent,
   type GradingResultModel,
+  type ProblemRenderSnapshot,
+  type RenderSnapshotProblemMeta,
   type StudentLocale,
   type StudentProblemContent,
 } from "@modu/student-renderer";
+
+declare global {
+  interface Window {
+    __moduCaptureSnapshot?: (
+      problemMeta?: RenderSnapshotProblemMeta,
+    ) => Promise<{
+      snapshot: ProblemRenderSnapshot;
+      structured_svg: string;
+      snapshot_hash: string;
+    } | null>;
+  }
+}
 
 /**
  * PostMessage-compatible preview route when `/student/?studentPreview=1` is opened directly.
@@ -44,8 +61,28 @@ export const StudentPreviewRoute: React.FC<{ locale: StudentLocale }> = ({ local
       }
     };
     window.addEventListener("message", onMessage);
+    window.__moduCaptureSnapshot = async (problemMeta?: RenderSnapshotProblemMeta) => {
+      if (document.fonts?.ready) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // Ignore font readiness errors in headless/offline environments
+        }
+      }
+      const target = document.querySelector<HTMLElement>(".modu-student-problem-view");
+      if (!target) return null;
+      const snapshot = captureProblemRenderSnapshot(target, { problemMeta });
+      return {
+        snapshot,
+        structured_svg: renderSnapshotToStructuredSvg(snapshot),
+        snapshot_hash: computeRenderSnapshotHash(snapshot),
+      };
+    };
     window.parent?.postMessage({ type: "modu-math:student-ready" }, window.location.origin);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      delete window.__moduCaptureSnapshot;
+    };
   }, [locale]);
 
   const item = useMemo(

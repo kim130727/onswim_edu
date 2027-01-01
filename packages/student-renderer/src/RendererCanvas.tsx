@@ -162,6 +162,7 @@ function CanvasTextBox({ element, scale, onFit }: {
   return (
     <div
       data-canvas-text-box={element.id}
+      data-source-ref={element.source_ref || undefined}
       style={{
         position: "absolute",
         left: (readNumber(attributes.x) ?? 0) * scale,
@@ -1050,6 +1051,10 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
     const transform = typeof a.transform === "string" ? a.transform : undefined;
     const rawOpacity = readNumber(a.opacity);
     const opacity = rawOpacity !== null && rawOpacity >= 0 && rawOpacity < 1 ? rawOpacity : undefined;
+    const metaAttrs = {
+      "data-element-id": el.id || undefined,
+      "data-source-ref": el.source_ref || undefined,
+    };
 
     if (el.type === "image") {
       const rawHref = String(
@@ -1064,6 +1069,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <image
           key={key}
+          {...metaAttrs}
           href={href}
           x={x}
           y={y}
@@ -1089,6 +1095,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
         return (
           <rect
             key={key}
+            {...metaAttrs}
             x={readNumber(a.x) ?? 0}
             y={readNumber(a.y) ?? 0}
             width={rw}
@@ -1105,6 +1112,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <rect
           key={key}
+          {...metaAttrs}
           x={readNumber(a.x) ?? 0}
           y={readNumber(a.y) ?? 0}
           width={readNumber(a.width) ?? 0}
@@ -1126,6 +1134,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <circle
           key={key}
+          {...metaAttrs}
           cx={readNumber(a.cx) ?? 0}
           cy={readNumber(a.cy) ?? 0}
           r={readNumber(a.r) ?? 0}
@@ -1145,6 +1154,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <line
           key={key}
+          {...metaAttrs}
           x1={readNumber(a.x1) ?? 0}
           y1={readNumber(a.y1) ?? 0}
           x2={readNumber(a.x2) ?? 0}
@@ -1165,6 +1175,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <polygon
           key={key}
+          {...metaAttrs}
           points={pts}
           fill={resolveSvgFill(a.fill)}
           stroke={String(a.stroke ?? "none")}
@@ -1183,6 +1194,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <path
           key={key}
+          {...metaAttrs}
           d={d}
           fill={resolveSvgFill(a.fill)}
           stroke={String(a.stroke ?? "none")}
@@ -1209,6 +1221,7 @@ export const RendererCanvas: React.FC<RendererCanvasProps> = ({
       return (
         <text
           key={key}
+          {...metaAttrs}
           x={x}
           y={y}
           fill={fill}

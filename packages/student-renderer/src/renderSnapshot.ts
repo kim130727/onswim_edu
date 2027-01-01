@@ -34,7 +34,9 @@ export interface RenderSnapshotNode {
   clipped: boolean;
   overflow_x: boolean;
   overflow_y: boolean;
+  scrollable_x?: boolean;
   text_preview?: string;
+  source_ref?: string;
 }
 
 export interface RenderSnapshotFigureSvg {
@@ -57,6 +59,8 @@ export interface RenderSnapshotMetrics {
   overflow_count: number;
   clipped_count: number;
   overlap_pairs: RenderSnapshotOverlapPair[];
+  broken_image_count?: number;
+  broken_images?: string[];
 }
 
 export interface RenderSnapshotProblemMeta {
@@ -127,6 +131,75 @@ function toRelativeBBox(rect: DOMRect, rootRect: DOMRect): RenderSnapshotBBox {
   };
 }
 
+/**
+ * Intersects an element's rect with any overflow:hidden/clip ancestors inside root
+ * so cropped SVG canvas wrappers (which offset empty viewBox margins outside the
+ * container) report their actual visible box instead of false-positive clipping/overlaps.
+ */
+function toVisibleRectInRoot(el: Element, root: HTMLElement): DOMRect {
+  const raw = el.getBoundingClientRect();
+  let left = raw.left;
+  let top = raw.top;
+  let right = raw.right;
+  let bottom = raw.bottom;
+
+  let cur = el.parentElement;
+  while (cur && cur !== root && root.contains(cur)) {
+    try {
+      const style = window.getComputedStyle(cur);
+      const ov = style.overflow;
+      const clipsX = ov === "hidden" || ov === "clip" || style.overflowX === "hidden" || style.overflowX === "clip";
+      const clipsY = ov === "hidden" || ov === "clip" || style.overflowY === "hidden" || style.overflowY === "clip";
+      if (clipsX || clipsY) {
+        const cr = cur.getBoundingClientRect();
+        if (cr.width > 0 && cr.height > 0) {
+          if (clipsX) {
+            left = Math.max(left, cr.left);
+            right = Math.min(right, cr.right);
+          }
+          if (clipsY) {
+            top = Math.max(top, cr.top);
+            bottom = Math.min(bottom, cr.bottom);
+          }
+        }
+      }
+    } catch {
+      // Ignore computedStyle errors in mocked DOM environments
+    }
+    cur = cur.parentElement;
+  }
+
+  const w = Math.max(0, right - left);
+  const h = Math.max(0, bottom - top);
+  return {
+    x: left,
+    y: top,
+    left,
+    top,
+    right: left + w,
+    bottom: top + h,
+    width: w,
+    height: h,
+    toJSON: () => ({}),
+  } as DOMRect;
+}
+
+function hasHorizontalScrollAncestor(el: Element, root: HTMLElement): boolean {
+  let cur = el.parentElement;
+  while (cur && cur !== root && root.contains(cur)) {
+    try {
+      const style = window.getComputedStyle(cur);
+      const ox = style.overflowX || style.overflow;
+      if ((ox === "auto" || ox === "scroll") && cur.clientWidth > 0 && cur.scrollWidth > cur.clientWidth + 2) {
+        return true;
+      }
+    } catch {
+      // Ignore computedStyle errors in mocked DOM
+    }
+    cur = cur.parentElement;
+  }
+  return false;
+}
 function isClippedOutsideRoot(bbox: RenderSnapshotBBox, rootW: number, rootH: number): boolean {
   if (bbox.w <= 0 || bbox.h <= 0) return false;
   const tolerance = 2;
@@ -192,6 +265,7 @@ function isContainedPair(a: RenderSnapshotBBox, b: RenderSnapshotBBox): boolean 
 export function computeRenderSnapshotMetrics(
   nodes: RenderSnapshotNode[],
   figureSvgs: RenderSnapshotFigureSvg[],
+  brokenImages: string[] = [],
 ): RenderSnapshotMetrics {
   const overlapPairs: RenderSnapshotOverlapPair[] = [];
   let overflowCount = 0;
@@ -231,13 +305,19 @@ export function computeRenderSnapshotMetrics(
     overflow_count: overflowCount,
     clipped_count: clippedCount,
     overlap_pairs: trimmedPairs,
+    ...(brokenImages.length > 0
+      ? { broken_image_count: brokenImages.length, broken_images: brokenImages.slice(0, 20) }
+      : { broken_image_count: 0 }),
   };
 }
 
 function buildNodeId(el: Element, kind: RenderSnapshotNodeKind, index: number): string {
   const raw =
+    el.getAttribute("data-area-id") ||
+    el.getAttribute("data-element-id") ||
     el.getAttribute("data-canvas-text-box") ||
     el.getAttribute("data-flow-block") ||
+    el.getAttribute("data-slot-id") ||
     el.getAttribute("data-testid") ||
     el.getAttribute("id") ||
     el.getAttribute("name");
@@ -290,16 +370,23 @@ export function captureProblemRenderSnapshot(
       ? htmlEl.clientHeight > 0 && htmlEl.scrollHeight > htmlEl.clientHeight + 2
       : false;
 
+    const clipped = isClippedOutsideRoot(bbox, rootWidth, rootHeight);
+    const scrollableX = clipped && hasHorizontalScrollAncestor(el, targetElement);
     const id = uniqueId(buildNodeId(el, kind, nodes.length));
     const node: RenderSnapshotNode = {
       id,
       kind,
       bbox,
       font_size: parseFontSize(el),
-      clipped: isClippedOutsideRoot(bbox, rootWidth, rootHeight),
+      clipped,
       overflow_x: overflowX,
       overflow_y: overflowY,
+      ...(scrollableX ? { scrollable_x: true } : {}),
     };
+    const sourceRef = el.getAttribute("data-source-ref")?.trim();
+    if (sourceRef) {
+      node.source_ref = sourceRef.slice(0, 120);
+    }
     if (captureText) {
       const preview = normalizeTextPreview(el.textContent);
       if (preview) node.text_preview = preview;
@@ -334,20 +421,28 @@ export function captureProblemRenderSnapshot(
     // Skip small UI icons (e.g. 16x16 checkmarks)
     if (rect.width <= 24 && rect.height <= 24) continue;
     if (rect.width <= 0 || rect.height <= 0) continue;
+    // Skip empty background <svg/> layers with no drawable primitives
+    if (!svgEl.querySelector("path, rect, circle, ellipse, line, polyline, polygon, text, image, use")) {
+      continue;
+    }
 
     seen.add(svgEl);
-    const bbox = toRelativeBBox(rect, rootRect);
+    const visibleRect = toVisibleRectInRoot(svgEl, targetElement);
+    const bbox = toRelativeBBox(visibleRect, rootRect);
     const id = uniqueId(buildNodeId(svgEl, "figure_svg", nodes.length));
 
     if (nodes.length < MAX_SNAPSHOT_NODES) {
+      const clipped = isClippedOutsideRoot(bbox, rootWidth, rootHeight);
+      const scrollableX = clipped && hasHorizontalScrollAncestor(svgEl, targetElement);
       nodes.push({
         id,
         kind: "figure_svg",
         bbox,
         font_size: null,
-        clipped: isClippedOutsideRoot(bbox, rootWidth, rootHeight),
+        clipped,
         overflow_x: false,
         overflow_y: false,
+        ...(scrollableX ? { scrollable_x: true } : {}),
       });
     }
 
@@ -364,7 +459,25 @@ export function captureProblemRenderSnapshot(
     }
   }
 
-  const metrics = computeRenderSnapshotMetrics(nodes, figureSvgs);
+  const brokenImages: string[] = [];
+  for (const img of Array.from(targetElement.querySelectorAll("img"))) {
+    if (isExcludedElement(img)) continue;
+    const htmlImg = img as HTMLImageElement;
+    const src = htmlImg.getAttribute("src") || htmlImg.getAttribute("alt") || "img";
+    if (htmlImg.complete && htmlImg.naturalWidth === 0) {
+      brokenImages.push(src.slice(0, 120));
+    }
+  }
+  for (const svgImg of Array.from(targetElement.querySelectorAll("svg image"))) {
+    if (isExcludedElement(svgImg)) continue;
+    const href = (svgImg.getAttribute("href") || svgImg.getAttribute("xlink:href") || "").trim();
+    if (!href || svgImg.getAttribute("data-load-error") === "true") {
+      const id = svgImg.getAttribute("data-element-id") || href || "svg_image";
+      brokenImages.push(id.slice(0, 120));
+    }
+  }
+
+  const metrics = computeRenderSnapshotMetrics(nodes, figureSvgs, brokenImages);
   const snapshot: ProblemRenderSnapshot = {
     schema_version: RENDER_SNAPSHOT_SCHEMA_VERSION,
     captured_at: new Date().toISOString(),
@@ -444,6 +557,115 @@ export function renderSnapshotToDebugSvg(snapshot: ProblemRenderSnapshot): strin
   }
 
   parts.push("</svg>");
+  return parts.join("");
+}
+
+/**
+ * Produces a clean, AI- and rule-friendly Structured SVG grouped by
+ * prompt_area / canvas_area / answer_area with sanitized vector figures
+ * and stable element IDs / source_ref attributes. Pure on-demand utility.
+ */
+export function renderSnapshotToStructuredSvg(snapshot: ProblemRenderSnapshot): string {
+  const width = Math.max(1, Math.ceil(snapshot.root_bounds.width || snapshot.viewport.container_width));
+  const height = Math.max(1, Math.ceil(snapshot.root_bounds.height || 300));
+
+  const areaByKind = new Map<RenderSnapshotNodeKind, RenderSnapshotNode>();
+  for (const node of snapshot.nodes) {
+    if (AREA_KINDS.has(node.kind) && !areaByKind.has(node.kind)) {
+      areaByKind.set(node.kind, node);
+    }
+  }
+
+  const promptNodes: RenderSnapshotNode[] = [];
+  const canvasNodes: RenderSnapshotNode[] = [];
+  const answerNodes: RenderSnapshotNode[] = [];
+
+  for (const node of snapshot.nodes) {
+    if (AREA_KINDS.has(node.kind)) continue;
+    if (node.kind === "input_control" || node.kind === "choice_control") {
+      answerNodes.push(node);
+    } else if (
+      node.kind === "figure_svg" ||
+      node.kind === "text_box" ||
+      node.kind === "flow_block" ||
+      node.kind === "canvas_choice"
+    ) {
+      canvasNodes.push(node);
+    } else {
+      promptNodes.push(node);
+    }
+  }
+
+  const renderNodeTag = (node: RenderSnapshotNode): string => {
+    const srcAttr = node.source_ref ? ` data-source-ref="${escapeXml(node.source_ref)}"` : "";
+    const fontSize = node.font_size ?? 14;
+    if (node.kind === "text_box" || node.kind === "canvas_choice" || node.kind === "choice_control") {
+      const label = node.text_preview ? escapeXml(node.text_preview) : "";
+      return [
+        `<rect id="${escapeXml(node.id)}" data-kind="${node.kind}"${srcAttr} x="${node.bbox.x}" y="${node.bbox.y}" width="${node.bbox.w}" height="${node.bbox.h}" fill="none" stroke="#cbd5e1" stroke-width="1"/>`,
+        label
+          ? `<text data-for="${escapeXml(node.id)}"${srcAttr} x="${round1(node.bbox.x + 4)}" y="${round1(node.bbox.y + Math.min(node.bbox.h, fontSize + 2))}" font-size="${fontSize}" fill="#0f172a">${label}</text>`
+          : "",
+      ].join("");
+    }
+    if (node.kind === "input_control") {
+      return `<rect id="${escapeXml(node.id)}" data-kind="${node.kind}"${srcAttr} x="${node.bbox.x}" y="${node.bbox.y}" width="${node.bbox.w}" height="${node.bbox.h}" rx="4" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>`;
+    }
+    return `<rect id="${escapeXml(node.id)}" data-kind="${node.kind}"${srcAttr} x="${node.bbox.x}" y="${node.bbox.y}" width="${node.bbox.w}" height="${node.bbox.h}" fill="none" stroke="#94a3b8" stroke-width="1"/>`;
+  };
+
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+  ];
+
+  // 1. prompt_area
+  const promptArea = areaByKind.get("prompt_area");
+  parts.push(`<g id="prompt_area">`);
+  if (promptArea) {
+    parts.push(
+      `<rect data-area-box="prompt_area" x="${promptArea.bbox.x}" y="${promptArea.bbox.y}" width="${promptArea.bbox.w}" height="${promptArea.bbox.h}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`,
+    );
+    if (promptArea.text_preview) {
+      const fs = promptArea.font_size ?? 16;
+      parts.push(
+        `<text id="prompt.question" x="${round1(promptArea.bbox.x + 6)}" y="${round1(promptArea.bbox.y + fs + 4)}" font-size="${fs}" fill="#0f172a">${escapeXml(promptArea.text_preview)}</text>`,
+      );
+    }
+  }
+  for (const node of promptNodes) parts.push(renderNodeTag(node));
+  parts.push(`</g>`);
+
+  // 2. canvas_area
+  const canvasArea = areaByKind.get("canvas_area");
+  parts.push(`<g id="canvas_area">`);
+  if (canvasArea) {
+    parts.push(
+      `<rect data-area-box="canvas_area" x="${canvasArea.bbox.x}" y="${canvasArea.bbox.y}" width="${canvasArea.bbox.w}" height="${canvasArea.bbox.h}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`,
+    );
+  }
+  for (const fig of snapshot.figure_svgs) {
+    parts.push(
+      `<g id="${escapeXml(fig.id)}" data-kind="figure_svg" transform="translate(${fig.bbox.x} ${fig.bbox.y})">${fig.svg}</g>`,
+    );
+  }
+  for (const node of canvasNodes) {
+    if (node.kind === "figure_svg") continue;
+    parts.push(renderNodeTag(node));
+  }
+  parts.push(`</g>`);
+
+  // 3. answer_area
+  const answerArea = areaByKind.get("answer_area");
+  parts.push(`<g id="answer_area">`);
+  if (answerArea) {
+    parts.push(
+      `<rect data-area-box="answer_area" x="${answerArea.bbox.x}" y="${answerArea.bbox.y}" width="${answerArea.bbox.w}" height="${answerArea.bbox.h}" fill="none" stroke="#e2e8f0" stroke-width="1"/>`,
+    );
+  }
+  for (const node of answerNodes) parts.push(renderNodeTag(node));
+  parts.push(`</g>`);
+
+  parts.push(`</svg>`);
   return parts.join("");
 }
 

@@ -129,13 +129,13 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
     <div className={`modu-student-problem-view${compact ? " is-compact" : ""}`} style={rootStyle}>
       <div className={layoutClassNames}>
         {showPrompt && (
-          <div className="modu-student-area-prompt">
+          <div className="modu-student-area-prompt" data-area-id="prompt_area">
             <ProblemPromptCard text={headingText} locale={locale} compact={compact} />
           </div>
         )}
 
         {showCanvas && (
-          <div className="modu-student-area-canvas modu-student-workspace-card">
+          <div className="modu-student-area-canvas modu-student-workspace-card" data-area-id="canvas_area">
             <RendererCanvas
               key={`${item.id}:${item.revision}`}
               renderer={preparedRenderer}
@@ -165,7 +165,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
         )}
 
         {showPanelInputs && (
-          <div className="modu-student-area-answer modu-student-workspace-card">
+          <div className="modu-student-area-answer modu-student-workspace-card" data-area-id="answer_area">
             <AnswerInputPanel
               item={item}
               value={value}
