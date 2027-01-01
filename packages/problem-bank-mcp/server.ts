@@ -1,5 +1,5 @@
-﻿import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
+﻿import { appendFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -312,6 +312,125 @@ if (offline) {
   tool("validate_offline_problem", "Recheck a saved local draft after editing.", {
     ...source, ...test, version: z.string().regex(/^[0-9a-f]{16}$/).optional(),
   }, args => localWorker("validate", args));
+
+  const safeSegment = z.string().min(1).max(120).regex(/^[^\\/\0][^\\/\0]*$/).refine(s => !s.includes(".."), "Invalid path segment");
+  const viewportName = z.enum(["mobile_sm", "mobile", "mobile_lg", "tablet", "desktop"]);
+  const mcpRepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const resolveArtifactsRoot = (rawDir?: string): string => {
+    const candidate = rawDir?.trim()
+      ? resolve(mcpRepoRoot, rawDir.trim())
+      : resolve(mcpRepoRoot, process.env.MODU_RENDER_ARTIFACTS_DIR || ".tmp/review_artifacts/batch");
+    if (!candidate.startsWith(mcpRepoRoot)) {
+      throw new Error("artifact_dir must remain inside the repository root.");
+    }
+    return candidate;
+  };
+
+  tool("get_render_snapshot", "Read captured render snapshot, contract verification, and dry-run repair proposal for a problem viewport (read-only, zero browser overhead).", {
+    problem_id: safeSegment,
+    viewport: viewportName.default("mobile"),
+    artifact_dir: z.string().max(240).optional(),
+  }, async ({ problem_id, viewport, artifact_dir }) => {
+    const dir = join(resolveArtifactsRoot(artifact_dir), problem_id, viewport);
+    const snapPath = join(dir, "snapshot.json");
+    if (!existsSync(snapPath)) {
+      throw new Error(`No render snapshot found at ${snapPath}`);
+    }
+    const readOpt = (name: string) => {
+      const p = join(dir, name);
+      return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
+    };
+    return {
+      problem_id,
+      viewport,
+      snapshot: JSON.parse(readFileSync(snapPath, "utf8")),
+      verification: readOpt("verification.json"),
+      correction: readOpt("correction.json"),
+      has_structured_svg: existsSync(join(dir, "structured.svg")),
+      has_screenshot: existsSync(join(dir, "screenshot.png")),
+    };
+  });
+
+  tool("get_screen_svg", "Read the captured grouped structured.svg for a problem viewport (read-only, sanitized).", {
+    problem_id: safeSegment,
+    viewport: viewportName.default("mobile"),
+    artifact_dir: z.string().max(240).optional(),
+  }, async ({ problem_id, viewport, artifact_dir }) => {
+    const svgPath = join(resolveArtifactsRoot(artifact_dir), problem_id, viewport, "structured.svg");
+    if (!existsSync(svgPath)) {
+      throw new Error(`No structured.svg found at ${svgPath}`);
+    }
+    const svg = readFileSync(svgPath, "utf8");
+    return { problem_id, viewport, bytes: Buffer.byteLength(svg, "utf8"), structured_svg: svg };
+  });
+
+  tool("list_failed_render_problems", "List problems whose captured render snapshots failed author_contracts render checks.", {
+    artifact_dir: z.string().max(240).optional(),
+    contract_id: z.string().max(80).optional(),
+    viewport: viewportName.optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    offset: z.number().int().nonnegative().optional(),
+  }, async ({ artifact_dir, contract_id, viewport, limit = 20, offset = 0 }) => {
+    const root = resolveArtifactsRoot(artifact_dir);
+    if (!existsSync(root)) return { total: 0, items: [] };
+    const failed: Array<{ problem_id: string; viewport: string; failed_rules: Array<{ id: string; message: string }>; has_correction: boolean }> = [];
+    for (const probEntry of readdirSync(root, { withFileTypes: true })) {
+      if (!probEntry.isDirectory()) continue;
+      const probDir = join(root, probEntry.name);
+      for (const vpEntry of readdirSync(probDir, { withFileTypes: true })) {
+        if (!vpEntry.isDirectory()) continue;
+        if (viewport && vpEntry.name !== viewport) continue;
+        const verPath = join(probDir, vpEntry.name, "verification.json");
+        if (!existsSync(verPath)) continue;
+        const ver = JSON.parse(readFileSync(verPath, "utf8")) as { status?: string; checks?: Array<{ id: string; status: string; message?: string }> };
+        if (ver.status === "PASS") continue;
+        const rules = (ver.checks ?? []).filter(c => c.status !== "PASS").map(c => ({ id: c.id, message: c.message ?? "" }));
+        if (contract_id && !rules.some(r => r.id === contract_id)) continue;
+        failed.push({
+          problem_id: probEntry.name,
+          viewport: vpEntry.name,
+          failed_rules: rules,
+          has_correction: existsSync(join(probDir, vpEntry.name, "correction.json")),
+        });
+      }
+    }
+    return { total: failed.length, items: failed.slice(offset, offset + limit) };
+  });
+
+  tool("search_repair_patterns", "Search recorded success/failure render repair patterns from the local quality dataset (read-only).", {
+    dataset_dir: z.string().max(240).optional(),
+    contract_id: z.string().max(80).optional(),
+    result: z.enum(["success", "failure"]).optional(),
+    viewport: viewportName.optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }, async ({ dataset_dir, contract_id, result, viewport, limit = 20 }) => {
+    const root = dataset_dir?.trim()
+      ? resolve(mcpRepoRoot, dataset_dir.trim())
+      : resolve(mcpRepoRoot, process.env.MODU_QUALITY_DATASET_DIR || ".tmp/quality_dataset");
+    if (!root.startsWith(mcpRepoRoot)) {
+      throw new Error("dataset_dir must remain inside the repository root.");
+    }
+    if (!existsSync(root)) return { total: 0, items: [] };
+    const buckets = result === "success" ? ["success_cases"] : result === "failure" ? ["failure_cases"] : ["success_cases", "failure_cases"];
+    const items: unknown[] = [];
+    for (const bucket of buckets) {
+      const bdir = join(root, bucket);
+      if (!existsSync(bdir)) continue;
+      for (const file of readdirSync(bdir).sort()) {
+        if (!file.endsWith(".json")) continue;
+        try {
+          const rec = JSON.parse(readFileSync(join(bdir, file), "utf8")) as Record<string, unknown>;
+          if (contract_id && rec.contract_id !== contract_id) continue;
+          if (viewport && rec.viewport !== viewport) continue;
+          items.push(rec);
+          if (items.length >= limit) return { total: items.length, items };
+        } catch {
+          // ignore unreadable entry
+        }
+      }
+    }
+    return { total: items.length, items };
+  });
 } else {
   registerOnline();
 }
