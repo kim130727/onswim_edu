@@ -28,8 +28,9 @@ interface PublishedProblemRow {
   topic: string | null;
   sub_unit: string | null;
   revision: string;
-  content_path: string;
+  content_path: string | null;
   content_sha256: string;
+  public_content?: Record<string, unknown> | null;
 }
 
 interface StudentProfileRow {
@@ -454,18 +455,51 @@ export class SupabaseStudentApiClient extends StudentApiClient {
     return row;
   }
 
-  override async getStudentProblem(problemId: number): Promise<StudentProblemContent> {
-    const meta = await this.getProblemMeta(problemId);
-    const relPath = meta.content_path.replace(/^\/+/, "");
-    const url = `${this.contentBaseUrl}/${relPath}`;
-    const res = await this.fetchImpl(url, {
-      headers: { Accept: "application/json" },
-      cache: "no-cache",
-    });
-    if (!res.ok) {
-      throw new ApiError(res.status, `공개 문항 데이터를 불러오지 못했습니다. (${res.status})`);
+  private async fetchProblemRowWithContent(problemId: number): Promise<PublishedProblemRow> {
+    const cached = this.problemMetaCache.get(problemId);
+    if (cached && cached.public_content && typeof cached.public_content === "object") {
+      return cached;
     }
-    const raw = (await res.json()) as Record<string, unknown>;
+
+    const { data, error } = await this.supabase
+      .from("published_problems")
+      .select(
+        "numeric_id, problem_id, language, title, grade, category, unit_category, problem_type, topic, sub_unit, revision, content_path, content_sha256, public_content",
+      )
+      .eq("numeric_id", problemId)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (!error && data) {
+      const row = data as PublishedProblemRow;
+      this.problemMetaCache.set(problemId, row);
+      return row;
+    }
+    return this.getProblemMeta(problemId);
+  }
+
+  override async getStudentProblem(problemId: number): Promise<StudentProblemContent> {
+    const meta = await this.fetchProblemRowWithContent(problemId);
+    let raw: Record<string, unknown>;
+
+    if (meta.public_content && typeof meta.public_content === "object") {
+      raw = meta.public_content;
+    } else {
+      if (!meta.content_path) {
+        throw new ApiError(404, "문항 본문을 찾을 수 없습니다.");
+      }
+      const relPath = meta.content_path.replace(/^\/+/, "");
+      const url = `${this.contentBaseUrl}/${relPath}`;
+      const res = await this.fetchImpl(url, {
+        headers: { Accept: "application/json" },
+        cache: "no-cache",
+      });
+      if (!res.ok) {
+        throw new ApiError(res.status, `공개 문항 데이터를 불러오지 못했습니다. (${res.status})`);
+      }
+      raw = (await res.json()) as Record<string, unknown>;
+    }
+
     if ("_answer" in raw || "answer" in raw) {
       throw new ApiError(409, "공개 문항에 비공개 정답 필드가 포함되어 있습니다.");
     }

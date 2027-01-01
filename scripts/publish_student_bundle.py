@@ -536,6 +536,7 @@ def push_entries_to_supabase(
                 "revision": e["revision"],
                 "content_path": e["content_path"],
                 "content_sha256": e["content_sha256"],
+                "public_content": e["public_content"],
                 "is_active": True,
             }
             for e in chunk

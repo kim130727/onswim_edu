@@ -272,4 +272,45 @@ describe("SupabaseStudentApiClient", () => {
     expect(res.count).toBe(1);
     expect(res.results.map((r) => r.id)).toEqual([11]);
   });
+
+  it("reads public_content directly from PostgreSQL without fetching JSON files when available", async () => {
+    const publishedRows = [
+      {
+        numeric_id: 201,
+        problem_id: "P3_1_01_00201",
+        language: "ko",
+        title: "DB 본문 테스트",
+        grade: "3",
+        category: "덧셈",
+        unit_category: null,
+        problem_type: "calculation",
+        topic: null,
+        sub_unit: null,
+        revision: "db:v1",
+        content_path: null,
+        content_sha256: "c".repeat(64),
+        public_content: {
+          id: 201,
+          title: "DB 본문 테스트",
+          prompt: "1 + 2는?",
+          revision: "db:v1",
+          presentation: { mode: "panel_input" },
+          input_schema: { fields: [{ id: "answer", type: "number" }] },
+        },
+      },
+    ];
+
+    const fetchSpy = vi.fn();
+    const client = new SupabaseStudentApiClient({
+      supabaseClient: createMockSupabase({ publishedRows }),
+      supabaseUrl: "https://example.supabase.co",
+      supabaseAnonKey: "anon-key",
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    });
+
+    const problem = await client.getStudentProblem(201);
+    expect(problem.prompt).toBe("1 + 2는?");
+    expect(problem.revision).toBe("db:v1");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });
