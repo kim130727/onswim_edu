@@ -739,11 +739,106 @@ def _process(action, args, root):
                 raise
             if had_target:
                 previous.rename(Path(tmp) / "retired")
+            try:
+                saved["sqlite_sync"] = _sync_draft_to_master_sqlite(
+                    root, pid, built, dsl, improving=improving
+                )
+            except Exception as sync_exc:
+                saved["sqlite_sync"] = {"synced": False, "error": str(sync_exc)}
             return saved
 
     if not (target / "problem.dsl.py").is_file():
         raise ValueError("Draft not found")
     return reopen()
+
+
+def _sync_draft_to_master_sqlite(root: Path, pid: str, built: dict, dsl: str, *, improving: bool) -> dict:
+    """Sync validated offline MCP draft into the unified master.sqlite authoring DB."""
+    env_db = os.environ.get("MODU_PROBLEM_BANK_DB", "").strip()
+    db_path = Path(env_db) if env_db else (root.parent.parent / "data" / "problem-bank" / "master.sqlite")
+    if not db_path.is_file():
+        return {"synced": False, "reason": "master_db_not_found"}
+
+    from modu_math_web.problem_bank.repository import Repository, digest as pb_digest
+
+    repo = Repository(db_path)
+    artifacts = {
+        "semantic": built["semantic"],
+        "layout": built["layout"],
+        "renderer": built["renderer"],
+        "solvable": built["solvable"],
+    }
+    title = str(
+        artifacts["solvable"].get("title")
+        or artifacts["renderer"].get("title")
+        or artifacts["semantic"].get("title")
+        or pid
+    )
+    ptype = str(
+        artifacts["solvable"].get("problem_type")
+        or artifacts["semantic"].get("problem_type")
+        or "short_answer"
+    )
+    source_path = f"examples/problems/drafts/offline/{pid}/problem.dsl.py"
+    editor_id = f"ko:{pid}"
+
+    with repo.connection() as db:
+        row = db.execute(
+            "SELECT editor_id FROM problems WHERE language=? AND problem_id=?",
+            ("ko", pid),
+        ).fetchone()
+
+    if row is None:
+        created_row = repo.create_problem(
+            editor_id=editor_id,
+            problem_id=pid,
+            language="ko",
+            source_path=source_path,
+            title=title,
+            problem_type=ptype,
+            artifacts=artifacts,
+            dsl_source=dsl,
+            actor="mcp_offline",
+            reason="Author offline problem via MCP",
+        )
+        return {
+            "synced": True,
+            "action": "created",
+            "editor_id": created_row["editor_id"],
+            "revision": created_row["revision"],
+        }
+
+    existing_editor_id = str(row["editor_id"])
+    current_state = repo.get(existing_editor_id)
+    updated_row = repo.save(
+        existing_editor_id,
+        current_state["revision"],
+        current_state["digest"],
+        artifacts,
+        [],
+        "mcp_offline",
+        "Improve offline problem via MCP" if improving else "Update offline problem via MCP",
+    )
+    dsl_bytes = dsl.encode("utf-8")
+    with repo.connection(write=True) as db:
+        db.execute(
+            "UPDATE problems SET title=?, problem_type=? WHERE editor_id=?",
+            (title, ptype, existing_editor_id),
+        )
+        db.execute(
+            "INSERT OR REPLACE INTO source_files (path, digest, encoding, bytes) VALUES (?,?,?,?)",
+            (source_path, pb_digest(dsl_bytes), "utf-8", dsl_bytes),
+        )
+        db.execute(
+            "INSERT OR IGNORE INTO problem_files (editor_id, path) VALUES (?,?)",
+            (existing_editor_id, source_path),
+        )
+    return {
+        "synced": True,
+        "action": "updated",
+        "editor_id": updated_row["editor_id"],
+        "revision": updated_row["revision"],
+    }
 
 
 def _log_timing(action, payload, elapsed_ms, *, status="ok", output=None, error=None):

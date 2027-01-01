@@ -712,3 +712,33 @@ def test_related_audit_scopes_and_feedback(worker, tmp_path):
     assert result["visual_review_required"]
     call("feedback", **note)
     assert not call("context", "B")["review_guidance"]
+
+
+def test_author_and_improve_sync_to_master_sqlite(worker, tmp_path, monkeypatch):
+    from modu_math_web.problem_bank.repository import Repository
+
+    db_path = tmp_path / "master.sqlite"
+    repo = Repository(db_path, initialize=True)
+    monkeypatch.setenv("MODU_PROBLEM_BANK_DB", str(db_path))
+
+    spec = {"prompt": "2+3", "answer": {"value": "5"}}
+    saved = worker("author", spec=spec, test_answer="5")
+    assert saved["sqlite_sync"]["synced"] is True
+    assert saved["sqlite_sync"]["action"] == "created"
+    assert saved["sqlite_sync"]["revision"] == 1
+
+    review = worker("review")
+    args = dict(
+        changes={"prompt": "2+3은 얼마인가요?"},
+        test_answer="5",
+        draft_revision=review["draft_revision"],
+    )
+    preview = worker("improve", **args)
+    improved = worker("improve", **args, apply=True, review_token=preview["review_token"])
+    assert improved["sqlite_sync"]["synced"] is True
+    assert improved["sqlite_sync"]["action"] == "updated"
+    assert improved["sqlite_sync"]["revision"] == 2
+
+    loaded = repo.get(saved["sqlite_sync"]["editor_id"])
+    assert loaded["revision"] == 2
+    assert "2+3은 얼마인가요?" in json.dumps(loaded["artifacts"], ensure_ascii=False)
