@@ -101,6 +101,23 @@
 
 로컬 디버그 에디터의 **MCP 현황판 → 문항 계약 검사 → 저장된 문항 검사**에서 [감사 서비스](../../../src/modu_math_web/editor/services/contract_audit.py)를 실행한다. **원본 비교와 품질 검사 포함**을 선택하면 저장본의 원본 비교와 독립 검산 여부도 표시한다. 원본만 있는 PNG의 일괄 검사는 CLI에서 실행한다. 문항별 최종 상태는 검사 오류, 위반, 미검사, 통과 순으로 집계한다. 한 문항에 여러 문제가 있으면 상세 표에 각각 표시한다. 상태와 계약을 필터링하고 DSL이 있는 문항을 열어 수정한 뒤 다시 검사한다. 결과는 마지막 수동 검사 시점의 저장본 기준이며 배치 시도 이력은 별도로 조회한다. 브라우저 검사는 `src/modu_math_web/editor_next`에서 `node scripts/contract-audit.browser.mjs`로 실행한다.
 
+### 실제 학생 화면 캡처 · `render` 계약 · 초안 보정 폐루프
+
+[공통 렌더러 스냅샷](../../../packages/student-renderer/src/renderSnapshot.ts)은 `?studentPreview=1` 프리뷰 경로에서 `screenshot.png`, 그룹화된 `structured.svg`, `snapshot.json`을 추출한다. 일반 학생 앱·웹에디터·MCP 실행 경로에는 브라우저 캡처나 DOM 측정 오버헤드를 넣지 않는다.
+
+- **`render` 단계 규칙** ([author_contracts.py](../../../src/modu_math/pipeline/author_contracts.py)): `render.clipped.v1`, `render.overflow.v1`, `render.overlap.v1`, `render.broken_image.v1`를 독립 `render` 단계로 평가한다. 기존 `requires`·`ensures`·`invariants` 호출에는 영향을 주지 않는다.
+- **배치 캡처 · 감사 · 보정 · 비교 CLI**:
+  ```powershell
+  node scripts/batch_capture.mjs --limit 100 --workers 4 --resume
+  .\.venv\Scripts\python.exe -X utf8 -m modu_math.cli audit-render .tmp/review_artifacts/batch
+  .\.venv\Scripts\python.exe -X utf8 -m modu_math.cli repair-render .tmp/review_artifacts/batch --apply-draft
+  node scripts/verify_repair_draft.mjs --dir .tmp/review_artifacts/batch --dataset .tmp/quality_dataset
+  .\.venv\Scripts\python.exe -X utf8 -m modu_math.cli compare-render <before/snapshot.json> <after/snapshot.json>
+  ```
+- `--apply-draft`는 원본 `renderer.json`과 `problem.dsl.py`를 수정하지 않고 `<target>/draft/renderer.json` 복사본에만 허용된 위치·크기 보정을 적용한다. 재캡처 비교에서 회귀가 감지되면 초안을 `renderer.rejected.json`으로 격리하고 결과 패턴을 품질 데이터셋에 기록한다.
+- 오프라인 MCP([server.ts](../../../packages/problem-bank-mcp/server.ts))는 `get_render_snapshot`, `get_screen_svg`, `list_failed_render_problems`, `search_repair_patterns` 읽기 전용 도구로 로컬 산출물만 즉시 조회한다.
+- 통합 앱([App.tsx](../../../apps/mobile/src/App.tsx))의 검토·관리자 모드는 [roles.ts](../../../apps/mobile/src/authorization/roles.ts) 권한 가드와 `React.lazy`로 분리하며, 정적 모드(`VITE_STATIC_MODE=true`)에서는 학생 모드만 허용한다.
+
 ## 4. 데이터 흐름
 
 DSL 작성 → 개별 JSON 검사 → 설정에 따른 참조 검사 → 작성 경로별 채점과 품질 판정 → 원본 대조 → 수정 후 재검사. 실패 시 문항 ID, 단계, 재현 입력과 사유를 남긴다.
