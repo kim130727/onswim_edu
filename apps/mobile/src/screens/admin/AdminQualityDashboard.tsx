@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from "react";
 import type { StudentLocale } from "@modu/student-renderer";
 import { canPerformAction, type AppRole } from "../../authorization/roles";
+import { isSupabaseStudentMode } from "../../services/config";
 import {
   fetchStudioReviewQueue,
+  fetchSupabaseQualityRecords,
   submitStudioDecision,
   type StudioReviewQueueItem,
 } from "../../services/adminQualityApi";
@@ -142,6 +144,23 @@ export const AdminQualityDashboard: React.FC<AdminQualityDashboardProps> = ({
     setLoadError(null);
     setActionStatus(null);
     try {
+      if (isSupabaseStudentMode()) {
+        const res = await fetchSupabaseQualityRecords({ limit: 100 });
+        setSummary({
+          problem_count: res.records.length,
+          captured_count: res.records.length,
+          records: res.records,
+        });
+        setSelectedKey(null);
+        const sourceLabel =
+          res.source === "snapshots"
+            ? "렌더 스냅샷"
+            : res.source === "assignments"
+              ? "검토 배정"
+              : "공개 문항";
+        setActionStatus(`Supabase ${sourceLabel} ${res.records.length}건을 불러왔습니다.`);
+        return;
+      }
       const items: StudioReviewQueueItem[] = await fetchStudioReviewQueue({ limit: 50 });
       const mapped: QualityCaptureRecord[] = items.map((item) => ({
         problem_id: item.editor_id,
@@ -164,7 +183,7 @@ export const AdminQualityDashboard: React.FC<AdminQualityDashboardProps> = ({
       setSelectedKey(null);
       setActionStatus(`서버 검토 대기열 ${mapped.length}건을 불러왔습니다.`);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "서버 검토 대기열을 불러오지 못했습니다.");
+      setLoadError(err instanceof Error ? err.message : "검토 현황을 불러오지 못했습니다.");
     } finally {
       setBusy(false);
     }

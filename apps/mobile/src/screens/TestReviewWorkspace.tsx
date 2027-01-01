@@ -314,9 +314,47 @@ async function loadWorkspace(client: SupabaseClient, userId: string): Promise<Wo
     throw new WorkspaceAccessError("관리자가 지정한 활성 검토자 계정으로 로그인해 주세요.");
   }
   if (profileError || !profileData) throw new Error("검토자 정보를 확인하지 못했습니다.");
-  if (!response?.ok) throw new Error("Cloudflare 테스트 배포 정보를 불러오지 못했습니다.");
-  const build = await response.json();
-  if (!build.build_id || !Array.isArray(build.items)) throw new Error("테스트 배포 정보를 읽지 못했습니다.");
+
+  let parsedBuild: { build_id: string; items: BuildItem[] } | null = null;
+  if (response?.ok) {
+    const contentType = (response.headers?.get?.("content-type") ?? "").toLowerCase();
+    if (!contentType || contentType.includes("json")) {
+      try {
+        const parsed = await response.json();
+        if (parsed?.build_id && Array.isArray(parsed.items)) {
+          parsedBuild = parsed as { build_id: string; items: BuildItem[] };
+        }
+      } catch {
+        parsedBuild = null;
+      }
+    }
+  }
+
+  // Unified Supabase host fallback when static review-manifest.json is not bundled
+  let build: { build_id: string; items: BuildItem[] };
+  if (parsedBuild) {
+    build = parsedBuild;
+  } else {
+    const { data: pubRows, error: pubError } = await client
+      .from("published_problems")
+      .select("numeric_id, problem_id, language, revision, title, grade, unit_category, category")
+      .limit(1000);
+    if (pubError || !Array.isArray(pubRows)) {
+      throw new Error("검토 문항 목록을 불러오지 못했습니다.");
+    }
+    build = {
+      build_id: "supabase-live",
+      items: pubRows.map((row: Record<string, unknown>, idx: number) => ({
+        static_id: Number(row.numeric_id) || idx + 1,
+        problem_key: String(row.problem_id ?? ""),
+        language: String(row.language ?? "ko"),
+        version: String(row.revision ?? "live"),
+        title: String(row.title ?? row.problem_id ?? ""),
+        grade: row.grade ? String(row.grade) : undefined,
+        unit: row.unit_category ? String(row.unit_category) : row.category ? String(row.category) : undefined,
+      })),
+    };
+  }
 
   const assignments: Assignment[] = [];
   const size = 250;
@@ -394,8 +432,8 @@ function hasAuthCallbackToken(): boolean {
 
 export default function TestReviewWorkspace() {
   const ui = useUi();
-  const url = import.meta.env.VITE_REVIEW_SUPABASE_URL?.trim();
-  const key = import.meta.env.VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const url = (import.meta.env.VITE_REVIEW_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL || "").trim();
+  const key = (import.meta.env.VITE_REVIEW_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
   const client = useMemo(() => url && key ? createClient(url, key, {
     auth: { storageKey: "onswim-review-auth" },
   }) : null, [url, key]);
