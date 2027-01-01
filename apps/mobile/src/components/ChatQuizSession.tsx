@@ -1031,7 +1031,7 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
         <div ref={feedEndRef} />
       </div>
 
-      {/* Bottom sticky answer composer */}
+      {/* Bottom sticky unified Open Peeps composer bar */}
       {!sessionDone && activeTurn?.loadState === "loaded" && activeItem && (
         <form
           className="chat-quiz-composer"
@@ -1041,57 +1041,67 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
           }}
         >
           {errorMessage && (
-            <p className="chat-composer-hint" role="alert">
+            <p className="chat-composer-hint is-error" role="alert">
               {errorMessage}
             </p>
           )}
 
-          {!activeTurnSolvedOrSkipped && !activeItem.canvasInputs && !activeItem.canvasSelect && (
-            <AnswerInputPanel
-              item={activeItem}
-              value={activeAnswer}
-              enabled={!submitting}
-              locale={locale}
-              onChange={(nextVal) => setActiveAnswer(nextVal)}
-              onAnswerSelected={(nextVal) => {
-                setActiveAnswer(nextVal);
-                void handleSubmit(nextVal);
-              }}
-            />
-          )}
-
-          {!activeTurnSolvedOrSkipped && (activeItem.canvasInputs || activeItem.canvasSelect) && (
-            <p className="chat-composer-hint">
-              {locale === "uk"
-                ? "Введи або обери відповідь на малюнку вище, потім натисни «Надіслати»."
-                : "위 그림에서 답을 입력하거나 선택한 뒤 보내기를 눌러주세요."}
-            </p>
-          )}
-
-          <div className="chat-composer-actions">
-            {!activeTurnSolvedOrSkipped && activeTurn && (
-              (() => {
-                const maxHints = buildTutorAdviceList(activeItem, activeTurn.meta, locale).length;
-                const canAskHint = activeTurn.hintsShown < maxHints;
-                return (
-                  <button
-                    type="button"
-                    className="chat-hint-btn"
-                    data-testid="chat-hint-btn"
-                    disabled={!canAskHint}
-                    onClick={() => requestTutorHint(activeTurnIndex)}
-                  >
+          <div className="chat-composer-bar">
+            {!activeTurnSolvedOrSkipped && activeTurn && (() => {
+              const maxHints = buildTutorAdviceList(activeItem, activeTurn.meta, locale).length;
+              const canAskHint = activeTurn.hintsShown < maxHints;
+              return (
+                <button
+                  type="button"
+                  className="chat-hint-btn"
+                  data-testid="chat-hint-btn"
+                  disabled={!canAskHint}
+                  onClick={() => requestTutorHint(activeTurnIndex)}
+                >
+                  <span aria-hidden="true">💡</span>
+                  <span>
                     {canAskHint
                       ? locale === "uk"
-                        ? "Підказка ведучого"
-                        : "선생님 조언 듣기"
+                        ? "Підказка"
+                        : "선생님 조언"
                       : locale === "uk"
-                        ? "Усі підказки показано"
-                        : "조언 모두 확인함"}
-                  </button>
-                );
-              })()
-            )}
+                        ? "Усі підказки"
+                        : "조언 완료"}
+                  </span>
+                </button>
+              );
+            })()}
+
+            <div className="chat-composer-input-slot">
+              {!activeTurnSolvedOrSkipped && !activeItem.canvasInputs && !activeItem.canvasSelect && (
+                <AnswerInputPanel
+                  item={activeItem}
+                  value={activeAnswer}
+                  enabled={!submitting}
+                  locale={locale}
+                  onChange={(nextVal) => setActiveAnswer(nextVal)}
+                  onAnswerSelected={(nextVal) => {
+                    setActiveAnswer(nextVal);
+                    void handleSubmit(nextVal);
+                  }}
+                />
+              )}
+
+              {!activeTurnSolvedOrSkipped && (activeItem.canvasInputs || activeItem.canvasSelect) && (
+                <p className="chat-composer-hint">
+                  {locale === "uk"
+                    ? "Введи або обери відповідь у полі вище, потім натисни «Надіслати»."
+                    : "위 풀이판에서 답을 입력하거나 선택한 뒤 답 보내기를 눌러주세요."}
+                </p>
+              )}
+
+              {activeTurnSolvedOrSkipped && (
+                <p className="chat-composer-hint">
+                  {locale === "uk" ? "Готовий до наступного завдання?" : "다음 문제로 넘어가 볼까요?"}
+                </p>
+              )}
+            </div>
+
             {activeTurnSolvedOrSkipped ? (
               <button
                 type="button"

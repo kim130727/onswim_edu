@@ -23,9 +23,9 @@
   gap: 10px;
   padding: 10px 14px;
   border-radius: 18px;
-  background: var(--mm-color-surface, #ffffff);
-  border: 1px solid var(--mm-color-border, #dce5df);
-  box-shadow: 0 6px 18px rgba(23, 52, 39, 0.06);
+  background: #ffffff;
+  border: 2px solid #1a241f;
+  box-shadow: 3px 3px 0 #1a241f;
 }
 
 .chat-quiz-actor {
@@ -395,70 +395,176 @@
   margin: 0;
 }
 
-/* Sticky bottom composer */
+/* Sticky bottom unified Open Peeps composer */
 .chat-quiz-composer {
   position: sticky;
-  bottom: 0;
+  bottom: 8px;
   z-index: 12;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 18px;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 26px;
   background: #ffffff;
-  border: 1px solid #dce5df;
-  box-shadow: 0 -6px 18px rgba(23, 52, 39, 0.08);
+  border: 2px solid #1a241f;
+  box-shadow: 3px 4px 0 #1a241f;
+}
+
+.chat-composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.chat-composer-input-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Harmonize legacy boxy AnswerInputPanel inputs inside the chat composer */
+.chat-composer-input-slot .modu-answer-panel {
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+
+.chat-composer-input-slot .modu-answer-input-row,
+.chat-composer-input-slot .modu-field-row {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.chat-composer-input-slot input[type="text"],
+.chat-composer-input-slot input[type="number"],
+.chat-composer-input-slot input:not([type="checkbox"]):not([type="radio"]) {
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: 8px 16px;
+  border-radius: 999px !important;
+  border: 2px solid #1a241f !important;
+  background: #f8faf9 !important;
+  color: #1a241f;
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+
+.chat-composer-input-slot input:focus {
+  outline: none;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
+}
+
+.chat-composer-input-slot button[aria-label*="키패드"],
+.chat-composer-input-slot .modu-keypad-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px !important;
+  border: 2px solid #1a241f !important;
+  background: #ffffff !important;
+  color: #1a241f;
 }
 
 .chat-composer-hint {
   margin: 0;
-  font-size: 0.86rem;
-  color: #5c6b63;
+  padding: 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #52606d;
 }
 
-.chat-composer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+.chat-composer-hint.is-error {
+  color: #b91c1c;
 }
 
 .chat-hint-btn {
   appearance: none;
-  min-height: 48px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1.5px solid #f59e0b;
-  background: #fffbeb;
-  color: #92400e;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid #1a241f;
+  background: #fde68a;
+  color: #1a241f;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: 2px 2px 0 #1a241f;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.chat-hint-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #1a241f;
 }
 
 .chat-hint-btn:disabled {
   opacity: 0.5;
+  box-shadow: none;
   cursor: default;
 }
 
 .chat-send-btn {
   appearance: none;
-  min-height: 48px;
-  min-width: 112px;
-  padding: 0 18px;
-  border-radius: 12px;
-  border: none;
-  background: #1f6b47;
+  flex: 0 0 auto;
+  min-height: 46px;
+  min-width: 108px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 2px solid #1a241f;
+  background: #10b981;
   color: #ffffff;
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: 2px 2px 0 #1a241f;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.chat-send-btn:hover:not(:disabled) {
+  background: #059669;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #1a241f;
 }
 
 .chat-send-btn:disabled {
   opacity: 0.45;
+  box-shadow: none;
   cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .chat-quiz-composer {
+    border-radius: 20px;
+    padding: 10px;
+  }
+
+  .chat-composer-bar {
+    flex-wrap: wrap;
+  }
+
+  .chat-composer-input-slot {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .chat-hint-btn {
+    order: 2;
+    flex: 1 1 auto;
+  }
+
+  .chat-send-btn {
+    order: 3;
+    flex: 1 1 auto;
+  }
 }
 
 @media (max-width: 640px) {

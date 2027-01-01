@@ -384,15 +384,32 @@ export function PracticeTypeFlow({ groups, completed, locale, onStart }: {
       >
         <div ref={heroRef} className="u328-hero" data-tone={activeTone}>
           {openIndex !== null && (
-            <img
-              className="u328-hero-peep"
-              src={peepSvgToDataUri(
-                (groupTutors[openIndex] ?? OPEN_PEEP_TUTORS[openIndex % OPEN_PEEP_TUTORS.length])
-                  .faces[activeDone ? "happy" : "ask"],
-              )}
-              alt=""
-              aria-hidden="true"
-            />
+            <div className="u328-hero-stage" aria-hidden="true">
+              <img
+                className="u328-hero-tutor"
+                src={peepSvgToDataUri(
+                  (groupTutors[openIndex] ?? OPEN_PEEP_TUTORS[openIndex % OPEN_PEEP_TUTORS.length])
+                    .faces[activeDone ? "happy" : "ask"],
+                )}
+                alt=""
+              />
+              <div className="u328-hero-bubble">
+                {ko
+                  ? activeDone
+                    ? "모두 끝냈어! 한 번 더 복습해 볼까?"
+                    : activeSolved > 0
+                      ? "잘하고 있어! 남은 문제도 같이 풀어보자!"
+                      : "준비됐지? 같이 풀어보자!"
+                  : activeDone
+                    ? "Молодець! Повторимо ще раз?"
+                    : "Готовий? Розв’яжемо разом!"}
+              </div>
+              <img
+                className="u328-hero-student"
+                src={peepSvgToDataUri(myStudent.faces[activeDone ? "happy" : "neutral"])}
+                alt=""
+              />
+            </div>
           )}
         </div>
         <div ref={ttlRef} className="u328-ttl">

@@ -61,27 +61,28 @@
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 88px;
+  min-height: 92px;
   padding: 14px 16px;
-  border-radius: 18px;
-  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  border: 2px solid #1a241f;
   background: #ffffff;
   color: #18221f;
   text-align: left;
   font: inherit;
   cursor: pointer;
-  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.14);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 3px 3px 0 #1a241f;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .unit-doodle-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--doodle-accent, #10b981);
-  box-shadow: 0 12px 24px -14px rgba(15, 23, 42, 0.24), 0 0 0 1px var(--doodle-accent, #10b981);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 5px 0 #1a241f;
+  background: #fcfefd;
 }
 
 .unit-doodle-card:active {
-  transform: translateY(0);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #1a241f;
 }
 
 .unit-doodle-card:focus-visible {
@@ -150,12 +151,13 @@
 }
 
 .unit-doodle-arrow {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: #f8fafc;
-  color: #64748b;
+  border: 1.8px solid #1a241f;
+  background: #ffffff;
+  color: #1a241f;
   display: grid;
   place-items: center;
   transition: background-color 0.16s ease, color 0.16s ease;
