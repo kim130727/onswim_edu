@@ -765,6 +765,11 @@ function ReviewAssignments({ client, userId }: { client: SupabaseClient; userId:
       });
       setSelectedId(ensuredAssignment.id);
     } catch {
+      if (data.build.build_id === "supabase-live") {
+        setReadOnlyRow(row);
+        setSelectedId(undefined);
+        return;
+      }
       setOpenError(ui("문항을 열지 못했습니다. 다시 시도해 주세요."));
     } finally {
       setOpeningKey(null);

@@ -9,6 +9,7 @@ import {
   type StudentAssignment,
   type StudentClassroom,
 } from "./api";
+import { resolveSupabaseStudentConfig } from "./config";
 
 const PAGE_SIZE = 50;
 const GOAL_STORAGE_PREFIX = "modu_static_goal_v1_";
@@ -323,8 +324,15 @@ export class StaticStudentApiClient extends StudentApiClient {
   }
 
   private dataUrl(relPath: string): string {
+    const cleanRel = relPath.replace(/^\/+/, "");
+    if (this.review?.buildId === "supabase-live") {
+      const { contentBaseUrl } = resolveSupabaseStudentConfig();
+      if (contentBaseUrl) {
+        return `${contentBaseUrl.replace(/\/+$/, "")}/${cleanRel}`;
+      }
+    }
     const base = (import.meta.env.BASE_URL ?? "/").replace(/\/+$/, "");
-    return `${base}/static-data/${relPath.replace(/^\/+/, "")}`;
+    return `${base}/static-data/${cleanRel}`;
   }
 
   private async fetchJson<T>(relPath: string, token?: string): Promise<T> {
