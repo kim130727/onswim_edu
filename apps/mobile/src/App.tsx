@@ -8,7 +8,11 @@ import { AssignmentSolveScreen } from "./screens/AssignmentSolveScreen";
 import { PracticeLearningScreen, type PracticeSessionContext } from "./screens/PracticeLearningScreen";
 import { ProblemLibraryScreen } from "./screens/ProblemLibraryScreen";
 import { StudentPreviewRoute } from "./screens/StudentPreviewRoute";
+import { canAccessMode, getAllowedModes, resolveAppRole, type AppMode } from "./authorization/roles";
 import { StudentApiClient, type AuthUser } from "./services/api";
+
+const LazyReviewWorkspace = React.lazy(() => import("./screens/TestReviewWorkspace"));
+const LazyAdminQualityDashboard = React.lazy(() => import("./screens/admin/AdminQualityDashboard"));
 import { isStaticMode, isSupabaseStudentMode } from "./services/config";
 import { STATIC_GUEST_USER, StaticStudentApiClient } from "./services/staticApi";
 import { SupabaseStudentApiClient } from "./services/supabaseStudentApi";
@@ -45,9 +49,19 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
   const [user, setUser] = useState<AuthUser | null>(staticMode ? STATIC_GUEST_USER : null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"public" | "assignments">("public");
+  const [activeMode, setActiveMode] = useState<AppMode>("student");
   const [practiceCtx, setPracticeCtx] = useState<PracticeSessionContext | null>(null);
   const [activeAssignmentId, setActiveAssignmentId] = useState<number | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+
+  const appRole = useMemo(() => resolveAppRole(user, staticMode), [user, staticMode]);
+  const allowedModes = useMemo(() => getAllowedModes(appRole), [appRole]);
+
+  useEffect(() => {
+    if (!canAccessMode(user, activeMode, staticMode)) {
+      setActiveMode("student");
+    }
+  }, [user, activeMode, staticMode]);
 
   useEffect(() => {
     void Promise.all([getStorageItem(LOCALE_KEY), getStorageItem("student.problemLanguage")]).then(([saved, language]) => {
@@ -69,6 +83,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
     if (isStandalonePreview || staticMode) return;
     api.setUnauthorizedHandler(() => {
       setUser(null);
+      setActiveMode("student");
       setPracticeCtx(null);
       setActiveAssignmentId(null);
       setAuthNotice(translateStudent(locale, "loginExpired"));
@@ -127,6 +142,19 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
                 >
                   {translateStudent(locale, "refresh")}
                 </button>
+                {allowedModes.length > 1 &&
+                  allowedModes.map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className="student-btn small"
+                      data-testid={`mode-switch-${mode}`}
+                      aria-pressed={activeMode === mode}
+                      onClick={() => setActiveMode(mode)}
+                    >
+                      {mode === "student" ? "학생" : mode === "review" ? "검토" : "관리자"}
+                    </button>
+                  ))}
                 <button
                   type="button"
                   className="student-btn small"
@@ -134,6 +162,7 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
                   onClick={() => {
                     void api.logout().then(() => {
                       setUser(null);
+                      setActiveMode("student");
                       setPracticeCtx(null);
                       setActiveAssignmentId(null);
                       setAuthNotice(null);
@@ -168,6 +197,14 @@ export const App: React.FC<AppProps> = ({ apiClient }) => {
             setAuthNotice(null);
           }}
         />
+      ) : activeMode === "review" && canAccessMode(user, "review", staticMode) ? (
+        <React.Suspense fallback={<div className="student-empty">{translateStudent(locale, "loading")}</div>}>
+          <LazyReviewWorkspace />
+        </React.Suspense>
+      ) : activeMode === "admin" && canAccessMode(user, "admin", staticMode) ? (
+        <React.Suspense fallback={<div className="student-empty">{translateStudent(locale, "loading")}</div>}>
+          <LazyAdminQualityDashboard role={appRole} locale={locale} onExit={() => setActiveMode("student")} />
+        </React.Suspense>
       ) : (
         <>
           {!staticMode && api.supportsAssignments && !practiceCtx && activeAssignmentId === null && (
