@@ -1148,32 +1148,73 @@ body,
 
 /* Open Peeps learning home */
 .student-topbar {
+  z-index: 60;
   border-color: currentColor;
   max-width: 1288px;
   width: 100%;
   margin-inline: auto;
 }
 .student-brand { font-size: 1.65rem; font-weight: 900; letter-spacing: -.06em; }
-.student-menu { position: relative; }
+.student-menu { position: relative; z-index: 61; }
 .student-menu summary {
   display: grid;
   place-items: center;
   cursor: pointer;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 2px solid transparent;
   list-style: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.student-menu summary:hover,
+.student-menu[open] summary {
+  background: #ecfdf5;
+  border-color: #1a241f;
 }
 .student-menu summary::-webkit-details-marker { display: none; }
 .student-menu .student-topbar-right {
   position: absolute;
-  inset: calc(100% + 8px) 0 auto auto;
-  width: min(300px, 88vw);
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  background: var(--mm-color-bg-surface);
-  border: 1px solid currentColor;
-  box-shadow: 4px 4px currentColor;
+  z-index: 70;
+  inset: calc(100% + 10px) 0 auto auto;
+  width: min(296px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #1a241f;
+  border: 2px solid #1a241f;
+  box-shadow: 4px 4px 0 #1a241f;
+}
+.student-menu .student-topbar-right .student-btn {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1.8px solid #1a241f;
+  background: #ffffff;
+  color: #1a241f;
+  font-weight: 700;
+  justify-content: center;
+  box-shadow: 2px 2px 0 #1a241f;
+  transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+.student-menu .student-topbar-right .student-btn:hover {
+  background: #f0fdf4;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #1a241f;
+}
+.student-menu .student-topbar-right .student-btn[aria-pressed="true"] {
+  background: #10b981;
+  color: #ffffff;
+}
+.student-menu .student-topbar-right .mm-lang-toggle,
+.student-menu .student-topbar-right .mm-lang-select-wrap {
+  width: 100%;
+  justify-content: space-between;
+  border-radius: 12px;
 }
 .student-menu:not([open]) .student-topbar-right { display: none; }
 .learning-home {
