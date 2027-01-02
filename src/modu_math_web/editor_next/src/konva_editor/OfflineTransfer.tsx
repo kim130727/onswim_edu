@@ -91,10 +91,15 @@ export function OfflineTransfer({ local, onRefresh }: { local: boolean; onRefres
   }
 
   return <>
-    <button type="button" className="transfer-open" onClick={() => {
-      dialog.current?.showModal();
-      if (local) void run();
-    }}>{title}</button>
+    <button
+      type="button"
+      className="transfer-open"
+      title={local ? "로컬 오프라인 초안을 JSON 파일로 내보내 스튜디오로 이관합니다" : "오프라인에서 내보낸 초안 JSON 파일을 스튜디오에 등록합니다"}
+      onClick={() => {
+        dialog.current?.showModal();
+        if (local) void run();
+      }}
+    >{title}</button>
     <dialog ref={dialog} aria-label={title} className="offline-transfer"
       onCancel={e => { if (busy) e.preventDefault(); }}
       onClose={() => { if (created) { setRows([]); onRefresh(); } }}>

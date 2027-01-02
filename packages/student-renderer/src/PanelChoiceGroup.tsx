@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { hasInlineMath, InlineMathText, parseInlineMathTokens } from "./inlineMath";
 import "./PanelChoiceGroup.css";
-import type { ChoiceOption } from "./types";
+import type { AnswerPanelColumns, ChoiceOption } from "./types";
 
 const EXISTING_MARKER_RE = /^(?:\(\s*[1-9]\d*\s*\)|[①-⑳]|[1-9]\d*[.)]|[ㄱ-ㅎ][.)]|[A-Ea-e][.)])\s*/;
 const CIRCLED_MARKER_RE = /^([①-⑳])(\s*)(.+)$/;
@@ -48,6 +48,7 @@ export interface PanelChoiceGroupProps {
   multi: boolean;
   selectedValues: string[];
   enabled: boolean;
+  columns?: AnswerPanelColumns;
   ariaLabel?: string;
   onSelect: (choiceValue: string) => void;
 }
@@ -58,6 +59,7 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
   multi,
   selectedValues,
   enabled,
+  columns,
   ariaLabel,
   onSelect,
 }) => {
@@ -119,7 +121,7 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
       if (raf1) cancelAnimationFrame(raf1);
       if (raf2) cancelAnimationFrame(raf2);
     };
-  }, [multi, selectedIndex, choices.length, layoutMode]);
+  }, [multi, selectedIndex, choices.length, layoutMode, columns]);
 
   // Keep the sliding frame aligned on container resize or chip width changes.
   useEffect(() => {
@@ -159,11 +161,14 @@ export const PanelChoiceGroup: React.FC<PanelChoiceGroupProps> = ({
     buttonRefs.current[nextIndex]?.focus();
   };
 
+  const explicitColumns =
+    typeof columns === "number" && columns >= 1 && columns <= 5 ? columns : null;
+
   return (
     <div className={`ux u015 u019 modu-choice-root${multi ? " is-multi" : ""}`}>
       <div
         ref={groupRef}
-        className={`u015-grp modu-panel-choices is-${layoutMode}`}
+        className={`u015-grp modu-panel-choices ${explicitColumns ? `is-explicit-cols is-cols-${explicitColumns}` : `is-${layoutMode}`}`}
         role="group"
         aria-label={ariaLabel}
       >

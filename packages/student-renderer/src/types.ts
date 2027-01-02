@@ -30,12 +30,75 @@ export interface FlowBlockSpec {
   element_ids: string[];
 }
 
+export type AnswerPanelColumns = "auto" | 1 | 2 | 3 | 4 | 5;
+
+export interface AnswerPanelLayout {
+  columns?: AnswerPanelColumns;
+}
+
+export type AnswerPanelBlock =
+  | {
+      id: string;
+      type: "math_box";
+      text: string;
+      title?: string;
+      align?: "left" | "center";
+      tone?: "neutral" | "mint" | "sky" | "amber";
+    }
+  | {
+      id: string;
+      type: "text";
+      text: string;
+      align?: "left" | "center";
+    }
+  | {
+      id: string;
+      type: "table";
+      caption?: string;
+      headers?: string[];
+      rows: string[][];
+    }
+  | {
+      id: string;
+      type: "vertical_arithmetic";
+      operator: "+" | "-" | "×";
+      top: string;
+      bottom: string;
+      result?: string;
+      showResult?: boolean;
+    }
+  | {
+      id: string;
+      type: "number_line";
+      min: number;
+      max: number;
+      step: number;
+      highlights?: number[];
+      label?: string;
+    }
+  | {
+      id: string;
+      type: "fraction_bar";
+      denominator: number;
+      numerator: number;
+      label?: string;
+      color?: string;
+    }
+  | {
+      id: string;
+      type: "widget";
+      widget: InteractiveWidgetSpec;
+      height?: number;
+    };
+
 export interface PresentationSpec {
   mode?: "canvas_slots" | "canvas_select" | "panel_input" | string;
   show_canvas?: boolean;
   canvas_bindings?: Record<string, number>;
   canvas_choices?: CanvasChoiceSpec[];
   flow_blocks?: FlowBlockSpec[];
+  panel_layout?: AnswerPanelLayout;
+  panel_blocks?: AnswerPanelBlock[];
   multi?: boolean;
   [key: string]: unknown;
 }
@@ -133,6 +196,8 @@ export interface NormalizedStudentItem {
   canvasSelectMulti: boolean;
   canvasChoices: CanvasChoiceSpec[];
   showCanvas: boolean;
+  panelLayout?: AnswerPanelLayout;
+  panelBlocks: AnswerPanelBlock[];
   unit: string;
   fields: AssignmentField[];
   semantic: Record<string, unknown>;

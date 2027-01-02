@@ -33,6 +33,29 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@container (max-width: 420px) {
+  .u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-4,
+  .u015 .u015-grp.modu-panel-choices.is-explicit-cols.is-cols-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Sliding selection border frame from Lucian #015 */
 .u015 .u015-frame {
   position: absolute;

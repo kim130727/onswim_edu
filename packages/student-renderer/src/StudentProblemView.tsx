@@ -173,6 +173,7 @@ export const StudentProblemView: React.FC<StudentProblemViewProps> = ({
               locale={locale}
               onChange={onChange}
               onAnswerSelected={onAnswerSelected}
+              onWidgetStateChange={onWidgetStateChange}
             />
           </div>
         )}

@@ -1,4 +1,6 @@
 import type {
+  AnswerPanelBlock,
+  AnswerPanelLayout,
   AssignmentField,
   CanvasChoiceSpec,
   ChoiceOption,
@@ -274,6 +276,17 @@ export function normalizeProblemContent(
   }
   const layoutData = asRecord(content.layout_data);
   const semanticData = asRecord(content.semantic_data);
+  const semanticAnswerPres = asRecord(asRecord(semanticData.answer).presentation);
+  const semanticReview = asRecord(semanticAnswerPres.review);
+  const rawPanelLayout = (presentation.panel_layout ??
+    semanticAnswerPres.panel_layout ??
+    semanticReview.panel_layout) as AnswerPanelLayout | undefined;
+  const rawPanelBlocks = presentation.panel_blocks ??
+    semanticAnswerPres.panel_blocks ??
+    semanticReview.panel_blocks;
+  const panelBlocks = Array.isArray(rawPanelBlocks)
+    ? (rawPanelBlocks as AnswerPanelBlock[])
+    : [];
 
   return {
     id: (content.id as number | string | undefined) ?? fallbackId,
@@ -292,6 +305,8 @@ export function normalizeProblemContent(
     canvasSelectMulti: presentation.multi === true,
     canvasChoices,
     showCanvas: presentation.show_canvas !== false,
+    panelLayout: rawPanelLayout && typeof rawPanelLayout === "object" ? rawPanelLayout : undefined,
+    panelBlocks,
     unit: String(inputSchema.unit ?? ""),
     fields,
     semantic: semanticData,

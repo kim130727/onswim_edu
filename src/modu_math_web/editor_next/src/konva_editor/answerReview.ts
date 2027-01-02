@@ -1,3 +1,4 @@
+import type { AnswerPanelBlock, AnswerPanelLayout } from "@modu/student-renderer";
 import type { EditorShape, InputInteraction } from "../types/editorShape";
 
 export interface AnswerBindingOption {
@@ -250,6 +251,8 @@ export interface AnswerReviewSettings {
   answers: { value: string; ref?: string; unit?: string; label?: string }[];
   choices: AnswerChoiceReview[];
   groups?: { id: string; label: string; choices: string[]; correct_index: number; source_refs?: string[] }[];
+  panel_layout?: AnswerPanelLayout;
+  panel_blocks?: AnswerPanelBlock[];
 }
 
 export function reviewSettings(semantic: Record<string, unknown> | null, options: AnswerBindingOption[], choices: AnswerChoiceReview[], mode: AnswerPresentationMode): AnswerReviewSettings {

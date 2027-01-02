@@ -233,9 +233,10 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
             role="tab"
             aria-selected={explorerMode === "sources"}
             className={`problem-explorer-mode-tab${explorerMode === "sources" ? " is-active" : ""}`}
+            title={ui("원본 이미지 보관함에서 새 문항을 만들거나 현재 문항에 원본을 연결합니다")}
             onClick={() => setExplorerMode("sources")}
           >
-            {ui("원본 이미지")}
+            {ui("원본 보관함")}
           </button>
         </div>
       )}

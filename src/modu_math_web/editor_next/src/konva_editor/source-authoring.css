@@ -387,23 +387,6 @@
   color: #ffffff;
 }
 
-.source-compare-reopen-btn {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  z-index: 20;
-  min-height: 32px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--mm-color-primary, #1f6f54);
-  background: #ffffff;
-  color: var(--mm-color-primary, #1f6f54);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
-}
-
 @media (max-width: 960px) {
   .editor-source-workspace {
     flex-direction: column;

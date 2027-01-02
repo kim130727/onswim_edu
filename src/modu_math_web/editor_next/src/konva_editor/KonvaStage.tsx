@@ -175,6 +175,7 @@ interface KonvaStageProps {
   showAnswerCanvas?: boolean;
   editorPanel?: ReactNode;
   reviewPanel?: ReactNode;
+  answerAreaEditor?: ReactNode;
   showFloatingDock?: boolean;
   onSelectShapes: (ids: string[]) => void;
   onChangeShapes: (shapes: EditorShape[]) => void;
@@ -235,6 +236,7 @@ export function KonvaStage({
   showAnswerCanvas = true,
   editorPanel,
   reviewPanel,
+  answerAreaEditor,
   showFloatingDock = true,
   onSelectShapes,
   onChangeShapes,
@@ -1233,7 +1235,7 @@ export function KonvaStage({
 
   const hasCanvasContent = renderedShapes.length > 0;
   const showEmptyCanvasNotice = !answerReviewMode && !hasCanvasContent && !drawingPreset && (promptShapes.length > 0 || answerChoices.length > 0);
-  const hideReviewCanvas = answerReviewMode && (!showAnswerCanvas || !hasCanvasContent);
+  const hideReviewCanvas = (!showAnswerCanvas) || (answerReviewMode && !hasCanvasContent);
 
   const flowBlockGroups = useMemo(() => {
     const map = new Map<string, EditorShape[]>();
@@ -2125,7 +2127,9 @@ export function KonvaStage({
         />
       ) : null}
       </div>
-      {(answerPromptShapes.length > 0 || (!isCanvasSelect && answerChoices.length > 0)) && !answerReviewMode ? (
+      {!answerReviewMode && answerAreaEditor ? (
+        answerAreaEditor
+      ) : (answerPromptShapes.length > 0 || (!isCanvasSelect && answerChoices.length > 0)) && !answerReviewMode ? (
         <div className="konva-answer-prompt-preview" role="region" aria-label="정답 선택 영역">
           <strong>정답 선택 영역</strong>
           {answerPromptShapes.map((shape) => (

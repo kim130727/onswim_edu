@@ -292,8 +292,11 @@ export function buildLocalStudentPreviewContent(
       elements: nextElements as unknown as NonNullable<StudentProblemContent["renderer_data"]>["elements"],
     },
     input_schema: buildLocalInputSchema(semantic, review),
-    presentation: hiddenSlotIds.length
-      ? { hidden_slot_ids: hiddenSlotIds }
-      : undefined,
+    presentation: {
+      ...(hiddenSlotIds.length ? { hidden_slot_ids: hiddenSlotIds } : {}),
+      ...(review ? { show_canvas: review.show_canvas } : {}),
+      ...(review?.panel_layout ? { panel_layout: review.panel_layout } : {}),
+      ...(review?.panel_blocks?.length ? { panel_blocks: review.panel_blocks } : {}),
+    },
   };
 }

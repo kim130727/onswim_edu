@@ -9,6 +9,7 @@ export * from "./presentation";
 export * from "./slots";
 export * from "./RendererCanvas";
 export * from "./AnswerInputPanel";
+export * from "./AnswerPanelBlocks";
 export * from "./PanelChoiceGroup";
 export * from "./inlineMath";
 export * from "./ProblemPromptCard";

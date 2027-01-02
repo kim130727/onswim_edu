@@ -217,10 +217,14 @@ def presentation_contract(problem, schema):
         or any(field["type"] in {"choice", "multi_choice"} for field in fields)
     ):
         mode = "panel_input"
+    panel_layout = review.get("panel_layout") or (answer.get("presentation") or {}).get("panel_layout")
+    panel_blocks = review.get("panel_blocks") or (answer.get("presentation") or {}).get("panel_blocks")
     return {
         "mode": mode,
         "show_canvas": review.get("show_canvas", True),
         "canvas_bindings": bindings if mode == "canvas_slots" else {},
+        **({"panel_layout": panel_layout} if isinstance(panel_layout, dict) else {}),
+        **({"panel_blocks": panel_blocks} if isinstance(panel_blocks, list) and panel_blocks else {}),
         **(
             {
                 "canvas_choices": canvas_choices,

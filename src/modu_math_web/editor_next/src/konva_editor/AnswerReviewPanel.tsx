@@ -2,6 +2,7 @@ import { useUi } from "../editorLanguage";
 import { hasInlineMath, InlineMathText, MathSymbolBar, ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState, type ReactNode } from "react";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
+import { AnswerBlocksInspector } from "./AnswerAreaEditor";
 
 export function AnswerReviewPanel({
   settings,
@@ -178,7 +179,6 @@ export function AnswerReviewPanel({
 
   return (
     <aside className={`answer-review-panel${authoring ? " answer-authoring-panel" : ""}`} aria-label={authoring ? ui("정답 작성") : ui("정답 검수")}>
-      {authoring ? <div className="answer-authoring-heading"><strong>{ui("정답 만들기")}</strong><p>응답 방식을 고르고 정답을 입력한 뒤 저장하세요.</p></div> : null}
       {!authoring ? <div className="review-tabs review-mode-tabs">
         <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>
           <span>{ui("풀어보기 및 빠른")}</span>{" "}<span>{ui("정답 지정")}</span>
@@ -186,23 +186,44 @@ export function AnswerReviewPanel({
         <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>{ui("상세 설정")}</button>
       </div> : null}
 
-      <div className="review-status-header">
-        <span className={`review-status-badge ${settings.status}`}>
-          {{ pending: "미검수", needs_changes: "수정 필요", verified: "검수 완료" }[settings.status]}
-        </span>
-        {feedback ? <span className="review-feedback">{feedback}</span> : null}
+      <div className="answer-compact-header">
+        <div className="answer-compact-header-left">
+          {authoring ? <strong>{ui("정답 · 수식")}</strong> : null}
+          <span className={`review-status-badge ${settings.status}`}>
+            {{ pending: "미검수", needs_changes: "수정 필요", verified: "검수 완료" }[settings.status]}
+          </span>
+          {feedback ? <span className="review-feedback">{feedback}</span> : null}
+        </div>
+        {editing ? (
+          <label
+            className="answer-canvas-toggle"
+            title={ui("체크 해제 시 캔버스를 숨기고 수식·정답 영역만 표시합니다")}
+          >
+            <input
+              type="checkbox"
+              checked={settings.mode === "canvas_slots" || settings.mode === "canvas_select" || settings.show_canvas !== false}
+              disabled={settings.mode === "canvas_slots" || settings.mode === "canvas_select"}
+              onChange={(event) => update({ show_canvas: event.target.checked })}
+            />
+            <span>{ui("캔버스 표시")}</span>
+          </label>
+        ) : null}
       </div>
 
       {!hasAnswers && (
         <div className="review-alert-unverified">
           <strong>{ui("⚠️ 정답 미확인")}</strong>
-          <p>등록된 정답이 없습니다. 아래에서 정답을 바로 입력하거나 지정하여 저장하세요.</p>
+          <p>{ui("아래에서 정답을 입력하거나 지정한 뒤 저장하세요.")}</p>
         </div>
       )}
 
       {editing ? (
         <>
-          <h3 className="answer-step-heading"><span>1</span>{ui(" 학생은 어떻게 답하나요?")}</h3>
+          <AnswerBlocksInspector settings={settings} onChange={onChange} />
+
+          <div className="answer-section-divider">
+            <strong>{ui("응답 방식 및 정답 입력")}</strong>
+          </div>
           <label>{ui("응답 방식")}<select
               aria-label={ui("응답 방식")}
               value={settings.mode}
@@ -282,9 +303,10 @@ export function AnswerReviewPanel({
             </div>
           ) : null}
           {settings.mode === "canvas_slots" && authoring ? <p className="review-help">정답 항목을 삭제하면 이 기능으로 만든 연결 빈칸도 함께 삭제됩니다.</p> : null}
-          <p className="review-help">{{ canvas_slots: "문제의 빈칸에 직접 답을 입력합니다. 빈칸 추가 버튼으로 정답과 연결된 입력칸을 만들 수 있습니다.", canvas_select: "캔버스에서 카드·도형·글자를 선택한 뒤 '선택한 요소를 클릭 보기로 추가'를 누르고 정답에 체크하세요. 학생이 캔버스 요소를 직접 클릭해 답합니다.", panel_input: "학생이 문제 아래의 입력창에 답을 씁니다. 여러 정답은 항목을 나누어 입력하세요.", choice: "보기를 작성하고 맞는 보기에 정답을 체크하세요. 복수 정답도 지정할 수 있습니다.", ox: "각 항목의 정답을 O 또는 X로 선택하세요.", grouped_choice: "소문항별 질문과 보기를 입력하고 정답을 선택하세요." }[settings.mode]}</p>
 
-          <h3 className="answer-step-heading"><span>2</span> {choiceMode ? ui("보기를 쓰고 정답을 체크하세요") : groupMode ? ui("소문항과 정답을 입력하세요") : ui("정답을 입력하세요")}</h3>
+          <div className="answer-section-divider">
+            <strong>{choiceMode ? ui("보기 및 정답") : groupMode ? ui("소문항 및 정답") : ui("정답 입력")}</strong>
+          </div>
 
           {groupMode ? (
             <>
@@ -505,19 +527,6 @@ export function AnswerReviewPanel({
               )}
             </>
           )}
-
-          <details className="review-display-settings"><summary>{ui("문제 그림 표시 설정")}</summary>
-          <label className="review-checkbox-option">
-            <input
-              type="checkbox"
-              checked={settings.mode === "canvas_slots" || settings.mode === "canvas_select" || settings.show_canvas !== false}
-              disabled={settings.mode === "canvas_slots" || settings.mode === "canvas_select"}
-              onChange={(event) => update({ show_canvas: event.target.checked })}
-            />{ui("학습 화면에 문제 캔버스(그림) 표시")}</label>
-          <p className="review-help">
-            체크를 해제하면 문제 그림 영역을 숨기고 하단 정답 패널과 힌트만 보여줍니다. (빈칸 채우기 방식에서는 숨길 수 없습니다.)
-          </p>
-          </details>
 
           <details className="review-advanced-settings"><summary>{ui("검수 상태·메모 및 화면 편집")}</summary>
           <label>{ui("검수 상태")}<select

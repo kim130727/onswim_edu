@@ -531,3 +531,39 @@ def test_single_blank_replaces_legacy_answer_value_reference():
     hydrated = review_with_slot_answer_keys(stale, problem)
 
     assert hydrated["answers"] == [{"value": "9", "ref": "slot.answer"}]
+
+
+def test_panel_layout_and_blocks_normalize_and_propagate():
+    blocks = [
+        {"id": "blk.1", "type": "math_box", "text": "9\\frac{3}{4} ÷ 3", "tone": "mint"},
+        {"id": "blk.2", "type": "table", "headers": ["항목", "값"], "rows": [["가", "1"]]},
+        {"id": "blk.3", "type": "vertical_arithmetic", "operator": "+", "top": "12", "bottom": "34"},
+        {"id": "blk.4", "type": "number_line", "min": 0, "max": 10, "step": 1, "highlights": [4]},
+        {"id": "blk.5", "type": "fraction_bar", "numerator": 3, "denominator": 4},
+        {"id": "blk.6", "type": "widget", "widget": {"kind": "graph_2d", "version": 1, "props": {}}},
+    ]
+    payload = review("choice") | {
+        "show_canvas": False,
+        "panel_layout": {"columns": 3},
+        "panel_blocks": blocks,
+    }
+    normalized = normalize_review(payload)
+    assert normalized["panel_layout"] == {"columns": 3}
+    assert len(normalized["panel_blocks"]) == 6
+
+    semantic, solvable = apply_answer_review({"answer": {}}, {"answer": {}}, normalized)
+    for artifact in (semantic, solvable):
+        pres = artifact["answer"]["presentation"]
+        assert pres["show_canvas"] is False
+        assert pres["panel_layout"] == {"columns": 3}
+        assert len(pres["panel_blocks"]) == 6
+
+
+def test_panel_layout_and_blocks_reject_invalid_values():
+    with pytest.raises(ValueError):
+        normalize_review(review("choice") | {"panel_layout": {"columns": 6}})
+    with pytest.raises(ValueError):
+        normalize_review(
+            review("choice")
+            | {"panel_blocks": [{"id": "blk.bad", "type": "unknown_block"}]}
+        )

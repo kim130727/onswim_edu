@@ -47,6 +47,7 @@ import { PropertyPanel } from "./PropertyPanel";
 import { PlacementSyncPanel } from "./PlacementSyncPanel";
 import { answerChoicesFromArtifacts, inferAnswerPresentationMode, reviewSettings, sortChoicesByLabel, type AnswerChoiceReview, type AnswerReviewSettings, type AnswerBindingOption } from "./answerReview";
 import { AnswerReviewPanel } from "./AnswerReviewPanel";
+import { AnswerAreaLivePreview } from "./AnswerAreaEditor";
 import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
@@ -55,7 +56,6 @@ import { buildLocalStudentPreviewContent } from "./localStudentPreview";
 import { claimStudioSource, linkStudioSource, prefetchSourceImage, type StudioSourceItem } from "../api/sourceApi";
 import { StudioSourceExplorer } from "./StudioSourceExplorer";
 import { SourceImageComparePanel } from "./SourceImageComparePanel";
-import { SourceImageDockPanel } from "./SourceImageDockPanel";
 import type { PreviewViewport } from "./PreviewViewportTabs";
 import { ReviewAdminWorkspace, ReviewPanel, ReviewTrafficLight } from "./ReviewPanel";
 import { editReview, type ReviewSummary, type ReviewVerdict } from "../api/reviewApi";
@@ -107,16 +107,10 @@ import {
 } from "./editor_ux/shapeStyle";
 import { StylePanel } from "./editor_ux/StylePanel";
 
-const MathUiGalleryModal = lazy(() =>
-  import("./editor_ux/MathUiGalleryModal").then((m) => ({ default: m.MathUiGalleryModal })),
-);
-const EditorPlaygroundModal = lazy(() =>
-  import("./editor_ux/EditorPlaygroundModal").then((m) => ({ default: m.EditorPlaygroundModal })),
-);
 const StudioAdminPanels = lazy(() => import("./StudioAdminPanels"));
 
 const initialProblem = sampleProblem as ProblemJson;
-type SidePanelTab = "insert" | "properties" | "answers" | "flow" | "json" | "review" | "source";
+type SidePanelTab = "insert" | "properties" | "answers" | "flow" | "json" | "review";
 type CachedProblemRequest = { expiresAt: number; promise: Promise<ProblemDetailResponse> };
 
 export type EditorAccountProps = {
@@ -180,12 +174,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       return false;
     }
   });
-  const [galleryModalOpen, setGalleryModalOpen] = useState(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("gallery") === "1",
-  );
-  const [playgroundModalOpen, setPlaygroundModalOpen] = useState(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("playground") === "1",
-  );
   const [answerReviewMode, setAnswerReviewMode] = useState(false);
   const [studentPreviewOpen, setStudentPreviewOpen] = useState(false);
   const [previewSyncVersion, setPreviewSyncVersion] = useState(0);
@@ -1647,7 +1635,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (studentPreviewOpen || galleryModalOpen || playgroundModalOpen) return;
+      if (studentPreviewOpen) return;
       if (isEditableTarget(event.target)) return;
       const key = event.key.toLowerCase();
       const commandKey = event.ctrlKey || event.metaKey;
@@ -1778,7 +1766,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     deleteSelected,
     document.shapes,
     duplicateSelected,
-    galleryModalOpen,
     handleGroupSelected,
     handleRedo,
     handleReorderLayer,
@@ -1788,7 +1775,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     handleUndo,
     handleUngroupSelected,
     pasteClipboard,
-    playgroundModalOpen,
     selectedShapeIds,
     studentPreviewOpen,
     updateShapes,
@@ -2363,22 +2349,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         />
         <SidePanelButton active={activeSidePanel === "review"} label={ui("검토")}
           onClick={() => setActiveSidePanel("review")} icon="review" />
-        <SidePanelButton
-          active={activeSidePanel === "source"}
-          label={ui("원본")}
-          onClick={() => setActiveSidePanel("source")}
-          icon="source"
-          hasDot={Boolean(activeSourceProblem || activeProblemHasInputPng)}
-        />
       </div>
       <div className="konva-side-content">
-        {activeSidePanel === "source" && (
-          <SourceImageDockPanel
-            problemId={selectedProblemId === initialProblem.id ? "" : selectedProblemId}
-            hasInputPng={activeProblemHasInputPng}
-            studioSource={activeSourceProblem}
-          />
-        )}
         <InsertPanel hidden={activeSidePanel !== "insert"}
           onPick={() => {
             setDrawingPreset(null);
@@ -2653,16 +2625,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
             >
               {editorTheme === "dark" ? ui("☀ 라이트") : ui("🌙 다크")}
             </button>
-            <button
-              type="button"
-              title={ui("Modern Math 그래픽 및 교구 비교 갤러리")}
-              onClick={() => setGalleryModalOpen(true)}
-            >{ui("UI 갤러리")}</button>
-            <button
-              type="button"
-              title={ui("벡터 편집 및 Smart Snap 테스트 샌드박스")}
-              onClick={() => setPlaygroundModalOpen(true)}
-            >Playground</button>
             {account?.authenticated && account.onLogout && (
               <div className="editor-account-controls" data-testid="editor-account-controls">
                 {account.username && (
@@ -3147,15 +3109,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 }}
               />
             )}
-            {effectiveSourceProblem && !showSourceComparePanel && (
-              <button
-                type="button"
-                className="source-compare-reopen-btn"
-                onClick={() => setShowSourceComparePanel(true)}
-              >
-                {ui("원본 보기")}
-              </button>
-            )}
           {!answerReviewMode && !canvasFocused && (
             <nav className="editor-quick-tools" aria-label={ui("빠른 편집")}>
               <button type="button" title={ui("선택 도구")} aria-pressed={toolMode === "select" && !drawingPreset}
@@ -3172,6 +3125,25 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 </svg>
               </button>
               <button type="button" title={ui("이미지 추가")} onClick={() => { setDrawingPreset(null); setToolMode("select"); addImage(); }}><ToolbarIcon name="image" /></button>
+              {effectiveSourceProblem && (
+                <>
+                  <span className="editor-quick-tools-sep" aria-hidden="true" />
+                  <button
+                    type="button"
+                    title={showSourceComparePanel ? ui("원본 이미지 숨기기") : ui("원본 이미지 보기")}
+                    aria-label={showSourceComparePanel ? ui("원본 이미지 숨기기") : ui("원본 이미지 보기")}
+                    aria-pressed={showSourceComparePanel}
+                    onClick={() => setShowSourceComparePanel((visible) => !visible)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <path d="M9 4v16" fill="none" stroke="currentColor" strokeWidth="2" />
+                      <circle cx="15" cy="10" r="1.5" fill="currentColor" />
+                      <path d="m12 16 3-3 2 2 2-2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                    </svg>
+                  </button>
+                </>
+              )}
             </nav>
           )}
           <KonvaStage
@@ -3224,6 +3196,24 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                   : answerPresentationMode
             }
             showAnswerCanvas={activeReview.show_canvas !== false}
+            answerAreaEditor={
+              <AnswerAreaLivePreview
+                settings={activeReview}
+                answerPromptShapes={document.shapes.filter((shape) => shape.semanticRole === "answer_prompt")}
+                onShowCanvas={() => changeAnswerSettings({ ...activeReview, show_canvas: true })}
+                onEditPresentationShape={(id) => {
+                  setInspectorOpen(true);
+                  setAnswerReviewMode(false);
+                  setSelectedShapeIds([id]);
+                  setActiveSidePanel("properties");
+                }}
+                onDeleteShapeById={deleteShapeById}
+                onOpenAnswerInspector={() => {
+                  setInspectorOpen(true);
+                  setActiveSidePanel("answers");
+                }}
+              />
+            }
             editorPanel={inspectorOpen || compactPanel === "properties" ? editorPanel : undefined}
             showFloatingDock={false}
             reviewPanel={<AnswerReviewPanel settings={activeReview}
@@ -3288,16 +3278,6 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
           )}
         </div>
       </div>
-      {galleryModalOpen ? (
-        <Suspense fallback={<div className="editor-modal-loading">{ui("Math UI Gallery 로딩 중…")}</div>}>
-          <MathUiGalleryModal open={galleryModalOpen} onClose={() => setGalleryModalOpen(false)} />
-        </Suspense>
-      ) : null}
-      {playgroundModalOpen ? (
-        <Suspense fallback={<div className="editor-modal-loading">{ui("Editor Playground 로딩 중…")}</div>}>
-          <EditorPlaygroundModal open={playgroundModalOpen} onClose={() => setPlaygroundModalOpen(false)} />
-        </Suspense>
-      ) : null}
       <footer className="editor-workspace-footer">
         <span className="editor-context-help">{studentPreviewOpen ? ui("학생 앱과 동일한 화면에서 문제를 풀어볼 수 있습니다 · 왼쪽 목록에서 다른 문제로 바로 전환할 수 있습니다.") : drawingPreset === "circle" ? ui("중심을 찍고 원 위의 한 점을 선택하세요 · 드래그도 가능 · Esc 취소") : drawingPreset === "point" ? ui("점을 놓을 위치를 선택하세요 · Esc 취소") : drawingPreset === "triangle" ? ui("꼭짓점 세 곳을 찍거나 드래그하세요 · Esc 취소") : drawingPreset && ["line", "arrow", "rect"].includes(drawingPreset) ? ui("두 점을 차례로 찍거나 드래그하세요 · Esc 취소") : drawingPreset ? ui("캔버스를 드래그해 도형을 그리세요 · Esc 취소") : answerReviewMode ? ui("학생에게 보이는 정답 화면을 확인하고 검수하세요.") : ui("요소 클릭 → 오른쪽에서 설정 · 글자 두 번 클릭 → 바로 편집 · Shift + 클릭 → 여러 요소 선택")}</span>
         <details className="editor-activity"><summary>{ui("작업 메시지")}</summary><p role="status">{message}</p></details>
@@ -3340,7 +3320,6 @@ function SidePanelButton({
 function SidePanelIcon({ icon }: { icon: SidePanelTab }) {
   if (icon === "insert") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>;
   if (icon === "review") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4" /></svg>;
-  if (icon === "source") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="m21 15-4.5-4.5L9 18" /></svg>;
   if (icon === "answers") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></svg>;
   if (icon === "properties") {
     return (

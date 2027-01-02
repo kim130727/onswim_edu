@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import "./CanvasDigitInput.css";
+import { AnswerPanelBlocks } from "./AnswerPanelBlocks";
 import { hasInlineMath, InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
 import { PanelChoiceGroup } from "./PanelChoiceGroup";
 import { translateStudent } from "./strings";
 import type { NormalizedStudentItem, StudentLocale } from "./types";
+import type { WidgetInteractionState } from "./widgets/types";
 
 export interface AnswerInputPanelProps {
   item: NormalizedStudentItem;
@@ -13,6 +15,7 @@ export interface AnswerInputPanelProps {
   locale: StudentLocale;
   onChange: (nextValue: unknown) => void;
   onAnswerSelected?: (nextValue: unknown) => void;
+  onWidgetStateChange?: (elementId: string, state: WidgetInteractionState) => void;
 }
 
 export function togglePanelChoice(value: unknown, token: string) {
@@ -26,7 +29,7 @@ export function AnswerInputPanel(props: AnswerInputPanelProps) {
   return <AnswerFields key={`${props.item.id}:${props.item.revision}`} {...props} />;
 }
 
-function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected }: AnswerInputPanelProps) {
+function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected, onWidgetStateChange }: AnswerInputPanelProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const values = item.fields.length > 1 && Array.isArray(value) ? value : [value ?? ""];
   const activeField = enabled && activeIndex !== null ? item.fields[activeIndex] : undefined;
@@ -40,18 +43,35 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
 
   const allInputFields = item.fields.length > 1 && item.fields.every((f) => f.choices.length === 0);
   const hasSubPrompts = item.fields.some((f) => Boolean(f.label && f.label.trim().length >= 6));
+  const explicitCols =
+    typeof item.panelLayout?.columns === "number" &&
+    item.panelLayout.columns >= 1 &&
+    item.panelLayout.columns <= 5
+      ? item.panelLayout.columns
+      : null;
 
   const fields = (
     <div
       className="modu-answer-panel modu-keypad-subject"
       style={
         allInputFields
-          ? hasSubPrompts
-            ? { display: "flex", flexDirection: "column", gap: "14px", alignItems: "stretch" }
-            : { display: "flex", flexDirection: "row", flexWrap: "wrap", gap: "10px 18px", alignItems: "flex-end" }
+          ? explicitCols
+            ? { display: "grid", gridTemplateColumns: `repeat(${explicitCols}, minmax(0, 1fr))`, gap: "12px 16px", alignItems: "end" }
+            : hasSubPrompts
+              ? { display: "flex", flexDirection: "column", gap: "14px", alignItems: "stretch" }
+              : { display: "flex", flexDirection: "row", flexWrap: "wrap", gap: "10px 18px", alignItems: "flex-end" }
           : undefined
       }
     >
+      {item.panelBlocks.length > 0 && (
+        <div style={{ gridColumn: "1 / -1", width: "100%" }}>
+          <AnswerPanelBlocks
+            blocks={item.panelBlocks}
+            interactive={enabled}
+            onWidgetStateChange={onWidgetStateChange}
+          />
+        </div>
+      )}
       {item.fields.map((field, index) => {
         const defaultLabel = translateStudent(locale, "answer", { number: index + 1 });
         const label = field.label || defaultLabel;
@@ -88,13 +108,16 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
         return (
           <div key={`${field.id}-${index}`} className="modu-answer-field">
             {showFieldLabel && (
-              <label htmlFor={field.choices.length ? undefined : `modu-panel-input-${item.id}-${index}`}>{label}</label>
+              <label htmlFor={field.choices.length ? undefined : `modu-panel-input-${item.id}-${index}`}>
+                <InlineMathText text={label} />
+              </label>
             )}
             {field.choices.length > 0 ? (
               <PanelChoiceGroup
                 choices={field.choices}
                 fieldIndex={index}
                 multi={field.type === "multi_choice"}
+                columns={item.panelLayout?.columns}
                 selectedValues={
                   field.type === "multi_choice"
                     ? (Array.isArray(value) ? value.map(String) : [])

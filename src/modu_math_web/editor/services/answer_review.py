@@ -147,6 +147,39 @@ def normalize_review(value):
         result["groups"] = normalize_choice_groups(value.get("groups"))
         if not result["groups"]:
             raise ValueError("소문항을 하나 이상 작성하세요.")
+    panel_layout = value.get("panel_layout")
+    if panel_layout is not None:
+        if not isinstance(panel_layout, dict):
+            raise ValueError("정답 영역 배치 설정이 올바르지 않습니다.")
+        cols = panel_layout.get("columns", "auto")
+        if cols != "auto" and (type(cols) is not int or cols < 1 or cols > 5):
+            raise ValueError("열 배치는 자동 또는 1~5 사이의 정수여야 합니다.")
+        if cols != "auto":
+            result["panel_layout"] = {"columns": cols}
+    panel_blocks = value.get("panel_blocks")
+    if panel_blocks is not None:
+        if not isinstance(panel_blocks, list) or len(panel_blocks) > 40:
+            raise ValueError("정답 영역 블록은 최대 40개까지 추가할 수 있습니다.")
+        allowed_block_types = {
+            "math_box",
+            "text",
+            "table",
+            "vertical_arithmetic",
+            "number_line",
+            "fraction_bar",
+            "widget",
+        }
+        cleaned_blocks = []
+        for block in panel_blocks:
+            if not isinstance(block, dict):
+                raise ValueError("정답 영역 블록 형식이 올바르지 않습니다.")
+            b_id = block.get("id")
+            b_type = block.get("type")
+            if not isinstance(b_id, str) or not b_id.strip() or b_type not in allowed_block_types:
+                raise ValueError("정답 영역 블록의 ID 또는 종류가 올바르지 않습니다.")
+            cleaned_blocks.append(deepcopy(block))
+        if cleaned_blocks:
+            result["panel_blocks"] = cleaned_blocks
     return result
 
 
@@ -266,7 +299,14 @@ def apply_answer_review(
         if not isinstance(artifact, dict):
             continue
         answer = artifact.setdefault("answer", {})
-        answer["presentation"] = {"mode": {"ox": "panel_input", "grouped_choice": "choice"}.get(review["mode"], review["mode"]), "show_canvas": review["show_canvas"], "editor_managed": True, "review": deepcopy(review)}
+        answer["presentation"] = {
+            "mode": {"ox": "panel_input", "grouped_choice": "choice"}.get(review["mode"], review["mode"]),
+            "show_canvas": review["show_canvas"],
+            "editor_managed": True,
+            **({"panel_layout": deepcopy(review["panel_layout"])} if review.get("panel_layout") else {}),
+            **({"panel_blocks": deepcopy(review["panel_blocks"])} if review.get("panel_blocks") else {}),
+            "review": deepcopy(review),
+        }
         answer.pop("choice_groups", None)
         answer.pop("values", None)
         if review["mode"] == "grouped_choice":
