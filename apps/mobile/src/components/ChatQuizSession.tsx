@@ -772,7 +772,9 @@ export const ChatQuizSession: React.FC<ChatQuizSessionProps> = ({
                         {locale === "uk" ? `Завдання ${turnIdx + 1}` : `문제 ${turnIdx + 1}`}
                       </span>
                       <span className="chat-problem-category">
-                        {problemTopicLabel(turn.meta, locale)}
+                        {turn.meta.problem_id?.trim() ||
+                          turn.content?.problem_id?.trim() ||
+                          problemTopicLabel(turn.meta, locale)}
                       </span>
                     </div>
 
