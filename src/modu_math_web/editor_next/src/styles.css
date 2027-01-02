@@ -549,12 +549,13 @@ input {
 }
 
 .answer-review-panel button {
-  height: 40px;
-  border: 0;
-  border-radius: 9px;
-  background: #5865f2;
-  color: #ffffff;
-  font-weight: 800;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--mm-color-border-strong, #555555);
+  border-radius: var(--sv-radius-control, 2px);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #111111);
+  font-weight: 700;
   opacity: 1;
 }
 
@@ -3071,7 +3072,7 @@ input {
 .placement-sync-panel p { line-height: 1.5; margin: 8px 0; }
 .placement-sync-panel fieldset { min-width: 0; margin: 8px 0; border: 1px solid #d7dde7; border-radius: 6px; }
 .placement-sync-panel label { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
-.placement-sync-panel button { width: 100%; padding: 8px; font-size: 12px; border: 0; border-radius: 6px; background: #4f46e5; color: white; cursor: pointer; }
+.placement-sync-panel button { width: 100%; padding: 8px 12px; font-size: 12px; font-weight: 700; border: 1px solid var(--mm-color-border-strong, #555555); border-radius: var(--sv-radius-control, 2px); background: var(--mm-color-bg-surface, #ffffff); color: var(--mm-color-text-primary, #111111); cursor: pointer; }
 .placement-sync-panel button:disabled { opacity: .45; cursor: default; }
 .placement-sync-result { margin-top: 10px; padding-top: 8px; border-top: 1px solid #d7dde7; }
 .answer-review-panel .answer-review-sync { margin: 0; }
@@ -3924,13 +3925,13 @@ input {
   border-color: var(--mm-color-border-strong);
 }
 
-[data-mm-surface="editor"] button:not(.editor-quick-tools button, .konva-side-tabs button):not(.primary):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab) {
+[data-mm-surface="editor"] button:not(.editor-quick-tools button, .konva-side-tabs button):not(.primary):not(.btn-primary-register):not(.btn-register-action):not(.avatar-btn-insert):not(.center-stage-tab.is-active):not(.answer-area-btn.is-active):not(.avatar-seg-btn.active):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab) {
   background: var(--mm-color-bg-surface);
   color: var(--mm-color-text-primary);
   border-color: var(--mm-color-border-strong);
 }
 
-[data-mm-surface="editor"] button:not(.editor-quick-tools button, .konva-side-tabs button):not(.primary):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab):hover:not(:disabled) {
+[data-mm-surface="editor"] button:not(.editor-quick-tools button, .konva-side-tabs button):not(.primary):not(.btn-primary-register):not(.btn-register-action):not(.avatar-btn-insert):not(.center-stage-tab.is-active):not(.answer-area-btn.is-active):not(.avatar-seg-btn.active):not(.student-preview-submit-btn):not(.modu-action-btn):not(.modu-panel-choice):not(.modu-canvas-choice):not(.modu-canvas-symbol):not(.modu-keypad-key):not(.modu-keypad-action):not(.u416-tab):hover:not(:disabled) {
   background: var(--mm-color-primary-soft);
   border-color: var(--mm-color-primary);
   color: var(--mm-color-primary-hover);

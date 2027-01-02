@@ -1270,3 +1270,142 @@
     stroke-width: 2;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Open Peeps Monochrome Button & Answer Panel Hierarchy                      */
+/* Crisp 1px ink borders on secondary controls, solid black/white primary CTA */
+/* -------------------------------------------------------------------------- */
+.konva-editor .answer-review-panel button:not(.presentation-prompt-item) {
+  border: 1px solid var(--mm-color-border-strong, #555555);
+  border-radius: var(--sv-radius-control, 2px);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #111111);
+  font-weight: 700;
+  min-height: 34px;
+  height: auto;
+  padding: 6px 12px;
+  box-shadow: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.konva-editor .answer-review-panel button:not(.presentation-prompt-item):hover:not(:disabled) {
+  background: var(--mm-color-bg-subtle, #f4f4f4);
+  border-color: var(--mm-color-text-primary, #111111);
+  color: var(--mm-color-text-primary, #111111);
+}
+
+.konva-editor .answer-review-panel button:focus-visible,
+.konva-editor .center-stage-tab:focus-visible,
+.konva-editor .answer-area-btn:focus-visible {
+  outline: 2px solid var(--mm-color-border-focus, #111111);
+  outline-offset: 2px;
+}
+
+.konva-editor .answer-review-panel button.review-secondary-action {
+  min-height: 32px;
+  height: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--mm-color-border-strong, #555555);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #111111);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.konva-editor .answer-review-panel button.review-secondary-action:hover:not(:disabled) {
+  background: var(--mm-color-bg-subtle, #f4f4f4);
+  border-color: var(--mm-color-text-primary, #111111);
+}
+
+.konva-editor .answer-review-panel .answer-add-blank {
+  border: 1px dashed var(--mm-color-text-primary, #111111);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #111111);
+}
+
+.konva-editor .answer-review-panel .answer-add-blank:hover:not(:disabled) {
+  border-style: solid;
+  background: var(--mm-color-bg-subtle, #f4f4f4);
+}
+
+.konva-editor .answer-review-panel .answer-save-bar {
+  background: var(--mm-color-bg-surface, #ffffff);
+  border-top: 1px solid var(--mm-color-text-primary, #111111);
+  box-shadow: none;
+}
+
+.konva-editor .answer-review-panel .answer-save-summary strong {
+  color: var(--mm-color-text-primary, #111111);
+}
+
+.konva-editor .answer-review-panel button.btn-primary-register,
+.konva-editor .answer-review-panel button.btn-register-action,
+.konva-editor .avatar-btn-insert {
+  background: var(--mm-btn-primary-bg, #000000);
+  border: 1px solid var(--mm-btn-primary-bg, #000000);
+  color: var(--mm-btn-primary-text, #ffffff);
+  border-radius: var(--sv-radius-control, 2px);
+  font-weight: 700;
+}
+
+.konva-editor .answer-review-panel button.btn-primary-register:hover:not(:disabled),
+.konva-editor .answer-review-panel button.btn-register-action:hover:not(:disabled),
+.konva-editor .avatar-btn-insert:hover:not(:disabled) {
+  background: var(--mm-btn-primary-bg-hover, #262626);
+  border-color: var(--mm-btn-primary-bg-hover, #262626);
+  color: var(--mm-btn-primary-text, #ffffff);
+}
+
+.konva-editor .answer-review-panel button.btn-primary-register:disabled,
+.konva-editor .answer-review-panel button.btn-register-action:disabled,
+.konva-editor .avatar-btn-insert:disabled {
+  background: var(--mm-color-disabled-bg, #e5e5e5);
+  border-color: var(--mm-color-border-subtle, #cccccc);
+  color: var(--mm-color-disabled-text, #737373);
+}
+
+/* Open Peeps monochrome choice editor cards */
+.konva-editor .answer-review-panel .review-choice-editor {
+  border: 1px solid var(--mm-color-border-strong, #888888);
+  border-radius: var(--sv-radius-card, 2px);
+  background: var(--mm-color-bg-surface, #ffffff);
+}
+
+.konva-editor .answer-review-panel .review-choice-editor.is-correct {
+  border: 2px solid var(--mm-color-text-primary, #111111);
+  background: var(--mm-color-bg-subtle, #f7f7f7);
+}
+
+.konva-editor .answer-review-panel .review-choice-editor.is-correct legend {
+  color: var(--mm-color-text-primary, #111111);
+  font-weight: 800;
+}
+
+.konva-editor .answer-review-panel .review-choice-correct input {
+  accent-color: var(--mm-color-primary, #111111);
+}
+
+.konva-editor .answer-review-panel .review-choice-details summary > span {
+  color: var(--mm-color-text-primary, #111111);
+  font-weight: 700;
+}
+
+.konva-editor .answer-review-panel .review-advanced-settings,
+.konva-editor .answer-review-panel .review-display-settings {
+  border: 1px solid var(--mm-color-border-strong, #888888);
+  border-radius: var(--sv-radius-card, 2px);
+  background: var(--mm-color-bg-surface, #ffffff);
+  color: var(--mm-color-text-primary, #111111);
+}
+
+/* Active modal segmented buttons */
+.konva-editor .avatar-seg-btn {
+  border: 1px solid var(--mm-color-border-strong, #555555);
+  border-radius: var(--sv-radius-control, 2px);
+}
+
+.konva-editor .avatar-seg-btn.active {
+  background: var(--mm-btn-primary-bg, #000000);
+  border-color: var(--mm-btn-primary-bg, #000000);
+  color: var(--mm-btn-primary-text, #ffffff);
+}
