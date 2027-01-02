@@ -75,7 +75,11 @@ import { StudioLocalePanel } from "./StudioLocalePanel";
 import { StudioEditLock, useStudioLease } from "./StudioEditLock";
 import { loadStudioCapabilities, saveStudioDraft, type StudioChanges, type StudioDraft } from "../api/studioApi";
 import { VerticalArithmeticModal } from "./VerticalArithmeticModal";
-import { buildVerticalArithmeticShapes, type VerticalArithmeticConfig } from "./verticalArithmetic";
+import {
+  buildVerticalArithmeticPanelBlock,
+  buildVerticalArithmeticShapes,
+  type VerticalArithmeticConfig,
+} from "./verticalArithmetic";
 import { MultiplicationModal } from "./MultiplicationModal";
 import { buildMultiplicationShapes, type MultiplicationConfig } from "./multiplicationTool";
 import { DivisionModal } from "./DivisionModal";
@@ -900,6 +904,40 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       );
     },
     [activeReview, addShapes, document.shapes, fitInsertBox, nextId],
+  );
+
+  const handleInsertVerticalArithmeticToPanel = useCallback(
+    (config: VerticalArithmeticConfig, syncAnswers: boolean) => {
+      const hasRealAnswers =
+        activeReview.mode === "panel_input" &&
+        activeReview.answers.some((a) => a.value.trim().length > 0);
+      const baseAnswers = hasRealAnswers ? [...activeReview.answers] : [];
+      const startFieldIndex = baseAnswers.length;
+      const result = buildVerticalArithmeticPanelBlock(config, startFieldIndex);
+      if (!result) return;
+
+      const nextBlocks = [...(activeReview.panel_blocks ?? []), result.block];
+      const nextAnswers =
+        syncAnswers && result.answers.length > 0
+          ? [...baseAnswers, ...result.answers]
+          : activeReview.answers;
+
+      setDraftReview({
+        ...activeReview,
+        mode: result.answers.length > 0 ? "panel_input" : activeReview.mode,
+        panel_blocks: nextBlocks,
+        answers: nextAnswers,
+        status: "pending",
+      });
+      setSaveStatus("unsaved");
+      setCenterStageMode("answer");
+      setActiveSidePanel("answers");
+      setVerticalArithModalOpen(false);
+      setMessage(
+        `덧셈·뺄셈 교구(${config.topNumber} ${config.operator === "-" ? "−" : "+"} ${config.bottomNumber} = ${result.resultNumber})를 정답 영역(앱 레이아웃)에 삽입했습니다.`,
+      );
+    },
+    [activeReview],
   );
 
   const handleInsertMultiplication = useCallback(
@@ -2847,6 +2885,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
         open={verticalArithModalOpen}
         onClose={() => setVerticalArithModalOpen(false)}
         onInsert={handleInsertVerticalArithmetic}
+        onInsertPanelBlock={handleInsertVerticalArithmeticToPanel}
       />
       <MultiplicationModal
         open={multiplicationModalOpen}
@@ -3266,6 +3305,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                 onDeleteShapeById={deleteShapeById}
                 onShowCanvas={() => changeAnswerSettings({ ...activeReview, show_canvas: true })}
                 onSwitchToProblem={() => setCenterStageMode("problem")}
+                onOpenVerticalArithModal={() => setVerticalArithModalOpen(true)}
               />
             }
             editorPanel={inspectorOpen || compactPanel === "properties" ? editorPanel : undefined}

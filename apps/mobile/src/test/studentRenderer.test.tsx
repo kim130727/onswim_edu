@@ -753,4 +753,58 @@ describe("shared student-renderer", () => {
       clientWidthSpy.mockRestore();
     }
   });
+
+  it("renders interactive vertical_arithmetic panel block with carry and digit blanks bound to panel_input fields without duplicating generic inputs", () => {
+    const onChange = vi.fn();
+    const item = normalizeProblemContent({
+      id: 62,
+      prompt: "세로셈을 계산하시오.",
+      presentation: {
+        mode: "panel_input",
+        show_canvas: false,
+        panel_blocks: [
+          {
+            id: "blk_arith_1",
+            type: "vertical_arithmetic",
+            operator: "+",
+            top: "326",
+            bottom: "297",
+            result: "623",
+            format: "vertical",
+            carryMode: "auto",
+            resultDisplay: "blanks",
+            showGridLines: true,
+            blankSlots: [
+              { key: "carry:2", fieldIndex: 0, answer: "1", maxLength: 1 },
+              { key: "carry:1", fieldIndex: 1, answer: "1", maxLength: 1 },
+              { key: "res:2", fieldIndex: 2, answer: "6", maxLength: 1 },
+              { key: "res:1", fieldIndex: 3, answer: "2", maxLength: 1 },
+              { key: "res:0", fieldIndex: 4, answer: "3", maxLength: 1 },
+            ],
+          },
+        ],
+      },
+      input_schema: {
+        fields: [
+          { id: "c2", type: "digit", max_length: 1 },
+          { id: "c1", type: "digit", max_length: 1 },
+          { id: "r2", type: "digit", max_length: 1 },
+          { id: "r1", type: "digit", max_length: 1 },
+          { id: "r0", type: "digit", max_length: 1 },
+        ],
+      },
+    });
+
+    const { container, getByTestId } = render(
+      <StudentProblemView item={item} value={["", "", "", "", ""]} enabled locale="ko" onChange={onChange} />,
+    );
+
+    // Exactly 5 interactive blanks inside the DOM arithmetic grid, and zero duplicate generic panel fields
+    expect(container.querySelectorAll(".mm-arith-blank")).toHaveLength(5);
+    expect(container.querySelectorAll(".modu-answer-field")).toHaveLength(0);
+
+    // Typing into the ones-place result blank updates fieldIndex 4
+    fireEvent.change(getByTestId("assignment-answer-4"), { target: { value: "3" } });
+    expect(onChange).toHaveBeenCalledWith(["", "", "", "", "3"]);
+  });
 });

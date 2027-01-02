@@ -36,6 +36,17 @@ export interface AnswerPanelLayout {
   columns?: AnswerPanelColumns;
 }
 
+export interface VerticalArithmeticSlotRef {
+  /** Cell key such as "carry:1", "top:0", "bot:1", "res:0" (place index from right: 0 = ones) */
+  key: string;
+  /** Index in item.fields / answers array */
+  fieldIndex: number;
+  /** Expected answer string (used for editor preview / metadata) */
+  answer?: string;
+  /** Max digits allowed in this cell (default 1; borrow carry "10" allows 2) */
+  maxLength?: number;
+}
+
 export type AnswerPanelBlock =
   | {
       id: string;
@@ -66,6 +77,13 @@ export type AnswerPanelBlock =
       bottom: string;
       result?: string;
       showResult?: boolean;
+      format?: "vertical" | "horizontal";
+      carryMode?: "auto" | "all" | "none";
+      resultDisplay?: "blanks" | "answer" | "symbols" | "custom" | "none";
+      customResult?: string;
+      showGridLines?: boolean;
+      labelPrefix?: string;
+      blankSlots?: VerticalArithmeticSlotRef[];
     }
   | {
       id: string;

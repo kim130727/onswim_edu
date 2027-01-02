@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import "./CanvasDigitInput.css";
-import { AnswerPanelBlocks } from "./AnswerPanelBlocks";
+import { AnswerPanelBlocks, collectClaimedFieldIndices } from "./AnswerPanelBlocks";
 import { hasInlineMath, InlineMathText } from "./inlineMath";
 import { MathKeypad } from "./MathKeypad";
 import { PanelChoiceGroup } from "./PanelChoiceGroup";
@@ -42,6 +42,7 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
   };
 
   const allInputFields = item.fields.length > 1 && item.fields.every((f) => f.choices.length === 0);
+  const claimedFieldIndices = collectClaimedFieldIndices(item.panelBlocks);
   const hasSubPrompts = item.fields.some((f) => Boolean(f.label && f.label.trim().length >= 6));
   const explicitCols =
     typeof item.panelLayout?.columns === "number" &&
@@ -68,11 +69,16 @@ function AnswerFields({ item, value, enabled, locale, onChange, onAnswerSelected
           <AnswerPanelBlocks
             blocks={item.panelBlocks}
             interactive={enabled}
+            values={values}
+            activeFieldIndex={activeIndex}
+            onFieldChange={(idx, nextVal) => updateField(idx, nextVal)}
+            onFocusField={(idx) => setActiveIndex(idx)}
             onWidgetStateChange={onWidgetStateChange}
           />
         </div>
       )}
       {item.fields.map((field, index) => {
+        if (claimedFieldIndices.has(index)) return null;
         const defaultLabel = translateStudent(locale, "answer", { number: index + 1 });
         const label = field.label || defaultLabel;
         const fieldUnit = field.unit !== undefined ? field.unit : item.unit;

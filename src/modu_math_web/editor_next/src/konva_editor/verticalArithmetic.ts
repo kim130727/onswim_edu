@@ -1,3 +1,4 @@
+import type { AnswerPanelBlock, VerticalArithmeticSlotRef } from "@modu/student-renderer";
 import type { EditorShape, InputStyle, LineShape, RectShape, TextShape } from "../types/editorShape";
 
 export type VerticalArithmeticOperator = "+" | "-";
@@ -535,5 +536,132 @@ export function buildVerticalArithmeticShapes(
     answerDigitCount,
     width,
     height: bottomEdgeY - originY,
+  };
+}
+
+export interface VerticalArithmeticPanelBlockResult {
+  block: Extract<AnswerPanelBlock, { type: "vertical_arithmetic" }>;
+  answers: Array<{ value: string; label?: string }>;
+  resultNumber: number;
+  carryCount: number;
+  answerDigitCount: number;
+}
+
+/**
+ * Builds an interactive DOM-based `vertical_arithmetic` AnswerPanelBlock
+ * with carry/digit blank slots bound to `panel_input` answer indices.
+ */
+export function buildVerticalArithmeticPanelBlock(
+  config: VerticalArithmeticConfig,
+  startFieldIndex = 0,
+): VerticalArithmeticPanelBlockResult | null {
+  const meta = computeVerticalArithmeticMeta(config);
+  if (!meta.valid) return null;
+
+  const { topDigits, bottomDigits, resultDigits, resultNumber, carryByPlaceFromRight } = meta;
+  const format = config.mode ?? "vertical";
+  const resultDisplay: ArithmeticResultDisplay =
+    config.resultDisplay ?? (config.includeAnswerBlanks ? "blanks" : "answer");
+  const blankSet = new Set(config.blankKeys ?? []);
+  const blankSlots: VerticalArithmeticSlotRef[] = [];
+  const answers: Array<{ value: string; label?: string }> = [];
+
+  let nextFieldIdx = startFieldIndex;
+  const pushSlot = (key: string, answer: string, label: string, maxLength = 1) => {
+    blankSlots.push({
+      key,
+      fieldIndex: nextFieldIdx,
+      answer,
+      maxLength,
+    });
+    answers.push({ value: answer, label });
+    nextFieldIdx += 1;
+  };
+
+  const placeLabel = (place: number) =>
+    ["일의 자리", "십의 자리", "백의 자리", "천의 자리", "만의 자리", "십만의 자리"][place] ?? `${place + 1}번째 자리`;
+
+  let carryCount = 0;
+  if (format === "vertical" && config.carryMode !== "none") {
+    const maxOperandCols = Math.max(topDigits.length, bottomDigits.length);
+    const carryPlaces: number[] = [];
+    if (config.carryMode === "auto") {
+      carryByPlaceFromRight.forEach((_, place) => carryPlaces.push(place));
+    } else if (config.carryMode === "all") {
+      for (let place = 1; place < maxOperandCols; place += 1) {
+        carryPlaces.push(place);
+      }
+    }
+    carryPlaces.sort((a, b) => b - a);
+    for (const place of carryPlaces) {
+      const val = String(carryByPlaceFromRight.get(place) ?? 0);
+      const maxLen = config.operator === "-" ? Math.max(1, val.length) : 1;
+      pushSlot(
+        `carry:${place}`,
+        val,
+        `${config.operator === "-" ? "받아내림" : "받아올림"} (${placeLabel(place)})`,
+        maxLen,
+      );
+      carryCount += 1;
+    }
+  }
+
+  topDigits.forEach((digit, idx) => {
+    const place = topDigits.length - 1 - idx;
+    if (blankSet.has(`top:${place}`)) {
+      pushSlot(`top:${place}`, digit, `${format === "vertical" ? "윗수" : "첫째 수"} (${placeLabel(place)})`);
+    }
+  });
+
+  bottomDigits.forEach((digit, idx) => {
+    const place = bottomDigits.length - 1 - idx;
+    if (blankSet.has(`bot:${place}`)) {
+      pushSlot(`bot:${place}`, digit, `${format === "vertical" ? "아랫수" : "둘째 수"} (${placeLabel(place)})`);
+    }
+  });
+
+  let answerDigitCount = 0;
+  if (resultDisplay === "blanks") {
+    resultDigits.forEach((digit, idx) => {
+      const place = resultDigits.length - 1 - idx;
+      pushSlot(`res:${place}`, digit, `결과 (${placeLabel(place)})`);
+      answerDigitCount += 1;
+    });
+  } else if (resultDisplay === "answer") {
+    resultDigits.forEach((digit, idx) => {
+      const place = resultDigits.length - 1 - idx;
+      if (blankSet.has(`res:${place}`)) {
+        pushSlot(`res:${place}`, digit, `결과 (${placeLabel(place)})`);
+        answerDigitCount += 1;
+      }
+    });
+  }
+
+  const id = `blk_arith_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const block: Extract<AnswerPanelBlock, { type: "vertical_arithmetic" }> = {
+    id,
+    type: "vertical_arithmetic",
+    operator: config.operator,
+    top: topDigits.join(""),
+    bottom: bottomDigits.join(""),
+    result: String(resultNumber),
+    showResult: resultDisplay === "answer",
+    format,
+    carryMode: config.carryMode,
+    resultDisplay,
+    ...(resultDisplay === "custom" && config.customResult?.trim()
+      ? { customResult: config.customResult.trim() }
+      : {}),
+    ...(config.showGridLines ? { showGridLines: true } : {}),
+    ...(config.labelPrefix?.trim() ? { labelPrefix: config.labelPrefix.trim() } : {}),
+    ...(blankSlots.length > 0 ? { blankSlots } : {}),
+  };
+
+  return {
+    block,
+    answers,
+    resultNumber,
+    carryCount,
+    answerDigitCount,
   };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   AnswerPanelBlocks,
+  collectClaimedFieldIndices,
   InlineMathText,
   MathSymbolBar,
   PanelChoiceGroup,
@@ -90,9 +91,11 @@ function createBlock(type: AnswerPanelBlock["type"], widgetKind: InteractiveWidg
 export function AnswerBlocksInspector({
   settings,
   onChange,
+  onOpenVerticalArithModal,
 }: {
   settings: AnswerReviewSettings;
   onChange: (next: AnswerReviewSettings) => void;
+  onOpenVerticalArithModal?: () => void;
 }) {
   const ui = useUi();
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
@@ -168,8 +171,12 @@ export function AnswerBlocksInspector({
         <button type="button" className="answer-area-btn" onClick={() => addBlock("table")}>
           + {ui("표")}
         </button>
-        <button type="button" className="answer-area-btn" onClick={() => addBlock("vertical_arithmetic")}>
-          + {ui("세로셈")}
+        <button
+          type="button"
+          className="answer-area-btn"
+          onClick={() => (onOpenVerticalArithModal ? onOpenVerticalArithModal() : addBlock("vertical_arithmetic"))}
+        >
+          + {ui("덧셈·뺄셈 교구")}
         </button>
         <button type="button" className="answer-area-btn" onClick={() => addBlock("number_line")}>
           + {ui("수직선")}
@@ -742,6 +749,7 @@ export function AnswerAreaWorkspace({
   onDeleteShapeById,
   onShowCanvas,
   onSwitchToProblem,
+  onOpenVerticalArithModal,
 }: {
   settings: AnswerReviewSettings;
   onChange: (next: AnswerReviewSettings) => void;
@@ -754,6 +762,7 @@ export function AnswerAreaWorkspace({
   onDeleteShapeById?: (id: string) => void;
   onShowCanvas?: () => void;
   onSwitchToProblem?: () => void;
+  onOpenVerticalArithModal?: () => void;
 }) {
   const ui = useUi();
   const [editingPromptId, setEditingPromptId] = useState<string | null>(null);
@@ -797,6 +806,10 @@ export function AnswerAreaWorkspace({
       : settings.choices.filter((c) => c.correct).map((c) => c.id);
 
   const colsClass = typeof columns === "number" ? `is-cols-${columns}` : "";
+  const claimedFieldIndices = collectClaimedFieldIndices(blocks);
+  const visiblePanelInputs = (settings.answers.length ? settings.answers : [{ value: "", label: "", unit: "" }])
+    .map((ans, idx) => ({ ans, idx }))
+    .filter(({ idx }) => !claimedFieldIndices.has(idx));
 
   const textAnswerPrompts = answerPromptShapes.filter(
     (shape): shape is Extract<EditorShape, { type: "text" }> => shape.type === "text",
@@ -846,6 +859,67 @@ export function AnswerAreaWorkspace({
             </div>
           </div>
         ) : null}
+
+        <section
+          className="answer-area-live-card"
+          aria-label={ui("학생 화면 정답 영역 미리보기")}
+          data-testid="answer-area-student-preview"
+        >
+          <div className="answer-area-preview-caption">
+            <strong>{ui("학생 화면 미리보기")}</strong>
+            <span>{ui("아래에서 정답 지문·교구 블록을 편집하거나 오른쪽에서 답을 입력하면 바로 반영됩니다.")}</span>
+          </div>
+
+          {textAnswerPrompts.length > 0 ? (
+            <div className="answer-area-live-prompts">
+              {textAnswerPrompts.map((shape) => (
+                <p key={shape.id} className="answer-area-live-prompt-line">
+                  <InlineMathText text={shape.text} />
+                </p>
+              ))}
+            </div>
+          ) : null}
+
+          {blocks.length > 0 && <AnswerPanelBlocks blocks={blocks} interactive={true} />}
+
+          {(settings.mode === "choice" || settings.mode === "ox") && choiceOptions.length > 0 && (
+            <PanelChoiceGroup
+              choices={choiceOptions}
+              fieldIndex={0}
+              multi={selectedValues.length > 1}
+              selectedValues={selectedValues}
+              enabled={false}
+              columns={columns}
+              onSelect={() => {}}
+            />
+          )}
+
+          {settings.mode === "panel_input" && visiblePanelInputs.length > 0 && (
+            <div className={`answer-area-live-inputs ${colsClass}`}>
+              {visiblePanelInputs.map(({ ans, idx }) => (
+                <div key={idx} className="answer-area-live-input-item">
+                  {ans.label ? (
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>
+                      <InlineMathText text={ans.label} />
+                    </span>
+                  ) : null}
+                  <div className="answer-area-live-input-box">
+                    <span>{ans.value || ui("답 입력")}</span>
+                    {ans.unit ? <InlineMathText text={ans.unit} /> : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(settings.mode === "canvas_slots" || settings.mode === "canvas_select") &&
+            blocks.length === 0 &&
+            textAnswerPrompts.length === 0 && (
+              <p className="answer-area-live-empty-note">
+                {ui("이 문항은 문제 캔버스 위에서 직접 응답하는 방식입니다. 필요한 경우 아래에서 정답 지문이나 수식·교구 블록을 추가할 수 있습니다.")}
+              </p>
+            )}
+        </section>
 
         <section className="answer-prompt-editor-card" aria-label={ui("정답 지문")}>
           <div className="answer-prompt-editor-head">
@@ -954,66 +1028,11 @@ export function AnswerAreaWorkspace({
           )}
         </section>
 
-        <AnswerBlocksInspector settings={settings} onChange={onChange} />
-
-        <section className="answer-area-live-card" aria-label={ui("학생 화면 정답 영역 미리보기")}>
-          <div className="answer-area-preview-caption">
-            <strong>{ui("학생 화면 미리보기")}</strong>
-            <span>{ui("오른쪽 패널에서 응답 방식과 정답 값을 설정하면 여기에 함께 반영됩니다.")}</span>
-          </div>
-
-          {textAnswerPrompts.length > 0 ? (
-            <div className="answer-area-live-prompts">
-              {textAnswerPrompts.map((shape) => (
-                <p key={shape.id} className="answer-area-live-prompt-line">
-                  <InlineMathText text={shape.text} />
-                </p>
-              ))}
-            </div>
-          ) : null}
-
-          {blocks.length > 0 && <AnswerPanelBlocks blocks={blocks} interactive={true} />}
-
-          {(settings.mode === "choice" || settings.mode === "ox") && choiceOptions.length > 0 && (
-            <PanelChoiceGroup
-              choices={choiceOptions}
-              fieldIndex={0}
-              multi={selectedValues.length > 1}
-              selectedValues={selectedValues}
-              enabled={false}
-              columns={columns}
-              onSelect={() => {}}
-            />
-          )}
-
-          {settings.mode === "panel_input" && (
-            <div className={`answer-area-live-inputs ${colsClass}`}>
-              {(settings.answers.length ? settings.answers : [{ value: "", label: "", unit: "" }]).map(
-                (ans, idx) => (
-                  <div key={idx} className="answer-area-live-input-item">
-                    {ans.label ? (
-                      <span style={{ fontSize: 14, fontWeight: 600 }}>
-                        <InlineMathText text={ans.label} />
-                      </span>
-                    ) : null}
-                    <div className="answer-area-live-input-box">
-                      <span>{ans.value || ui("답 입력")}</span>
-                      {ans.unit ? <InlineMathText text={ans.unit} /> : null}
-                    </div>
-                  </div>
-                ),
-              )}
-            </div>
-          )}
-
-          {(settings.mode === "canvas_slots" || settings.mode === "canvas_select") &&
-            blocks.length === 0 &&
-            textAnswerPrompts.length === 0 && (
-              <p className="answer-area-live-empty-note">
-                {ui("이 문항은 문제 캔버스 위에서 직접 응답하는 방식입니다. 필요한 경우 위에서 정답 지문이나 수식 블록을 추가할 수 있습니다.")}
-              </p>
-            )}
-        </section>
+        <AnswerBlocksInspector
+          settings={settings}
+          onChange={onChange}
+          onOpenVerticalArithModal={onOpenVerticalArithModal}
+        />
       </div>
     </div>
   );

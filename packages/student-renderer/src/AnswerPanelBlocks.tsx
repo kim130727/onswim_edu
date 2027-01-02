@@ -1,23 +1,195 @@
 import React from "react";
 import "./AnswerPanelBlocks.css";
 import { InlineMathText } from "./inlineMath";
-import type { AnswerPanelBlock } from "./types";
+import type { AnswerPanelBlock, VerticalArithmeticSlotRef } from "./types";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
 import type { WidgetInteractionState } from "./widgets/types";
 
 export interface AnswerPanelBlocksProps {
   blocks: AnswerPanelBlock[];
   interactive?: boolean;
+  values?: readonly unknown[];
+  activeFieldIndex?: number | null;
+  onFieldChange?: (fieldIndex: number, nextValue: string) => void;
+  onFocusField?: (fieldIndex: number | null) => void;
   onWidgetStateChange?: (elementId: string, state: WidgetInteractionState) => void;
+}
+
+export function collectClaimedFieldIndices(blocks: readonly AnswerPanelBlock[]): Set<number> {
+  const claimed = new Set<number>();
+  for (const block of blocks) {
+    if (block.type === "vertical_arithmetic" && Array.isArray(block.blankSlots)) {
+      for (const slot of block.blankSlots) {
+        if (typeof slot.fieldIndex === "number" && Number.isInteger(slot.fieldIndex) && slot.fieldIndex >= 0) {
+          claimed.add(slot.fieldIndex);
+        }
+      }
+    }
+  }
+  return claimed;
+}
+
+const CIRCLED_NUMBERS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧"];
+
+function renderArithBlankCell(
+  slot: VerticalArithmeticSlotRef,
+  isCarry: boolean,
+  opts: {
+    interactive: boolean;
+    values?: readonly unknown[];
+    activeFieldIndex?: number | null;
+    onFieldChange?: (fieldIndex: number, nextValue: string) => void;
+    onFocusField?: (fieldIndex: number | null) => void;
+  },
+) {
+  const maxLen = slot.maxLength ?? 1;
+  if (opts.onFieldChange) {
+    const current = String(opts.values?.[slot.fieldIndex] ?? "");
+    const isActive = opts.interactive && opts.activeFieldIndex === slot.fieldIndex;
+    return (
+      <input
+        type="text"
+        inputMode="none"
+        className={`mm-arith-blank${isCarry ? " is-carry" : ""}${isActive ? " is-active" : ""}${current ? " is-filled" : ""}`}
+        data-testid={`assignment-answer-${slot.fieldIndex}`}
+        data-keypad-open={isActive}
+        aria-label={isCarry ? `받아올림 빈칸 ${slot.fieldIndex + 1}` : `빈칸 ${slot.fieldIndex + 1}`}
+        disabled={!opts.interactive}
+        value={current}
+        maxLength={maxLen}
+        onFocus={() => opts.onFocusField?.(slot.fieldIndex)}
+        onClick={() => opts.onFocusField?.(slot.fieldIndex)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") opts.onFocusField?.(null);
+        }}
+        onChange={(event) => {
+          const cleaned = event.target.value.replace(/[^0-9]/g, "").slice(0, maxLen);
+          opts.onFieldChange?.(slot.fieldIndex, cleaned);
+        }}
+      />
+    );
+  }
+  return (
+    <span
+      className={`mm-arith-blank-preview${isCarry ? " is-carry" : ""}`}
+      title={slot.answer ? `정답: ${slot.answer}` : "빈칸"}
+    >
+      {slot.answer ?? ""}
+    </span>
+  );
 }
 
 function renderVerticalArithmetic(
   block: Extract<AnswerPanelBlock, { type: "vertical_arithmetic" }>,
+  opts: {
+    interactive: boolean;
+    values?: readonly unknown[];
+    activeFieldIndex?: number | null;
+    onFieldChange?: (fieldIndex: number, nextValue: string) => void;
+    onFocusField?: (fieldIndex: number | null) => void;
+  },
 ) {
   const topChars = Array.from(block.top.trim());
   const bottomChars = Array.from(block.bottom.trim());
-  const resultChars = block.showResult && block.result ? Array.from(block.result.trim()) : [];
-  const cols = Math.max(topChars.length, bottomChars.length, resultChars.length, 2);
+  const rawResult = (block.result ?? "").trim();
+  const resultChars = rawResult ? Array.from(rawResult) : [];
+  const slotMap = new Map<string, VerticalArithmeticSlotRef>();
+  for (const slot of block.blankSlots ?? []) {
+    slotMap.set(slot.key, slot);
+  }
+  const opChar = block.operator === "-" ? "−" : block.operator;
+  const resultDisplay = block.resultDisplay ?? (block.showResult ? "answer" : slotMap.size > 0 ? "blanks" : "none");
+
+  if (block.format === "horizontal") {
+    const renderNumberChars = (chars: string[], prefix: "top" | "bot" | "res") =>
+      chars.map((ch, idx) => {
+        const place = chars.length - 1 - idx;
+        const slot = slotMap.get(`${prefix}:${place}`);
+        if (slot) {
+          return (
+            <React.Fragment key={`${prefix}-${place}`}>
+              {renderArithBlankCell(slot, false, opts)}
+            </React.Fragment>
+          );
+        }
+        return (
+          <span key={`${prefix}-${place}`} className="mm-arith-h-digit">
+            {ch}
+          </span>
+        );
+      });
+
+    const resSlots = Array.from(slotMap.entries())
+      .filter(([key]) => key.startsWith("res:"))
+      .map(([key, slot]) => ({ place: Number(key.slice(4)), slot }))
+      .sort((a, b) => b.place - a.place);
+
+    return (
+      <div className="mm-panel-block-vertical-arith-wrap">
+        <div
+          className="mm-panel-block-horiz-arith"
+          aria-label={`${block.top} ${block.operator} ${block.bottom}`}
+        >
+          {block.labelPrefix ? <span className="mm-arith-prefix">{block.labelPrefix}</span> : null}
+          <span className="mm-arith-h-group">{renderNumberChars(topChars, "top")}</span>
+          <span className="mm-arith-h-op">{opChar}</span>
+          <span className="mm-arith-h-group">{renderNumberChars(bottomChars, "bot")}</span>
+          {resultDisplay !== "none" ? (
+            <>
+              <span className="mm-arith-h-op">=</span>
+              <span className="mm-arith-h-group">
+                {resultDisplay === "blanks" && resSlots.length > 0
+                  ? resSlots.map(({ place, slot }) => (
+                      <React.Fragment key={`res-${place}`}>
+                        {renderArithBlankCell(slot, false, opts)}
+                      </React.Fragment>
+                    ))
+                  : resultDisplay === "symbols"
+                    ? (resultChars.length ? resultChars : ["", ""]).map((_, i) => (
+                        <span key={`sym-${i}`} className="mm-arith-symbol">
+                          {CIRCLED_NUMBERS[i] ?? "○"}
+                        </span>
+                      ))
+                    : resultDisplay === "custom"
+                      ? <span>{block.customResult ?? ""}</span>
+                      : renderNumberChars(resultChars, "res")}
+              </span>
+            </>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  const carryPlaces = Array.from(slotMap.keys())
+    .filter((key) => key.startsWith("carry:"))
+    .map((key) => Number(key.slice(6)))
+    .filter((n) => Number.isInteger(n) && n >= 0);
+  const resPlaces = Array.from(slotMap.keys())
+    .filter((key) => key.startsWith("res:"))
+    .map((key) => Number(key.slice(4)))
+    .filter((n) => Number.isInteger(n) && n >= 0);
+  const customChars = resultDisplay === "custom" ? Array.from((block.customResult ?? "").trim()) : [];
+  const showResultRow =
+    resultDisplay === "blanks"
+      ? resPlaces.length > 0 || resultChars.length > 0
+      : resultDisplay === "answer"
+        ? resultChars.length > 0
+        : resultDisplay === "symbols"
+          ? resultChars.length > 0
+          : resultDisplay === "custom"
+            ? customChars.length > 0
+            : Boolean(block.showResult && resultChars.length > 0);
+
+  const maxCarryCol = carryPlaces.length ? Math.max(...carryPlaces) + 1 : 0;
+  const maxResSlotCol = resPlaces.length ? Math.max(...resPlaces) + 1 : 0;
+  const cols = Math.max(
+    topChars.length,
+    bottomChars.length,
+    showResultRow ? Math.max(resultChars.length, customChars.length, maxResSlotCol) : 0,
+    maxCarryCol,
+    2,
+  );
 
   const padLeft = (chars: string[]) => [
     ...Array.from({ length: cols - chars.length }, () => ""),
@@ -26,30 +198,91 @@ function renderVerticalArithmetic(
 
   const topPadded = padLeft(topChars);
   const bottomPadded = padLeft(bottomChars);
-  const resultPadded = resultChars.length ? padLeft(resultChars) : null;
+  const resultPadded = resultChars.length ? padLeft(resultChars) : Array.from({ length: cols }, () => "");
+  const customPadded = customChars.length ? padLeft(customChars) : Array.from({ length: cols }, () => "");
+  const hasCarryRow = carryPlaces.length > 0;
 
   return (
     <div className="mm-panel-block-vertical-arith-wrap">
+      {block.labelPrefix ? <span className="mm-arith-prefix">{block.labelPrefix}</span> : null}
       <div
-        className="mm-panel-block-vertical-arith"
+        className={`mm-panel-block-vertical-arith${block.showGridLines ? " has-grid-lines" : ""}${slotMap.size > 0 ? " has-interactive-blanks" : ""}`}
         style={{ "--arith-cols": cols } as React.CSSProperties}
         aria-label={`${block.top} ${block.operator} ${block.bottom}`}
       >
-        <span aria-hidden="true" />
-        {topPadded.map((ch, i) => (
-          <span key={`t-${i}`}>{ch}</span>
-        ))}
-        <span className="arith-op">{block.operator}</span>
-        {bottomPadded.map((ch, i) => (
-          <span key={`b-${i}`}>{ch}</span>
-        ))}
-        <span className="arith-rule" aria-hidden="true" />
-        {resultPadded ? (
+        {hasCarryRow ? (
           <>
-            <span aria-hidden="true" />
-            {resultPadded.map((ch, i) => (
-              <span key={`r-${i}`}>{ch}</span>
-            ))}
+            <span className="arith-cell arith-op-col" aria-hidden="true" />
+            {Array.from({ length: cols }, (_, colIdx) => {
+              const place = cols - 1 - colIdx;
+              const slot = slotMap.get(`carry:${place}`);
+              return (
+                <span key={`c-${place}`} className="arith-cell arith-carry-cell">
+                  {slot ? renderArithBlankCell(slot, true, opts) : null}
+                </span>
+              );
+            })}
+          </>
+        ) : null}
+
+        <span className="arith-cell arith-op-col" aria-hidden="true" />
+        {topPadded.map((ch, colIdx) => {
+          const place = cols - 1 - colIdx;
+          const slot = slotMap.get(`top:${place}`);
+          return (
+            <span key={`t-${place}`} className="arith-cell">
+              {slot ? renderArithBlankCell(slot, false, opts) : ch}
+            </span>
+          );
+        })}
+
+        <span className="arith-cell arith-op-col arith-op">{opChar}</span>
+        {bottomPadded.map((ch, colIdx) => {
+          const place = cols - 1 - colIdx;
+          const slot = slotMap.get(`bot:${place}`);
+          return (
+            <span key={`b-${place}`} className="arith-cell">
+              {slot ? renderArithBlankCell(slot, false, opts) : ch}
+            </span>
+          );
+        })}
+
+        <span className="arith-rule" aria-hidden="true" />
+
+        {showResultRow ? (
+          <>
+            <span className="arith-cell arith-op-col" aria-hidden="true" />
+            {Array.from({ length: cols }, (_, colIdx) => {
+              const place = cols - 1 - colIdx;
+              const slot = slotMap.get(`res:${place}`);
+              if (slot) {
+                return (
+                  <span key={`r-${place}`} className="arith-cell">
+                    {renderArithBlankCell(slot, false, opts)}
+                  </span>
+                );
+              }
+              if (resultDisplay === "symbols") {
+                const symIdx = colIdx - (cols - resultChars.length);
+                return (
+                  <span key={`r-${place}`} className="arith-cell mm-arith-symbol">
+                    {symIdx >= 0 ? (CIRCLED_NUMBERS[symIdx] ?? "○") : ""}
+                  </span>
+                );
+              }
+              if (resultDisplay === "custom") {
+                return (
+                  <span key={`r-${place}`} className="arith-cell">
+                    {customPadded[colIdx]}
+                  </span>
+                );
+              }
+              return (
+                <span key={`r-${place}`} className="arith-cell">
+                  {resultPadded[colIdx]}
+                </span>
+              );
+            })}
           </>
         ) : null}
       </div>
@@ -153,6 +386,10 @@ function renderFractionBar(block: Extract<AnswerPanelBlock, { type: "fraction_ba
 export const AnswerPanelBlocks: React.FC<AnswerPanelBlocksProps> = ({
   blocks,
   interactive = true,
+  values,
+  activeFieldIndex = null,
+  onFieldChange,
+  onFocusField,
   onWidgetStateChange,
 }) => {
   if (!blocks.length) return null;
@@ -226,7 +463,17 @@ export const AnswerPanelBlocks: React.FC<AnswerPanelBlocksProps> = ({
         }
 
         if (block.type === "vertical_arithmetic") {
-          return <React.Fragment key={block.id}>{renderVerticalArithmetic(block)}</React.Fragment>;
+          return (
+            <React.Fragment key={block.id}>
+              {renderVerticalArithmetic(block, {
+                interactive,
+                values,
+                activeFieldIndex,
+                onFieldChange,
+                onFocusField,
+              })}
+            </React.Fragment>
+          );
         }
 
         if (block.type === "number_line") {

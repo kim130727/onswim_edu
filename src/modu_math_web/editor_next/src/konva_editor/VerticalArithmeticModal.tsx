@@ -13,6 +13,7 @@ interface VerticalArithmeticModalProps {
   open: boolean;
   onClose: () => void;
   onInsert: (config: VerticalArithmeticConfig, syncAnswers: boolean) => void;
+  onInsertPanelBlock?: (config: VerticalArithmeticConfig, syncAnswers: boolean) => void;
 }
 
 const DEFAULT_CONFIG: VerticalArithmeticConfig = {
@@ -50,6 +51,7 @@ export const VerticalArithmeticModal: React.FC<VerticalArithmeticModalProps> = (
   open,
   onClose,
   onInsert,
+  onInsertPanelBlock,
 }) => {
   const [config, setConfig] = useState<VerticalArithmeticConfig>(() => ({
     ...DEFAULT_CONFIG,
@@ -119,13 +121,15 @@ export const VerticalArithmeticModal: React.FC<VerticalArithmeticModalProps> = (
         onSubmit={(e) => {
           e.preventDefault();
           if (!meta.valid) return;
-          onInsert(
-            {
-              ...config,
-              includeAnswerBlanks: resultDisplay === "blanks",
-            },
-            syncAnswers,
-          );
+          const normalizedConfig: VerticalArithmeticConfig = {
+            ...config,
+            includeAnswerBlanks: resultDisplay === "blanks",
+          };
+          if (onInsertPanelBlock) {
+            onInsertPanelBlock(normalizedConfig, syncAnswers);
+          } else {
+            onInsert(normalizedConfig, syncAnswers);
+          }
           onClose();
         }}
       >
@@ -477,16 +481,44 @@ export const VerticalArithmeticModal: React.FC<VerticalArithmeticModalProps> = (
         <div className="avatar-modal-footer">
           <div className="avatar-footer-hint">
             <div className="avatar-footer-sub">
-              고정 자리값 격자의 네이티브 슬롯(TextSlot / LineSlot / RectSlot)으로 깔끔하게 삽입됩니다.
+              {onInsertPanelBlock
+                ? "정답 영역에 삽입하면 앱 레이아웃 격자(DOM)로 자릿수·글자 크기가 자동 정렬되고 채점과 바로 연동됩니다."
+                : "고정 자리값 격자의 네이티브 슬롯(TextSlot / LineSlot / RectSlot)으로 깔끔하게 삽입됩니다."}
             </div>
           </div>
           <div className="avatar-footer-actions">
             <button type="button" className="avatar-btn-cancel" onClick={onClose}>
               취소
             </button>
-            <button type="submit" className="avatar-btn-insert" disabled={!meta.valid}>
-              캔버스에 삽입
-            </button>
+            {onInsertPanelBlock ? (
+              <>
+                <button
+                  type="button"
+                  className="avatar-btn-cancel"
+                  disabled={!meta.valid}
+                  onClick={() => {
+                    if (!meta.valid) return;
+                    onInsert(
+                      {
+                        ...config,
+                        includeAnswerBlanks: resultDisplay === "blanks",
+                      },
+                      syncAnswers,
+                    );
+                    onClose();
+                  }}
+                >
+                  캔버스에 삽입
+                </button>
+                <button type="submit" className="avatar-btn-insert" disabled={!meta.valid}>
+                  정답 영역에 삽입
+                </button>
+              </>
+            ) : (
+              <button type="submit" className="avatar-btn-insert" disabled={!meta.valid}>
+                캔버스에 삽입
+              </button>
+            )}
           </div>
         </div>
       </form>
