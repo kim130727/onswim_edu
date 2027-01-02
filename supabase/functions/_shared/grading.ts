@@ -215,7 +215,7 @@ export function gradeAnswerSpec(
     }
     if (!subArr || subArr.length !== expected.length) return false;
 
-    if (review.mode === "canvas_slots" && review.accept_any_order === true) {
+    if ((review.mode === "canvas_slots" || review.mode === "panel_input") && review.accept_any_order === true) {
       const remaining = [...subArr];
       for (const target of expected) {
         const idx = remaining.findIndex((actual) => valuesMatch(target, actual));
