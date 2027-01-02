@@ -438,9 +438,9 @@
   width: 100%;
 }
 
-.chat-composer-input-slot input[type="text"],
-.chat-composer-input-slot input[type="number"],
-.chat-composer-input-slot input:not([type="checkbox"]):not([type="radio"]) {
+.chat-composer-input-slot input[type="text"]:not(.mm-arith-blank):not(.mm-diagram-blank),
+.chat-composer-input-slot input[type="number"]:not(.mm-arith-blank):not(.mm-diagram-blank),
+.chat-composer-input-slot input:not([type="checkbox"]):not([type="radio"]):not(.mm-arith-blank):not(.mm-diagram-blank) {
   flex: 1 1 auto;
   min-height: 46px;
   padding: 8px 16px;
@@ -453,7 +453,7 @@
   box-shadow: none !important;
 }
 
-.chat-composer-input-slot input:focus {
+.chat-composer-input-slot input:not(.mm-arith-blank):not(.mm-diagram-blank):focus {
   outline: none;
   background: #ffffff !important;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
