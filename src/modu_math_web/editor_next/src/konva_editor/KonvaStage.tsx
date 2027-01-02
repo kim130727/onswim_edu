@@ -173,6 +173,9 @@ interface KonvaStageProps {
   hiddenPromptIds?: readonly string[] | null;
   diagramRegionIds?: ReadonlySet<string>;
   showAnswerCanvas?: boolean;
+  centerStageMode?: "problem" | "answer";
+  onCenterStageModeChange?: (mode: "problem" | "answer") => void;
+  centerStageAnswerBadge?: number;
   editorPanel?: ReactNode;
   reviewPanel?: ReactNode;
   answerAreaEditor?: ReactNode;
@@ -234,6 +237,9 @@ export function KonvaStage({
   hiddenPromptIds,
   diagramRegionIds,
   showAnswerCanvas = true,
+  centerStageMode = "problem",
+  onCenterStageModeChange,
+  centerStageAnswerBadge = 0,
   editorPanel,
   reviewPanel,
   answerAreaEditor,
@@ -1235,7 +1241,11 @@ export function KonvaStage({
 
   const hasCanvasContent = renderedShapes.length > 0;
   const showEmptyCanvasNotice = !answerReviewMode && !hasCanvasContent && !drawingPreset && (promptShapes.length > 0 || answerChoices.length > 0);
-  const hideReviewCanvas = (!showAnswerCanvas) || (answerReviewMode && !hasCanvasContent);
+  const hasCenterStageSwitcher = !answerReviewMode && Boolean(onCenterStageModeChange);
+  const isAnswerStageActive = hasCenterStageSwitcher && centerStageMode === "answer";
+  const hideReviewCanvas = answerReviewMode
+    ? (!showAnswerCanvas || !hasCanvasContent)
+    : (!hasCenterStageSwitcher && !showAnswerCanvas);
 
   const flowBlockGroups = useMemo(() => {
     const map = new Map<string, EditorShape[]>();
@@ -1350,7 +1360,42 @@ export function KonvaStage({
   };
 
   return (
-    <div className={`konva-stage-wrap presentation-layout${drawingPreset ? " drawing" : ""}${presentationPanel ? " presentation-with-panel" : ""}${answerReviewMode ? " presentation-review" : ""}${hideReviewCanvas ? " presentation-canvas-hidden" : ""}`} ref={wrapRef}>
+    <div
+      className={`konva-stage-wrap presentation-layout${drawingPreset ? " drawing" : ""}${presentationPanel ? " presentation-with-panel" : ""}${answerReviewMode ? " presentation-review" : ""}${hideReviewCanvas ? " presentation-canvas-hidden" : ""}${hasCenterStageSwitcher ? " has-center-stage-switcher" : ""}${isAnswerStageActive ? " is-answer-stage-active" : ""}`}
+      ref={wrapRef}
+    >
+      {hasCenterStageSwitcher ? (
+        <div className="center-stage-switch-bar" role="region" aria-label={ui("가운데 편집 화면 전환")}>
+          <div className="center-stage-segmented" role="tablist" aria-label={ui("편집 영역 선택")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isAnswerStageActive}
+              className={`center-stage-tab${!isAnswerStageActive ? " is-active" : ""}`}
+              data-testid="center-stage-tab-problem"
+              onClick={() => onCenterStageModeChange?.("problem")}
+            >
+              {ui("문제 · 캔버스")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isAnswerStageActive}
+              className={`center-stage-tab${isAnswerStageActive ? " is-active" : ""}`}
+              data-testid="center-stage-tab-answer"
+              onClick={() => onCenterStageModeChange?.("answer")}
+            >
+              <span>{ui("정답 지문")}</span>
+              {centerStageAnswerBadge > 0 ? (
+                <span className="center-stage-tab-badge">{centerStageAnswerBadge}</span>
+              ) : null}
+            </button>
+          </div>
+          {!showAnswerCanvas ? (
+            <span className="center-stage-canvas-pill">{ui("학생 화면: 캔버스 숨김")}</span>
+          ) : null}
+        </div>
+      ) : null}
       {promptShapes.length > 0 ? <div className="konva-question-preview" role="region" aria-label="문제 지문">
           <div className="presentation-zone-title">
             <span>문제 지문</span>
@@ -2128,7 +2173,7 @@ export function KonvaStage({
       ) : null}
       </div>
       {!answerReviewMode && answerAreaEditor ? (
-        answerAreaEditor
+        isAnswerStageActive || !hasCenterStageSwitcher ? answerAreaEditor : null
       ) : (answerPromptShapes.length > 0 || (!isCanvasSelect && answerChoices.length > 0)) && !answerReviewMode ? (
         <div className="konva-answer-prompt-preview" role="region" aria-label="정답 선택 영역">
           <strong>정답 선택 영역</strong>

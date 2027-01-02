@@ -47,7 +47,7 @@ import { PropertyPanel } from "./PropertyPanel";
 import { PlacementSyncPanel } from "./PlacementSyncPanel";
 import { answerChoicesFromArtifacts, inferAnswerPresentationMode, reviewSettings, sortChoicesByLabel, type AnswerChoiceReview, type AnswerReviewSettings, type AnswerBindingOption } from "./answerReview";
 import { AnswerReviewPanel } from "./AnswerReviewPanel";
-import { AnswerAreaLivePreview } from "./AnswerAreaEditor";
+import { AnswerAreaWorkspace } from "./AnswerAreaEditor";
 import { AnswerReviewSyncPanel } from "./AnswerReviewSyncPanel";
 import { TutorFlowPanel } from "./TutorFlowPanel";
 import { EditorPublication } from "./EditorPublication";
@@ -299,6 +299,8 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   const [reviewHistoryReloadVersion, setReviewHistoryReloadVersion] = useState(0);
   const [canManageReviews, setCanManageReviews] = useState(false);
   const [activeSidePanel, setActiveSidePanel] = useState<SidePanelTab>("insert");
+  const [centerStageMode, setCenterStageMode] = useState<"problem" | "answer">("problem");
+  const [autoEditAnswerPromptId, setAutoEditAnswerPromptId] = useState<string | null>(null);
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const savedPanels = useRef({ explorer: true, inspector: true });
@@ -387,6 +389,13 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
   ), [previewArtifacts.layout]);
   const effectiveTutorFlow = draftTutorFlow ?? previewArtifacts.renderer?.tutor_flow ?? [];
   const activeReview = useMemo(() => draftReview ?? reviewSettings(previewArtifacts.semantic, answerBindingOptions, answerChoiceReviews, answerPresentationMode), [draftReview, previewArtifacts.semantic, answerBindingOptions, answerChoiceReviews, answerPresentationMode]);
+  const lastSyncedProblemIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastSyncedProblemIdRef.current === selectedProblemId) return;
+    lastSyncedProblemIdRef.current = selectedProblemId;
+    setCenterStageMode(activeReview.show_canvas === false ? "answer" : "problem");
+    setAutoEditAnswerPromptId(null);
+  }, [selectedProblemId, activeReview.show_canvas]);
   const localPreviewContent = useMemo(
     () =>
       studentPreviewOpen && selectedProblemId !== initialProblem.id
@@ -2017,7 +2026,43 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
     await buildCurrentProblem();
   }, [buildCurrentProblem]);
 
+  const addAnswerPrompt = useCallback(() => {
+    const id = nextId("answer_prompt");
+    const text = "정답 지문을 입력하세요.";
+    const fontSize = FONT_SIZE_BY_SIZE[nextShapeStyle.size];
+    const desiredWidth = Math.max(280, autoTextWidth(text, fontSize));
+    const box = fitInsertBox(desiredWidth, fittedTextHeight(text, fontSize, desiredWidth), 24, 24);
+    addShape(
+      applyStyleToNewShape(
+        {
+          id,
+          type: "text",
+          x: box.x,
+          y: box.y,
+          text,
+          fontSize,
+          fontFamily: KONVA_PREVIEW_FONT_FAMILY,
+          fill: "#111827",
+          width: box.width,
+          height: box.height,
+          lineHeight: 1.25,
+          sourceKind: "text",
+          semanticRole: "answer_prompt",
+          semanticRoleSource: "explicit",
+        },
+        nextShapeStyle,
+      ),
+    );
+    setCenterStageMode("answer");
+    setAutoEditAnswerPromptId(id);
+  }, [addShape, fitInsertBox, nextId, nextShapeStyle]);
+
   const changeAnswerSettings = (settings: AnswerReviewSettings) => {
+    const prevShowCanvas = activeReview.show_canvas !== false;
+    const nextShowCanvas = settings.show_canvas !== false;
+    if (prevShowCanvas !== nextShowCanvas) {
+      setCenterStageMode(nextShowCanvas ? "problem" : "answer");
+    }
     // Keep created blanks attached to the same answer when another row is removed.
     if (settings.mode !== "choice" && settings.mode !== "grouped_choice") {
       setDocument(current => ({ ...current, shapes: current.shapes.flatMap(shape => {
@@ -3196,22 +3241,31 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
                   : answerPresentationMode
             }
             showAnswerCanvas={activeReview.show_canvas !== false}
+            centerStageMode={centerStageMode}
+            onCenterStageModeChange={setCenterStageMode}
+            centerStageAnswerBadge={
+              document.shapes.filter((shape) => shape.type === "text" && shape.semanticRole === "answer_prompt").length +
+              (activeReview.panel_blocks?.length ?? 0)
+            }
             answerAreaEditor={
-              <AnswerAreaLivePreview
+              <AnswerAreaWorkspace
                 settings={activeReview}
-                answerPromptShapes={document.shapes.filter((shape) => shape.semanticRole === "answer_prompt")}
-                onShowCanvas={() => changeAnswerSettings({ ...activeReview, show_canvas: true })}
-                onEditPresentationShape={(id) => {
-                  setInspectorOpen(true);
-                  setAnswerReviewMode(false);
-                  setSelectedShapeIds([id]);
-                  setActiveSidePanel("properties");
-                }}
+                onChange={changeAnswerSettings}
+                problemPromptShapes={document.shapes.filter(
+                  (shape) =>
+                    shape.type === "text" &&
+                    (shape.semanticRole === "question" || shape.semanticRole === "instruction"),
+                )}
+                answerPromptShapes={document.shapes.filter(
+                  (shape) => shape.type === "text" && shape.semanticRole === "answer_prompt",
+                )}
+                autoEditShapeId={autoEditAnswerPromptId}
+                onAutoEditHandled={() => setAutoEditAnswerPromptId(null)}
+                onAddAnswerPrompt={addAnswerPrompt}
+                onUpdateShape={(shape) => updateShapes([shape])}
                 onDeleteShapeById={deleteShapeById}
-                onOpenAnswerInspector={() => {
-                  setInspectorOpen(true);
-                  setActiveSidePanel("answers");
-                }}
+                onShowCanvas={() => changeAnswerSettings({ ...activeReview, show_canvas: true })}
+                onSwitchToProblem={() => setCenterStageMode("problem")}
               />
             }
             editorPanel={inspectorOpen || compactPanel === "properties" ? editorPanel : undefined}

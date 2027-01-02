@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AnswerPanelBlocks,
   InlineMathText,
@@ -17,6 +17,7 @@ import {
 import { useUi } from "../editorLanguage";
 import type { AnswerReviewSettings } from "./answerReview";
 import type { EditorShape } from "../types/editorShape";
+import { RichMathTextEditor } from "./RichMathTextEditor";
 import "./answer-area-editor.css";
 
 const WIDGET_KIND_OPTIONS: Array<{ kind: InteractiveWidgetKind; label: string }> = [
@@ -724,9 +725,302 @@ export function AnswerBlocksInspector({
 }
 
 /**
- * Center-stage companion view:
- * - When canvas is visible: renders ONLY a thin 1-line summary bar (never squishes the canvas!).
- * - When canvas is hidden: renders a full WYSIWYG live preview of the structured blocks + choices/inputs.
+ * Center-stage Answer Workspace:
+ * Lets authors edit answer prompts (inline, same UX as problem prompt) and
+ * structured math/aid blocks in the wide center stage, while keeping response mode
+ * and answer key inputs in the right inspector panel.
+ */
+export function AnswerAreaWorkspace({
+  settings,
+  onChange,
+  problemPromptShapes = [],
+  answerPromptShapes = [],
+  autoEditShapeId = null,
+  onAutoEditHandled,
+  onAddAnswerPrompt,
+  onUpdateShape,
+  onDeleteShapeById,
+  onShowCanvas,
+  onSwitchToProblem,
+}: {
+  settings: AnswerReviewSettings;
+  onChange: (next: AnswerReviewSettings) => void;
+  problemPromptShapes?: EditorShape[];
+  answerPromptShapes?: EditorShape[];
+  autoEditShapeId?: string | null;
+  onAutoEditHandled?: () => void;
+  onAddAnswerPrompt?: () => void;
+  onUpdateShape?: (shape: EditorShape) => void;
+  onDeleteShapeById?: (id: string) => void;
+  onShowCanvas?: () => void;
+  onSwitchToProblem?: () => void;
+}) {
+  const ui = useUi();
+  const [editingPromptId, setEditingPromptId] = useState<string | null>(null);
+  const [editingPromptText, setEditingPromptText] = useState("");
+  const [problemRefExpanded, setProblemRefExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!autoEditShapeId) return;
+    const target = answerPromptShapes.find((s) => s.id === autoEditShapeId);
+    if (target && target.type === "text") {
+      setEditingPromptId(target.id);
+      setEditingPromptText(target.text);
+      onAutoEditHandled?.();
+    }
+  }, [autoEditShapeId, answerPromptShapes, onAutoEditHandled]);
+
+  const blocks = settings.panel_blocks ?? [];
+  const columns = settings.panel_layout?.columns;
+  const showCanvas = settings.show_canvas !== false;
+
+  const problemPromptText = problemPromptShapes
+    .filter((shape): shape is Extract<EditorShape, { type: "text" }> => shape.type === "text")
+    .map((shape) => shape.text.trim())
+    .filter(Boolean)
+    .join(" ");
+
+  const choiceOptions =
+    settings.mode === "ox"
+      ? [
+          { label: "O", value: "O" },
+          { label: "X", value: "X" },
+        ]
+      : settings.choices.map((c, idx) => ({
+          label: c.label && !c.text.startsWith(c.label) ? `${c.label} ${c.text}` : c.text || `${idx + 1}`,
+          value: c.id,
+        }));
+
+  const selectedValues =
+    settings.mode === "ox"
+      ? settings.answers.map((a) => a.value.toUpperCase())
+      : settings.choices.filter((c) => c.correct).map((c) => c.id);
+
+  const colsClass = typeof columns === "number" ? `is-cols-${columns}` : "";
+
+  const textAnswerPrompts = answerPromptShapes.filter(
+    (shape): shape is Extract<EditorShape, { type: "text" }> => shape.type === "text",
+  );
+
+  return (
+    <div
+      className="answer-area-workspace"
+      role="region"
+      aria-label={ui("정답 지문 및 영역 편집")}
+      data-testid="answer-area-workspace"
+    >
+      <div className="answer-area-workspace-inner">
+        {problemPromptText ? (
+          <div className={`answer-workspace-problem-ref${problemRefExpanded ? " is-expanded" : ""}`}>
+            <button
+              type="button"
+              className="answer-workspace-problem-ref-toggle"
+              aria-expanded={problemRefExpanded}
+              onClick={() => setProblemRefExpanded((prev) => !prev)}
+            >
+              <span className="answer-workspace-ref-badge">{ui("문제 지문 참고")}</span>
+              <span className="answer-workspace-ref-text">
+                <InlineMathText text={problemPromptText} />
+              </span>
+              <span className="answer-workspace-ref-chevron" aria-hidden="true">
+                {problemRefExpanded ? "▲" : "▼"}
+              </span>
+            </button>
+          </div>
+        ) : null}
+
+        {!showCanvas ? (
+          <div className="answer-area-live-banner">
+            <span>{ui("캔버스 숨김 상태입니다. 학생 화면에는 이 정답 영역만 표시됩니다.")}</span>
+            <div className="answer-area-block-actions">
+              {onShowCanvas ? (
+                <button type="button" className="answer-area-btn" onClick={onShowCanvas}>
+                  {ui("캔버스 다시 표시")}
+                </button>
+              ) : null}
+              {onSwitchToProblem ? (
+                <button type="button" className="answer-area-btn" onClick={onSwitchToProblem}>
+                  {ui("문제 · 캔버스 보기")}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        <section className="answer-prompt-editor-card" aria-label={ui("정답 지문")}>
+          <div className="answer-prompt-editor-head">
+            <div className="answer-prompt-editor-title">
+              <span className="presentation-role-badge is-answer-role">{ui("정답 지문")}</span>
+              <small>{ui("클릭하면 문제 지문처럼 이 자리에서 바로 수정할 수 있습니다.")}</small>
+            </div>
+            {onAddAnswerPrompt ? (
+              <button
+                type="button"
+                className="answer-area-btn is-active"
+                data-testid="add-answer-prompt-btn"
+                onClick={onAddAnswerPrompt}
+              >
+                {ui("+ 정답 지문 추가")}
+              </button>
+            ) : null}
+          </div>
+
+          {textAnswerPrompts.length > 0 ? (
+            <div className="answer-prompt-editor-list">
+              {textAnswerPrompts.map((shape) => {
+                const isEditing = editingPromptId === shape.id;
+                if (isEditing) {
+                  const commit = () => {
+                    const nextText = editingPromptText.trim() ? editingPromptText : shape.text;
+                    if (nextText !== shape.text || shape.semanticRole !== "answer_prompt") {
+                      onUpdateShape?.({
+                        ...shape,
+                        text: nextText,
+                        semanticRole: "answer_prompt",
+                        semanticRoleSource: "explicit",
+                      });
+                    }
+                    setEditingPromptId(null);
+                  };
+                  return (
+                    <div className="presentation-prompt-row" key={shape.id}>
+                      <div className="presentation-prompt-item answer-prompt-item is-editing">
+                        <span className="presentation-role-badge is-answer-role">{ui("정답 지문")}</span>
+                        <div className="presentation-prompt-rich-wrap">
+                          <RichMathTextEditor
+                            value={editingPromptText}
+                            onChange={setEditingPromptText}
+                            singleLine
+                            autoFocus
+                            placeholder={ui("정답 지문을 입력하세요")}
+                            onCommit={commit}
+                            onCancel={() => setEditingPromptId(null)}
+                          />
+                        </div>
+                      </div>
+                      {onDeleteShapeById ? (
+                        <button
+                          type="button"
+                          className="presentation-prompt-delete-btn"
+                          title={ui("정답 지문 삭제")}
+                          aria-label={ui("정답 지문 삭제")}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            setEditingPromptId(null);
+                            onDeleteShapeById(shape.id);
+                          }}
+                        >
+                          {ui("삭제")}
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="presentation-prompt-row" key={shape.id}>
+                    <button
+                      type="button"
+                      className="presentation-prompt-item answer-prompt-item"
+                      onClick={() => {
+                        setEditingPromptId(shape.id);
+                        setEditingPromptText(shape.text);
+                      }}
+                    >
+                      <span className="presentation-role-badge is-answer-role">{ui("정답 지문")}</span>
+                      <span>
+                        <InlineMathText text={shape.text} />
+                      </span>
+                    </button>
+                    {onDeleteShapeById ? (
+                      <button
+                        type="button"
+                        className="presentation-prompt-delete-btn"
+                        title={ui("정답 지문 삭제")}
+                        aria-label={ui("정답 지문 삭제")}
+                        onClick={() => onDeleteShapeById(shape.id)}
+                      >
+                        {ui("삭제")}
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="answer-prompt-empty">
+              <span>{ui("등록된 정답 지문이 없습니다. 학생에게 보여줄 안내 문구나 풀이 지문을 추가해 보세요.")}</span>
+            </div>
+          )}
+        </section>
+
+        <AnswerBlocksInspector settings={settings} onChange={onChange} />
+
+        <section className="answer-area-live-card" aria-label={ui("학생 화면 정답 영역 미리보기")}>
+          <div className="answer-area-preview-caption">
+            <strong>{ui("학생 화면 미리보기")}</strong>
+            <span>{ui("오른쪽 패널에서 응답 방식과 정답 값을 설정하면 여기에 함께 반영됩니다.")}</span>
+          </div>
+
+          {textAnswerPrompts.length > 0 ? (
+            <div className="answer-area-live-prompts">
+              {textAnswerPrompts.map((shape) => (
+                <p key={shape.id} className="answer-area-live-prompt-line">
+                  <InlineMathText text={shape.text} />
+                </p>
+              ))}
+            </div>
+          ) : null}
+
+          {blocks.length > 0 && <AnswerPanelBlocks blocks={blocks} interactive={true} />}
+
+          {(settings.mode === "choice" || settings.mode === "ox") && choiceOptions.length > 0 && (
+            <PanelChoiceGroup
+              choices={choiceOptions}
+              fieldIndex={0}
+              multi={selectedValues.length > 1}
+              selectedValues={selectedValues}
+              enabled={false}
+              columns={columns}
+              onSelect={() => {}}
+            />
+          )}
+
+          {settings.mode === "panel_input" && (
+            <div className={`answer-area-live-inputs ${colsClass}`}>
+              {(settings.answers.length ? settings.answers : [{ value: "", label: "", unit: "" }]).map(
+                (ans, idx) => (
+                  <div key={idx} className="answer-area-live-input-item">
+                    {ans.label ? (
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>
+                        <InlineMathText text={ans.label} />
+                      </span>
+                    ) : null}
+                    <div className="answer-area-live-input-box">
+                      <span>{ans.value || ui("답 입력")}</span>
+                      {ans.unit ? <InlineMathText text={ans.unit} /> : null}
+                    </div>
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+
+          {(settings.mode === "canvas_slots" || settings.mode === "canvas_select") &&
+            blocks.length === 0 &&
+            textAnswerPrompts.length === 0 && (
+              <p className="answer-area-live-empty-note">
+                {ui("이 문항은 문제 캔버스 위에서 직접 응답하는 방식입니다. 필요한 경우 위에서 정답 지문이나 수식 블록을 추가할 수 있습니다.")}
+              </p>
+            )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Center-stage companion view (retained for backward compatibility).
  */
 export function AnswerAreaLivePreview({
   settings,

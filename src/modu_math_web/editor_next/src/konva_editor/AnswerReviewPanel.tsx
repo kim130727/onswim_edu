@@ -2,7 +2,6 @@ import { useUi } from "../editorLanguage";
 import { hasInlineMath, InlineMathText, MathSymbolBar, ProgressButton } from "@modu/student-renderer";
 import { useEffect, useState, type ReactNode } from "react";
 import { normalizedAnswer, type AnswerChoiceReview, type AnswerReviewSettings } from "./answerReview";
-import { AnswerBlocksInspector } from "./AnswerAreaEditor";
 
 export function AnswerReviewPanel({
   settings,
@@ -188,7 +187,7 @@ export function AnswerReviewPanel({
 
       <div className="answer-compact-header">
         <div className="answer-compact-header-left">
-          {authoring ? <strong>{ui("정답 · 수식")}</strong> : null}
+          {authoring ? <strong>{ui("응답 · 정답")}</strong> : null}
           <span className={`review-status-badge ${settings.status}`}>
             {{ pending: "미검수", needs_changes: "수정 필요", verified: "검수 완료" }[settings.status]}
           </span>
@@ -197,7 +196,7 @@ export function AnswerReviewPanel({
         {editing ? (
           <label
             className="answer-canvas-toggle"
-            title={ui("체크 해제 시 캔버스를 숨기고 수식·정답 영역만 표시합니다")}
+            title={ui("체크 해제 시 학생 화면에서 캔버스를 숨기고 정답 영역만 표시합니다")}
           >
             <input
               type="checkbox"
@@ -219,8 +218,6 @@ export function AnswerReviewPanel({
 
       {editing ? (
         <>
-          <AnswerBlocksInspector settings={settings} onChange={onChange} />
-
           <div className="answer-section-divider">
             <strong>{ui("응답 방식 및 정답 입력")}</strong>
           </div>
