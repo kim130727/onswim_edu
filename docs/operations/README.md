@@ -71,6 +71,6 @@ npm --prefix apps/mobile run build-storybook
 
 - 문항이 보이지 않으면 [승인과 릴리스](../applications/studio/approval_release_pipeline.md)에서 승인 ID와 학생 DB 반영 버전을 먼저 대조하고 [자동 반영 경로](problem_bank_auto_publish.md)를 확인한다.
 - 저장소 변경 전에는 [B2 설정](b2-setup-guide.md)과 [저장 정책](../architecture/database.md#b2)을 확인한다. 장애 시 [백업과 복구](b2-setup-guide.md#백업과-장애-복구)를 따른다.
-- 용량 경보는 [B2 사용량](b2-setup-guide.md#무료-범위와-알림)과 [Supabase 한도 대응](supabase%20한도가%20됐을%20때%20대응방안.md)을 구분한다. 요금과 한도는 운영 시점에 다시 확인한다.
+- 용량 경보는 [B2 사용량](b2-setup-guide.md#무료-범위와-알림), [Supabase 용량 실측과 개선안](supabase-capacity-2027-01-02.md), [Supabase 한도 대응](supabase%20한도가%20됐을%20때%20대응방안.md)을 구분한다. 요금과 한도는 운영 시점에 다시 확인한다.
 
 운영 배포·도메인 변경·DB 마이그레이션·배포 프로젝트 삭제는 관리자 별도 승인 후 진행한다. 개발 방향은 [로드맵](roadmap.md)에 정리한다.

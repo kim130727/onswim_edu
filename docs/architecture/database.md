@@ -58,7 +58,7 @@
 
 재현할 때는 동일 시점의 읽기 전용 사본에서 `problems`를 언어별로 집계하고 `editor_id + current_revision`으로 `revisions`를 연결한다. 정적 목록의 각 행은 `problems/{id}.json`과 대조한 뒤 `(problem_id, language)`로 DB와 비교한다. 운영 자료를 대조할 때는 같은 릴리스의 공개 대상만 비교한다.
 
-**확인 한계** — 일부 오프라인 초안 폴더와 임시 경로는 접근이 거부됐다. 전체 초안 수·최신본, 백업 내용, 실제 운영 서버의 설정·데이터·객체 목록, 원격 마이그레이션 적용 여부는 확인하지 않았다. 로컬 데이터 파일과 운영 비밀값은 문서에 포함하지 않는다.
+**확인 한계** — 일부 오프라인 초안 폴더와 임시 경로는 접근이 거부됐다. 전체 초안 수·최신본, 백업 내용, 실제 운영 서버의 설정·데이터·객체 목록, 원격 마이그레이션 적용 여부는 이 로컬 조사에서 확인하지 않았다. 이후 두 원격 DB의 집계 결과와 개선 우선순위는 [Supabase 용량 실측과 개선안](../operations/supabase-capacity-2027-01-02.md)에 기록했다. 로컬 데이터 파일과 운영 비밀값은 문서에 포함하지 않는다.
 
 ### 2.2 코드와 SQL에서 확인한 저장 경로
 
@@ -79,7 +79,7 @@
 | 방식 | 현재 데이터 경로 | 통합할 때 지킬 조건 |
 | --- | --- | --- |
 | [정적 앱](../../apps/mobile/src/services/staticApi.ts) | 빌드에 포함된 목록과 상세 JSON을 읽는다. [SQLite 스냅샷](../../src/modu_math_web/problem_bank/distribution.py)도 별도 배포 형식으로 존재한다. | 같은 승인 릴리스에서 재생성한다. 정적 파일을 직접 수정해 원본으로 역수입하지 않는다. |
-| [Supabase 학생 앱](../../apps/mobile/src/services/supabaseStudentApi.ts) | 목록은 `published_problems`, 본문은 콘텐츠 기본 URL과 `content_path`, 채점은 [grade-practice](../../supabase/functions/grade-practice/index.ts)를 사용한다. 기본 URL은 설정에 따라 달라진다. | 현 SQL만으로 학생 본문이 PostgreSQL에 들어 있다고 볼 수 없다. DB 본문 조회 기능을 제공하기 전 기존 URL을 유지한다. |
+| [Supabase 학생 앱](../../apps/mobile/src/services/supabaseStudentApi.ts) | 목록은 `published_problems`에서 읽는다. 상세는 [DB 본문](../../supabase/migrations/202701010001_published_problems_db_content.sql)인 `public_content` 객체를 우선 사용하고, 없으면 콘텐츠 기본 URL과 `content_path`로 조회한다. 채점은 [grade-practice](../../supabase/functions/grade-practice/index.ts)를 사용한다. | 기존 외부 경로의 사용 여부와 버전 일치를 확인하기 전까지 호환 경로를 유지한다. 경로 값만으로 외부 파일의 존재를 판단하지 않는다. |
 | [Django API](../../apps/mobile/src/services/api.ts) | Django 학습 DB와 공개 권한, 선택적 [Content Gateway](#b2)를 이용한다. | 과제·교실 접근과 기존 풀이 기록을 유지한다. 같은 시도를 두 채점 경로에 중복 저장하지 않는다. |
 
 ### 2.4 분류와 식별에서 발견한 문제
