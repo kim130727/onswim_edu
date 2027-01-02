@@ -807,4 +807,72 @@ describe("shared student-renderer", () => {
     fireEvent.change(getByTestId("assignment-answer-4"), { target: { value: "3" } });
     expect(onChange).toHaveBeenCalledWith(["", "", "", "", "3"]);
   });
+
+  it("renders interactive math_flow and number_bond panel blocks bound to panel_input fields without duplicates", () => {
+    const onFlowChange = vi.fn();
+    const flowItem = normalizeProblemContent({
+      id: 63,
+      prompt: "빈 곳에 알맞은 수를 써넣으시오.",
+      presentation: {
+        mode: "panel_input",
+        show_canvas: false,
+        panel_blocks: [
+          {
+            id: "blk_flow_1",
+            type: "math_flow",
+            start: { value: "156", shape: "pill" },
+            steps: [
+              { operator: "+278", target: { fieldIndex: 0, answer: "434", maxLength: 4, shape: "pill" } },
+              { operator: "+697", target: { fieldIndex: 1, answer: "1131", maxLength: 5, shape: "pill" } },
+            ],
+          },
+        ],
+      },
+      input_schema: {
+        fields: [
+          { id: "f0", type: "number", max_length: 4 },
+          { id: "f1", type: "number", max_length: 5 },
+        ],
+      },
+    });
+    const flowView = render(
+      <StudentProblemView item={flowItem} value={["", ""]} enabled locale="ko" onChange={onFlowChange} />,
+    );
+    expect(flowView.container.querySelectorAll(".mm-diagram-blank")).toHaveLength(2);
+    expect(flowView.container.querySelectorAll(".modu-answer-field")).toHaveLength(0);
+    fireEvent.change(flowView.getByTestId("assignment-answer-0"), { target: { value: "434" } });
+    expect(onFlowChange).toHaveBeenCalledWith(["434", ""]);
+    flowView.unmount();
+
+    const onBondChange = vi.fn();
+    const bondItem = normalizeProblemContent({
+      id: 64,
+      prompt: "다음 <보기>와 같이 빈 곳에 알맞은 수를 써넣으시오.",
+      presentation: {
+        mode: "panel_input",
+        show_canvas: false,
+        panel_blocks: [
+          {
+            id: "blk_bond_1",
+            type: "number_bond",
+            cards: [
+              { label: "<보기>", isExample: true, left: { value: "259" }, right: { value: "287" }, bottom: { value: "546" } },
+              { left: { value: "236" }, right: { value: "465" }, bottom: { fieldIndex: 0, answer: "701", maxLength: 4 } },
+            ],
+          },
+        ],
+      },
+      input_schema: {
+        fields: [{ id: "f0", type: "number", max_length: 4 }],
+      },
+    });
+    const bondView = render(
+      <StudentProblemView item={bondItem} value={[""]} enabled locale="ko" onChange={onBondChange} />,
+    );
+    expect(bondView.container.querySelectorAll(".mm-bond-circle")).toHaveLength(2);
+    expect(bondView.container.querySelectorAll(".mm-diagram-blank")).toHaveLength(1);
+    expect(bondView.container.querySelectorAll(".modu-answer-field")).toHaveLength(0);
+    fireEvent.change(bondView.getByTestId("assignment-answer-0"), { target: { value: "701" } });
+    expect(onBondChange).toHaveBeenCalledWith("701");
+  });
 });

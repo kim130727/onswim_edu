@@ -249,7 +249,7 @@ export function EditorKonva({ account }: { account?: EditorAccountProps } = {}) 
       active = false;
     };
   }, [selectedProblemId]);
-  const [showSourceComparePanel, setShowSourceComparePanel] = useState(true);
+  const [showSourceComparePanel, setShowSourceComparePanel] = useState(false);
   const [sourceActionBusy, setSourceActionBusy] = useState(false);
   const [sourceActionError, setSourceActionError] = useState("");
   const [sourceExplorerVersion, setSourceExplorerVersion] = useState(0);

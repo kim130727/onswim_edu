@@ -74,6 +74,7 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [autoCollapsedLang, setAutoCollapsedLang] = useState<string | null>(null);
   const [reviews, setReviews] = useState<Record<string, ReviewSummary>>();
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter | null>(null);
   const [reviewError, setReviewError] = useState(false);
@@ -193,8 +194,28 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
   }, [query, languageProblems, reviews, activeFilter]);
 
   const tree = useMemo(() => buildProblemTree(filteredProblems), [filteredProblems]);
+  const allFolderPaths = useMemo(() => collectFolderPaths(tree), [tree]);
   const searching = query.trim().length > 0 || (Boolean(reviews) && activeFilter !== "all");
   const scopeCount = reviews ? reviewCounts[activeFilter === "draft" ? "draft" : "all"] : languageProblems.length;
+
+  useEffect(() => {
+    if (languageProblems.length <= 50 || autoCollapsedLang === language) return;
+    const next = new Set(collectFolderPaths(buildProblemTree(languageProblems)));
+    if (selectedProblem && selectedProblem.language === language) {
+      let acc = "";
+      for (const part of problemFolderParts(selectedProblem)) {
+        acc = acc ? `${acc}/${part}` : part;
+        next.delete(acc);
+      }
+    }
+    setCollapsed(next);
+    setAutoCollapsedLang(language);
+  }, [language, languageProblems, selectedProblem, autoCollapsedLang]);
+
+  const allCollapsed = allFolderPaths.length > 0 && allFolderPaths.every((p) => collapsed.has(p));
+  const toggleAllFolders = () => {
+    setCollapsed(allCollapsed ? new Set() : new Set(allFolderPaths));
+  };
 
   const toggleFolder = (path: string) => {
     setCollapsed((current) => {
@@ -280,8 +301,15 @@ export function ProblemList({ selectedProblemId, language, onOpenProblem, onPref
           placeholder={ui("파일명 또는 폴더 검색")}
           aria-label={ui("파일명 또는 폴더 검색")}
         />
-        <div className="problem-count">
-          {filteredProblems.length} / {scopeCount}{ui("개")}</div>
+        <div className="problem-count-row">
+          <div className="problem-count">
+            {filteredProblems.length} / {scopeCount}{ui("개")}</div>
+          {allFolderPaths.length > 0 && !searching && (
+            <button type="button" className="problem-tree-toggle-all" onClick={toggleAllFolders}>
+              {allCollapsed ? ui("모두 펼치기") : ui("모두 접기")}
+            </button>
+          )}
+        </div>
       </div>
       {reviews && (
         <div className="review-filter-chips" role="group" aria-label={ui("검토 신호등 필터")}>
@@ -347,18 +375,20 @@ function ProblemTree({
   onOpenProblemReview?: (problemId: string) => void;
 }) {
   const ui = useUi();
-  const folders = Array.from(node.folders.values()).sort((a, b) => a.name.localeCompare(b.name, "ko"));
-  const files = [...node.problems].sort((a, b) => problemFileName(a).localeCompare(problemFileName(b), "ko"));
+  const folders = Array.from(node.folders.values()).sort(compareFolderNodes);
+  const files = [...node.problems].sort((a, b) => problemFileName(a).localeCompare(problemFileName(b), "ko", { numeric: true }));
 
   return (
     <ul className="problem-tree-list">
       {folders.map((folder) => {
         const isCollapsed = !searching && collapsed.has(folder.path);
+        const folderCount = countTreeProblems(folder);
         return (
           <li className="problem-tree-item" key={folder.path}>
             <button type="button" className="problem-folder-row" onClick={() => onToggleFolder(folder.path)}>
               <span className="problem-chevron">{isCollapsed ? "▸" : "▾"}</span>
               <span className="problem-folder-name">{folder.name}</span>
+              <span className="problem-folder-count">{folderCount}</span>
             </button>
             {isCollapsed ? null : (
               <ProblemTree
@@ -480,19 +510,62 @@ function buildProblemTree(problems: ListedProblem[]): ProblemTreeNode {
   return root;
 }
 
+function collectFolderPaths(node: ProblemTreeNode): string[] {
+  const paths: string[] = [];
+  for (const folder of node.folders.values()) {
+    paths.push(folder.path);
+    paths.push(...collectFolderPaths(folder));
+  }
+  return paths;
+}
+
+function countTreeProblems(node: ProblemTreeNode): number {
+  let total = node.problems.length;
+  for (const folder of node.folders.values()) {
+    total += countTreeProblems(folder);
+  }
+  return total;
+}
+
+const TAIL_FOLDERS = new Set(["기타 초안", "오프라인 초안"]);
+
+function compareFolderNodes(a: ProblemTreeNode, b: ProblemTreeNode): number {
+  const aTail = TAIL_FOLDERS.has(a.name) ? 1 : 0;
+  const bTail = TAIL_FOLDERS.has(b.name) ? 1 : 0;
+  if (aTail !== bTail) return aTail - bTail;
+  return a.name.localeCompare(b.name, "ko", { numeric: true });
+}
+
+function normalizeFolderSegment(segment: string): string[] {
+  const datasetMatch = segment.match(/^(?:TS|VS)_\d+\.(.+?)(?:_\d+\.(?:객관식|주관식|서술형))?$/);
+  if (datasetMatch) return [datasetMatch[1].trim()];
+  const unitMatch = segment.match(/^(\d+학기)_0*(\d+단원)_(.+)$/);
+  if (unitMatch) return [unitMatch[1], `${unitMatch[2]} · ${unitMatch[3].trim()}`];
+  return [segment];
+}
+
 function problemFolderParts(problem: ProblemSummary): string[] {
   if (problem.offline_draft) return ["오프라인 초안"];
   const rawPath = problem.path || folderPathFromProblemId(problem.problem_id);
   const parts = rawPath.replace(/\\/g, "/").replace(/^\/+/, "").split("/").filter(Boolean);
-  if (parts[0] === "problems" && problemLanguages.includes(parts[1] as ProblemLanguage)) parts.splice(0, 2);
-  return parts.at(-1)?.endsWith(".dsl.py") ? parts.slice(0, -1) : parts;
+  if (parts[0] === "problems") {
+    if (problemLanguages.includes(parts[1] as ProblemLanguage)) parts.splice(0, 2);
+    else parts.splice(0, 1);
+  }
+  if (parts.at(-1)?.endsWith(".dsl.py")) parts.pop();
+  if (parts[0] === "drafts") {
+    if (parts[1] === "offline") return ["오프라인 초안"];
+    return ["기타 초안"];
+  }
+  return parts.flatMap(normalizeFolderSegment);
 }
 
 function problemFileName(problem: ProblemSummary): string {
   if (problem.offline_draft) return problem.offline_draft.source_id;
   const parts = problem.problem_id.replace(/\\/g, "/").split("/").filter(Boolean);
   const last = parts[parts.length - 1] || problem.problem_id;
-  return last.endsWith(".dsl.py") ? last : `${last}.dsl.py`;
+  const cleaned = last.replace(/^(?:ko|uk):/, "");
+  return cleaned.endsWith(".dsl.py") ? cleaned : `${cleaned}.dsl.py`;
 }
 
 function problemDisplayName(problem: ProblemSummary): string {

@@ -265,7 +265,8 @@ AUTHORING = {
         "canvas": "캔버스에는 자료와 교구를 배치하고 눈금·치수·식 속 빈칸 위치를 보존한다. "
                   "점 찍기만 요구하면 별도 입력칸을 만들지 않는다. 점 찍기와 수 쓰기를 요구하면 둘 다 유지한다.",
         "response": "답지문은 학생에게 보이는 문구다. slot.answer_prompt 같은 표시 텍스트에 정답을 쓰지 않는다. "
-                    "단위는 원문대로 한 번만 표시하고 입력용 빈칸은 슬롯 ID로 정답과 연결한다. 세 영역을 강제로 만들지 않는다.",
+                    "단위는 원문대로 한 번만 표시하고 입력용 빈칸은 슬롯 ID로 정답과 연결한다. 세 영역을 강제로 만들지 않는다. "
+                    "세로셈·가로셈(vertical_arithmetic), 연속 연산 흐름도(math_flow: start+steps[{operator,target}]), 원형 분할 규칙 도식(number_bond: cards[{label,isExample,left,right,bottom}])은 최상위 panel_blocks만 넘기면 answer/blanks/review/show_canvas=false가 자동 구성된다.",
         "checks": ["prompt.stem_canvas_split.v1", "prompt.math_diagram.v1", "answer.canvas_blank_binding.v1"],
     },
     "mathmd": "단건 작성 전용. EXAMPLE을 문항 ID로 바꾼다. 넓이·분수 변환·단일/복수 선택·복수 입력 지원(v0.1) 및 Editor Contract First 표 형식(v0.2: voxel_3d·vertical_arithmetic·table·dialogue·multi_select·canvas_blank·short_answer) 지원. test_answer는 선택지 ID 또는 ID 목록, 빈칸별 ID와 값의 객체, 넓이는 숫자다. 수정 시 mathmd_status.draft_revision을 함께 보낸다.",
@@ -363,8 +364,18 @@ def _preview(png, svg):
 def _labels(root, pid):
     with closing(sqlite3.connect((root / INDEX).as_uri() + "?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
-        return dict(db.execute("SELECT grade,semester,unit,problem_type FROM sources WHERE problem_id=?",
-                               (pid,)).fetchone())
+        row = db.execute(
+            "SELECT grade,semester,unit,problem_type FROM sources WHERE problem_id=?",
+            (pid,),
+        ).fetchone()
+        if row is None:
+            parent = re.sub(r"_\d+$", "", pid)
+            if parent != pid:
+                row = db.execute(
+                    "SELECT grade,semester,unit,problem_type FROM sources WHERE problem_id=?",
+                    (parent,),
+                ).fetchone()
+        return dict(row) if row is not None else {}
 
 
 def _feedback(root, pid, labels, record=None):
@@ -435,6 +446,31 @@ def _audit_related(root, pid, offset):
             "visual_review_required": True}
 
 
+def _find_source_or_parent(pid: str, root: Path, *, allow_sqlite_fallback: bool = False) -> dict[str, str]:
+    try:
+        return find_source(pid, root)
+    except LookupError:
+        parent = re.sub(r"_\d+$", "", pid)
+        if parent != pid:
+            try:
+                found = find_source(parent, root)
+                return {**found, "id": pid}
+            except LookupError:
+                pass
+        if allow_sqlite_fallback:
+            db_path = _resolve_master_sqlite_path(root)
+            if db_path.is_file():
+                with closing(sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True, timeout=1)) as db:
+                    row = db.execute(
+                        "SELECT source_path FROM problems WHERE language=? AND problem_id=?",
+                        ("ko", pid),
+                    ).fetchone()
+                if row and row[0]:
+                    rel = str(row[0]).removeprefix("examples/problems/")
+                    return {"id": pid, "source": rel}
+        raise
+
+
 def _process(action, args, root):
     if action == "batch":
         return batch(args, root)
@@ -446,7 +482,9 @@ def _process(action, args, root):
     pid = args["problem_id"]
     if not re.fullmatch(r"[\w-]{1,120}", pid):
         raise ValueError("Expected a single PNG stem")
-    source = find_source(pid, root)
+    source = _find_source_or_parent(
+        pid, root, allow_sqlite_fallback=action in {"review", "feedback", "improve", "validate"}
+    )
     png = root / source["source"]
     drafts_root = root / "drafts/offline"
     base = drafts_root / pid
@@ -475,8 +513,20 @@ def _process(action, args, root):
         previous_spec = json.loads((base / "author.json").read_text("utf8"))
         status = _mathmd_status(base)
         if action == "review":
-            context = _process("context", args, root)
-            history, _ = _feedback(root, pid, labels)
+            # Review already has the existing draft spec; omit static ~13 KB authoring guides/contracts.
+            history, guidance = _feedback(root, pid, labels)
+            context = {
+                **source,
+                "folder_labels": labels,
+                "review_guidance": guidance,
+                "mathmd_status": status,
+                "existing_dsl": png.with_suffix(".dsl.py").is_file(),
+                "drafts": [p.name for p in _draft_folders(base)[:1]],
+            }
+            if png.is_file():
+                if png.stat().st_size > 8 * 1024 * 1024:
+                    raise ValueError("PNG exceeds 8 MiB")
+                context["image"] = base64.b64encode(png.read_bytes()).decode("ascii")
             editor_id = base.relative_to(root).as_posix()
             checks, quality, svg = _inspect_saved(root, base)
             context.update(_preview(png, svg), diagnostics=checks, quality=quality)
@@ -500,14 +550,20 @@ def _process(action, args, root):
         action = "author"
     if action == "context":
         labels = _labels(root, pid)
-        if png.stat().st_size > 8 * 1024 * 1024:
-            raise ValueError("PNG exceeds 8 MiB")
-        return {**source, "folder_labels": labels, "authoring": AUTHORING,
+        image_b64 = None
+        if png.is_file():
+            if png.stat().st_size > 8 * 1024 * 1024:
+                raise ValueError("PNG exceeds 8 MiB")
+            image_b64 = base64.b64encode(png.read_bytes()).decode("ascii")
+        out = {**source, "folder_labels": labels, "authoring": AUTHORING,
                 "review_guidance": _feedback(root, pid, labels)[1],
                 "mathmd_status": _mathmd_status(base),
-                "contracts": catalog(), "image": base64.b64encode(png.read_bytes()).decode("ascii"),
+                "contracts": catalog(),
                 "existing_dsl": png.with_suffix(".dsl.py").is_file(),
                 "drafts": [p.name for p in _draft_folders(base)[:1]]}
+        if image_b64 is not None:
+            out["image"] = image_b64
+        return out
 
     if action == "export_mathmd":
         status = _mathmd_status(base)
@@ -568,6 +624,8 @@ def _process(action, args, root):
             if isinstance(spec.get("mathmd"), str) and spec["mathmd"].strip():
                 mathmd = spec.pop("mathmd")
                 spec = mathmd_codec.to_spec(mathmd, pid, revision=revision)
+            else:
+                spec = _normalize_panel_blocks_spec(spec)
         drafts = _draft_folders(base)
         if len(drafts) > 1:
             raise ValueError("Multiple legacy drafts found. Move older copies outside the upload folder first.")
@@ -618,7 +676,14 @@ def _process(action, args, root):
             saved = evaluate({**artifacts, "before": before_save}, "invariants", enforce=True)
             checks.extend(saved["checks"])
         result = check(artifacts, submitted)
-        result.update(_preview(png, artifacts.get("svg")))
+        pres = (artifacts.get("solvable") or {}).get("answer", {}).get("presentation") or {}
+        if pres.get("show_canvas") is False:
+            result.update(
+                visual_review_required=False,
+                visual_comparison={"status": "SKIPPED", "message": "Canvas hidden (panel_blocks mode)"},
+            )
+        else:
+            result.update(_preview(png, artifacts.get("svg")))
         result["contracts"] = {**summarize(checks), "repairs": preflight.get("repairs", [])}
         preview = f"examples/problems/{editor_id}/problem.svg" if detail["svg"] else None
         out = {**result, "editor_id": editor_id, "url": url,
@@ -677,7 +742,7 @@ def _process(action, args, root):
                 if re.fullmatch(r"problem\.solvable\.v[0-9.]+\.json", name):
                     continue
                 shutil.copy2(source_draft / name, stage / name)
-            if not (stage / "input.png").exists():
+            if not (stage / "input.png").exists() and png.is_file():
                 shutil.copy2(png, stage / "input.png")
             paths = ProblemPaths(editor_id, "", root, stage, stage / "problem.dsl.py", "problem")
             paths.dsl_path.write_text(dsl, encoding="utf-8")
@@ -713,13 +778,21 @@ def _process(action, args, root):
                     raise ValueError("Draft revision conflict. Review again.")
                 fields = sorted(k for k in previous_spec.keys() | spec.keys()
                                 if k not in spec or k not in previous_spec or spec[k] != previous_spec[k])
+                png_digest = hashlib.sha256(png.read_bytes()).hexdigest() if png.is_file() else "no-source-png"
                 payload = [pid, current, spec, mathmd, submitted, {k: built[k] for k in ARTIFACT_FILES},
-                           hashlib.sha256(png.read_bytes()).hexdigest()]
+                           png_digest]
                 token = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
                 if not args.get("apply"):
-                    preview = _preview(png, built["svg"])
-                    if not preview.get("preview_png") and len(built["svg"]) <= 100_000:
-                        preview["preview_svg"] = built["svg"]
+                    pres = (spec.get("answer") or {}).get("presentation") or {}
+                    if pres.get("show_canvas") is False:
+                        preview = {
+                            "visual_review_required": False,
+                            "visual_comparison": {"status": "SKIPPED", "message": "Canvas hidden (panel_blocks mode)"},
+                        }
+                    else:
+                        preview = _preview(png, built["svg"])
+                        if not preview.get("preview_png") and len(built["svg"]) <= 100_000:
+                            preview["preview_svg"] = built["svg"]
                     return {**assessment, **preview, "changed_fields": fields,
                             "review_token": token, "applied": False, "draft_revision": current,
                             "repairs": input_report.get("repairs", [])}
@@ -748,10 +821,12 @@ def _process(action, args, root):
             if had_target:
                 previous.rename(Path(tmp) / "retired")
             try:
-                saved["sqlite_sync"] = _sync_draft_to_master_sqlite(
+                sync_result = _sync_draft_to_master_sqlite(
                     root, pid, built, dsl, spec=spec, improving=improving
                 )
-                if saved["sqlite_sync"].get("synced") and mathmd is None:
+                if sync_result.get("reason") != "master_db_not_found":
+                    saved["sqlite_sync"] = sync_result
+                if sync_result.get("synced") and mathmd is None:
                     _prune_draft_folder_to_svg_only(target)
                     saved["sqlite_sync"]["disk_kept"] = ["problem.svg"]
             except Exception as sync_exc:
@@ -782,6 +857,121 @@ def _prune_draft_folder_to_svg_only(target: Path) -> None:
                 entry.unlink()
             except OSError:
                 pass
+
+
+def _normalize_panel_blocks_spec(spec: dict) -> dict:
+    """Expand compact top-level `panel_blocks` shorthand into full answer/presentation/review fields."""
+    if not isinstance(spec, dict):
+        return spec
+    spec = dict(spec)
+    top_blocks = spec.pop("panel_blocks", None)
+    answer = dict(spec.get("answer") or {}) if isinstance(spec.get("answer"), dict) else {}
+    pres = dict(answer.get("presentation") or {}) if isinstance(answer.get("presentation"), dict) else {}
+    blocks = top_blocks if isinstance(top_blocks, list) else pres.get("panel_blocks")
+    if not isinstance(blocks, list) or not blocks:
+        return spec
+
+    has_choices = isinstance(answer.get("choices"), list) and len(answer.get("choices") or []) > 0
+    pres.setdefault("mode", "choice" if has_choices else "panel_input")
+    if "show_canvas" not in pres:
+        pres["show_canvas"] = False
+    pres.setdefault("editor_managed", True)
+    pres["panel_blocks"] = blocks
+    if top_blocks is not None and "slots" not in spec:
+        spec["slots"] = []
+
+    claimed_slots: list[tuple[int, str, str, str]] = []
+    def _collect_node(b_idx: int, slot: object, fallback_key: str) -> None:
+        if not isinstance(slot, dict) or "fieldIndex" not in slot or "answer" not in slot:
+            return
+        f_idx = int(slot["fieldIndex"])
+        key = str(slot.get("key") or fallback_key)
+        val = str(slot["answer"])
+        bid = f"b{b_idx}_{key.replace(':', '_')}"
+        claimed_slots.append((f_idx, bid, key, val))
+
+    for b_idx, blk in enumerate(blocks):
+        if not isinstance(blk, dict):
+            continue
+        b_type = blk.get("type")
+        if b_type == "vertical_arithmetic":
+            for s_idx, slot in enumerate(blk.get("blankSlots") or []):
+                _collect_node(b_idx, slot, f"f{s_idx}")
+            for r_idx, row in enumerate(blk.get("partialRows") or []):
+                _collect_node(b_idx, row, f"partial_{r_idx}")
+            _collect_node(b_idx, blk.get("totalBlank"), "total")
+        elif b_type == "math_flow":
+            _collect_node(b_idx, blk.get("start"), "start")
+            for s_idx, step in enumerate(blk.get("steps") or []):
+                if isinstance(step, dict):
+                    _collect_node(b_idx, step.get("target"), f"step{s_idx + 1}")
+        elif b_type == "number_bond":
+            for c_idx, card in enumerate(blk.get("cards") or []):
+                if isinstance(card, dict):
+                    for area in ("left", "right", "bottom"):
+                        _collect_node(b_idx, card.get(area), f"c{c_idx}_{area}")
+
+    if claimed_slots:
+        claimed_slots.sort(key=lambda item: item[0])
+        values = [item[3] for item in claimed_slots]
+        if top_blocks is not None or not answer.get("blanks"):
+            answer["blanks"] = [{"id": bid, "expected": val} for _, bid, _, val in claimed_slots]
+            answer["answer_key"] = [{"id": bid, "value": val} for _, bid, _, val in claimed_slots]
+            answer["value"] = values
+            answer["values"] = values
+            answer.setdefault("unit", "")
+        if "review" not in pres:
+            pres["review"] = {
+                "mode": pres["mode"],
+                "show_canvas": pres["show_canvas"],
+                "status": "verified",
+                "note": "",
+                "choices": [],
+                "answers": [
+                    {"ref": bid, "label": key, "value": val, "unit": ""}
+                    for _, bid, key, val in claimed_slots
+                ],
+                "panel_blocks": blocks,
+            }
+    elif "review" not in pres:
+        if has_choices:
+            target_val = str(answer.get("value") or "")
+            review_choices = [
+                {
+                    "id": str(c.get("id") or f"choice.{i + 1}"),
+                    "label": str(c.get("label") or str(i + 1)),
+                    "text": str(c.get("text") or c.get("value") or ""),
+                    "correct": str(c.get("value") or c.get("text") or c.get("id") or "") == target_val
+                    or str(c.get("id") or "") == target_val,
+                    "sourceRefs": [],
+                }
+                for i, c in enumerate(answer.get("choices") or [])
+                if isinstance(c, dict)
+            ]
+            pres["review"] = {
+                "mode": "choice",
+                "show_canvas": pres["show_canvas"],
+                "status": "verified",
+                "note": "",
+                "choices": review_choices,
+                "answers": [],
+                "panel_blocks": blocks,
+            }
+        elif answer.get("value") not in (None, "", []):
+            val_str = str(answer["value"])
+            pres["review"] = {
+                "mode": pres["mode"],
+                "show_canvas": pres["show_canvas"],
+                "status": "verified",
+                "note": "",
+                "choices": [],
+                "answers": [{"ref": "answer", "label": "", "value": val_str, "unit": str(answer.get("unit") or "")}],
+                "panel_blocks": blocks,
+            }
+
+    answer["presentation"] = pres
+    spec["answer"] = answer
+    return spec
 
 
 def _hydrate_draft_from_master_sqlite(root: Path, pid: str, base: Path) -> bool:

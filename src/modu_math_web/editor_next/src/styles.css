@@ -3664,6 +3664,33 @@ input {
 .konva-editor .problem-folder-row { font-weight: 500; }
 .konva-editor .problem-folder-name,
 .konva-editor .problem-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.konva-editor .problem-folder-count {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mm-color-text-secondary);
+  flex-shrink: 0;
+}
+.konva-editor .problem-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.konva-editor .problem-tree-toggle-all {
+  border: none;
+  background: transparent;
+  color: var(--mm-color-text-secondary);
+  font-size: 11.5px;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.konva-editor .problem-tree-toggle-all:hover {
+  background: var(--mm-color-primary-soft);
+  color: var(--mm-color-text-primary);
+}
 .konva-editor .editor-action-row .answer-review-toggle button.active.preview { background: var(--mm-btn-primary-bg); color: var(--mm-btn-primary-text); }
 .answer-review-panel .review-answer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; padding: 8px; background: #f8f9fc; border: 1px solid #e5e9f0; border-radius: 8px; transition: border-color 120ms ease, background-color 120ms ease; }
 .answer-review-panel .review-answer-row:has(> .review-answer-unit) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr) auto; }

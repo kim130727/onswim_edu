@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path, PurePosixPath
+import sqlite3
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -277,6 +278,44 @@ def mcp_rpc(request):
         return failure(exc)
 
 
+def _offline_source_folders(problem_ids: list[str]) -> dict[str, str]:
+    """Map offline-merged problem IDs to their indexed curriculum folder path."""
+    if not problem_ids:
+        return {}
+    index_path = (
+        Path(settings.BASE_DIR)
+        / "examples"
+        / "problems"
+        / ".modu-cache"
+        / "source-index.sqlite3"
+    )
+    if not index_path.is_file():
+        return {}
+    unique_ids = sorted(set(problem_ids))
+    result: dict[str, str] = {}
+    try:
+        conn = sqlite3.connect(f"{index_path.as_uri()}?mode=ro", uri=True, timeout=1)
+        try:
+            for offset in range(0, len(unique_ids), 500):
+                chunk = unique_ids[offset : offset + 500]
+                placeholders = ",".join("?" for _ in chunk)
+                rows = conn.execute(
+                    f"SELECT problem_id, source_path FROM sources WHERE problem_id IN ({placeholders})",
+                    chunk,
+                ).fetchall()
+                for pid, rel_path in rows:
+                    if not rel_path:
+                        continue
+                    parent = PurePosixPath(str(rel_path).replace("\\", "/")).parent.as_posix()
+                    if parent and parent != ".":
+                        result[str(pid)] = f"problems/{parent}"
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return {}
+    return result
+
+
 @require_GET
 def editor_list(request):
     if not editor_enabled(request, allow_review_teacher=True):
@@ -288,9 +327,17 @@ def editor_list(request):
             sources = set() if settings.STUDIO_HOSTED_WORKFLOW else set(linked_review_bank_sources(user))
             allowed_sources = sources | {path.removesuffix("/problem.dsl.py") for path in sources}
             allowed_review_keys = reviewable_problem_keys(identity.reviewer_id)
+        catalog_rows = list(repository().editor_catalog())
+        offline_ids = [
+            row["problem_id"]
+            for row in catalog_rows
+            if row.get("problem_id")
+            and str(row.get("source_path") or "").startswith("examples/problems/drafts/offline/")
+        ]
+        offline_folders = _offline_source_folders(offline_ids)
         problems = []
         equivalents = defaultdict(lambda: defaultdict(list))
-        for row in repository().editor_catalog():
+        for row in catalog_rows:
             editor_id = row["editor_id"]
             if (
                 identity
@@ -301,13 +348,20 @@ def editor_list(request):
             language, canonical = _language_problem_metadata(editor_id)
             # The translated file can be flat while the source is nested by unit.
             # Group only the visible rows and never guess among duplicate IDs.
+            language = language or row.get("language") or None
             canonical = row["problem_id"] or canonical
             if canonical and language:
                 equivalents[canonical][language].append(editor_id)
+            source_path = str(row["source_path"])
+            display_path = (
+                offline_folders.get(str(row["problem_id"]))
+                if source_path.startswith("examples/problems/drafts/offline/")
+                else None
+            ) or PurePosixPath(source_path).parent.relative_to("examples").as_posix()
             problems.append({
                 "problem_id": editor_id,
                 "root": "problems",
-                "path": PurePosixPath(row["source_path"]).parent.relative_to("examples").as_posix(),
+                "path": display_path,
                 "language": language,
                 "canonical_problem_id": canonical,
                 **{key: bool(row[key]) for key in row.keys() if key.startswith("has_")},

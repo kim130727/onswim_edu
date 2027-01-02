@@ -177,6 +177,39 @@ def test_language_pairs_use_visible_bank_identity_across_different_folders(monke
     assert "uk" not in pairs()
 
 
+def test_editor_list_falls_back_to_bank_language_for_colon_prefixed_offline_ids(monkeypatch):
+    from django.test import RequestFactory
+    from types import SimpleNamespace
+    from modu_math_web.problem_bank import views
+
+    rows = [
+        dict(
+            editor_id="ko:S3_초등_5_002859",
+            source_path="examples/problems/drafts/offline/S3_초등_5_002859/problem.dsl.py",
+            language="ko",
+            problem_id="S3_초등_5_002859",
+            has_dsl=1,
+            has_input_png=1,
+            has_semantic=1,
+            has_solvable=1,
+            has_layout=1,
+            has_renderer=1,
+            has_svg=1,
+        )
+    ]
+    monkeypatch.setattr(views, "editor_enabled", lambda *a, **kw: True)
+    monkeypatch.setattr(views, "repository", lambda: SimpleNamespace(editor_catalog=lambda: rows))
+    request = RequestFactory().get("/api/editor/problem-bank/editor/", HTTP_HOST="localhost")
+    response = views.editor_list(request)
+    assert response.status_code == 200
+    payload = json.loads(response.content)["problems"]
+    assert len(payload) == 1
+    assert payload[0]["problem_id"] == "ko:S3_초등_5_002859"
+    assert payload[0]["language"] == "ko"
+    assert payload[0]["canonical_problem_id"] == "S3_초등_5_002859"
+    assert payload[0]["path"].startswith("problems/")
+
+
 def test_trial_editor_list_excludes_problems_missing_from_sqlite(
     trial, settings, monkeypatch, tmp_path
 ):

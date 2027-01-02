@@ -746,3 +746,134 @@ def test_author_and_improve_sync_to_master_sqlite(worker, tmp_path, monkeypatch)
     loaded = repo.get(saved["sqlite_sync"]["editor_id"])
     assert loaded["revision"] == 2
     assert "2+3은 얼마인가요?" in json.dumps(loaded["artifacts"], ensure_ascii=False)
+
+
+def test_review_omits_static_guides_and_show_canvas_false_skips_preview(worker, tmp_path):
+    worker("author", spec={"prompt": "1+2", "answer": {"value": "3"}}, test_answer="3")
+    review = worker("review")
+    assert "authoring" not in review
+    assert "contracts" not in review
+    assert "spec" in review and "draft_revision" in review
+
+    block = {
+        "id": "blk_arith_1",
+        "type": "vertical_arithmetic",
+        "operator": "+",
+        "top": "12",
+        "bottom": "34",
+        "result": "46",
+        "format": "vertical",
+        "carryMode": "none",
+        "resultDisplay": "blanks",
+        "showGridLines": True,
+        "blankSlots": [
+            {"key": "res:1", "fieldIndex": 0, "answer": "4", "maxLength": 1},
+            {"key": "res:0", "fieldIndex": 1, "answer": "6", "maxLength": 1},
+        ],
+    }
+    changes = {
+        "prompt": "다음을 계산하세요.",
+        "slots": [],
+        "answer": {
+            "value": ["4", "6"],
+            "values": ["4", "6"],
+            "blanks": [{"id": "r1", "expected": "4"}, {"id": "r0", "expected": "6"}],
+            "answer_key": [{"id": "r1", "value": "4"}, {"id": "r0", "value": "6"}],
+            "presentation": {
+                "mode": "panel_input",
+                "show_canvas": False,
+                "panel_blocks": [block],
+            },
+        },
+    }
+    args = dict(changes=changes, test_answer=["4", "6"], draft_revision=review["draft_revision"])
+    preview = worker("improve", **args)
+    assert preview["grading_checked"] is True
+    assert preview["visual_review_required"] is False
+    assert preview["visual_comparison"]["status"] == "SKIPPED"
+    assert "preview_png" not in preview
+
+    applied = worker("improve", **args, apply=True, review_token=preview["review_token"])
+    assert applied["applied"] is True
+    assert applied["visual_review_required"] is False
+    assert applied["visual_comparison"]["status"] == "SKIPPED"
+    assert "preview_png" not in applied
+
+
+def test_review_and_improve_support_sqlite_subproblem_without_local_png(worker, tmp_path, monkeypatch):
+    from modu_math_web.problem_bank.repository import Repository
+    from offline_author import process
+
+    db_path = tmp_path / "master.sqlite"
+    repo = Repository(db_path, initialize=True)
+    monkeypatch.setenv("MODU_PROBLEM_BANK_DB", str(db_path))
+
+    # Create a problem in master.sqlite whose problem_id is NOT in source-index.sqlite3.
+    seed = worker("author", spec={"prompt": "2+3", "answer": {"value": "5"}}, test_answer="5")
+    seed_detail = repo.get(seed["sqlite_sync"]["editor_id"])
+    sub_pid = "P3_1_01_00040_99999_1"
+    repo.create_problem(
+        editor_id=f"ko/TS_01/{sub_pid}.dsl.py",
+        problem_id=sub_pid,
+        language="ko",
+        source_path=f"examples/problems/ko/TS_01/{sub_pid}.dsl.py",
+        title=sub_pid,
+        problem_type="short_answer",
+        artifacts=seed_detail["artifacts"],
+        dsl_source="# seeded",
+        actor="test",
+        reason="seed subproblem without png",
+    )
+
+    rev = process("review", {"problem_id": sub_pid}, tmp_path)
+    assert rev["id"] == sub_pid
+    assert "image" not in rev
+    args = dict(
+        problem_id=sub_pid,
+        changes={"prompt": "2+3은?"},
+        test_answer="5",
+        draft_revision=rev["draft_revision"],
+    )
+    prev = process("improve", args, tmp_path)
+    assert prev["grading_checked"] is True
+    saved = process("improve", {**args, "apply": True, "review_token": prev["review_token"]}, tmp_path)
+    assert saved["applied"] is True
+    assert saved["sqlite_sync"]["synced"] is True
+    assert saved["sqlite_sync"]["editor_id"] == f"ko/TS_01/{sub_pid}.dsl.py"
+    assert saved["sqlite_sync"]["revision"] == 2
+
+
+def test_panel_blocks_shorthand_expands_answer_and_skips_canvas_preview(worker):
+    worker("author", spec={"prompt": "296 + 638 =", "answer": {"value": "934"}}, test_answer="934")
+    review = worker("review")
+    args = dict(
+        changes={
+            "prompt": "다음을 계산하세요.",
+            "panel_blocks": [
+                {
+                    "id": "blk_arith_1",
+                    "type": "vertical_arithmetic",
+                    "operator": "+",
+                    "top": "296",
+                    "bottom": "638",
+                    "result": "934",
+                    "format": "horizontal",
+                    "carryMode": "none",
+                    "resultDisplay": "blanks",
+                    "blankSlots": [
+                        {"key": "res:2", "fieldIndex": 0, "answer": "9", "maxLength": 1},
+                        {"key": "res:1", "fieldIndex": 1, "answer": "3", "maxLength": 1},
+                        {"key": "res:0", "fieldIndex": 2, "answer": "4", "maxLength": 1},
+                    ],
+                }
+            ],
+        },
+        test_answer=["9", "3", "4"],
+        draft_revision=review["draft_revision"],
+    )
+    prev = worker("improve", **args)
+    assert prev["grading_checked"] is True
+    assert prev["visual_comparison"]["status"] == "SKIPPED"
+    saved = worker("improve", **args, apply=True, review_token=prev["review_token"])
+    assert saved["applied"] is True
+    assert saved["visual_comparison"]["status"] == "SKIPPED"

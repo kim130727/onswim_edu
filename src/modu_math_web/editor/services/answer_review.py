@@ -139,7 +139,7 @@ def normalize_review(value):
     if type(accept_any_order) is not bool:
         raise ValueError("정답 입력 순서 설정이 올바르지 않습니다.")
     if accept_any_order:
-        if mode != "canvas_slots" or len(answers) < 2:
+        if mode not in {"canvas_slots", "panel_input"} or len(answers) < 2:
             raise ValueError("입력 순서 허용은 정답 빈칸이 두 개 이상일 때 설정할 수 있습니다.")
         result["accept_any_order"] = True
     if mode == "grouped_choice":
@@ -167,6 +167,8 @@ def normalize_review(value):
             "vertical_arithmetic",
             "number_line",
             "fraction_bar",
+            "math_flow",
+            "number_bond",
             "widget",
         }
         cleaned_blocks = []

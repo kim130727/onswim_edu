@@ -177,7 +177,7 @@ def answer_matches(answer: dict[str, Any], submitted: Any) -> bool:
             ) == sorted(map(str, _normalized(expected)))
         if len(submitted) != len(expected):
             return False
-        if review.get("mode") == "canvas_slots" and review.get("accept_any_order") is True:
+        if review.get("mode") in {"canvas_slots", "panel_input"} and review.get("accept_any_order") is True:
             return _answers_match_in_any_order(expected, submitted)
         return all(_answer_value_matches(target, actual) for target, actual in zip(expected, submitted))
     for item in answer_key:

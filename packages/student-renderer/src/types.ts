@@ -47,6 +47,63 @@ export interface VerticalArithmeticSlotRef {
   maxLength?: number;
 }
 
+export interface VerticalArithmeticPartialRowSpec {
+  /** Interactive blank bound to item.fields[fieldIndex] */
+  fieldIndex?: number;
+  /** Static text/number when fieldIndex is omitted */
+  value?: string;
+  /** Expected answer string (used for editor preview / MCP shorthand) */
+  answer?: string;
+  /** Max digits allowed in this row (default 5) */
+  maxLength?: number;
+  /** Optional hint text (e.g. "7 + 2") */
+  hint?: string;
+}
+
+export interface MathFlowNodeSpec {
+  /** Static text/number shown when fieldIndex is omitted */
+  value?: string;
+  /** Interactive blank bound to item.fields[fieldIndex] */
+  fieldIndex?: number;
+  /** Expected answer string (used for editor preview / metadata) */
+  answer?: string;
+  /** Max digits allowed in this blank (default 6) */
+  maxLength?: number;
+  /** Visual node shape (default "pill") */
+  shape?: "pill" | "box" | "circle";
+}
+
+export interface MathFlowStepSpec {
+  /** Operator label shown on/above the arrow (e.g. "+278", "×3") */
+  operator: string;
+  /** Target node after the arrow */
+  target: MathFlowNodeSpec;
+}
+
+export interface NumberBondSlotSpec {
+  /** Static text/number shown when fieldIndex is omitted */
+  value?: string;
+  /** Interactive blank bound to item.fields[fieldIndex] */
+  fieldIndex?: number;
+  /** Expected answer string (used for editor preview / metadata) */
+  answer?: string;
+  /** Max digits allowed in this blank (default 6) */
+  maxLength?: number;
+}
+
+export interface NumberBondCardSpec {
+  /** Optional header badge such as "<보기>" or "(1)" */
+  label?: string;
+  /** Highlight card as an example */
+  isExample?: boolean;
+  /** Top-left cell */
+  left: NumberBondSlotSpec;
+  /** Top-right cell */
+  right: NumberBondSlotSpec;
+  /** Bottom combined cell */
+  bottom: NumberBondSlotSpec;
+}
+
 export type AnswerPanelBlock =
   | {
       id: string;
@@ -84,6 +141,8 @@ export type AnswerPanelBlock =
       showGridLines?: boolean;
       labelPrefix?: string;
       blankSlots?: VerticalArithmeticSlotRef[];
+      partialRows?: VerticalArithmeticPartialRowSpec[];
+      totalBlank?: VerticalArithmeticPartialRowSpec;
     }
   | {
       id: string;
@@ -101,6 +160,19 @@ export type AnswerPanelBlock =
       numerator: number;
       label?: string;
       color?: string;
+    }
+  | {
+      id: string;
+      type: "math_flow";
+      title?: string;
+      start: MathFlowNodeSpec;
+      steps: MathFlowStepSpec[];
+    }
+  | {
+      id: string;
+      type: "number_bond";
+      title?: string;
+      cards: NumberBondCardSpec[];
     }
   | {
       id: string;

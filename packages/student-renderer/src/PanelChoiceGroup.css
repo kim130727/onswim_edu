@@ -22,7 +22,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
 }
 
 .u015 .u015-grp.modu-panel-choices.is-grid-wide {
@@ -139,6 +140,11 @@
 .u015 .u015-opt.modu-panel-choice.is-centered {
   justify-content: center;
   text-align: center;
+  font-weight: 700;
+}
+
+.u015 .u015-opt.modu-panel-choice.is-centered:not([aria-pressed="true"]) {
+  gap: 0;
 }
 
 .u015 .u015-opt.modu-panel-choice:has(.mm-inline-frac) {

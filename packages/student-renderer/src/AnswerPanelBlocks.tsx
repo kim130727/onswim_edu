@@ -1,7 +1,12 @@
 import React from "react";
 import "./AnswerPanelBlocks.css";
 import { InlineMathText } from "./inlineMath";
-import type { AnswerPanelBlock, VerticalArithmeticSlotRef } from "./types";
+import type {
+  AnswerPanelBlock,
+  MathFlowNodeSpec,
+  NumberBondSlotSpec,
+  VerticalArithmeticSlotRef,
+} from "./types";
 import { InteractiveWidgetHost } from "./widgets/InteractiveWidgetHost";
 import type { WidgetInteractionState } from "./widgets/types";
 
@@ -17,12 +22,32 @@ export interface AnswerPanelBlocksProps {
 
 export function collectClaimedFieldIndices(blocks: readonly AnswerPanelBlock[]): Set<number> {
   const claimed = new Set<number>();
+  const addField = (idx: unknown) => {
+    if (typeof idx === "number" && Number.isInteger(idx) && idx >= 0) {
+      claimed.add(idx);
+    }
+  };
   for (const block of blocks) {
-    if (block.type === "vertical_arithmetic" && Array.isArray(block.blankSlots)) {
-      for (const slot of block.blankSlots) {
-        if (typeof slot.fieldIndex === "number" && Number.isInteger(slot.fieldIndex) && slot.fieldIndex >= 0) {
-          claimed.add(slot.fieldIndex);
+    if (block.type === "vertical_arithmetic") {
+      if (Array.isArray(block.blankSlots)) {
+        for (const slot of block.blankSlots) {
+          addField(slot.fieldIndex);
         }
+      }
+      for (const row of block.partialRows ?? []) {
+        addField(row.fieldIndex);
+      }
+      addField(block.totalBlank?.fieldIndex);
+    } else if (block.type === "math_flow") {
+      addField(block.start?.fieldIndex);
+      for (const step of block.steps ?? []) {
+        addField(step.target?.fieldIndex);
+      }
+    } else if (block.type === "number_bond") {
+      for (const card of block.cards ?? []) {
+        addField(card.left?.fieldIndex);
+        addField(card.right?.fieldIndex);
+        addField(card.bottom?.fieldIndex);
       }
     }
   }
@@ -50,7 +75,8 @@ function renderArithBlankCell(
       <input
         type="text"
         inputMode="none"
-        className={`mm-arith-blank${isCarry ? " is-carry" : ""}${isActive ? " is-active" : ""}${current ? " is-filled" : ""}`}
+        className={`mm-arith-blank${isCarry ? " is-carry" : ""}${maxLen > 1 ? " is-wide" : ""}${isActive ? " is-active" : ""}${current ? " is-filled" : ""}`}
+        style={maxLen > 1 ? { width: `${Math.max(3.6, maxLen * 0.95 + 1.3)}em` } : undefined}
         data-testid={`assignment-answer-${slot.fieldIndex}`}
         data-keypad-open={isActive}
         aria-label={isCarry ? `받아올림 빈칸 ${slot.fieldIndex + 1}` : `빈칸 ${slot.fieldIndex + 1}`}
@@ -71,7 +97,8 @@ function renderArithBlankCell(
   }
   return (
     <span
-      className={`mm-arith-blank-preview${isCarry ? " is-carry" : ""}`}
+      className={`mm-arith-blank-preview${isCarry ? " is-carry" : ""}${maxLen > 1 ? " is-wide" : ""}`}
+      style={maxLen > 1 ? { width: `${Math.max(3.6, maxLen * 0.95 + 1.3)}em` } : undefined}
       title={slot.answer ? `정답: ${slot.answer}` : "빈칸"}
     >
       {slot.answer ?? ""}
@@ -249,7 +276,37 @@ function renderVerticalArithmetic(
 
         <span className="arith-rule" aria-hidden="true" />
 
-        {showResultRow ? (
+        {block.partialRows && block.partialRows.length > 0 ? (
+          <>
+            {block.partialRows.map((row, idx) => (
+              <React.Fragment key={`pr-${idx}`}>
+                <span className="arith-cell arith-op-col" aria-hidden="true" />
+                <span className="arith-partial-row-cell" style={{ gridColumn: `2 / span ${cols}` }}>
+                  {renderDiagramBlankInput(
+                    { ...row, maxLength: row.maxLength ?? 5 },
+                    opts,
+                    "arith-partial-blank",
+                  )}
+                </span>
+              </React.Fragment>
+            ))}
+            {block.totalBlank ? (
+              <>
+                <span className="arith-rule" aria-hidden="true" />
+                <span className="arith-cell arith-op-col" aria-hidden="true" />
+                <span className="arith-partial-row-cell" style={{ gridColumn: `2 / span ${cols}` }}>
+                  {renderDiagramBlankInput(
+                    { ...block.totalBlank, maxLength: block.totalBlank.maxLength ?? 5 },
+                    opts,
+                    "arith-partial-blank",
+                  )}
+                </span>
+              </>
+            ) : null}
+          </>
+        ) : null}
+
+        {showResultRow && !(block.partialRows && block.partialRows.length > 0) ? (
           <>
             <span className="arith-cell arith-op-col" aria-hidden="true" />
             {Array.from({ length: cols }, (_, colIdx) => {
@@ -383,6 +440,140 @@ function renderFractionBar(block: Extract<AnswerPanelBlock, { type: "fraction_ba
   );
 }
 
+function renderDiagramBlankInput(
+  slot: { fieldIndex?: number; answer?: string; maxLength?: number; value?: string },
+  opts: {
+    interactive: boolean;
+    values?: readonly unknown[];
+    activeFieldIndex?: number | null;
+    onFieldChange?: (fieldIndex: number, nextValue: string) => void;
+    onFocusField?: (fieldIndex: number | null) => void;
+  },
+  extraClass = "",
+) {
+  if (typeof slot.fieldIndex !== "number" || !Number.isInteger(slot.fieldIndex) || slot.fieldIndex < 0) {
+    return <span className={`mm-diagram-static-val ${extraClass}`.trim()}>{slot.value ?? ""}</span>;
+  }
+  const fieldIndex = slot.fieldIndex;
+  const maxLen = slot.maxLength ?? 6;
+  if (opts.onFieldChange) {
+    const current = String(opts.values?.[fieldIndex] ?? "");
+    const isActive = opts.interactive && opts.activeFieldIndex === fieldIndex;
+    return (
+      <input
+        type="text"
+        inputMode="none"
+        className={`mm-diagram-blank ${extraClass}${isActive ? " is-active" : ""}${current ? " is-filled" : ""}`.trim()}
+        data-testid={`assignment-answer-${fieldIndex}`}
+        data-keypad-open={isActive}
+        aria-label={`빈칸 ${fieldIndex + 1}`}
+        disabled={!opts.interactive}
+        value={current}
+        maxLength={maxLen}
+        onFocus={() => opts.onFocusField?.(fieldIndex)}
+        onClick={() => opts.onFocusField?.(fieldIndex)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") opts.onFocusField?.(null);
+        }}
+        onChange={(event) => {
+          const cleaned = event.target.value.replace(/[^0-9.-]/g, "").slice(0, maxLen);
+          opts.onFieldChange?.(fieldIndex, cleaned);
+        }}
+      />
+    );
+  }
+  return (
+    <span
+      className={`mm-diagram-blank-preview ${extraClass}`.trim()}
+      title={slot.answer ? `정답: ${slot.answer}` : "빈칸"}
+    >
+      {slot.answer ?? ""}
+    </span>
+  );
+}
+
+function renderMathFlow(
+  block: Extract<AnswerPanelBlock, { type: "math_flow" }>,
+  opts: {
+    interactive: boolean;
+    values?: readonly unknown[];
+    activeFieldIndex?: number | null;
+    onFieldChange?: (fieldIndex: number, nextValue: string) => void;
+    onFocusField?: (fieldIndex: number | null) => void;
+  },
+) {
+  const renderNode = (node: MathFlowNodeSpec, key: string) => {
+    const shape = node.shape ?? "pill";
+    const isBlank = typeof node.fieldIndex === "number" && node.fieldIndex >= 0;
+    return (
+      <div
+        key={key}
+        className={`mm-flow-node is-${shape}${isBlank ? " is-blank" : ""}`}
+      >
+        {renderDiagramBlankInput(node, opts, "mm-flow-input")}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mm-panel-block-diagram-card">
+      {block.title ? <div className="mm-diagram-title">{block.title}</div> : null}
+      <div className="mm-flow-track" aria-label={block.title ?? "연산 흐름도"}>
+        {renderNode(block.start, "start")}
+        {(block.steps ?? []).map((step, idx) => (
+          <React.Fragment key={`step-${idx}`}>
+            <div className="mm-flow-connector">
+              <span className="mm-flow-op">{step.operator}</span>
+              <span className="mm-flow-arrow" aria-hidden="true">→</span>
+            </div>
+            {renderNode(step.target, `target-${idx}`)}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function renderNumberBond(
+  block: Extract<AnswerPanelBlock, { type: "number_bond" }>,
+  opts: {
+    interactive: boolean;
+    values?: readonly unknown[];
+    activeFieldIndex?: number | null;
+    onFieldChange?: (fieldIndex: number, nextValue: string) => void;
+    onFocusField?: (fieldIndex: number | null) => void;
+  },
+) {
+  const renderSlot = (slot: NumberBondSlotSpec, area: "left" | "right" | "bottom") => {
+    const isBlank = typeof slot.fieldIndex === "number" && slot.fieldIndex >= 0;
+    return (
+      <div className={`mm-bond-cell is-${area}${isBlank ? " is-blank" : ""}`}>
+        {renderDiagramBlankInput(slot, opts, "mm-bond-input")}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mm-panel-block-diagram-card">
+      {block.title ? <div className="mm-diagram-title">{block.title}</div> : null}
+      <div className="mm-bond-list" aria-label={block.title ?? "규칙 원형 도식"}>
+        {(block.cards ?? []).map((card, idx) => (
+          <div key={`bond-${idx}`} className={`mm-bond-card${card.isExample ? " is-example" : ""}`}>
+            {card.label ? <div className="mm-bond-label">{card.label}</div> : null}
+            <div className="mm-bond-circle">
+              <div className="mm-bond-top">
+                {renderSlot(card.left, "left")}
+                {renderSlot(card.right, "right")}
+              </div>
+              {renderSlot(card.bottom, "bottom")}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const AnswerPanelBlocks: React.FC<AnswerPanelBlocksProps> = ({
   blocks,
   interactive = true,
@@ -482,6 +673,34 @@ export const AnswerPanelBlocks: React.FC<AnswerPanelBlocksProps> = ({
 
         if (block.type === "fraction_bar") {
           return <React.Fragment key={block.id}>{renderFractionBar(block)}</React.Fragment>;
+        }
+
+        if (block.type === "math_flow") {
+          return (
+            <React.Fragment key={block.id}>
+              {renderMathFlow(block, {
+                interactive,
+                values,
+                activeFieldIndex,
+                onFieldChange,
+                onFocusField,
+              })}
+            </React.Fragment>
+          );
+        }
+
+        if (block.type === "number_bond") {
+          return (
+            <React.Fragment key={block.id}>
+              {renderNumberBond(block, {
+                interactive,
+                values,
+                activeFieldIndex,
+                onFieldChange,
+                onFocusField,
+              })}
+            </React.Fragment>
+          );
         }
 
         if (block.type === "widget") {

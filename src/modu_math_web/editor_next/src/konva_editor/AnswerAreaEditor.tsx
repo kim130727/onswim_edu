@@ -36,6 +36,8 @@ const BLOCK_TYPE_LABELS: Record<AnswerPanelBlock["type"], string> = {
   vertical_arithmetic: "세로셈",
   number_line: "수직선",
   fraction_bar: "분수 막대",
+  math_flow: "연산 흐름도",
+  number_bond: "원형 규칙",
   widget: "수학교구",
 };
 
@@ -79,6 +81,35 @@ function createBlock(type: AnswerPanelBlock["type"], widgetKind: InteractiveWidg
       return { id, type: "number_line", min: 0, max: 10, step: 1, highlights: [3, 7], label: "" };
     case "fraction_bar":
       return { id, type: "fraction_bar", denominator: 4, numerator: 3, label: "", color: "#86efac" };
+    case "math_flow":
+      return {
+        id,
+        type: "math_flow",
+        start: { value: "156", shape: "pill" },
+        steps: [
+          { operator: "+278", target: { fieldIndex: 0, answer: "434", maxLength: 4, shape: "pill" } },
+          { operator: "+697", target: { fieldIndex: 1, answer: "1131", maxLength: 5, shape: "pill" } },
+        ],
+      };
+    case "number_bond":
+      return {
+        id,
+        type: "number_bond",
+        cards: [
+          {
+            label: "<보기>",
+            isExample: true,
+            left: { value: "259" },
+            right: { value: "287" },
+            bottom: { value: "546" },
+          },
+          {
+            left: { value: "236" },
+            right: { value: "465" },
+            bottom: { fieldIndex: 0, answer: "701", maxLength: 4 },
+          },
+        ],
+      };
     case "widget":
       return { id, type: "widget", widget: createDefaultWidget(widgetKind), height: 260 };
   }
@@ -183,6 +214,12 @@ export function AnswerBlocksInspector({
         </button>
         <button type="button" className="answer-area-btn" onClick={() => addBlock("fraction_bar")}>
           + {ui("분수 막대")}
+        </button>
+        <button type="button" className="answer-area-btn" onClick={() => addBlock("math_flow")}>
+          + {ui("연산 흐름도")}
+        </button>
+        <button type="button" className="answer-area-btn" onClick={() => addBlock("number_bond")}>
+          + {ui("원형 규칙")}
         </button>
         <button
           type="button"
